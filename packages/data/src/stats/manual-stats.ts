@@ -1,4 +1,4 @@
-import type { StatTable } from './stats';
+import type { StatTable } from './definitions';
 
 /*
  * Values the player can read in-game that the stats export (v2.2.20) does not contain. The owner

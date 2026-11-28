@@ -1,11 +1,11 @@
-import { Effect, Schema } from 'effect';
-import { ExportData, excelSerialToIso, unknownExportKeys } from './export';
-import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
 import {
   exportStatDefinitions,
   manualStatDefinitions,
   type StatDefinition,
-} from './stats';
+} from '@aiom/data';
+import { Effect, Schema } from 'effect';
+import { ExportData, excelSerialToIso, unknownExportKeys } from './export';
+import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
 
 /** A UTC timestamp as produced by `Date.prototype.toISOString`. */
 const IsoTimestamp = Schema.String.check(

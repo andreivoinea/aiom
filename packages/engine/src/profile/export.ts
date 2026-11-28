@@ -1,7 +1,10 @@
+import {
+  exportArrayLengths,
+  exportStatDefinitions,
+  type exportStatTable,
+} from '@aiom/data';
 import { Effect, Predicate, Schema } from 'effect';
-import { exportArrayLengths, type exportStatTable } from './export-stats';
 import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
-import { exportStatDefinitions } from './stats';
 
 type Table = typeof exportStatTable;
 type ScalarKey = { [C in keyof Table]: keyof Table[C] }[keyof Table];

@@ -39,4 +39,4 @@ const program = Effect.gen(function* () {
 - Export stat ids equal their export key, so `profile.export?.data.stats.pickaxe_damage` and
   `statDefinitions` share ids. Manual stats live in `profile.manual[id]`.
 - Array fields (`pet_array`, `drones_suit_level_array`, ...) and their index meanings are
-  documented in `src/profile/export-stats.ts`.
+  documented in `packages/data/src/stats/export-stats.ts`.

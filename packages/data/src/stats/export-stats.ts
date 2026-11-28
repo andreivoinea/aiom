@@ -1,4 +1,4 @@
-import type { StatTable } from './stats';
+import type { StatTable } from './definitions';
 
 /*
  * Fields of the in-game stats export (code EXPORTSTATS, or the button at the bottom of the Stats

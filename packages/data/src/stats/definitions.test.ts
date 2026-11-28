@@ -4,7 +4,7 @@ import {
   exportStatDefinitions,
   manualStatDefinitions,
   statDefinitions,
-} from './stats';
+} from './definitions';
 
 describe('stat registry', () => {
   it('has unique lowercase snake_case ids', () => {

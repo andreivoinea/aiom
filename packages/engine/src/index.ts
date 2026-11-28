@@ -20,6 +20,7 @@ export {
   ProfileDecodeError,
   setManualStat,
 } from './profile/profile';
+// Re-exported so the web app reads the registry next to the profile API.
 export {
   manualStatDefinitions,
   statCategories,
@@ -28,4 +29,4 @@ export {
   type StatDefinition,
   type StatKind,
   type StatSource,
-} from './profile/stats';
+} from '@aiom/data';
