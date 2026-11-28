@@ -216,6 +216,15 @@ importers:
         specifier: 4.1.7
         version: 4.1.7
 
+  packages/engine:
+    dependencies:
+      '@aiom/data':
+        specifier: workspace:*
+        version: link:../data
+      effect:
+        specifier: 4.1.7
+        version: 4.1.7
+
 packages:
 
   '@cacheable/memory@2.2.0':
