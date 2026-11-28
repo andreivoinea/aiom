@@ -1,1 +1,3 @@
-export { version as ENGINE_VERSION } from '../package.json';
+import pkg from '../package.json' with { type: 'json' };
+
+export const ENGINE_VERSION = pkg.version;
