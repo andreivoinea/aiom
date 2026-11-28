@@ -6,3 +6,4 @@ export * from './core/notation';
 export * from './core/round';
 export * from './core/cost';
 export * from './core/piecewise';
+export * from './core/stat';

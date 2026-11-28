@@ -1,0 +1,120 @@
+import { Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { StatEffect, StatSource, effectAt, statTotal } from './stat';
+
+const source = (
+  fields: Partial<StatSource> & Pick<StatSource, 'operation' | 'value'>,
+): StatSource => ({
+  stat: 'Pickaxe Damage',
+  ...fields,
+});
+
+describe('statTotal', () => {
+  it('multiplies across menus and adds within one', () => {
+    // Stats rev 32987: +50% Golden Floor Multiplier from Contracts and +50% from Fishing Notice
+    // Upgrades → 1.50 × 1.50 = 2.25; two +50% Pickaxe Damage upgrades in one menu → 1+0.5+0.5 = 2.
+    expect(
+      statTotal('Golden Floor Multiplier', 1, [
+        {
+          stat: 'Golden Floor Multiplier',
+          operation: 'multiply',
+          group: 'Contracts',
+          value: 1.5,
+        },
+        {
+          stat: 'Golden Floor Multiplier',
+          operation: 'multiply',
+          group: 'Fishing',
+          value: 1.5,
+        },
+      ]),
+    ).toBe(2.25);
+    expect(
+      statTotal('Pickaxe Damage', 1, [
+        source({ operation: 'multiply', group: 'Upgrades', value: 1.5 }),
+        source({ operation: 'multiply', group: 'Upgrades', value: 1.5 }),
+      ]),
+    ).toBe(2);
+  });
+
+  it('adds to the base before multiplying, and compounds ungrouped multipliers', () => {
+    expect(
+      statTotal('Pickaxe Damage', 10, [
+        source({ operation: 'multiply', value: 2 }),
+        source({ operation: 'add', value: 5 }),
+        source({ operation: 'multiply', value: 3 }),
+        source({ operation: 'multiply', group: 'Pets', value: 1.25 }),
+      ]),
+    ).toBe(15 * 2 * 3 * 1.25);
+  });
+
+  it('lets the first set source win and ignores other stats', () => {
+    expect(
+      statTotal('Pickaxe Damage', 10, [
+        source({ operation: 'add', value: 5 }),
+        source({ operation: 'set', value: 1 }),
+        source({ operation: 'set', value: 7 }),
+      ]),
+    ).toBe(1);
+    expect(
+      statTotal('Bomb Damage', 3, [source({ operation: 'set', value: 1 })]),
+    ).toBe(3);
+    expect(statTotal('Bomb Damage', 3, [])).toBe(3);
+  });
+});
+
+describe('effectAt', () => {
+  const effect = (
+    operation: StatEffect['operation'],
+    gain: number,
+  ): StatEffect => ({
+    stat: 'Pickaxe Damage',
+    operation,
+    gain,
+  });
+
+  it('scales add and multiply with the level, not set', () => {
+    expect(effectAt(effect('add', 2), 5)?.value).toBe(10);
+    expect(effectAt(effect('multiply', 0.5), 2)?.value).toBe(2);
+    expect(effectAt(effect('set', 1), 4)?.value).toBe(1);
+  });
+
+  it('keeps the group and drops the per-level gain', () => {
+    expect(
+      effectAt(
+        {
+          stat: 'Pickaxe Damage',
+          operation: 'multiply',
+          group: 'Workshop',
+          gain: 0.03,
+        },
+        10,
+      ),
+    ).toEqual({
+      stat: 'Pickaxe Damage',
+      operation: 'multiply',
+      group: 'Workshop',
+      value: 1.3,
+    });
+  });
+
+  it('produces no source at level 0', () => {
+    expect(effectAt(effect('set', 1), 0)).toBeUndefined();
+    expect(effectAt(effect('add', 2), 0)).toBeUndefined();
+  });
+});
+
+describe('stat schemas', () => {
+  it('rejects unknown operations and missing values', () => {
+    expect(() =>
+      Schema.decodeUnknownSync(StatSource)({
+        stat: 'X',
+        operation: 'divide',
+        value: 1,
+      }),
+    ).toThrow();
+    expect(() =>
+      Schema.decodeUnknownSync(StatEffect)({ stat: 'X', operation: 'add' }),
+    ).toThrow();
+  });
+});
