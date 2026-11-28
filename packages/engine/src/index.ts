@@ -3,3 +3,4 @@ import pkg from '../package.json' with { type: 'json' };
 export const ENGINE_VERSION = pkg.version;
 
 export * from './core/notation';
+export * from './core/round';
