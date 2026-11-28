@@ -25,13 +25,19 @@ TypeScript strict · Vite · SolidJS 2 · @solidjs/router 2 · Effect 4 (`effect
 Run from the repo root. All of these must pass before you push.
 
 ```
+corepack enable  # once; pnpm version comes from package.json "packageManager"
 pnpm install
-pnpm lint        # eslint + prettier check
+pnpm --filter @aiom/web exec playwright install chromium   # once, for e2e
+pnpm lint        # eslint (zero warnings) + prettier check
+pnpm format      # prettier --write
 pnpm typecheck
 pnpm test        # vitest
 pnpm build
-pnpm e2e         # playwright smoke
+pnpm e2e         # playwright smoke; builds and serves apps/web itself
 ```
+
+- pnpm 12 needs a recent corepack (0.36 works; Debian's 0.24 does not): `npm i -g corepack@latest`.
+- TypeScript stays on 6.x: typescript-eslint does not support TypeScript 7 yet.
 
 ## Rules
 
