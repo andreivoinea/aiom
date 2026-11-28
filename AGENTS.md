@@ -25,7 +25,7 @@ TypeScript strict · Vite · SolidJS 2 · @solidjs/router 2 · Effect 4 (`effect
 Run from the repo root. All of these must pass before you push.
 
 ```
-corepack enable  # once; pnpm version comes from package.json "packageManager"
+corepack enable  # once (or a standalone pnpm 12, see below); version from "packageManager"
 pnpm install
 pnpm --filter @aiom/web exec playwright install chromium   # once, for e2e
 pnpm lint        # eslint (zero warnings) + prettier check
@@ -36,8 +36,8 @@ pnpm build
 pnpm e2e         # playwright smoke; builds and serves apps/web itself
 ```
 
-- Node: `^22.22.2 || ^24.15.0 || >=26.0.0` (`engines` in package.json). corepack 0.36 sets the 22.22.2 / 24.15 floor; eslint and vitest exclude Node 23 and 25. `.nvmrc` follows the latest 22.
-- pnpm 12 needs a recent corepack (0.36 works; Debian's 0.24 does not): `npm i -g corepack@latest`.
+- Node: `^22.18.0 || ^24.0.0 || >=26.0.0` (`engines` in package.json). 22.18 is the first 22 that strips types by default, which loading the TS packages in plain Node needs; eslint and vitest exclude Node 23 and 25. `.nvmrc` follows the latest 22.
+- pnpm 12: corepack >= 0.36 (`npm i -g corepack@latest`; 0.36 itself wants Node >= 22.22.2 or >= 24.15; Debian's 0.24 can't launch pnpm 12) or a standalone pnpm 12 (`npm i -g pnpm@12.23.0`).
 - TypeScript stays on 6.x: typescript-eslint does not support TypeScript 7 yet.
 
 ## Rules
