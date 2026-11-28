@@ -1,0 +1,188 @@
+import { Effect } from 'effect';
+import { describe, expect, it } from 'vitest';
+import {
+  excelSerialToIso,
+  parseExport,
+  type ExportData,
+  unknownExportKeys,
+} from './export';
+
+const exportText = (stats: unknown, top: object = {}): string =>
+  JSON.stringify({ version: 'v2.2.20', time: 45658.5, stats, ...top });
+
+const parse = (text: string): ExportData => Effect.runSync(parseExport(text));
+const parseError = (text: string) =>
+  Effect.runSync(Effect.flip(parseExport(text)));
+
+// The 26 arrays of the v2.2.20 example export, with made-up values.
+const allArrays = {
+  regular_upgrades_array: [171, 16, 0],
+  workshop_array: [1, 30],
+  contracts_array: [15, 19],
+  skill_tree_nodes_array: [1, 3, 0],
+  relics_array: [218322, 100],
+  gem_upgrades_array: [22, 17, 17, 14, 22, 14],
+  challenge_upgrades_array: [3, 2, 1, 0],
+  pet_array: [25, 20],
+  pet_quest_array: [11, 10],
+  pet_skin_set_a_array: [1, 0],
+  pet_skin_set_b_array: [1, 0],
+  stickers_array: [4, 7],
+  drones_suit_owned_array: [1, 1, 0],
+  drones_suit_level_array: [15, 11],
+  fishing_notices_array: [40, 1],
+  fishing_upgrades_array: [60, 50],
+  fishing_enhance_array: [100, 25],
+  fishing_legendary_tribute_levels_array: [3, 0],
+  fishing_legendary_card_levels_array: [4, 2],
+  fishing_regular_card_array: [4, 3],
+  stars_star_level_array: [28, 0],
+  stars_regular_upgrades_array: [20, 15],
+  stars_super_star_upgrades_array: [10, 2],
+  idols_array: [500, 150],
+  item_uptime_array: [985706173.235482, -0.325167, 0],
+  lootbug_and_elixir_uptime_array: [96824868.816431, -0.934709],
+};
+
+describe('parseExport', () => {
+  it('decodes typed scalars, booleans and every array field', () => {
+    const data = parse(
+      exportText({
+        ...allArrays,
+        obelisk_level: 71,
+        pickaxe_damage: 1.0566957307383522e41,
+        is_drone_bear_equipped: true,
+        vein_researched_array: 20,
+      }),
+    );
+    const damage: number | undefined = data.stats.pickaxe_damage;
+    const bear: boolean | undefined = data.stats.is_drone_bear_equipped;
+    const pets: readonly number[] | undefined = data.stats.pet_array;
+    expect(damage).toBe(1.0566957307383522e41);
+    expect(bear).toBe(true);
+    expect(pets).toEqual([25, 20]);
+    expect(data.stats.vein_researched_array).toBe(20);
+    expect(data.stats).toMatchObject(allArrays);
+    expect(data.version).toBe('v2.2.20');
+    expect(unknownExportKeys(data)).toEqual([]);
+  });
+
+  it('matches keys case-insensitively and stores them lowercase', () => {
+    const data = parse(
+      JSON.stringify({
+        Version: 'v2.2.20',
+        TIME: 45658.5,
+        Stats: {
+          Pickaxe_damage: 5,
+          Is_drone_chain_equipped: false,
+          Fishing_enhance_array: [1, 2],
+        },
+      }),
+    );
+    expect(data.stats).toEqual({
+      pickaxe_damage: 5,
+      is_drone_chain_equipped: false,
+      fishing_enhance_array: [1, 2],
+    });
+    expect(data.time).toBe(45658.5);
+  });
+
+  it('accepts exports that lack known keys (older game versions)', () => {
+    expect(parse(exportText({})).stats).toEqual({});
+  });
+
+  it('keeps unknown keys with their values and lists them', () => {
+    const data = parse(
+      exportText(
+        { pickaxe_damage: 1, Future_Stat: 7, future_list: [1, 'a'] },
+        { platform: 'ios' },
+      ),
+    );
+    expect(data.stats.future_stat).toBe(7);
+    expect(data.stats.future_list).toEqual([1, 'a']);
+    expect(data.platform).toBe('ios');
+    expect(unknownExportKeys(data)).toEqual([
+      'platform',
+      'stats.future_stat',
+      'stats.future_list',
+    ]);
+  });
+
+  it('rejects text that is not JSON', () => {
+    const error = parseError('{"version": "v2.2.20", "stats": {');
+    expect(error._tag).toBe('ExportParseError');
+    expect(error.message).toMatch(/not valid JSON/);
+    expect(error.issues).toEqual([]);
+  });
+
+  it('rejects a missing or non-object stats field', () => {
+    expect(
+      parseError(JSON.stringify({ version: 'v1', time: 1 })).issues,
+    ).toEqual([{ path: 'stats', message: 'Missing key' }]);
+    expect(parseError(exportText([1, 2])).issues).toEqual([
+      { path: 'stats', message: 'Expected object, got [1,2]' },
+    ]);
+    expect(parseError('42').issues).toEqual([
+      { path: '', message: 'Expected object, got 42' },
+    ]);
+  });
+
+  it('names every field with a wrong type', () => {
+    const error = parseError(
+      exportText(
+        {
+          pickaxe_damage: 'lots',
+          is_drone_void_equipped: 1,
+          pet_array: [25, '20'],
+          workshop_array: 3,
+        },
+        { version: 2 },
+      ),
+    );
+    const expected = [
+      { path: 'version', message: 'Expected string, got 2' },
+      { path: 'stats.pickaxe_damage', message: 'Expected number, got "lots"' },
+      { path: 'stats.pet_array[1]', message: 'Expected number, got "20"' },
+      { path: 'stats.workshop_array', message: 'Expected array, got 3' },
+      {
+        path: 'stats.is_drone_void_equipped',
+        message: 'Expected boolean, got 1',
+      },
+    ];
+    expect(error.issues).toHaveLength(expected.length);
+    expect(error.issues).toEqual(expect.arrayContaining(expected));
+    expect(error.message).toContain(
+      '- stats.pickaxe_damage: Expected number, got "lots"',
+    );
+  });
+
+  it('rejects keys that collide after lowercasing', () => {
+    const error = parseError(exportText({ bomb_damage: 1, Bomb_Damage: 2 }));
+    expect(error.issues).toEqual([
+      {
+        path: 'stats.bomb_damage',
+        message: 'Key appears twice (keys are not case-sensitive)',
+      },
+    ]);
+  });
+
+  it('rejects a time outside years 1899-9999', () => {
+    for (const time of [-1, 2958466]) {
+      expect(parseError(exportText({}, { time })).issues[0]?.path).toBe('time');
+    }
+  });
+});
+
+describe('excelSerialToIso', () => {
+  it('counts days from 1899-12-30', () => {
+    expect(excelSerialToIso(0)).toBe('1899-12-30T00:00:00.000Z');
+    expect(excelSerialToIso(25569)).toBe('1970-01-01T00:00:00.000Z');
+    expect(excelSerialToIso(45658.5)).toBe('2025-01-01T12:00:00.000Z');
+  });
+
+  it('decodes the time of the wiki example export (v2.2.20)', () => {
+    expect(excelSerialToIso(46276.74548032407)).toBe(
+      '2026-09-11T17:53:29.500Z',
+    );
+  });
+});
