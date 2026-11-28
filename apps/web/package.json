@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@aiom/engine": "workspace:*",
@@ -16,6 +17,7 @@
     "solid-js": "2.0.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@solidjs/vite-plugin": "3.0.1",
     "@tailwindcss/vite": "4.3.5",
     "tailwindcss": "4.3.5",
