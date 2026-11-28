@@ -7,11 +7,14 @@ Framework-independent game logic. Runs in Node and the browser.
 Numbers are plain `number` (float64). Schemas are `effect/Schema`; decode data with
 `Schema.decodeUnknownSync(CostSpec)(json)`.
 
-| Module     | Exports                                                                   | Purpose                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `notation` | `parseNumber`, `formatNumber`, `Notation`, `SUFFIXES`                     | Game suffixes `k` … `nvdc` (1e60) and scientific. `formatNumber(12475)` → `12.5k`.                                                                      |
-| `round`    | `roundHalfUp`                                                             | The game's `floor(x + 0.5)`.                                                                                                                            |
-| `cost`     | `CostSpec`, `costTable`, `costAt`, `cumulativeCost`, `maxAffordableLevel` | Upgrade cost series: exponential / linear / formula scaling, per-resource bases, cost / resource / scaling overrides, `startingLevelOffset`, `maxCost`. |
+| Module        | Exports                                                                   | Purpose                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notation`    | `parseNumber`, `formatNumber`, `Notation`, `SUFFIXES`                     | Game suffixes `k` … `nvdc` (1e60) and scientific. `formatNumber(12475)` → `12.5k`.                                                                      |
+| `round`       | `roundHalfUp`                                                             | The game's `floor(x + 0.5)`.                                                                                                                            |
+| `cost`        | `CostSpec`, `costTable`, `costAt`, `cumulativeCost`, `maxAffordableLevel` | Upgrade cost series: exponential / linear / formula scaling, per-resource bases, cost / resource / scaling overrides, `startingLevelOffset`, `maxCost`. |
+| `piecewise`   | `parsePiecewise`, `piecewiseAt`, `Piecewise`                              | The wiki's `i:v`, `i:a:b`, `i:a:r:o`, `i:` index encoding (card costs and odds).                                                                        |
+| `stat`        | `StatEffect`, `StatSource`, `effectAt`, `statTotal`                       | Stat sources (add / multiply / set) and their total: `(base + Σ add) × Π groups (1 + Σ bonus) × Π ungrouped`, first `set` wins.                         |
+| `requirement` | `Requirement`, `requirementMet`                                           | Criteria (`=` `!=` `>` `>=` `<` `<=`) folded with `AND` / `OR` / `XOR`.                                                                                 |
 
 ### Cost rounding
 
