@@ -1,0 +1,8 @@
+{
+  // Tooling that runs in Node: Vite and Playwright configs, e2e specs.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["*.ts", "e2e"]
+}
