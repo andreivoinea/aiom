@@ -6,7 +6,8 @@ import type { StatTable } from './definitions';
  *
  * Sources (shminer.miraheze.org, fetched 2026-11-28): "User:Painezor/Stats" rev 32012 (Stats-menu
  * rows with no export key, checked against "Guides/Working With ExportStats/example.json"
- * rev 26131), "Prestige" rev 29989 (artifacts), "Archaeology" rev 32882 (ascension 0-2).
+ * rev 26131), "Prestige" rev 29989 (artifacts), "Template:GetArtifactCap" rev 8823 and
+ * "Template:GetTier4ArtifactCap" rev 8826 (artifact caps), "Archaeology" rev 32882 (ascension 0-2).
  * Ids below are ours, except the Arcanist ids marked "wiki json_name": those copy the export key
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
  *
@@ -21,6 +22,11 @@ const artifact = {
   kind: 'integer',
   min: 0,
   description: 'Artifact level. Cap = base cap + Artifact Cap Increase.',
+} as const;
+const t4Artifact = {
+  ...artifact,
+  description:
+    'Artifact level. Cap = base cap + Artifact Cap Increase + Tier 4 Artifact Cap Increase.',
 } as const;
 
 export const manualStatTable = {
@@ -72,14 +78,14 @@ export const manualStatTable = {
     artifact_t3_bomb_super_crit: ['T3 Artifact: Bomb Super Crit', artifact],
     artifact_t3_obelisk_armor: ['T3 Artifact: Obelisk Armor Red.', artifact],
     artifact_t3_bomb_capacity: ['T3 Artifact: Bomb Capacity', artifact],
-    artifact_t4_pickaxe_per_statue: ['T4 Artifact: Pickaxe/Statue', artifact],
-    artifact_t4_bomb_per_statue: ['T4 Artifact: Bomb/Statue', artifact],
+    artifact_t4_pickaxe_per_statue: ['T4 Artifact: Pickaxe/Statue', t4Artifact],
+    artifact_t4_bomb_per_statue: ['T4 Artifact: Bomb/Statue', t4Artifact],
     artifact_t4_pickaxe_omega_crit: [
       'T4 Artifact: Pickaxe Omega Crit',
-      artifact,
+      t4Artifact,
     ],
-    artifact_t4_bar_output: ['T4 Artifact: Bar Output', artifact],
-    artifact_t4_vein_spawn_rate: ['T4 Artifact: Vein Spawn Rate', artifact],
+    artifact_t4_bar_output: ['T4 Artifact: Bar Output', t4Artifact],
+    artifact_t4_vein_spawn_rate: ['T4 Artifact: Vein Spawn Rate', t4Artifact],
   },
   Drones: {
     coal_capacity: ['Coal Capacity', int],
