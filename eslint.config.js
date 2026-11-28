@@ -22,7 +22,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['apps/web/src/**/*.tsx'],
+    files: ['apps/web/src/**/*.{ts,tsx}'],
     ...solid,
   },
   {
