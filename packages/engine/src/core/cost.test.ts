@@ -1,0 +1,361 @@
+import { Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import {
+  CostSpec,
+  costAt,
+  costTable,
+  cumulativeCost,
+  maxAffordableLevel,
+} from './cost';
+
+const decode = Schema.decodeUnknownSync(CostSpec);
+
+const amount = (spec: CostSpec, level: number, index = 0): number | undefined =>
+  costAt(spec, level)[index]?.amount;
+
+// Events rev 32654: Emporium "3x Sushi" CostTable (25 levels, 1.22, exponential, base 3 Blue Cow).
+const sushi = decode({
+  maxLevel: 25,
+  resources: [{ resource: 'Blue Cow', base: 3 }],
+  scaling: { type: 'exponential', scaling: 1.22 },
+  rounding: 'floor',
+});
+
+// Obelisk rev 32644: "Obelisk Base Armor" CostTable.
+const armor = decode({
+  maxLevel: 75,
+  resources: [
+    {
+      resource: 'Armor',
+      base: 5,
+      costOverrides: [
+        { level: 2, cost: 28 },
+        { level: 61, cost: 6.42e28 },
+      ],
+    },
+  ],
+  scaling: {
+    type: 'exponential',
+    scaling: 2.8,
+    scalingOverrides: [{ level: 61, scaling: 9.5 }],
+  },
+  rounding: 'floor',
+});
+
+// Workshop/Costs rev 27521 and User:Painezor/Workshop rev 32686 (json=7): "Pickaxe Damage",
+// bases 60/50/40, scaling 1.3. The first renders through Module:CostTable, the second through
+// Module:Costs (Costs.Geometric).
+const pickaxeDamage = (rounding: string): CostSpec =>
+  decode({
+    maxLevel: 42,
+    resources: [
+      { resource: 'Topaz Bar', base: 60 },
+      { resource: 'Obsidian Bar', base: 50 },
+      { resource: 'Demonite Bar', base: 40 },
+    ],
+    scaling: { type: 'exponential', scaling: 1.3 },
+    rounding,
+  });
+
+describe('cost series', () => {
+  it('reproduces a total the wiki states', () => {
+    // Events rev 32654: "Base cost is 3, scaling by x1.22 with each purchase and flooring.
+    // The total cost is 1941 blue cows."
+    expect(cumulativeCost(sushi, 0, 25)).toEqual({ 'Blue Cow': 1941 });
+  });
+
+  it('applies value overrides and persistent scaling overrides', () => {
+    // Obelisk rev 32644: OB1 armor 5 (half), OB2 28, OB61 64.2oc.
+    expect(amount(armor, 1)).toBe(5);
+    expect(amount(armor, 2)).toBe(28);
+    expect(amount(armor, 61)).toBe(6.42e28);
+    // Steps continue from the override: OB3 = floor(28 × 2.8); OB62 = floor(64.2oc × 9.5).
+    expect(amount(armor, 3)).toBe(78);
+    expect(amount(armor, 62)).toBe(Math.floor(6.42e28 * 9.5));
+    expect(amount(armor, 63)).toBe(Math.floor(6.42e28 * 9.5 * 9.5));
+  });
+
+  it('gives different numbers per rounding mode', () => {
+    // Obelisk rev 32644 article formula: armor = round(10 × 2.8^(L−1)), OB10 = 105785. The
+    // CostTable has no rounding= so it floors (105784.56 → 105784).
+    expect(amount(armor, 10)).toBe(105784);
+    expect(amount(decode({ ...armor, rounding: 'round' }), 10)).toBe(105785);
+
+    // Pickaxe Damage, Obsidian Bar column (raw 50, 65, 84.5, 109.85):
+    expect(
+      costTable(pickaxeDamage('floor'))
+        .map((r) => r.costs[1]?.amount)
+        .slice(0, 4),
+    ).toEqual([50, 65, 84, 109]);
+    expect(
+      costTable(pickaxeDamage('round'))
+        .map((r) => r.costs[1]?.amount)
+        .slice(0, 4),
+    ).toEqual([50, 65, 85, 110]);
+    // Module:Costs steps from the rounded value: round(85 × 1.3) = 111.
+    expect(
+      costTable(pickaxeDamage('round-each-step'))
+        .map((r) => r.costs[1]?.amount)
+        .slice(0, 4),
+    ).toEqual([50, 65, 85, 111]);
+  });
+
+  it('caps the output but keeps stepping from the uncapped value', () => {
+    // Fishing/Enhance Upgrade Costs rev 29896: "Fish Multiplier", 255 levels, linear +500,
+    // base 500 Gems, maxCost=99999.
+    const enhance = decode({
+      maxLevel: 255,
+      resources: [{ resource: 'Gems', base: 500 }],
+      scaling: { type: 'linear', scaling: 500 },
+      rounding: 'floor',
+      maxCost: 99999,
+    });
+    expect(amount(enhance, 199)).toBe(99500);
+    expect(amount(enhance, 200)).toBe(99999);
+    expect(amount(enhance, 255)).toBe(99999);
+  });
+
+  it('evaluates every CostTable formula= variant as typed parameters', () => {
+    // Archaeology/Costs rev 30870: "Archaeology Level", baseCost*(costScaling^(n+1)), base 10,
+    // 1.2, rounding=round. Yields round(10 × 1.2^L) (inventory gap: the article says L+1).
+    const archLevel = decode({
+      maxLevel: 255,
+      resources: [{ resource: 'Archaeology Exp', base: 10 }],
+      scaling: {
+        type: 'formula',
+        scaling: 1.2,
+        scalingPerLevel: 0,
+        exponentOffset: 1,
+      },
+      rounding: 'round',
+    });
+    expect([1, 2, 3, 10].map((level) => amount(archLevel, level))).toEqual([
+      12, 14, 17, 62,
+    ]);
+
+    // Stargazing rev 32700: "Galactic Floor Chance", baseCost*(costScaling+n*0.01)^n, base 2.75m,
+    // 1.30, rounding=round.
+    const galactic = decode({
+      maxLevel: 20,
+      resources: [{ resource: 'Super Star', base: 2_750_000 }],
+      scaling: {
+        type: 'formula',
+        scaling: 1.3,
+        scalingPerLevel: 0.01,
+        exponentOffset: 0,
+      },
+      rounding: 'round',
+    });
+    expect([1, 2, 3].map((level) => amount(galactic, level))).toEqual([
+      2_750_000, 3_602_500, 4_791_600,
+    ]);
+
+    // Archaeology/Costs rev 30870: "Idol Crafting Cost", baseCost*(costScaling-((n)/3250))^(n),
+    // base 1, 1.1, 108 levels, maxCost=999, useArchaeologyNumberFormatting (no rounding).
+    const idol = decode({
+      maxLevel: 108,
+      resources: [{ resource: 'Fragment', base: 1 }],
+      scaling: {
+        type: 'formula',
+        scaling: 1.1,
+        scalingPerLevel: -1 / 3250,
+        exponentOffset: 0,
+      },
+      rounding: 'raw',
+      maxCost: 999,
+    });
+    expect(amount(idol, 1)).toBe(1);
+    expect(amount(idol, 2)).toBeCloseTo(1.1 - 1 / 3250, 12);
+    expect(amount(idol, 106)).toBeCloseTo(970.157, 3);
+    expect(amount(idol, 107)).toBe(999);
+  });
+
+  it('starts at startingLevelOffset + 1', () => {
+    // Stargazing rev 32700: "Aries", 28 levels, 1.25, base 150, startingLevelOffset=1, round.
+    const aries = decode({
+      maxLevel: 28,
+      startingLevelOffset: 1,
+      resources: [{ resource: 'Aries', base: 150 }],
+      scaling: { type: 'exponential', scaling: 1.25 },
+      rounding: 'round',
+    });
+    expect(costTable(aries)).toHaveLength(27);
+    expect(amount(aries, 2)).toBe(150);
+    expect(amount(aries, 3)).toBe(188);
+    expect(() => costAt(aries, 1)).toThrow(RangeError);
+    expect(cumulativeCost(aries, 1, 3)).toEqual({ Aries: 338 });
+  });
+
+  it('combines offset, overrides and scaling overrides', () => {
+    // Drones/Costs rev 32835: "Generator", 40 levels, base 1 Fuel, startingLevelOffset=1, with a
+    // subset of its overrides: overrideLevel 3=2,10=33,13=97 and overrideScaling 10=1.43,12=1.47.
+    const generator = decode({
+      maxLevel: 40,
+      startingLevelOffset: 1,
+      resources: [
+        {
+          resource: 'Fuel',
+          base: 1,
+          costOverrides: [
+            { level: 3, cost: 2 },
+            { level: 10, cost: 33 },
+            { level: 13, cost: 97 },
+          ],
+        },
+      ],
+      scaling: {
+        type: 'exponential',
+        scaling: 1,
+        scalingOverrides: [
+          { level: 10, scaling: 1.43 },
+          { level: 12, scaling: 1.47 },
+        ],
+      },
+      rounding: 'floor',
+    });
+    expect(
+      [2, 3, 4, 10, 11, 12, 13, 14].map((level) => amount(generator, level)),
+    ).toEqual([1, 2, 2, 33, 47, 69, 97, 142]);
+  });
+
+  it('switches resource at exactly the overridden level and totals per resource', () => {
+    // Fishing/Fishing Upgrade Costs rev 29898: "Fish Multiplier", base 55 Guppy, 1.25,
+    // overrideCostType=2=Bass,3=Catfish,… (first three levels).
+    const fishMultiplier = decode({
+      maxLevel: 4,
+      resources: [
+        {
+          resource: 'Guppy',
+          base: 55,
+          resourceOverrides: [
+            { level: 2, resource: 'Bass' },
+            { level: 3, resource: 'Catfish' },
+          ],
+        },
+      ],
+      scaling: { type: 'exponential', scaling: 1.25 },
+      rounding: 'floor',
+    });
+    expect(costAt(fishMultiplier, 2)).toEqual([
+      { resource: 'Bass', amount: 68 },
+    ]);
+    expect(cumulativeCost(fishMultiplier, 0, 4)).toEqual({
+      Guppy: 55 + 107,
+      Bass: 68,
+      Catfish: 85,
+    });
+  });
+});
+
+describe('budgets and ranges', () => {
+  const spec = pickaxeDamage('floor');
+
+  it('sums every resource between two levels', () => {
+    expect(cumulativeCost(spec, 0, 2)).toEqual({
+      'Topaz Bar': 138,
+      'Obsidian Bar': 115,
+      'Demonite Bar': 92,
+    });
+    expect(cumulativeCost(spec, 2, 2)).toEqual({});
+  });
+
+  it('stops at the first resource that runs out', () => {
+    const budget = {
+      'Topaz Bar': 1e9,
+      'Obsidian Bar': 115,
+      'Demonite Bar': 1e9,
+    };
+    expect(maxAffordableLevel(spec, 0, budget)).toBe(2);
+    expect(
+      maxAffordableLevel(spec, 0, { ...budget, 'Obsidian Bar': 114 }),
+    ).toBe(1);
+    expect(maxAffordableLevel(spec, 2, budget)).toBe(3); // level 3 costs 84 Obsidian Bar
+    expect(maxAffordableLevel(spec, 0, { 'Topaz Bar': 1e9 })).toBe(0);
+    expect(
+      maxAffordableLevel(spec, 0, {
+        'Topaz Bar': 1e99,
+        'Obsidian Bar': 1e99,
+        'Demonite Bar': 1e99,
+      }),
+    ).toBe(42);
+    expect(maxAffordableLevel(spec, 42, {})).toBe(42);
+  });
+
+  it('rejects levels outside the series', () => {
+    expect(() => costAt(spec, 0)).toThrow(RangeError);
+    expect(() => costAt(spec, 43)).toThrow(RangeError);
+    expect(() => costAt(spec, 1.5)).toThrow(RangeError);
+    expect(() => cumulativeCost(spec, 3, 2)).toThrow(RangeError);
+    expect(() => cumulativeCost(spec, -1, 2)).toThrow(RangeError);
+    expect(() => maxAffordableLevel(spec, 43, {})).toThrow(RangeError);
+  });
+});
+
+describe('CostSpec decoding', () => {
+  const valid = {
+    maxLevel: 10,
+    resources: [{ resource: 'Gems', base: 5 }],
+    scaling: { type: 'exponential', scaling: 1.5 },
+    rounding: 'floor',
+  };
+
+  it('accepts a minimal spec', () => {
+    expect(decode(valid).maxLevel).toBe(10);
+  });
+
+  it.each([
+    ['no rounding mode', { ...valid, rounding: undefined }],
+    ['an unknown rounding mode', { ...valid, rounding: 'ceil' }],
+    ['no resources', { ...valid, resources: [] }],
+    [
+      'an unknown scaling type',
+      { ...valid, scaling: { type: 'cubic', scaling: 2 } },
+    ],
+    ['a fractional level', { ...valid, maxLevel: 2.5 }],
+    [
+      'an infinite base',
+      { ...valid, resources: [{ resource: 'Gems', base: Infinity }] },
+    ],
+    ['maxLevel not above the offset', { ...valid, startingLevelOffset: 10 }],
+    [
+      'an override past maxLevel',
+      {
+        ...valid,
+        resources: [
+          {
+            resource: 'Gems',
+            base: 5,
+            costOverrides: [{ level: 11, cost: 1 }],
+          },
+        ],
+      },
+    ],
+    [
+      'a scaling override below the first level',
+      {
+        ...valid,
+        startingLevelOffset: 1,
+        scaling: {
+          type: 'linear',
+          scaling: 1,
+          scalingOverrides: [{ level: 1, scaling: 2 }],
+        },
+      },
+    ],
+    [
+      'round-each-step with a formula',
+      {
+        ...valid,
+        rounding: 'round-each-step',
+        scaling: {
+          type: 'formula',
+          scaling: 1.1,
+          scalingPerLevel: 0,
+          exponentOffset: 0,
+        },
+      },
+    ],
+  ])('rejects %s', (_, input) => {
+    expect(() => decode(input)).toThrow();
+  });
+});

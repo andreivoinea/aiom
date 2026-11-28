@@ -1,0 +1,267 @@
+import { Schema } from 'effect';
+import { roundHalfUp } from './round';
+
+const Level = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
+
+/**
+ * How costs are rounded. Every spec states one:
+ * - `floor` / `round`: the series compounds unrounded; only the output is rounded
+ *   (Module:CostTable, whose default is `floor`).
+ * - `raw`: no rounding (CostTable with `useArchaeologyNumberFormatting` or `useDateTimeCalculation`).
+ * - `round-each-step`: round half up after every step and keep stepping from the rounded value
+ *   (Module:Costs).
+ */
+export const CostRounding = Schema.Literals([
+  'floor',
+  'round',
+  'raw',
+  'round-each-step',
+]);
+export type CostRounding = typeof CostRounding.Type;
+
+const ScalingOverride = Schema.Struct({ level: Level, scaling: Schema.Finite });
+/** From `level` on, steps use this scaling until the next override. */
+const ScalingOverrides = Schema.optionalKey(Schema.Array(ScalingOverride));
+
+/**
+ * - `exponential`: cost(L) = cost(L−1) × scaling
+ * - `linear`: cost(L) = cost(L−1) + scaling
+ * - `formula`: cost(L) = base × (scaling + scalingPerLevel·n)^(n + exponentOffset), n = L − first
+ *   level. Typed form of every CostTable `formula=` on the wiki, e.g. idol crafting
+ *   `baseCost*(costScaling-((n)/3250))^(n)` is scalingPerLevel −1/3250, exponentOffset 0.
+ */
+export const CostScaling = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal('exponential'),
+    scaling: Schema.Finite,
+    scalingOverrides: ScalingOverrides,
+  }),
+  Schema.Struct({
+    type: Schema.Literal('linear'),
+    scaling: Schema.Finite,
+    scalingOverrides: ScalingOverrides,
+  }),
+  Schema.Struct({
+    type: Schema.Literal('formula'),
+    scaling: Schema.Finite,
+    scalingPerLevel: Schema.Finite,
+    exponentOffset: Schema.Finite,
+  }),
+]);
+export type CostScaling = typeof CostScaling.Type;
+
+const CostResource = Schema.Struct({
+  resource: Schema.NonEmptyString,
+  base: Schema.Finite,
+  /** Replaces the cost at `level`; later levels step from the replacement. */
+  costOverrides: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ level: Level, cost: Schema.Finite })),
+  ),
+  /** Pays another resource at exactly `level`. */
+  resourceOverrides: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({ level: Level, resource: Schema.NonEmptyString }),
+    ),
+  ),
+});
+
+const CostSpecFields = Schema.Struct({
+  maxLevel: Level,
+  /** Levels owned from the start; the first priced level is `startingLevelOffset + 1`. Default 0. */
+  startingLevelOffset: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  ),
+  resources: Schema.NonEmptyArray(CostResource),
+  scaling: CostScaling,
+  rounding: CostRounding,
+  /** Caps each output cost; the series keeps stepping from the uncapped value. */
+  maxCost: Schema.optionalKey(Schema.Finite),
+});
+
+/** One upgrade's cost series: the data form of a `{{CostTable}}` call or a Module:Costs row. */
+export const CostSpec = CostSpecFields.check(Schema.makeFilter(checkSpec));
+export type CostSpec = typeof CostSpec.Type;
+
+export interface CostAmount {
+  readonly resource: string;
+  readonly amount: number;
+}
+
+export interface CostRow {
+  /** The level this row buys, i.e. the cost of going from `level − 1` to `level`. */
+  readonly level: number;
+  readonly costs: readonly CostAmount[];
+}
+
+function firstLevel(spec: typeof CostSpecFields.Type): number {
+  return (spec.startingLevelOffset ?? 0) + 1;
+}
+
+function checkSpec(spec: typeof CostSpecFields.Type): string | undefined {
+  const first = firstLevel(spec);
+  if (first > spec.maxLevel) {
+    return 'maxLevel must be above startingLevelOffset';
+  }
+  if (spec.rounding === 'round-each-step' && spec.scaling.type === 'formula') {
+    return 'round-each-step needs exponential or linear scaling';
+  }
+  const scalingOverrides =
+    spec.scaling.type === 'formula'
+      ? []
+      : (spec.scaling.scalingOverrides ?? []);
+  const levels = [
+    ...scalingOverrides,
+    ...spec.resources.flatMap((r) => [
+      ...(r.costOverrides ?? []),
+      ...(r.resourceOverrides ?? []),
+    ]),
+  ].map((o) => o.level);
+  const outside = levels.find(
+    (level) => level < first || level > spec.maxLevel,
+  );
+  return outside === undefined
+    ? undefined
+    : `override level ${String(outside)} is outside ${String(first)}..${String(spec.maxLevel)}`;
+}
+
+function step(
+  scaling: CostScaling,
+  factor: number,
+  base: number,
+  previous: number,
+  n: number,
+): number {
+  if (scaling.type === 'formula') {
+    return (
+      base *
+      (scaling.scaling + scaling.scalingPerLevel * n) **
+        (n + scaling.exponentOffset)
+    );
+  }
+  if (n === 0) return base;
+  return scaling.type === 'exponential' ? previous * factor : previous + factor;
+}
+
+function output(rounding: CostRounding, value: number): number {
+  switch (rounding) {
+    case 'floor':
+      return Math.floor(value);
+    case 'round':
+      return roundHalfUp(value);
+    case 'raw':
+    case 'round-each-step':
+      return value;
+  }
+}
+
+/** Every priced level, from the first to `maxLevel`. */
+export function costTable(spec: CostSpec): CostRow[] {
+  const { scaling, rounding } = spec;
+  const first = firstLevel(spec);
+  const maxCost = spec.maxCost ?? Infinity;
+  const scalingAt = new Map(
+    (scaling.type === 'formula' ? [] : (scaling.scalingOverrides ?? [])).map(
+      (o) => [o.level, o.scaling] as const,
+    ),
+  );
+  const columns = spec.resources.map((r) => ({
+    resource: r.resource,
+    base: r.base,
+    costAt: new Map(
+      (r.costOverrides ?? []).map((o) => [o.level, o.cost] as const),
+    ),
+    resourceAt: new Map(
+      (r.resourceOverrides ?? []).map((o) => [o.level, o.resource] as const),
+    ),
+    previous: 0,
+  }));
+  const rows: CostRow[] = [];
+  let factor = scaling.scaling;
+  for (let level = first; level <= spec.maxLevel; level++) {
+    factor = scalingAt.get(level) ?? factor;
+    const costs: CostAmount[] = [];
+    for (const column of columns) {
+      const raw =
+        column.costAt.get(level) ??
+        step(scaling, factor, column.base, column.previous, level - first);
+      column.previous = rounding === 'round-each-step' ? roundHalfUp(raw) : raw;
+      costs.push({
+        resource: column.resourceAt.get(level) ?? column.resource,
+        amount: Math.min(output(rounding, column.previous), maxCost),
+      });
+    }
+    rows.push({ level, costs });
+  }
+  return rows;
+}
+
+function levelError(spec: CostSpec, level: number, min: number): RangeError {
+  return new RangeError(
+    `level ${String(level)} is outside ${String(min)}..${String(spec.maxLevel)}`,
+  );
+}
+
+function assertLevel(spec: CostSpec, level: number, min: number): void {
+  if (!Number.isInteger(level) || level < min || level > spec.maxLevel) {
+    throw levelError(spec, level, min);
+  }
+}
+
+/** Cost of buying `level` (from `level − 1`). Throws a RangeError outside the priced levels. */
+export function costAt(spec: CostSpec, level: number): readonly CostAmount[] {
+  const row = costTable(spec).find((r) => r.level === level);
+  if (row === undefined) throw levelError(spec, level, firstLevel(spec));
+  return row.costs;
+}
+
+function addCosts(
+  totals: Record<string, number>,
+  costs: readonly CostAmount[],
+): void {
+  for (const { resource, amount } of costs) {
+    totals[resource] = (totals[resource] ?? 0) + amount;
+  }
+}
+
+/** Total per resource to go from owning `fromLevel` to owning `toLevel`. */
+export function cumulativeCost(
+  spec: CostSpec,
+  fromLevel: number,
+  toLevel: number,
+): Readonly<Record<string, number>> {
+  assertLevel(spec, fromLevel, firstLevel(spec) - 1);
+  assertLevel(spec, toLevel, fromLevel);
+  const totals: Record<string, number> = {};
+  for (const row of costTable(spec)) {
+    if (row.level > fromLevel && row.level <= toLevel)
+      addCosts(totals, row.costs);
+  }
+  return totals;
+}
+
+/**
+ * Highest level reachable from `fromLevel` without any resource total exceeding the budget.
+ * A resource missing from the budget counts as 0. Returns `fromLevel` if nothing is affordable.
+ */
+export function maxAffordableLevel(
+  spec: CostSpec,
+  fromLevel: number,
+  budget: Readonly<Record<string, number>>,
+): number {
+  assertLevel(spec, fromLevel, firstLevel(spec) - 1);
+  const spent: Record<string, number> = {};
+  let reached = fromLevel;
+  for (const row of costTable(spec)) {
+    if (row.level <= fromLevel) continue;
+    addCosts(spent, row.costs);
+    if (
+      row.costs.some(
+        (c) => (spent[c.resource] ?? 0) > (budget[c.resource] ?? 0),
+      )
+    ) {
+      break;
+    }
+    reached = row.level;
+  }
+  return reached;
+}
