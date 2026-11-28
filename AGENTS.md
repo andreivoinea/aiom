@@ -36,6 +36,7 @@ pnpm build
 pnpm e2e         # playwright smoke; builds and serves apps/web itself
 ```
 
+- Node: `^22.22.2 || ^24.15.0 || >=26.0.0` (`engines` in package.json). corepack 0.36 sets the 22.22.2 / 24.15 floor; eslint and vitest exclude Node 23 and 25. `.nvmrc` follows the latest 22.
 - pnpm 12 needs a recent corepack (0.36 works; Debian's 0.24 does not): `npm i -g corepack@latest`.
 - TypeScript stays on 6.x: typescript-eslint does not support TypeScript 7 yet.
 
