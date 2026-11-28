@@ -1,0 +1,10 @@
+{
+  // Root config files (eslint.config.js, commitlint.config.js) only, so typed linting can see them.
+  // checkJs stays off: eslint-plugin-solid 0.20.1 typings fail under exactOptionalPropertyTypes.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": ["*.js"]
+}
