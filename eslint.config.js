@@ -39,7 +39,7 @@ export default defineConfig(
               message: 'packages/* must stay framework-independent.',
             },
             {
-              group: ['firebase', 'firebase/*'],
+              group: ['firebase', 'firebase/*', '@firebase/*'],
               message: 'Firebase belongs in apps/web.',
             },
           ],
