@@ -1,0 +1,47 @@
+import { Schema } from 'effect';
+import { expect, it } from 'vitest';
+import { WikiSource } from '../schema/source';
+import { cards } from './cards';
+import { CardCategory, CardCategoryTerms, CardTermsOverride } from './schema';
+import {
+  cardCategoryTerms,
+  cardTermsOverrides,
+  cardTermsSources,
+} from './terms';
+
+it('decodes the gilding and odds tables', () => {
+  Schema.decodeUnknownSync(Schema.Array(CardCategoryTerms))(cardCategoryTerms);
+  Schema.decodeUnknownSync(Schema.Array(CardTermsOverride))(cardTermsOverrides);
+  Schema.decodeUnknownSync(Schema.Array(WikiSource))(cardTermsSources);
+});
+
+it('has one entry per category and overrides only for known cards', () => {
+  expect(cardCategoryTerms.map((t) => t.category)).toEqual(
+    CardCategory.literals,
+  );
+  const ids = new Set(cards.map((c) => c.id));
+  const overridden = cardTermsOverrides.map((o) => o.card);
+  expect(overridden.filter((id) => !ids.has(id))).toEqual([]);
+  expect(new Set(overridden).size).toBe(overridden.length);
+  // User:Painezor/Cards/data: per-card gilding for pets and drones, per-card odds for misc
+  // cards and pets' infernal odds.
+  const byCategory = (category: string) =>
+    cardTermsOverrides.filter(
+      (o) => cards.find((c) => c.id === o.card)?.category === category,
+    ).length;
+  expect(byCategory('pet')).toBe(16);
+  expect(byCategory('drone')).toBe(11);
+  expect(byCategory('misc')).toBe(50);
+  expect(cardTermsOverrides.length).toBe(77);
+});
+
+it('gives every category a gilding cost', () => {
+  // Cards/Card Costs/*: every category costs 25m gold; pets and drones price PP and gems per card.
+  for (const terms of cardCategoryTerms) {
+    expect(terms.gildingGold, terms.category).toEqual([
+      { kind: 'constant', end: 0, value: 25_000_000 },
+    ]);
+    const perCard = terms.category === 'pet' || terms.category === 'drone';
+    expect(terms.gildingGems === undefined, terms.category).toBe(perCard);
+  }
+});

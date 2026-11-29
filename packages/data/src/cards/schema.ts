@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { WikiEffect } from '../schema/effect';
 import { EntityId } from '../schema/id';
+import { Piecewise } from '../schema/piecewise';
 import { Stacking } from '../schema/stat-listing';
 
 /** The 15 card categories (User:Painezor/Cards/data categories table). */
@@ -68,3 +69,39 @@ export const Card = Schema.Struct({
   effects: Schema.NonEmptyArray(CardEffect),
 });
 export type Card = typeof Card.Type;
+
+/** Absent where the wiki gives no value. */
+const encoding = Schema.optionalKey(Piecewise);
+
+/**
+ * A category's gilding cost (paid once, in each of the three currencies) and drop odds per tier
+ * (`1 in N` per roll: per ore mined, bar crafted, second of drone fuel, …), each a `Piecewise`
+ * over the card `index`, as Module:Cards resolves User:Painezor/Cards/data's `i:…` encodings.
+ * A missing key or a `none` segment means the wiki gives no value: no infernal tier (bombs,
+ * arcanist cards), misc odds (per card only), standard pet odds (`1/(12 − new level)`, engine
+ * `petCardChance`).
+ */
+export const CardCategoryTerms = Schema.Struct({
+  category: CardCategory,
+  gildingGold: encoding,
+  gildingPrestigePoints: encoding,
+  gildingGems: encoding,
+  standardOdds: encoding,
+  polychromeOdds: encoding,
+  infernalOdds: encoding,
+});
+export type CardCategoryTerms = typeof CardCategoryTerms.Type;
+
+const amount = Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0)));
+
+/** One card's own values, replacing its category's: pet and drone gilding, misc and pet odds. */
+export const CardTermsOverride = Schema.Struct({
+  card: EntityId,
+  gildingGold: amount,
+  gildingPrestigePoints: amount,
+  gildingGems: amount,
+  standardOdds: amount,
+  polychromeOdds: amount,
+  infernalOdds: amount,
+});
+export type CardTermsOverride = typeof CardTermsOverride.Type;
