@@ -44,8 +44,11 @@ export const Profile = Schema.StructWithRest(
   Schema.Struct({
     schemaVersion: Schema.Literal(1),
     export: Schema.optionalKey(StoredExport),
-    /** Manual stat values by stat id. Ids unknown to this version are kept. */
-    manual: Schema.Record(Schema.String, StatValue),
+    /**
+     * Manual stat values by stat id, as stored. Values are opaque here, so one of the wrong type
+     * cannot fail the whole profile; `loadProfile` checks each known id. Unknown ids are kept.
+     */
+    manual: Schema.Record(Schema.String, Schema.Unknown),
     updatedAt: IsoTimestamp,
   }),
   newerFields,
@@ -60,7 +63,7 @@ export interface LoadedProfile {
   readonly export: ParsedExport | undefined;
   /**
    * Stored values this version cannot use: `export.text` (the export no longer parses) or
-   * `manual.<id>` (wrong kind or out of range). They stay in `stored` and are not used.
+   * `manual.<id>` (wrong type or kind, or out of range). They stay in `stored` and are not used.
    */
   readonly issues: readonly Issue[];
 }

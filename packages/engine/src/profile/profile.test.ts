@@ -284,6 +284,36 @@ describe('decodeProfile', () => {
     ]);
   });
 
+  it('keeps a stored manual value of the wrong type and still loads the rest', () => {
+    const imported = applyImport(
+      emptyProfile(t0),
+      exportData({ obelisk_level: 71 }),
+      t0,
+    );
+    const manual = {
+      player_level: '120',
+      orion_cap: null,
+      bomb_damage: 7,
+      future_card_levels: { c1: 3 },
+    };
+    const loaded = Effect.runSync(decodeProfile({ ...imported, manual }));
+    expect(loaded.stored.manual).toEqual(manual);
+    expect(loaded.export?.stats).toEqual({ obelisk_level: 71 });
+    expect(loaded.issues).toEqual([
+      { path: 'manual.player_level', message: 'Expected number, got "120"' },
+      { path: 'manual.orion_cap', message: 'Expected number, got null' },
+    ]);
+    expect(effectiveStats(loaded)).toMatchObject({
+      obelisk_level: { source: 'export', value: 71 },
+      bomb_damage: { source: 'manual', value: 7 },
+      player_level: { source: 'missing' },
+      orion_cap: { source: 'missing' },
+    });
+    expect(set(loaded.stored, 'player_level', 120).manual.player_level).toBe(
+      120,
+    );
+  });
+
   it('rejects invalid saved data with readable issues', () => {
     const error = Effect.runSync(
       Effect.flip(
@@ -296,7 +326,6 @@ describe('decodeProfile', () => {
     );
     expect(error._tag).toBe('ProfileDecodeError');
     expect(error.issues.map((issue) => issue.path).sort()).toEqual([
-      'manual.player_level',
       'schemaVersion',
       'updatedAt',
     ]);

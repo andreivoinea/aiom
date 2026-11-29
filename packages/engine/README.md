@@ -52,8 +52,9 @@ own dependency to do that (it is in our stack).
   250,000 characters is rejected so the document stays under Firestore's 1 MiB limit. Everything
   else (`ParsedExport`, `issues`, effective stats) is derived on load with the current registry.
 - **Nothing is dropped.** Unknown export keys and unusable values stay in `export.text`. Invalid
-  manual values (`issues`: `manual.<id>`) and unknown manual ids stay in `manual`. Fields written
-  by a newer AIOM version are kept through load, edit and save.
+  manual values of any JSON type (`issues`: `manual.<id>`) and unknown manual ids stay in
+  `manual`; one bad value never hides the others or the export. Fields written by a newer AIOM
+  version are kept through load, edit and save.
 - **Effective value**: the stored export's value when it has a usable one, otherwise a valid
   manual value. A manual value the export hides is returned as `shadowed`, so the UI can offer
   `clearManualStat`.
