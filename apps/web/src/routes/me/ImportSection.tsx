@@ -7,6 +7,7 @@ import {
   Switch,
   useContext,
 } from 'solid-js';
+import { MAX_EXPORT_LENGTH } from '@aiom/engine';
 import {
   checkImport,
   exportTime,
@@ -48,6 +49,9 @@ function Details(props: {
   );
 }
 
+/** Bytes, with room to spare: UTF-8 takes at most 3 per character, so a bigger file never fits. */
+const MAX_FILE_SIZE = 4 * MAX_EXPORT_LENGTH;
+
 const issueLines = (issues: readonly { path: string; message: string }[]) =>
   issues.map(({ path, message }) => `${path}: ${message}`);
 
@@ -63,6 +67,7 @@ export function ImportSection() {
     const current = view();
     return current.kind === 'loaded' ? current.loaded : undefined;
   };
+  let textarea: HTMLTextAreaElement | undefined;
   const [text, setText] = createSignal('');
   const [message, setMessage] = createSignal<string>();
   const check = createMemo(() =>
@@ -84,14 +89,22 @@ export function ImportSection() {
     const current = ready();
     if (current === undefined) return;
     const refused = updateProfile(user, importExport(current.parsed));
-    if (refused === undefined)
-      show('', `Imported the ${current.parsed.version} export.`);
-    else setMessage(refused);
+    if (refused !== undefined) {
+      setMessage(refused);
+      return;
+    }
+    show('', `Imported the ${current.parsed.version} export.`);
+    // The summary and its button go away: keep keyboard focus in the form.
+    textarea?.focus();
   };
   const pick = (input: HTMLInputElement) => {
     const file = input.files?.[0];
     input.value = ''; // Picking the same file again must fire `change` again.
     if (file === undefined) return;
+    if (file.size > MAX_FILE_SIZE) {
+      show('', 'This file is too big to be a stats export.');
+      return;
+    }
     file.text().then(
       (content) => {
         show(content);
@@ -152,6 +165,9 @@ export function ImportSection() {
           <label class="block space-y-1">
             <span class="text-sm font-medium">Export text</span>
             <textarea
+              ref={(element) => {
+                textarea = element;
+              }}
               rows={4}
               spellcheck="false"
               value={text()}
@@ -172,13 +188,10 @@ export function ImportSection() {
               class="block w-full text-sm"
             />
           </label>
-          <Show when={message()}>
-            {(status) => (
-              <p class={muted} role="status">
-                {status()}
-              </p>
-            )}
-          </Show>
+          {/* Always there: screen readers announce a live region's new text only once it is in the page. */}
+          <p class={muted} role="status">
+            {message()}
+          </p>
           <Show when={parseError()}>
             {(error) => (
               <p class={errorText} role="alert">
