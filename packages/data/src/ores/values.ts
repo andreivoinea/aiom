@@ -13,7 +13,7 @@ export const oreValueSpecSources = [
   wikiSource('Craft', 29052, '2.2.23'),
 ] as const;
 
-export const oreValueSpec = {
+export const oreValueSpec: OreValueSpec = {
   health: {
     start: 10,
     factors: [
@@ -52,4 +52,4 @@ export const oreValueSpec = {
     },
     rounding: 'round-each-step',
   },
-} as const satisfies OreValueSpec;
+};

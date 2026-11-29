@@ -8,7 +8,7 @@ export const oreStatListingsSources = [
 ] as const;
 
 /** Stats/Ore, Stats/Ore-Unlisted: 19 stats. */
-export const oreStatListings = [
+export const oreStatListings: readonly StatListing[] = [
   {
     stat: 'Triple Rock Chance',
     menus: [
@@ -829,14 +829,14 @@ export const oreStatListings = [
       },
     ],
   },
-] as const satisfies readonly StatListing[];
+];
 
 export const craftingStatListingsSources = [
   wikiSource('Stats/Crafting', 30815, null),
 ] as const;
 
 /** Stats/Crafting: 10 stats. */
-export const craftingStatListings = [
+export const craftingStatListings: readonly StatListing[] = [
   {
     stat: 'Free Craft Chance',
     menus: [
@@ -1077,4 +1077,4 @@ export const craftingStatListings = [
       },
     ],
   },
-] as const satisfies readonly StatListing[];
+];

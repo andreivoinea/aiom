@@ -1,4 +1,4 @@
-// Generated from the local wiki dump by tools/wp-b1 gen_stats.py, run for WP-C (outside the repo); edit the generator, not this file.
+// Generated from the local wiki dump by tools/wp-b1 (outside the repo); edit the generator, not this file.
 import { wikiSource } from '../schema/source';
 import type { StatListing } from '../schema/stat-listing';
 
@@ -7,7 +7,7 @@ export const cardStatListingsSources = [
 ] as const;
 
 /** Stats/Cards-Unlisted: 7 stats. */
-export const cardStatListings = [
+export const cardStatListings: readonly StatListing[] = [
   {
     stat: 'Polychrome Ore Card Multi',
     base: { value: 4, unit: 'x' },
@@ -135,4 +135,4 @@ export const cardStatListings = [
       },
     ],
   },
-] as const satisfies readonly StatListing[];
+];

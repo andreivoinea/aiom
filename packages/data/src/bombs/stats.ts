@@ -8,7 +8,7 @@ export const bombStatListingsSources = [
 ] as const;
 
 /** Stats/Bombs, Stats/Bombs-Unlisted: 27 stats. */
-export const bombStatListings = [
+export const bombStatListings: readonly StatListing[] = [
   {
     stat: 'Bomb Damage',
     menus: [
@@ -819,4 +819,4 @@ export const bombStatListings = [
       },
     ],
   },
-] as const satisfies readonly StatListing[];
+];

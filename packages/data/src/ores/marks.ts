@@ -4,7 +4,7 @@ import type { OreMark } from './schema';
 
 export const oreMarksSource = wikiSource('Ores', 32641, '2.2.23');
 
-export const oreMarks = [
+export const oreMarks: readonly OreMark[] = [
   {
     id: 'triple_rock',
     name: 'Triple Rock',
@@ -47,4 +47,4 @@ export const oreMarks = [
     ],
   },
   { id: 'rainbow_ore', name: 'Rainbow Ore', sources: ['Arcanist#RainbowRoad'] },
-] as const satisfies readonly OreMark[];
+];

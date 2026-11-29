@@ -217,6 +217,6 @@ describe('cards', () => {
       'Polychrome Star Card Multi',
       'Polychrome Vein Card Multi',
     ]);
-    expect(cardStatListings[0].base).toEqual({ value: 4, unit: 'x' });
+    expect(cardStatListings[0]?.base).toEqual({ value: 4, unit: 'x' });
   });
 });

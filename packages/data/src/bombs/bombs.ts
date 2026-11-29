@@ -11,7 +11,7 @@ export const bombsSources = [
   wikiSource('User:Painezor/Bombs/Data', 29636, null),
 ] as const;
 
-export const bombs = [
+export const bombs: readonly Bomb[] = [
   {
     id: 'basic_bomb',
     sourceId: 'Basic Bomb',
@@ -219,24 +219,22 @@ export const bombs = [
       ],
     },
   },
-] as const satisfies readonly Bomb[];
-
-export type BombId = (typeof bombs)[number]['id'];
+];
 
 /** Every bomb multiplier is capped at this many times (Bombs, Infinity Bomb note). */
 export const bombMultiplierCap = 99999;
 
 /** How Battery and D20 Bomb recharges pick the bombs they charge (Bombs, Battery Bomb note). */
-export const bombRechargeWeights = {
+export const bombRechargeWeights: BombRechargeWeights = {
   otherBomb: 1,
   self: 0,
   foundersBomb: 0.3,
   foundersBuffDays: 7,
   redirectToFirst: 5,
-} as const satisfies BombRechargeWeights;
+};
 
-export const bombFiringModes = [
+export const bombFiringModes: readonly BombFiringMode[] = [
   { id: 'fire_slow', name: 'Fire Slow', intervalSeconds: 1.25 },
   { id: 'fire', name: 'Fire' },
   { id: 'fire_all', name: 'Fire All' },
-] as const satisfies readonly BombFiringMode[];
+];

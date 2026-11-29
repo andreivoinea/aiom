@@ -57,10 +57,10 @@ describe('floors and veins', () => {
       minFloor: 37,
       maxFloor: 42,
     });
-    expect(veins[5].spawnRarity).toBe(40);
+    expect(veins[5]?.spawnRarity).toBe(40);
     expect(veins[15]).toMatchObject({ id: 'neon_vein', spawnRarity: 70 });
     expect(zones[20]).toMatchObject({ world: 4, minFloor: 127, maxFloor: 132 });
-    expect(veins[20].spawnRarity).toBe(100);
+    expect(veins[20]?.spawnRarity).toBe(100);
   });
 
   it('pairs every floor from 1 to 132 with two ores that spawn there', () => {
@@ -85,7 +85,7 @@ describe('floors and veins', () => {
   it('states the world rules, quests and multiplier layers', () => {
     // Floors rev 31647: clears = Floor × 5 / 15 / 35 / 105; World 3 and 4 game speed −30% / −80%.
     expect(worlds.map((w) => w.floorClearMultiplier)).toEqual([5, 15, 35, 105]);
-    expect(worlds[3].modifier).toEqual({
+    expect(worlds[3]?.modifier).toEqual({
       stat: 'Game Speed',
       operator: '+',
       value: -80,
@@ -105,7 +105,7 @@ describe('floors and veins', () => {
         },
       },
     });
-    expect(worldQuests[13].reward).toEqual({
+    expect(worldQuests[13]?.reward).toEqual({
       kind: 'unlock',
       unlock: 'Golden Yummy Pizza',
     });

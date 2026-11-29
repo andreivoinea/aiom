@@ -12,7 +12,7 @@ import type {
 export const floorsSource = wikiSource('Floors', 31647, '2.2.23');
 
 /** Every `{{FloorLine}}` row, floors 1-132. */
-export const floorPairs = [
+export const floorPairs: readonly FloorPair[] = [
   { minFloor: 1, maxFloor: 2, ores: ['tin', 'copper'] },
   { minFloor: 3, maxFloor: 4, ores: ['copper', 'mithril'] },
   { minFloor: 5, maxFloor: 6, ores: ['mithril', 'adamant'] },
@@ -79,15 +79,15 @@ export const floorPairs = [
   { minFloor: 127, maxFloor: 128, ores: ['jellystone', 'lollipopite'] },
   { minFloor: 129, maxFloor: 130, ores: ['lollipopite', 'mintium'] },
   { minFloor: 131, maxFloor: 132, ores: ['mintium', 'neopolium'] },
-] as const satisfies readonly FloorPair[];
+];
 
 /** "split by 80%/20% on initially occuring floor and 50%/50% on following floor". */
-export const floorOreShareTable = {
+export const floorOreShareTable: FloorOreShares = {
   first: [80, 20],
   second: [50, 50],
-} as const satisfies FloorOreShares;
+};
 
-export const worlds = [
+export const worlds: readonly WorldInfo[] = [
   { world: 1, floorClearMultiplier: 5 },
   { world: 2, floorClearMultiplier: 15 },
   {
@@ -100,9 +100,9 @@ export const worlds = [
     floorClearMultiplier: 105,
     modifier: { stat: 'Game Speed', operator: '+', value: -80, unit: '%' },
   },
-] as const satisfies readonly WorldInfo[];
+];
 
-export const worldQuests = [
+export const worldQuests: readonly WorldQuest[] = [
   {
     number: 1,
     quest: 'Prestige On Floor 104 or above',
@@ -454,10 +454,10 @@ export const worldQuests = [
     quest: 'Build 9th World 4 Gilded Statue',
     reward: { kind: 'unlock', unlock: 'Golden Bread' },
   },
-] as const satisfies readonly WorldQuest[];
+];
 
 /** Golden rolls on its own; Galactic only on a Rainbow floor, Prismatic only on a Galactic one. */
-export const floorLayers = [
+export const floorLayers: readonly MultiplierLayer[] = [
   {
     id: 'golden',
     baseMultiplier: 5,
@@ -484,10 +484,10 @@ export const floorLayers = [
     chanceStat: 'Prismatic Floor Chance',
     multiplierStat: 'Prismatic Floor Multiplier',
   },
-] as const satisfies readonly MultiplierLayer[];
+];
 
-export const floorClearTiming = {
+export const floorClearTiming: FloorClearTiming = {
   checkIntervalSeconds: 1,
   bombDelaySeconds: 0.25,
   droneFloorsPerMinuteCap: 48,
-} as const satisfies FloorClearTiming;
+};
