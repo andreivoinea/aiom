@@ -154,6 +154,18 @@ describe('effectiveStats', () => {
     expect(Object.keys(stats)).toHaveLength(statDefinitions.length);
   });
 
+  it('lets a valid manual value apply over an export value out of range', () => {
+    let profile = set(emptyProfile(t0), 'player_level', 120);
+    profile = applyImport(profile, exportData({ player_level: 0.5 }), t1);
+    const loaded = loadProfile(profile);
+    expect(loaded.export?.stats).toEqual({});
+    expect(effectiveStats(loaded).player_level).toEqual({
+      source: 'manual',
+      value: 120,
+    });
+    expect(set(profile, 'player_level', 121).manual.player_level).toBe(121);
+  });
+
   it('lets a newer export win and reports the manual value it hides', () => {
     let profile = applyImport(emptyProfile(t0), exportData({}), t0);
     profile = set(profile, 'is_drone_chain_equipped', true);

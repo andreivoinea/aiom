@@ -2,6 +2,7 @@ import { statDefinitions, type StatDefinition } from '@aiom/data';
 import { Effect, Result, Schema } from 'effect';
 import {
   readExport,
+  statValue,
   type ExportParseError,
   type ExportStats,
   type ParsedExport,
@@ -116,26 +117,12 @@ const exportedValue = (
     : undefined;
 };
 
-const numberValue = ({ kind, min, max }: StatDefinition) =>
-  Schema.Finite.check(
-    Schema.makeFilter((n: number) => {
-      if (min !== undefined && n < min)
-        return `Expected at least ${String(min)}, got ${String(n)}`;
-      if (max !== undefined && n > max)
-        return `Expected at most ${String(max)}, got ${String(n)}`;
-      return true;
-    }),
-    ...(kind === 'integer' ? [Schema.isInt()] : []),
-  );
-
 /** Checks a value against its stat's kind and range; setManualStat and loading share it. */
 const checkValue = (
   definition: StatDefinition,
   value: unknown,
 ): Result.Result<StatValue, Schema.SchemaError> =>
-  definition.kind === 'boolean'
-    ? Schema.decodeUnknownResult(Schema.Boolean)(value, decodeOptions)
-    : Schema.decodeUnknownResult(numberValue(definition))(value, decodeOptions);
+  Schema.decodeUnknownResult(statValue(definition))(value, decodeOptions);
 
 /**
  * Sets a stat by hand after checking its kind and range. Allowed for every known stat that the

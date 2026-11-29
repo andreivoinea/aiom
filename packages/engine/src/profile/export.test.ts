@@ -177,6 +177,17 @@ describe('parseExport', () => {
     expect(data.unknownKeys).toEqual([]);
   });
 
+  it("skips values outside their stat's kind or range with a warning", () => {
+    const data = parse(
+      exportText({ obelisk_level: 71.5, statue_0_set1: 4, statue_1_set1: 3 }),
+    );
+    expect(data.stats).toEqual({ statue_1_set1: 3 });
+    expect(data.warnings).toEqual([
+      { path: 'stats.obelisk_level', message: 'Expected an integer, got 71.5' },
+      { path: 'stats.statue_0_set1', message: 'Expected at most 3, got 4' },
+    ]);
+  });
+
   it('skips numbers JSON cannot hold (1e400) with a warning', () => {
     const data = parse(
       '{"version":"v2.2.20","time":45658.5,"stats":{"pickaxe_damage":1e400,"bomb_damage":2}}',

@@ -3,6 +3,7 @@ import {
   statDefinitions,
   type exportStatTable,
   type manualStatTable,
+  type StatDefinition,
 } from '@aiom/data';
 import { Effect, Predicate, Result, Schema } from 'effect';
 import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
@@ -23,12 +24,28 @@ type ArrayFields = {
   >;
 };
 
+const numberValue = ({ kind, min, max }: StatDefinition) =>
+  Schema.Finite.check(
+    Schema.makeFilter((n: number) => {
+      if (min !== undefined && n < min)
+        return `Expected at least ${String(min)}, got ${String(n)}`;
+      if (max !== undefined && n > max)
+        return `Expected at most ${String(max)}, got ${String(n)}`;
+      return true;
+    }),
+    ...(kind === 'integer' ? [Schema.isInt()] : []),
+  );
+
+/** A stat's value: its kind and range. Export values and manual values are checked with it. */
+export const statValue = (definition: StatDefinition) =>
+  definition.kind === 'boolean' ? Schema.Boolean : numberValue(definition);
+
 // Object.fromEntries loses the literal keys; the types above restore them from the same tables.
 // Manual stats are matched too: a newer export that has one of their ids supplies the value.
 const scalarFields = Object.fromEntries(
-  statDefinitions.map(({ id, kind }) => [
-    id,
-    Schema.optionalKey(kind === 'boolean' ? Schema.Boolean : Schema.Finite),
+  statDefinitions.map((definition) => [
+    definition.id,
+    Schema.optionalKey(statValue(definition)),
   ]),
 ) as ScalarFields<typeof exportStatTable> &
   ScalarFields<typeof manualStatTable>;
@@ -96,7 +113,7 @@ export interface ParsedExport {
   readonly unknownKeys: readonly string[];
   /**
    * Known keys left out of `stats` because their value is unusable (wrong type, not a finite
-   * number, or the key appears twice). `text` keeps them.
+   * number, outside the stat's kind or range, or the key appears twice). `text` keeps them.
    */
   readonly warnings: readonly Issue[];
 }
