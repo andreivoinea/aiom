@@ -264,8 +264,11 @@ export function Privacy() {
         <p>
           Google LLC is certified under the EU-U.S. Data Privacy Framework and
           its Swiss and UK counterparts, which Google relies on for transfers to
-          the United States. Where no such framework can be used, Google's data
-          processing terms apply standard contractual clauses. See{' '}
+          the United States. For the data Google processes for AIOM, Google's
+          data processing terms apply standard contractual clauses where it goes
+          to a country that European data protection law doesn't recognize as
+          adequate and no such framework or other transfer solution can be used.
+          See{' '}
           <a
             href="https://firebase.google.com/support/privacy"
             class="text-link"
