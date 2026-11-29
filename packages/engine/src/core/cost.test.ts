@@ -170,6 +170,62 @@ describe('cost series', () => {
     expect(amount(idol, 107)).toBe(999);
   });
 
+  it('evaluates the plain Drones formula s^n', () => {
+    // Drones/Costs rev 32835: "Drone Damage", formula=baseCost*(costScaling)^(n), 10 levels,
+    // base 5 Drone Points, 1.45, default floor. Rows as Module:CostTable rev 30599 renders them.
+    const droneDamage = decode({
+      maxLevel: 10,
+      resources: [{ resource: 'Drone Point', base: 5 }],
+      scaling: {
+        type: 'formula',
+        scaling: 1.45,
+        scalingPerLevel: 0,
+        exponentOffset: 0,
+      },
+      rounding: 'floor',
+    });
+    expect(costTable(droneDamage).map((r) => r.costs[0]?.amount)).toEqual([
+      5, 7, 10, 15, 22, 32, 46, 67, 97, 141,
+    ]);
+  });
+
+  it('keeps linear scaling overrides until the next one', () => {
+    // Contracts rev 30728: "Pickaxe Damage Per Contract +1%", 15 levels, linear +490, base 10
+    // Contract Points, overrideLevel=3=1500,5=5000,7=12500,8=14000 and
+    // overrideScaling=3=1500,5=3500,8=3000. Rows as Module:CostTable rev 30599 renders them.
+    const pickaxePerContract = decode({
+      maxLevel: 15,
+      resources: [
+        {
+          resource: 'Contract Point',
+          base: 10,
+          costOverrides: [
+            { level: 3, cost: 1500 },
+            { level: 5, cost: 5000 },
+            { level: 7, cost: 12500 },
+            { level: 8, cost: 14000 },
+          ],
+        },
+      ],
+      scaling: {
+        type: 'linear',
+        scaling: 490,
+        scalingOverrides: [
+          { level: 3, scaling: 1500 },
+          { level: 5, scaling: 3500 },
+          { level: 8, scaling: 3000 },
+        ],
+      },
+      rounding: 'floor',
+    });
+    expect(
+      costTable(pickaxePerContract).map((r) => r.costs[0]?.amount),
+    ).toEqual([
+      10, 500, 1500, 3000, 5000, 8500, 12500, 14000, 17000, 20000, 23000, 26000,
+      29000, 32000, 35000,
+    ]);
+  });
+
   it('recomputes formula levels from the base after a cost override', () => {
     // Module:CostTable rev 30599 evaluates the formula from baseCost at every level, so an
     // override only replaces its own level.
