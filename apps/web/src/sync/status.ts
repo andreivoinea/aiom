@@ -15,10 +15,14 @@ export const statusText: Record<SyncStatus, string> = {
     'Not receiving updates from your other devices. Your changes stay in this browser; reload the page to reconnect.',
 };
 
-/** Statuses that also warn on every page: sync stays stopped until the user acts. */
+/**
+ * Statuses that also warn on every page: sync stays stopped until the user acts. Not `error`:
+ * the next change retries.
+ */
 const warnEverywhere: ReadonlySet<SyncStatus> = new Set([
   'paused',
   'disconnected',
+  'unreadable',
 ]);
 
 /** The warning for the banner on every page, if any. */
