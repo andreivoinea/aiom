@@ -13,13 +13,15 @@ export const veinStatListings = [
     menus: [
       {
         menu: 'Prestige',
+        stacking: 'multiply',
         sources: [{ refs: ['Prestige#Artifacts_T4_VeinSpawnRateMultiplier'] }],
       },
       {
         menu: 'Drones',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Drones#veinseekerDrone'], marker: 'x' },
-          { refs: ['Drones#Drone_Suit_Upgrades'], marker: 'x' },
+          { refs: ['Drones#veinseekerDrone'], stacking: 'multiply' },
+          { refs: ['Drones#Drone_Suit_Upgrades'], stacking: 'multiply' },
           {
             refs: [
               'Drones#ElixirDroneBuffs_3xVeinSpawnRate',
@@ -31,12 +33,29 @@ export const veinStatListings = [
       },
       {
         menu: 'Store',
-        sources: [{ refs: ['Store#PetTrainerBundle'], marker: 'x' }],
+        stacking: 'multiply',
+        sources: [{ refs: ['Store#PetTrainerBundle'], stacking: 'multiply' }],
       },
-      { menu: 'Cards', sources: [{ refs: ['Cards#CardEffects_Pets_Totem'] }] },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Totem_2'] }] },
-      { menu: 'Construct', sources: [{ refs: ['Construct#Jolly'] }] },
-      { menu: 'Stargazing', sources: [{ refs: ['Stargazing#Aries'] }] },
+      {
+        menu: 'Cards',
+        stacking: 'multiply',
+        sources: [{ refs: ['Cards#CardEffects_Pets_Totem'] }],
+      },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Totem_2'] }],
+      },
+      {
+        menu: 'Construct',
+        stacking: 'multiply',
+        sources: [{ refs: ['Construct#Jolly'] }],
+      },
+      {
+        menu: 'Stargazing',
+        stacking: 'multiply',
+        sources: [{ refs: ['Stargazing#Aries'] }],
+      },
     ],
   },
   {
@@ -44,43 +63,66 @@ export const veinStatListings = [
     menus: [
       {
         menu: 'Items',
+        stacking: 'multiply',
         sources: [{ refs: ['Items#IceCream', 'Archaeology#Chione'] }],
       },
       {
         menu: 'Relics',
+        stacking: 'multiply',
         sources: [{ refs: ['Chests#LegendaryRelic_VeinIncomeMultiplier'] }],
       },
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Store#ProgressionBoosterBundle'], marker: 'x' },
-          { refs: ['Store#VeinExtractorBundle'], marker: 'x' },
+          { refs: ['Store#ProgressionBoosterBundle'], stacking: 'multiply' },
+          { refs: ['Store#VeinExtractorBundle'], stacking: 'multiply' },
         ],
       },
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [{ refs: ['Skill-Tree#LeprechaunsLegacy'] }],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
           { refs: ['Cards#CardEffects_Misc_Tellacon'] },
           { refs: ['Cards#CardEffects_Drones_VeinseekerDrone'] },
           { refs: ['Cards#CardEffects_Pets_Duck'] },
         ],
       },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Duck_2'] }] },
-      { menu: 'Construct', sources: [{ refs: ['Construct#Xanz'] }] },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Duck_2'] }],
+      },
+      {
+        menu: 'Construct',
+        stacking: 'multiply',
+        sources: [{ refs: ['Construct#Xanz'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W4_VeinIncomeMultiplier'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W2_VeinIncomeMultiplier'] }],
       },
-      { menu: 'Floors', sources: [{ refs: ['Floors#WQ10'] }] },
-      { menu: 'Misc', sources: [{ refs: ['Offline#Offline_Penalties'] }] },
+      {
+        menu: 'Floors',
+        stacking: 'multiply',
+        sources: [{ refs: ['Floors#WQ10'] }],
+      },
+      {
+        menu: 'Misc',
+        stacking: 'multiply',
+        sources: [{ refs: ['Offline#Offline_Penalties'] }],
+      },
     ],
   },
   {
@@ -88,32 +130,32 @@ export const veinStatListings = [
     menus: [
       {
         menu: 'Store',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Store#VeinExtractorBundle'] }],
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Totem_2'] }],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Construct#Jolly'] }],
       },
       {
         menu: 'Stargazing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Stargazing#Aries'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W2_GoldenVeinChance'] }],
       },
       {
         menu: 'Contracts',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Contracts#Upgrades_W2_GoldenVeinChance'] }],
       },
     ],
@@ -122,34 +164,52 @@ export const veinStatListings = [
     stat: 'Golden Vein Multiplier',
     base: { value: 5, unit: 'x' },
     menus: [
-      { menu: 'Drones', sources: [{ refs: ['Drones#Drone_Suit_Buffs'] }] },
+      {
+        menu: 'Drones',
+        stacking: 'multiply',
+        sources: [{ refs: ['Drones#Drone_Suit_Buffs'] }],
+      },
       {
         menu: 'Items',
+        stacking: 'multiply',
         sources: [{ refs: ['Items#Strawberries', 'Archaeology#Demeter'] }],
       },
-      { menu: 'Store', sources: [{ refs: ['Store#VeinExtractorBundle'] }] },
+      {
+        menu: 'Store',
+        stacking: 'multiply',
+        sources: [{ refs: ['Store#VeinExtractorBundle'] }],
+      },
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [{ refs: ['Challenges#RegularReward_GoldenVeinMulti'] }],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [{ refs: ['Cards#CardEffects_Misc_GoldenVein'] }],
       },
       {
         menu: 'Pets',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Pets#tabber-Duck_2'], marker: 'x' },
+          { refs: ['Pets#tabber-Duck_2'], stacking: 'multiply' },
           { refs: ['Pets#tabber-Totem_2'] },
         ],
       },
-      { menu: 'Construct', sources: [{ refs: ['Construct#GuardGilded'] }] },
+      {
+        menu: 'Construct',
+        stacking: 'multiply',
+        sources: [{ refs: ['Construct#GuardGilded'] }],
+      },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#Upgrades_T1_GoldenVeinMultiplier'] }],
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W3_GoldenVeinMulti'] }],
       },
     ],
@@ -159,38 +219,38 @@ export const veinStatListings = [
     menus: [
       {
         menu: 'Store',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Store#VeinExtractorBundle'] }],
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Totem_2'] }],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Construct#JollyPlatinized'], marker: '+' },
+          { refs: ['Construct#JollyPlatinized'], stacking: 'add' },
           { refs: ['Construct#Fanq'] },
         ],
       },
       {
         menu: 'Stargazing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Stargazing#RainbowVeinChance_SSUpgrade'] }],
       },
       {
         menu: 'Arcanist',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Arcanist#Veinboyant'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W2_RainbowVeinChance'] }],
       },
-      { menu: 'Floors', marker: '+', sources: [{ refs: ['Floors#WQ16'] }] },
+      { menu: 'Floors', stacking: 'add', sources: [{ refs: ['Floors#WQ16'] }] },
     ],
   },
   {
@@ -199,10 +259,12 @@ export const veinStatListings = [
     menus: [
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [{ refs: ['Skill-Tree#InsaneInTheVeinGain'] }],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
           { refs: ['Cards#CardEffects_Misc_RainbowVein'] },
           { refs: ['Cards#CardEffects_LegFish_GlacialShellstealer'] },
@@ -211,19 +273,22 @@ export const veinStatListings = [
       },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#Upgrades_T1_RainbowVeinMultiplier'] }],
       },
       {
         menu: 'Arcanist',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Arcanist#Veinboyant'] }],
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W3_RainbowVeinMulti'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W4_RainbowVeinMultiplier'] }],
       },
     ],
@@ -233,22 +298,22 @@ export const veinStatListings = [
     menus: [
       {
         menu: 'Cards',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Cards#CardEffects_Pets_Dino'] }],
       },
       {
         menu: 'Stargazing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Stargazing#BH14'] }],
       },
       {
         menu: 'Fishing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Fishing#tabber-Glacial_Shellstealer'] }],
       },
       {
         menu: 'Arcanist',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Arcanist#PartyFever'] },
           { refs: ['Arcanist#ExchangeUpgrade_GleamingVeinChance'] },
@@ -262,14 +327,17 @@ export const veinStatListings = [
     menus: [
       {
         menu: 'Drones',
+        stacking: 'multiply',
         sources: [{ refs: ['Drones#CoalUpgrades_GleamingVeinMultiplier'] }],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [{ refs: ['Cards#CardEffects_Misc_GleamingVein'] }],
       },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#tabber-Glacial_Shellstealer'] }],
       },
     ],
