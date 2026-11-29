@@ -180,6 +180,44 @@ describe('createSession', () => {
     expect(loadSignedIn(storage)).toBe(false);
   });
 
+  it('a sign-out that throws before it returns a promise shows its error, and a retry signs out', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    let throws = true;
+    const app = open(
+      {
+        ...cloud,
+        adapter: {
+          ...cloud.adapter,
+          signOut: () => {
+            if (throws) throw new Error('auth/internal-error');
+            return cloud.adapter.signOut();
+          },
+        },
+      },
+      storage,
+    );
+    app.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    app.session.signOut();
+    await vi.runAllTimersAsync();
+    const failed = app.state();
+    expect(failed).toMatchObject({
+      kind: 'signing-out',
+      account: { uid: 'uid-1' },
+    });
+    expect(failed.kind === 'signing-out' ? failed.error : undefined).toContain(
+      'Try again',
+    );
+
+    throws = false;
+    app.session.signOut();
+    await vi.runAllTimersAsync();
+    expect(app.state()).toEqual({ kind: 'signed-out' });
+    expect(loadSignedIn(storage)).toBe(false);
+  });
+
   it('sign-out does nothing while the sign-in popup is open, and the popup still signs in its account', async () => {
     // The popup signs in to uid-2; another tab signs in to uid-1 meanwhile.
     const cloud = fakeCloud(monday, {

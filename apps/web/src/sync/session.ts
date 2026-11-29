@@ -181,9 +181,11 @@ export const createSession = (options: SessionOptions): Session => {
       setState({ kind: 'signing-out', account });
       // Signed out only once Firebase removed the saved session: until then a reload or the next
       // sign-in on this device restores this account. `aiom.signedIn` stays set so a reload shows it.
-      void cloud.then((adapter) =>
-        adapter.signOut().then(
-          () => {
+      // One chain: an adapter that throws before it returns a promise fails like a rejection.
+      void cloud
+        .then((adapter) => adapter.signOut().then(() => adapter))
+        .then(
+          (adapter) => {
             removing = undefined;
             // Firebase says null before this resolves; an account after that signed in elsewhere.
             // On null the doc keeps its owner: signing back in to it is last-write-wins.
@@ -199,8 +201,7 @@ export const createSession = (options: SessionOptions): Session => {
                 'Sign-out failed: sync has stopped, but this browser may still be signed in to this account. Try again.',
             });
           },
-        ),
-      );
+        );
     },
     flush: () => {
       sync?.flush();
