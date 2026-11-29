@@ -78,14 +78,16 @@ export function Privacy() {
         <ul class={list}>
           <li>the tools you enabled;</li>
           <li>
-            the game export you pasted, as raw text, and when you imported it;
+            the game export you pasted or picked as a file, stored exactly as
+            given, and when you imported it. Anything the export contains is
+            stored with it;
           </li>
           <li>
             the stats you entered by hand, including values AIOM can't use;
           </li>
           <li>when your data last changed, and its format version.</li>
         </ul>
-        <p>It holds no name, email address or photo.</p>
+        <p>AIOM adds no name, email address or photo to it.</p>
       </Part>
 
       <Part title="What your sign-in holds">
