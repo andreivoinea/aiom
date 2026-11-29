@@ -1336,11 +1336,39 @@ export const giftRolls = [
     roll: 'rare',
     reward: { kind: 'resource', resource: 'Miner Skin', min: 1, max: 1 },
     chance: 0.005,
+    replacement: {
+      when: {
+        mode: 'AND',
+        criteria: [
+          {
+            criteriaMenu: 'Skins',
+            criteriaId: 'Unowned Miner Skins',
+            operator: '=',
+            criterion: 0,
+          },
+        ],
+      },
+      reward: { kind: 'resource', resource: 'Gems', min: 80, max: 130 },
+    },
   },
   {
     roll: 'rare',
     reward: { kind: 'resource', resource: 'Gilded Miner Skin', min: 1, max: 1 },
     chance: 0.0005,
+    replacement: {
+      when: {
+        mode: 'AND',
+        criteria: [
+          {
+            criteriaMenu: 'Skins',
+            criteriaId: 'Gildable Miner Skins',
+            operator: '=',
+            criterion: 0,
+          },
+        ],
+      },
+      reward: { kind: 'resource', resource: 'Gifts', min: 25, max: 25 },
+    },
   },
   {
     roll: 'rare',

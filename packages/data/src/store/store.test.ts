@@ -176,6 +176,36 @@ describe('store values match the wiki', () => {
     });
   });
 
+  it('the skin rolls keep their place and chance and fall back to 80-130 Gems or 25 Gifts', () => {
+    const none = (criteriaId: string) => ({
+      mode: 'AND',
+      criteria: [
+        { criteriaMenu: 'Skins', criteriaId, operator: '=', criterion: 0 },
+      ],
+    });
+    const rare = store.giftRolls.filter((r) => r.roll === 'rare');
+    const replaced = rare.filter((r) => 'replacement' in r);
+    expect(replaced.map((r) => rare.indexOf(r))).toEqual([17, 18]);
+    expect(replaced).toMatchObject([
+      {
+        reward: { resource: 'Miner Skin' },
+        chance: 1 / 200,
+        replacement: {
+          when: none('Unowned Miner Skins'),
+          reward: { kind: 'resource', resource: 'Gems', min: 80, max: 130 },
+        },
+      },
+      {
+        reward: { resource: 'Gilded Miner Skin' },
+        chance: 1 / 2000,
+        replacement: {
+          when: none('Gildable Miner Skins'),
+          reward: { kind: 'resource', resource: 'Gifts', min: 25, max: 25 },
+        },
+      },
+    ]);
+  });
+
   it('gem upgrades, packs and freebie values', () => {
     expect(byId(store.gemUpgrades, 'pickaxe_damage')).toEqual({
       id: 'pickaxe_damage',

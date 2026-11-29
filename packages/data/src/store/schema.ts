@@ -129,6 +129,16 @@ export const GiftRoll = Schema.Struct({
   reward: GiftReward,
   chance: Chance,
   requirement: Schema.optionalKey(Requirement),
+  /**
+   * Duplicate protection of the skin rolls: while `when` holds the roll gives this `reward`
+   * instead, at the same place and chance. It is not a skin, so the loot multiplier rolls apply
+   * (the Store footnote says so for the Gilded Skin's 25 Gifts). Criteria: `Skins` /
+   * `Unowned Miner Skins` (base skins not owned) and `Gildable Miner Skins` (owned base skins
+   * without their Gilded Skin).
+   */
+  replacement: Schema.optionalKey(
+    Schema.Struct({ when: Requirement, reward: GiftReward }),
+  ),
 });
 export type GiftRoll = typeof GiftRoll.Type;
 
