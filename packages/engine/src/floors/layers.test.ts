@@ -1,0 +1,61 @@
+import { floorLayers, veinLayers } from '@aiom/data';
+import { describe, expect, it } from 'vitest';
+import { expectedLayeredMultiplier, layeredMultiplier } from './layers';
+
+describe('layeredMultiplier', () => {
+  it('multiplies the layers a floor rolled', () => {
+    // Floors rev 31647: Golden 5x and Rainbow 50x make a Golden Rainbow Floor 250x.
+    expect(layeredMultiplier(floorLayers, new Set(['golden', 'rainbow']))).toBe(
+      250,
+    );
+    expect(
+      layeredMultiplier(floorLayers, new Set(['rainbow', 'galactic']), {
+        galactic: { chance: 0, multiplier: 12 },
+      }),
+    ).toBe(600);
+    expect(layeredMultiplier(floorLayers, new Set())).toBe(1);
+  });
+
+  it('rejects a layer whose precursor did not roll', () => {
+    expect(() => layeredMultiplier(floorLayers, new Set(['galactic']))).toThrow(
+      RangeError,
+    );
+    expect(() => layeredMultiplier(veinLayers, new Set(['rainbow']))).toThrow(
+      RangeError,
+    );
+  });
+});
+
+describe('expectedLayeredMultiplier', () => {
+  it('averages independent and chained layers', () => {
+    // Always golden and rainbow: 5 × 50. Half the floors golden: 1 + 0.5 × 4 = 3.
+    expect(
+      expectedLayeredMultiplier(floorLayers, {
+        golden: { chance: 100 },
+        rainbow: { chance: 100 },
+      }),
+    ).toBe(250);
+    expect(
+      expectedLayeredMultiplier(floorLayers, { golden: { chance: 50 } }),
+    ).toBe(3);
+    // Rainbow 10%, Galactic 50% of those: 1 + 0.1 × (50 × (1 + 0.5 × 9) − 1) = 28.4.
+    expect(
+      expectedLayeredMultiplier(floorLayers, {
+        rainbow: { chance: 10 },
+        galactic: { chance: 50 },
+      }),
+    ).toBeCloseTo(28.4, 12);
+    // Veins: Gleaming 100% ×5 on top of no Golden.
+    expect(
+      expectedLayeredMultiplier(veinLayers, { gleaming: { chance: 100 } }),
+    ).toBe(5);
+  });
+
+  it('rejects a layer whose prerequisite is missing from the list', () => {
+    // Rainbow Vein needs Golden Vein: alone it cannot roll, which must not read as a 1x estimate.
+    const rainbow = veinLayers.filter((l) => l.id === 'rainbow');
+    expect(() =>
+      expectedLayeredMultiplier(rainbow, { rainbow: { chance: 100 } }),
+    ).toThrow(RangeError);
+  });
+});
