@@ -268,11 +268,11 @@ function StatRow(props: {
           </Show>
         </div>
       </Show>
-      <For each={notUsed()}>
+      <For each={notUsed()} keyed={(u) => `${u.field}.${u.key}`}>
         {(unused, index) => (
           <p class="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
             <span id={noteIdAt(index())} class="wrap-anywhere">
-              Your manual value {unused.saved} is not used: {unused.reason}.
+              Your manual value {unused().saved} is not used: {unused().reason}.
             </span>
             <button
               type="button"
@@ -280,7 +280,7 @@ function StatRow(props: {
               aria-label={`Clear manual ${props.definition.label}`}
               aria-describedby={noteIdAt(index())}
               onClick={() => {
-                clear(unused);
+                clear(unused());
               }}
             >
               Clear
