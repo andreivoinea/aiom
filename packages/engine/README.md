@@ -35,3 +35,4 @@ from the one below. `cumulativeCost(spec, from, to)` sums levels `from + 1 … t
 resolve gain-list tiers into a `StatSource` themselves. Effects also take `times`, the wiki's
 `x` operator (`x1` at level 100 → ×100), which resolves to an ungrouped `multiply`. Its level
 is a count, so a count of 0 gives ×0; callers omit the effects of things the player does not own.
+A negative level or count gives no source.
