@@ -10,7 +10,8 @@ const statusText: Record<SyncStatus, string> = {
   synced: 'Synced across your devices.',
   unreadable:
     'Your synced data was saved by a newer version of AIOM. Reload the page to update; nothing syncs until then.',
-  error: 'Sync failed. Your data is still saved in this browser.',
+  error:
+    'Sync failed. Your changes stay in this browser; your next change or a reload tries again.',
 };
 
 const button =

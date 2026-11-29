@@ -1,6 +1,6 @@
 import type { UserStore } from '../user/store';
 import type { UserDoc } from '../user/userDoc';
-import type { SyncAdapter } from './adapter';
+import type { RemoteSnapshot, SyncAdapter } from './adapter';
 import { decide } from './merge';
 
 export type SyncStatus =
@@ -27,6 +27,10 @@ export const startSync = (
   let stopped = false;
   let writing = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The latest snapshot from the server: a refused write is merged against it. */
+  let latest: RemoteSnapshot | undefined;
+  /** `updatedAt` of a local doc the server refused. It is not sent again; a new edit is. */
+  let refused: string | undefined;
   const status = (next: SyncStatus) => {
     if (!stopped) options.onStatus(next);
   };
@@ -45,42 +49,56 @@ export const startSync = (
 
   const push = () => {
     cancelTimer();
+    const doc = local.current();
+    if (doc.updatedAt === refused) {
+      status('error');
+      return;
+    }
     writing += 1;
     status('saving');
-    cloud.writeDoc(uid, local.current()).then(
+    cloud.writeDoc(uid, doc).then(
       () => {
         writing -= 1;
         if (writing === 0) status('synced');
       },
       () => {
         writing -= 1;
+        refused = doc.updatedAt;
         status('error');
+        // E.g. a stale offline write: the server may hold a newer doc or schema. Merge, don't retry.
+        if (latest !== undefined) reconcile(latest);
       },
     );
+  };
+
+  const reconcile = (remote: RemoteSnapshot) => {
+    if (stopped) return;
+    const decision = decide(
+      { doc: local.current(), owner: local.owner() },
+      uid,
+      remote,
+    );
+    if (decision.action === 'wait') return;
+    if (decision.action === 'unreadable') {
+      inStep = false;
+      cancelTimer();
+      status('unreadable');
+      return;
+    }
+    if (decision.action === 'pull') {
+      cancelTimer(); // A pending edit lost to this doc: writing it now would undo the pull.
+      local.replace(decision.doc, uid, worthKeeping(decision.doc));
+    } else if (local.owner() !== uid) local.claim(uid);
+    inStep = true;
+    if (decision.action === 'push') push();
+    else if (writing === 0) status('synced');
   };
 
   const stopWatch = cloud.watchDoc(
     uid,
     (remote) => {
-      const decision = decide(
-        { doc: local.current(), owner: local.owner() },
-        uid,
-        remote,
-      );
-      if (decision.action === 'wait') return;
-      if (decision.action === 'unreadable') {
-        inStep = false;
-        cancelTimer();
-        status('unreadable');
-        return;
-      }
-      if (decision.action === 'pull') {
-        cancelTimer(); // A pending edit lost to this doc: writing it now would undo the pull.
-        local.replace(decision.doc, uid, worthKeeping(decision.doc));
-      } else if (local.owner() !== uid) local.claim(uid);
-      inStep = true;
-      if (decision.action === 'push') push();
-      else if (writing === 0) status('synced');
+      latest = remote;
+      reconcile(remote);
     },
     () => {
       status('error');

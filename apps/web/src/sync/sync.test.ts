@@ -8,15 +8,53 @@ import { startSync, type SyncStatus } from './sync';
 
 const DEBOUNCE = 500;
 
-/** One account's doc on the server. Writes echo back like Firestore's latency compensation. */
-const fakeCloud = (initial?: unknown) => {
-  let stored = initial;
+/** The rules a later task adds to Firestore: `updatedAt` must grow, `schemaVersion` must not drop. */
+interface ServerDoc {
+  readonly updatedAt: string;
+  readonly schemaVersion: number;
+}
+const allowed = (previous: ServerDoc | undefined, next: ServerDoc) =>
+  previous === undefined ||
+  (Date.parse(next.updatedAt) > Date.parse(previous.updatedAt) &&
+    next.schemaVersion >= previous.schemaVersion);
+
+/**
+ * One account's doc on the server, as Firestore shows it to one browser. Online, a write reaches
+ * the server at once and comes back as a snapshot. Offline, writes queue and reach the server in
+ * order on reconnect. The server checks each write against the rules.
+ */
+const fakeCloud = (initial?: ServerDoc) => {
+  let server = initial;
   let listener: ((remote: RemoteSnapshot) => void) | undefined;
+  /** `refuseAll`: every write fails, like a locked project. */
+  const state = { online: true, refuseAll: false };
   const writes: UserDoc[] = [];
+  const queue: {
+    doc: UserDoc;
+    resolve: () => void;
+    reject: (error: Error) => void;
+  }[] = [];
   const snapshot = (): RemoteSnapshot =>
-    stored === undefined
+    server === undefined
       ? { exists: false, fromCache: false }
-      : { exists: true, data: structuredClone(stored) };
+      : { exists: true, data: structuredClone(server) };
+  const send = () => {
+    if (state.online) listener?.(snapshot());
+  };
+  /** Sends the queued writes in order. False when the server refused any. */
+  const deliver = () => {
+    let accepted = true;
+    for (const write of queue.splice(0)) {
+      if (!state.refuseAll && allowed(server, write.doc)) {
+        server = structuredClone(write.doc);
+        write.resolve();
+      } else {
+        accepted = false;
+        write.reject(new Error('permission-denied'));
+      }
+    }
+    return accepted;
+  };
   const adapter: Pick<SyncAdapter, 'watchDoc' | 'writeDoc'> = {
     watchDoc: (_uid, onRemote) => {
       listener = onRemote;
@@ -26,22 +64,37 @@ const fakeCloud = (initial?: unknown) => {
     },
     writeDoc: (_uid, doc) => {
       writes.push(doc);
-      stored = structuredClone(doc);
-      listener?.(snapshot());
-      return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        queue.push({ doc, resolve, reject });
+        if (!state.online) return;
+        // An accepted write shows at once; after a refusal the server's doc comes back later.
+        if (deliver()) send();
+        else setTimeout(send, 0);
+      });
     },
   };
   return {
     adapter,
+    state,
     writes,
-    stored: () => stored,
+    stored: () => server,
     /** The server answers (first connect, reconnect, or another device wrote). */
-    serverSends: () => listener?.(snapshot()),
+    serverSends: send,
     /** Offline with nothing cached: Firestore reports a missing doc "from cache". */
     cacheSendsNothing: () => listener?.({ exists: false, fromCache: true }),
-    anotherDeviceWrites: (doc: unknown) => {
-      stored = doc;
-      listener?.(snapshot());
+    /** Reaches the server; this browser hears of it only while online. */
+    anotherDeviceWrites: (doc: ServerDoc) => {
+      server = doc;
+      send();
+    },
+    goOffline: () => {
+      state.online = false;
+    },
+    /** Sends the queued writes; with `answer`, the server's snapshot comes before the replies. */
+    goOnline: (answer = true) => {
+      state.online = true;
+      deliver();
+      if (answer) send();
     },
   };
 };
@@ -376,5 +429,105 @@ describe('startSync and the owner of the local doc', () => {
     cloud.anotherDeviceWrites(later);
     expect(local.current()).toEqual(later);
     expect(stored(storage, REPLACED_KEY)).toMatchObject({ doc: tuesday });
+  });
+});
+
+describe('startSync with writes the server refuses', () => {
+  const later = doc('2026-12-01T10:00:00.000Z', ['later']);
+  const inStep = () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const local = localWith(monday, ME, storage);
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    return { cloud, storage, local, statuses };
+  };
+
+  it.each([
+    ['the snapshot comes first', true],
+    ['the refusal comes first', false],
+  ])(
+    'an offline edit that lost to a newer doc is refused, merged and backed up (%s)',
+    async (_, answer) => {
+      const { cloud, storage, local, statuses } = inStep();
+      cloud.goOffline();
+      local.update((d) => withToolEnabled(d, 'offline', true));
+      await vi.runAllTimersAsync();
+      cloud.anotherDeviceWrites(later);
+      cloud.goOnline(answer);
+      await vi.runAllTimersAsync();
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      expect(cloud.writes).toHaveLength(1);
+      expect(cloud.stored()).toEqual(later);
+      expect(local.current()).toEqual(later);
+      expect(stored(storage, REPLACED_KEY)).toMatchObject({
+        doc: { enabledTools: ['monday', 'offline'] },
+      });
+      expect(statuses.at(-1)).toBe('synced');
+    },
+  );
+
+  it('a refused write is not sent again while it is the newest doc; the next edit is', async () => {
+    const { cloud, local, statuses } = inStep();
+    cloud.state.refuseAll = true;
+    local.update((d) => withToolEnabled(d, 'a', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toHaveLength(1);
+    expect(statuses.at(-1)).toBe('error');
+
+    cloud.state.refuseAll = false;
+    local.update((d) => withToolEnabled(d, 'b', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toHaveLength(2);
+    expect(cloud.stored()).toEqual(local.current());
+    expect(statuses.at(-1)).toBe('synced');
+  });
+
+  it('never writes over a newer schema that reached the server while offline', async () => {
+    const { cloud, local, statuses } = inStep();
+    const newerApp = { ...later, schemaVersion: 2 };
+    cloud.goOffline();
+    local.update((d) => withToolEnabled(d, 'offline', true));
+    await vi.runAllTimersAsync();
+    cloud.anotherDeviceWrites(newerApp);
+    cloud.goOnline();
+    await vi.runAllTimersAsync();
+    local.update((d) => withToolEnabled(d, 'after', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(newerApp);
+    expect(cloud.writes).toHaveLength(1);
+    expect(statuses.at(-1)).toBe('unreadable');
+    expect(local.current().enabledTools).toEqual([
+      'monday',
+      'offline',
+      'after',
+    ]);
+  });
+
+  it('an edit still in its debounce when a newer doc arrives is not written', async () => {
+    const { cloud, local, statuses } = inStep();
+    local.update((d) => withToolEnabled(d, 'lost', true));
+    cloud.anotherDeviceWrites(later);
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toEqual([]);
+    expect(local.current()).toEqual(later);
+    expect(statuses.at(-1)).toBe('synced');
+  });
+
+  it('edits queued offline reach the server in order once back online', async () => {
+    const { cloud, local, statuses } = inStep();
+    cloud.goOffline();
+    local.update((d) => withToolEnabled(d, 'a', true));
+    await vi.runAllTimersAsync();
+    local.update((d) => withToolEnabled(d, 'b', true));
+    await vi.runAllTimersAsync();
+    expect(statuses.at(-1)).toBe('saving');
+
+    cloud.goOnline();
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toHaveLength(2);
+    expect(cloud.stored()).toEqual(local.current());
+    expect(statuses.at(-1)).toBe('synced');
   });
 });
