@@ -937,12 +937,11 @@ export const statues = [
     bonuses: {
       normal: [
         {
-          effect: {
-            stat: 'All Damage',
-            operation: 'multiply',
-            group: 'Construct',
-            gain: 0.5,
-          },
+          effect: { stat: 'Pickaxe Damage', operation: 'multiply', gain: 0.5 },
+          per: 'W4 Statue',
+        },
+        {
+          effect: { stat: 'Bomb Damage', operation: 'multiply', gain: 0.5 },
           per: 'W4 Statue',
         },
         {
@@ -963,12 +962,11 @@ export const statues = [
           per: 'W4 Gilded Statue',
         },
         {
-          effect: {
-            stat: 'All Damage',
-            operation: 'multiply',
-            group: 'Construct',
-            gain: 0.65,
-          },
+          effect: { stat: 'Pickaxe Damage', operation: 'multiply', gain: 0.65 },
+          per: 'W4 Statue',
+        },
+        {
+          effect: { stat: 'Bomb Damage', operation: 'multiply', gain: 0.65 },
           per: 'W4 Statue',
         },
         {

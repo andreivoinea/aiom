@@ -52,15 +52,18 @@ describe('construct data', () => {
     expect(rhythm.bonuses.normal[0]).toEqual({
       effect: { stat: 'Pickaxe Damage', operation: 'multiply', gain: 2 },
     });
-    expect(statues[18].bonuses.normal[0]).toEqual({
-      effect: {
-        stat: 'All Damage',
-        operation: 'multiply',
-        group: 'Construct',
-        gain: 0.5,
+    // Comfort "All Damage +50% Per W4 Statue": its own factor on both damages (Stats/Bombs
+    // rev 30608 `×`; User:Painezor/sandbox rev 24515 for Pickaxe Damage).
+    expect(statues[18].bonuses.normal.slice(0, 2)).toEqual([
+      {
+        effect: { stat: 'Pickaxe Damage', operation: 'multiply', gain: 0.5 },
+        per: 'W4 Statue',
       },
-      per: 'W4 Statue',
-    });
+      {
+        effect: { stat: 'Bomb Damage', operation: 'multiply', gain: 0.5 },
+        per: 'W4 Statue',
+      },
+    ]);
   });
 
   it('has 9 cost rows per world and state (World 4: normal, gilded)', () => {
