@@ -35,11 +35,13 @@ export type StatSource = typeof StatSource.Type;
 /**
  * What one level of an upgrade/card/etc. contributes. `gain` per level is the amount for `add`,
  * the bonus for `multiply` (`1.5x` → 0.5, `+3%` → 0.03), and the value itself for `set`.
+ * `times` is the wiki's `x` operator (`x1`): a factor of gain·level that never groups, e.g.
+ * Block Bonker `x1` at Highest Stage 100 → ×100 (Module:SkillTree).
  */
 export const StatEffect = Schema.Union([
   Schema.Struct({
     stat,
-    operation: Schema.Literals(['add', 'set']),
+    operation: Schema.Literals(['add', 'set', 'times']),
     group: noGroup,
     gain: Schema.Finite,
   }),
@@ -54,19 +56,27 @@ export type StatEffect = typeof StatEffect.Type;
 
 /**
  * The source an effect produces at `level` (Module:StatSource `value`): add gain·level,
- * multiply 1 + gain·level, set gain. Level 0 means not owned: no source.
+ * multiply 1 + gain·level, set gain, times an ungrouped multiply of gain·level. Level 0 means
+ * not owned: no source.
  */
 export function effectAt(
   effect: StatEffect,
   level: number,
 ): StatSource | undefined {
   if (level <= 0) return undefined;
-  if (effect.operation === 'multiply') {
-    const { gain, ...fields } = effect;
-    return { ...fields, value: 1 + gain * level };
+  const { stat, gain } = effect;
+  switch (effect.operation) {
+    case 'add':
+      return { stat, operation: 'add', value: gain * level };
+    case 'set':
+      return { stat, operation: 'set', value: gain };
+    case 'times':
+      return { stat, operation: 'multiply', value: gain * level };
+    case 'multiply': {
+      const { gain: bonus, ...fields } = effect;
+      return { ...fields, value: 1 + bonus * level };
+    }
   }
-  const { gain, ...fields } = effect;
-  return { ...fields, value: effect.operation === 'add' ? gain * level : gain };
 }
 
 /**

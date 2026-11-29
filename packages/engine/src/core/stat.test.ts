@@ -98,6 +98,30 @@ describe('effectAt', () => {
     });
   });
 
+  it('resolves the x operator to an ungrouped factor of gain·level', () => {
+    // Module:SkillTree rev 32018: Block Bonker's Highest Stage leaf is `x1` capped at 100.
+    // Module:StatSource rev 32016 `value` gives 1 × 100 = 100, a `mul` source. A `multiply`
+    // effect with gain 1 would give 101.
+    const bonker = effectAt(
+      { stat: 'Block Bonker', operation: 'times', gain: 1 },
+      100,
+    );
+    expect(bonker).toEqual({
+      stat: 'Block Bonker',
+      operation: 'multiply',
+      value: 100,
+    });
+    expect(statTotal('Block Bonker', 1, bonker ? [bonker] : [])).toBe(100);
+    expect(() =>
+      Schema.decodeUnknownSync(StatEffect)({
+        stat: 'Block Bonker',
+        operation: 'times',
+        group: 'Skills',
+        gain: 1,
+      }),
+    ).toThrow();
+  });
+
   it('produces no source at level 0', () => {
     expect(effectAt(effect('set', 1), 0)).toBeUndefined();
     expect(effectAt(effect('add', 2), 0)).toBeUndefined();
