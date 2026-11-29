@@ -7,10 +7,35 @@ import type { StatKeyFamily, StatKeyRow } from './keys';
  * Canonical names, formats and aliases: User:Painezor/Stats (D34: its names are canonical; the
  * PR #2 label stays an alias). Keys without a Painezor row take their name from their data labels
  * (a system-qualified name where those labels are scoped) and an inferred format. Every other
- * alias is a stat label as a data package writes it (D30).
+ * alias is a stat label as a data package writes it (D30). The other sources are the revisions
+ * the curated keys, names, formats, aliases, groups and families rest on, e.g. Stats/Misc-Unlisted
+ * for the independent freebie bonus relic roll (`freebie_bonus_relic_chance`).
  */
 export const statKeySources = [
   wikiSource('User:Painezor/Stats', 32012, null),
+  wikiSource('Arcanist', 32861, '2.2.23'),
+  wikiSource('Archaeology', 32882, '2.2.23'),
+  wikiSource('Cards/Card Effects/Archaeology', 26715, null),
+  wikiSource('Cards/Card Effects/Bombs', 23919, null),
+  wikiSource('Chests', 32677, '2.2.23'),
+  wikiSource('Drones', 32997, '2.2.23'),
+  wikiSource('Founder', 32612, '2.2.23'),
+  wikiSource('Guides/Progression Guide', 32939, null),
+  wikiSource('Guides/Working With ExportStats/example.json', 26131, null),
+  wikiSource('Items', 32059, '2.2.23'),
+  wikiSource('Lootbugs', 31651, '2.2.23'),
+  wikiSource('Obelisk', 32644, '2.2.23'),
+  wikiSource('Offline', 31039, '2.2.23'),
+  wikiSource('Pets', 32896, '2.2.23'),
+  wikiSource('Stats/Bombs', 30608, null),
+  wikiSource('Stats/Bombs-Unlisted', 31416, null),
+  wikiSource('Stats/Crafting', 30815, null),
+  wikiSource('Stats/Drones', 31215, null),
+  wikiSource('Stats/Misc', 30553, null),
+  wikiSource('Stats/Misc-Unlisted', 31582, null),
+  wikiSource('Stats/Ore', 32127, null),
+  wikiSource('Stats/Pickaxe', 29802, null),
+  wikiSource('Store', 31921, '2.2.23'),
 ] as const;
 
 /** Every stat key: `[canonical label, format, ...aliases]`. */
