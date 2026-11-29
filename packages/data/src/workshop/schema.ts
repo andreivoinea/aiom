@@ -13,7 +13,11 @@ export const WorkshopUpgrade = Schema.Struct({
   jsonIndex: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   world: Schema.Literals([1, 2, 3, 4]),
   name: Schema.NonEmptyString,
-  /** Obelisk level the Workshop article lists for buying it. */
+  /**
+   * Obelisk level from which it can be bought: User:Painezor/Workshop's, which counts the World
+   * Monument gate (OB42 for W3 Bomb Damage and Morph Chance, OB64 for W4 Pickaxe & Bomb Damage
+   * and Starfruit; the Workshop article lists 40 / 40 / 62 / 63).
+   */
   minObelisk: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   /** Max level before the Workshop Upgrade Cap increase. */
   baseMaxLevel: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),

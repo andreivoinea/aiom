@@ -400,7 +400,7 @@ export const workshopUpgrades = [
     jsonIndex: 21,
     world: 3,
     name: 'Bomb Damage',
-    minObelisk: 40,
+    minObelisk: 42,
     baseMaxLevel: 20,
     effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.15 }],
     cost: {
@@ -419,7 +419,7 @@ export const workshopUpgrades = [
     jsonIndex: 18,
     world: 3,
     name: 'Morph Chance',
-    minObelisk: 40,
+    minObelisk: 42,
     baseMaxLevel: 25,
     effects: [{ stat: 'Morph Chance', operation: 'add', gain: 0.1 }],
     cost: {
@@ -558,7 +558,7 @@ export const workshopUpgrades = [
     jsonIndex: 26,
     world: 4,
     name: 'Pickaxe & Bomb Damage',
-    minObelisk: 62,
+    minObelisk: 64,
     baseMaxLevel: 30,
     effects: [
       { stat: 'Pickaxe Damage', operation: 'multiply', gain: 0.1 },
@@ -580,7 +580,7 @@ export const workshopUpgrades = [
     jsonIndex: 27,
     world: 4,
     name: 'Starfruit: All Star Multi',
-    minObelisk: 63,
+    minObelisk: 64,
     baseMaxLevel: 30,
     effects: [
       {

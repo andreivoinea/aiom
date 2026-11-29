@@ -65,6 +65,12 @@ describe('workshop data', () => {
     );
   });
 
+  it('counts the World Monument gate in the Obelisk level (Obelisk rev 32644 footnotes)', () => {
+    expect(byId.get('w3_bomb_damage')?.minObelisk).toBe(42);
+    expect(byId.get('w4_pickaxe_and_bomb_damage')?.minObelisk).toBe(64);
+    expect(byId.get('w4_star_fruit_all_star_multi')?.minObelisk).toBe(64);
+  });
+
   it('targets the stats the Stats pages list the upgrades under', () => {
     // Stats/Fishing rev 30616: a Drone Power Multiplier source; `+0.02x` adds to that multiplier.
     expect(byId.get('w3_fishing_drone_power')?.effects).toEqual([
