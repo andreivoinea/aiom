@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { CostSpec } from '../schema/cost';
-import { WikiSource } from '../schema/wiki';
+import { WikiSource } from '../schema/source';
 import * as costs from './costs';
 import * as data from './events';
 import * as guide from './guide';

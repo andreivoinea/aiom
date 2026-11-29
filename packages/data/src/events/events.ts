@@ -1,5 +1,5 @@
 import type { CostSpec } from '../schema/cost';
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 import type {
   EmporiumOffer,
   EventSeason,
