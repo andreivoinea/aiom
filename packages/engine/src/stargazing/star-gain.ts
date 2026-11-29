@@ -71,8 +71,13 @@ export interface StarGainInputs {
   readonly superTenChance: number;
   /** Star Auto Catch Chance, percentage points; more than 100 counts as 100 (D38). */
   readonly autoCatchChance: number;
-  /** How the star is kept while offline (`offlineStarGain`). */
+  /** How the player keeps the star while offline (`offlineStarGain`). */
   readonly following: StarFollowing;
+  /**
+   * How many of the star's 5 floors the player has unlocked, 0 to 5: following loses 1/5 of the
+   * offline gain for each floor not unlocked yet, wishing doesn't (Offline). Left out: all 5.
+   */
+  readonly unlockedFloors?: number | undefined;
 }
 
 /** Stars and Super Stars per hour. */
@@ -96,7 +101,10 @@ export interface StarGainEstimate {
   readonly superStarsPerSpawn: number;
   /** Auto-catch as a share, at most 1. */
   readonly autoCatch: number;
-  /** Share of offline gain the following mode keeps: 1, or 1/5 when not following. */
+  /**
+   * Share of offline gain the following mode keeps: 1 when wishing, the unlocked share of the
+   * star's floors when following, 1/5 when neither.
+   */
   readonly followShare: number;
   /** The offline factor on star gain, 0.85. */
   readonly offlineFactor: number;
@@ -122,7 +130,8 @@ export interface StarGainEstimate {
  *   and triple chances add none (Stargazing). A Super Star spawn is 10 at the 10x chance, else 3
  *   at the triple chance, else 1 (Stats/Stars). Assumption: the same order as stars.
  * - Online: spawned × auto-catch.
- * - Offline: `offlineStarGain` of the spawned stars × 0.85 (Offline). Assumption: Super Stars
+ * - Offline: `offlineStarGain` of the spawned stars at `unlockedFloors` × 0.85 (Offline).
+ *   Assumption: Super Stars
  *   take the same offline factors, as they spawn with their star and All Star Multiplier covers
  *   both (Stargazing).
  */
@@ -153,9 +162,14 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
     superStars: superSpawnsPerHour * superStarsPerSpawn,
   };
   const autoCatch = Math.min(inputs.autoCatchChance, 100) / 100;
+  const unlockedFloors = inputs.unlockedFloors ?? 5;
   const offline = (count: number) =>
-    offlineStarGain(count, inputs.autoCatchChance, inputs.following) *
-    OFFLINE_STAR_FACTOR;
+    offlineStarGain(
+      count,
+      inputs.autoCatchChance,
+      inputs.following,
+      unlockedFloors,
+    ) * OFFLINE_STAR_FACTOR;
   return {
     spawnChance,
     spawnsPerHour,
@@ -164,7 +178,7 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
     superSpawnsPerHour,
     superStarsPerSpawn,
     autoCatch,
-    followShare: offlineStarGain(1, 100, inputs.following),
+    followShare: offlineStarGain(1, 100, inputs.following, unlockedFloors),
     offlineFactor: OFFLINE_STAR_FACTOR,
     spawned,
     online: {

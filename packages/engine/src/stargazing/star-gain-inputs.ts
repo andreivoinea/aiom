@@ -33,8 +33,8 @@ export type StarGainRead =
   /** Stat ids with no usable value: missing, or not a number ≥ 0. */
   | { readonly missing: readonly string[] }
   | {
-      /** Every input but `following`, which the player chooses. */
-      readonly inputs: Omit<StarGainInputs, 'following'>;
+      /** Every input but the player's choices, `following` and `unlockedFloors`. */
+      readonly inputs: Omit<StarGainInputs, 'following' | 'unlockedFloors'>;
       readonly floorsPerMinute: number;
       readonly gameSpeed: number;
       /** Whether Ctrl+F 'Stars' is unlocked, so the player can choose to follow the star. */
@@ -44,9 +44,10 @@ export type StarGainRead =
     };
 
 /**
- * The player's `starGainEstimate` inputs, from export and manual stats, except `following`: the
- * player chooses it (Offline: following must be turned on before going offline, and a wish keeps
- * the full gain without it). Ctrl+F 'Stars' only decides whether `follow` can be chosen: the
+ * The player's `starGainEstimate` inputs, from export and manual stats, except the player's
+ * choices. `following`: following must be turned on before going offline, and a wish keeps the
+ * full gain without it (Offline). `unlockedFloors`: the export doesn't say which of the star's
+ * floors are unlocked. Ctrl+F 'Stars' only decides whether `follow` can be chosen: the
  * export's skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {

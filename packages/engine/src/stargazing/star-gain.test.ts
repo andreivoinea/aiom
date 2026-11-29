@@ -129,6 +129,21 @@ describe('starGainEstimate', () => {
     expect(none.online).toEqual(follow.online);
   });
 
+  it('loses a fifth of the followed star for each of its floors not unlocked', () => {
+    // Offline rev 31039: following alone loses 20% per floor of the star not unlocked yet, wishing
+    // doesn't. Stargazing rev 32700: Orion's floors are 65, 67 and 69 (World 2), 73 and 75
+    // (World 3). With World 2 only, 2,880 clears give 57.6 stars × 0.85 × 3/5 an hour.
+    const orion = { floorsPerHour: floorsPerHour(48, 1), unlockedFloors: 3 };
+    const follow = estimate(orion);
+    expect(follow.offline.stars).toBeCloseTo(29.376, 12);
+    expect(follow.followShare).toBe(0.6);
+    expect(estimate({ ...orion, following: 'wish' }).offline.stars).toBeCloseTo(
+      48.96,
+      12,
+    );
+    expect(estimate({ ...orion, following: 'none' }).followShare).toBe(0.2);
+  });
+
   it('combines the wiki rates at the 48 floors per minute cap', () => {
     // Floors rev 31647 (48/min), Stargazing rev 32700 (1/50, 1/100), Offline rev 31039 (0.85,
     // 1/5): 2,880 clears give 57.6 stars and 0.576 Super Stars an hour.
