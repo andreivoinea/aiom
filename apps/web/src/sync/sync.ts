@@ -96,8 +96,9 @@ export const startSync = (
         writing -= 1;
         // Even after `stop`: no snapshot may come to say the server has it.
         local.confirm(uid, doc);
-        // Not after a newer schema stopped sync: this ack is for an older write.
-        if (writing === 0 && inStep) status('synced');
+        // Not after a newer schema stopped sync: this ack is for an older write. Not while a newer
+        // edit waits: only the current doc on the server is synced.
+        if (writing === 0 && inStep && local.synced()) status('synced');
       },
       () => {
         writing -= 1;
@@ -171,6 +172,7 @@ export const startSync = (
     if (!inStep) return;
     cancelTimer();
     timer = setTimeout(push, options.debounceMs);
+    status('saving');
   });
 
   const flush = () => {

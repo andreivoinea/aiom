@@ -94,8 +94,9 @@ const decodeRecord = (input: unknown): LocalRecord | undefined => {
 
 /**
  * The saved record, or the empty one when none is saved. A saved value this version cannot read
- * is copied to `UNREADABLE_KEY` first. `undefined` when that copy fails: the original is then the
- * only copy, so nothing may be written to `STORAGE_KEY` this session.
+ * is copied to `UNREADABLE_KEY` first. `undefined` when that copy fails, or when `UNREADABLE_KEY`
+ * already holds a different value (it may be that value's only copy): both are then left as they
+ * are, and nothing may be written to `STORAGE_KEY` this session.
  */
 export const loadLocal = (
   storage: KeyValueStore | undefined,
@@ -105,7 +106,11 @@ export const loadLocal = (
   if (raw === null) return emptyRecord();
   const record = decodeRecord(parseJson(raw));
   if (record !== undefined) return record;
-  return write(storage, UNREADABLE_KEY, raw) ? emptyRecord() : undefined;
+  const copy = read(storage, UNREADABLE_KEY);
+  if (copy === raw) return emptyRecord();
+  return copy === null && write(storage, UNREADABLE_KEY, raw)
+    ? emptyRecord()
+    : undefined;
 };
 
 /** False when nothing was saved: no storage, or the write failed (e.g. full quota). */

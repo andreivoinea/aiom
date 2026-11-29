@@ -640,3 +640,66 @@ describe('startSync with writes the server refuses', () => {
     expect(statuses.at(-1)).toBe('synced');
   });
 });
+
+describe('startSync without browser storage', () => {
+  it('first sign-in pauses instead of replacing an edit it cannot back up', () => {
+    const cloud = fakeCloud(monday);
+    const local = createUserStore(undefined, tick);
+    local.update((d) => withToolEnabled(d, 'mine', true));
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    expect(local.current().enabledTools).toEqual(['mine']);
+    expect(statuses.at(-1)).toBe('paused');
+    expect(cloud.writes).toEqual([]);
+  });
+
+  it.each([
+    ['never edited', () => undefined],
+    [
+      'the same as the account',
+      (local: ReturnType<typeof localWith>) => {
+        local.update((d) => withToolEnabled(d, 'monday', true));
+      },
+    ],
+  ])('first sign-in still pulls a doc %s', (_, edit) => {
+    const cloud = fakeCloud(monday);
+    const local = createUserStore(undefined, tick);
+    edit(local);
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    expect(local.current()).toEqual(monday);
+    expect(statuses.at(-1)).toBe('synced');
+  });
+});
+
+describe('startSync status while an edit waits for the debounce', () => {
+  const inStep = () => {
+    const cloud = fakeCloud(monday);
+    const local = localWith(monday);
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    return { cloud, local, statuses };
+  };
+
+  it('shows saving as soon as an edit is made', () => {
+    const { local, statuses } = inStep();
+    local.update((d) => withToolEnabled(d, 'a', true));
+    expect(statuses.at(-1)).toBe('saving');
+  });
+
+  it('an ack for an older write never shows synced while a newer edit waits', async () => {
+    const { cloud, local, statuses } = inStep();
+    cloud.goOffline();
+    local.update((d) => withToolEnabled(d, 'a', true));
+    await vi.runAllTimersAsync();
+    local.update((d) => withToolEnabled(d, 'b', true));
+    cloud.goOnline(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cloud.writes).toHaveLength(1);
+    expect(statuses.at(-1)).toBe('saving');
+
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(local.current());
+    expect(statuses.at(-1)).toBe('synced');
+  });
+});
