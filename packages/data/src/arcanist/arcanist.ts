@@ -12,7 +12,7 @@ import type {
   SpellScaling,
 } from './schema';
 
-export const arcanistSource = wikiSource('Arcanist', 32861, null);
+export const arcanistSource = wikiSource('Arcanist', 32861, '2.2.23');
 
 export const arcanistDataSource = wikiSource(
   'User:Painezor/Arcanist/Data',

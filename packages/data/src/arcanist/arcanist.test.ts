@@ -135,6 +135,11 @@ describe('arcanist entity lists', () => {
 
 describe('arcanist spot checks', () => {
   // Arcanist rev 32861 unless noted.
+  it('records the version tag that spans several lines', () => {
+    // Arcanist rev 32861 opens with {{Version|2.2.23|0.9|…}}, its notes on the next lines.
+    expect(arcanistSource.gameVersion).toBe('2.2.23');
+  });
+
   it('reads essence blocks with every debuff', () => {
     expect(essences.find((e) => e.id === 'necrotic_essence')).toEqual({
       id: 'necrotic_essence',
