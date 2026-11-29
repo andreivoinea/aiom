@@ -9,9 +9,10 @@ import type { StatTable } from './definitions';
  * - "Guides/Working With ExportStats/example.json" rev 26131: the key set below (game v2.2.20).
  * - "User:Painezor/Stats" rev 32012: in-game stat names and categories.
  * - "Guides/Working With ExportStats/World{1,3,4}Statues" revs 26314, 26322, 26323: statue names.
+ * - "Guides/Working With ExportStats/SkillTreeMap" rev 32060: skill nodes 0-69 (array length 70).
  * Labels are in-game names; descriptions are ours.
  * Permalinks (https://shminer.miraheze.org/w/index.php?oldid=<rev>): 32685, 26131, 32012, 26314,
- * 26322, 26323.
+ * 26322, 26323, 32060.
  */
 
 const int = { kind: 'integer' } as const;
@@ -332,9 +333,11 @@ export const exportStatTable = {
 } as const satisfies StatTable;
 
 /*
- * Array export fields: every element is a number. Lengths are those of the v2.2.20 example; newer
- * game versions may append entries. Dock order (fishing): 0 Lake, 1 Desert, 2 Tundra, 3 Ocean,
- * 4 Nuclear, 5 Abyss, 6 Cave, 7 Volcano, 8 Sky, 9 Solaris, 10 Galaxy.
+ * Array export fields: every element is a number. Lengths are those of the v2.2.20 example, except
+ * where the owner's v2.2.52 export is longer (skill tree: 70); newer game versions may append
+ * entries, and lengths are documentation only (not enforced).
+ * Dock order (fishing): 0 Lake, 1 Desert, 2 Tundra, 3 Ocean, 4 Nuclear, 5 Abyss, 6 Cave,
+ * 7 Volcano, 8 Sky, 9 Solaris, 10 Galaxy.
  */
 export const exportArrayLengths = {
   /** World upgrade levels: [0] Upgrade Pickaxe, then the per-world upgrade lists. */
@@ -343,8 +346,8 @@ export const exportArrayLengths = {
   workshop_array: 37,
   /** Contract upgrade levels. */
   contracts_array: 34,
-  /** Skill node levels. Index order is not the in-game order (wiki: SkillTreeMap). */
-  skill_tree_nodes_array: 69,
+  /** Skill node levels. Index order is not the in-game order (wiki: SkillTreeMap, nodes 0-69). */
+  skill_tree_nodes_array: 70,
   /** Relic levels. Export order differs from the in-game order. */
   relics_array: 31,
   /** Gem store upgrade levels. */
