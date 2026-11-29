@@ -11,9 +11,14 @@ export const pickaxeStatListings = [
   {
     stat: 'Pickaxe Damage',
     menus: [
-      { menu: 'Prestige', sources: [{ refs: ['Prestige#tabber-Tier_1'] }] },
+      {
+        menu: 'Prestige',
+        stacking: 'multiply',
+        sources: [{ refs: ['Prestige#tabber-Tier_1'] }],
+      },
       {
         menu: 'Drones',
+        stacking: 'multiply',
         sources: [
           { refs: ['Drones#minotaurDrone'] },
           { refs: ['Drones#Drone_Suit_Upgrades'] },
@@ -21,14 +26,16 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Items',
+        stacking: 'multiply',
         sources: [
           { refs: ['Items#RockCake'] },
           { refs: ['Items#PrimalMeat'] },
-          { refs: ['Items#Hamburger'], marker: '+' },
+          { refs: ['Items#Hamburger'], stacking: 'add' },
         ],
       },
       {
         menu: 'Relics',
+        stacking: 'multiply',
         sources: [
           { refs: ['Chests#CommonRelic_PickaxeDamage'] },
           { refs: ['Chests#EpicRelic_PickaxeDamage'] },
@@ -36,6 +43,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [
           { refs: ['Store#Gem_Upgrades'] },
           { refs: ['Store#Founders_Bundle'] },
@@ -43,6 +51,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [
           { refs: ['Workshop#Upgrades_W1_PickaxeDamage'] },
           { refs: ['Workshop#Upgrades_W3_PickaxeDamage'] },
@@ -52,6 +61,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [
           { refs: ['Skill-Tree#SwingHarder'] },
           { refs: ['Skill-Tree#SuperDamage'] },
@@ -64,6 +74,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [
           {
             refs: [
@@ -80,6 +91,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
           { refs: ['Cards#CardEffects_Misc_Alex'] },
           { refs: ['Cards#CardEffects_Pets_Dwarf'] },
@@ -88,6 +100,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Pets',
+        stacking: 'multiply',
         sources: [
           { refs: ['Pets#tabber-Dwarf_2'] },
           { refs: ['Pets#tabber-Dwarf_2'] },
@@ -98,6 +111,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Construct',
+        stacking: 'multiply',
         sources: [
           { refs: ['Construct#Xanz'] },
           { refs: ['Construct#Vydn'] },
@@ -107,6 +121,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Stargazing',
+        stacking: 'multiply',
         sources: [
           { refs: ['Stargazing#Taurus'] },
           { refs: ['Stargazing#Scorpio'] },
@@ -114,11 +129,17 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#Upgrades_T1_PickaxeAndBombDamage'] }],
       },
-      { menu: 'Arcanist', sources: [{ refs: ['Arcanist#DiggyDiggyHole'] }] },
+      {
+        menu: 'Arcanist',
+        stacking: 'multiply',
+        sources: [{ refs: ['Arcanist#DiggyDiggyHole'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
           { refs: ['Upgrades#Upgrades_W1_UpgradePickaxe'] },
           { refs: ['Upgrades#Upgrades_W1_PickaxeDamage_1'] },
@@ -140,6 +161,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [
           { refs: ['Contracts#Upgrades_W1_PickaxeDamagePerContractComplete'] },
           { refs: ['Contracts#Upgrades_W1_PickaxeDamage'] },
@@ -151,12 +173,20 @@ export const pickaxeStatListings = [
   {
     stat: 'Pickaxe Attack Speed',
     menus: [
-      { menu: 'Items', sources: [{ refs: ['Items#BananaCoffee'] }] },
+      {
+        menu: 'Items',
+        stacking: 'multiply',
+        sources: [{ refs: ['Items#BananaCoffee'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
           { refs: ['Upgrades#Upgrades_W1_PickaxeAttackSpeed_1'] },
-          { refs: ['Upgrades#Upgrades_W1_PickaxeAttackSpeed_2'], marker: '+' },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeAttackSpeed_2'],
+            stacking: 'add',
+          },
         ],
       },
     ],
@@ -166,16 +196,32 @@ export const pickaxeStatListings = [
     menus: [
       {
         menu: 'Prestige',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Prestige#Artifacts_T1_PickaxeRadius'], marker: 'x' },
+          {
+            refs: ['Prestige#Artifacts_T1_PickaxeRadius'],
+            stacking: 'multiply',
+          },
         ],
       },
-      { menu: 'Items', sources: [{ refs: ['Items#Bread'] }] },
-      { menu: 'Skill-Tree', sources: [{ refs: ['Skill-Tree#SuperDamage'] }] },
+      {
+        menu: 'Items',
+        stacking: 'multiply',
+        sources: [{ refs: ['Items#Bread'] }],
+      },
+      {
+        menu: 'Skill-Tree',
+        stacking: 'multiply',
+        sources: [{ refs: ['Skill-Tree#SuperDamage'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_PickaxeRadius'], marker: 'x' },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeRadius'],
+            stacking: 'multiply',
+          },
         ],
       },
     ],
@@ -185,18 +231,33 @@ export const pickaxeStatListings = [
     menus: [
       {
         menu: 'Items',
+        stacking: 'multiply',
         sources: [
           { refs: ['Items#Apple'] },
-          { refs: ['Items#JuicyPlums'], marker: '+' },
+          { refs: ['Items#JuicyPlums'], stacking: 'add' },
         ],
       },
-      { menu: 'Skill-Tree', sources: [{ refs: ['Skill-Tree#LuckyStrikes'] }] },
+      {
+        menu: 'Skill-Tree',
+        stacking: 'multiply',
+        sources: [{ refs: ['Skill-Tree#LuckyStrikes'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_1'], marker: 'x' },
-          { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_2'], marker: '+' },
-          { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'], marker: '+' },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_1'],
+            stacking: 'multiply',
+          },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_2'],
+            stacking: 'add',
+          },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'],
+            stacking: 'add',
+          },
         ],
       },
     ],
@@ -206,13 +267,15 @@ export const pickaxeStatListings = [
     menus: [
       {
         menu: 'Items',
+        stacking: 'multiply',
         sources: [
           { refs: ['Items#Pike'] },
-          { refs: ['Items#JuicyPlums'], marker: '+' },
+          { refs: ['Items#JuicyPlums'], stacking: 'add' },
         ],
       },
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [
           { refs: ['Skill-Tree#LuckyStrikes'] },
           { refs: ['Skill-Tree#SuperDamage'] },
@@ -220,15 +283,26 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_1'], marker: 'x' },
-          { refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_2'], marker: '+' },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_1'],
+            stacking: 'multiply',
+          },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_2'],
+            stacking: 'add',
+          },
         ],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Contracts#Upgrades_W1_PickaxeCritDamage'], marker: 'x' },
+          {
+            refs: ['Contracts#Upgrades_W1_PickaxeCritDamage'],
+            stacking: 'multiply',
+          },
         ],
       },
     ],
@@ -238,22 +312,30 @@ export const pickaxeStatListings = [
     menus: [
       {
         menu: 'Prestige',
+        stacking: 'multiply',
         sources: [{ refs: ['Prestige#Artifacts_T2_PickaxeSuperCritChance'] }],
       },
       {
         menu: 'Skills',
+        stacking: 'multiply',
         sources: [{ refs: ['Skill-Tree#WaitMyCritsCanCrit'] }],
       },
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [
           { refs: ['Challenges#RegularReward_PickaxeSuperCritChance'] },
           { refs: ['Challenges#RegularReward_PickaxeandBombSuperCritChance'] },
         ],
       },
-      { menu: 'Cards', sources: [{ refs: ['Cards#CardEffects_Pets_Dwarf'] }] },
+      {
+        menu: 'Cards',
+        stacking: 'multiply',
+        sources: [{ refs: ['Cards#CardEffects_Pets_Dwarf'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
           { refs: ['Upgrades#Upgrades_W1_PickaxeSuperCritChance'] },
           { refs: ['Upgrades#Upgrades_W2_PickaxeSuperCritChance'] },
@@ -261,6 +343,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W1_PickaxeSuperCritChance'] }],
       },
     ],
@@ -270,12 +353,14 @@ export const pickaxeStatListings = [
     menus: [
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [
           { refs: ['Challenges#RegularReward_PickaxeSuperCritDamage'] },
         ],
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W1_PickaxeSuperCritDamage'] }],
       },
     ],
@@ -285,15 +370,25 @@ export const pickaxeStatListings = [
     menus: [
       {
         menu: 'Skills',
+        stacking: 'multiply',
         sources: [
           { refs: ['Skill-Tree#WaitMySuperCritsCanCrit'] },
           { refs: ['Skill-Tree#TonsOfDamage'] },
         ],
       },
-      { menu: 'Cards', sources: [{ refs: ['Cards#CardEffects_Pets_Dwarf'] }] },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Dwarf_2'] }] },
+      {
+        menu: 'Cards',
+        stacking: 'multiply',
+        sources: [{ refs: ['Cards#CardEffects_Pets_Dwarf'] }],
+      },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Dwarf_2'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
           { refs: ['Upgrades#Upgrades_W1_PickaxeUltraCritChance'] },
           { refs: ['Upgrades#Upgrades_W2_PickaxeUltraCritChance'] },
@@ -301,6 +396,7 @@ export const pickaxeStatListings = [
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [
           { refs: ['Contracts#Upgrades_W2_PickaxeAndBombUltraCritChance'] },
         ],
@@ -313,18 +409,22 @@ export const pickaxeStatListings = [
     menus: [
       {
         menu: 'Prestige',
+        stacking: 'multiply',
         sources: [{ refs: ['Prestige#Artifacts_T4_PickaxeOmegaCritChance'] }],
       },
       {
         menu: 'Skills',
+        stacking: 'multiply',
         sources: [{ refs: ['Skill-Tree#WaitMyUltraCritsCanCrit'] }],
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W2_OmegaCritChance'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [
           { refs: ['Contracts#Upgrades_W3_PickaxeAndBombOmegaCritChance'] },
         ],
