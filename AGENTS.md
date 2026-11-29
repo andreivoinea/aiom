@@ -56,7 +56,8 @@ pnpm e2e         # playwright smoke; builds and serves apps/web itself
 ## Game data
 
 - Every data file in `packages/data` records its source: wiki page title + revision id + fetch date.
-- Wiki content is CC BY-NC-SA 4.0. Do not copy prose. Extract numbers, tables, and formulas only. Licensing of the data folder is pending the owner's decision; until then keep the raw wiki dump out of git.
+- `packages/data` is CC BY-NC-SA 4.0 (the wiki's license; see `packages/data/LICENSE`); all other code is MIT. The project is non-commercial. Credit goes to the wiki contributors and the IOM Discord community.
+- Do not copy prose. Extract numbers, tables, and formulas only, restructured into typed data. Never commit the raw wiki dump.
 - A formula is a pure function with typed inputs and a unit test that reproduces a value stated on the wiki.
 - Unknown or ambiguous values: leave them out and list them in the PR body. Never invent numbers.
 - Local wiki dump (outside git): `/home/t3agent/aiom-wiki/` — `raw/` (wikitext, `raw/index.json` maps titles to files), `inventory.md|json` (every table/formula), `player-stats.md` (export format), `work-packages.md`. Read it; never copy files or prose into the repo.
