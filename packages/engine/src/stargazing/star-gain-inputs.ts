@@ -33,17 +33,21 @@ export type StarGainRead =
   /** Stat ids with no usable value: missing, or not a number ≥ 0. */
   | { readonly missing: readonly string[] }
   | {
-      readonly inputs: StarGainInputs;
+      /** Every input but `following`, which the player chooses. */
+      readonly inputs: Omit<StarGainInputs, 'following'>;
       readonly floorsPerMinute: number;
       readonly gameSpeed: number;
-      /** Where following came from: the export's skill tree, or Follow Stars Unlocked. */
+      /** Whether Ctrl+F 'Stars' is unlocked, so the player can choose to follow the star. */
+      readonly followUnlocked: boolean;
+      /** Where `followUnlocked` came from: the export's skill tree, or Follow Stars Unlocked. */
       readonly followFrom: 'skill_tree_nodes_array' | 'follow_stars_unlocked';
     };
 
 /**
- * The player's `starGainEstimate` inputs, from export and manual stats. The player follows the
- * star offline when Ctrl+F 'Stars' is unlocked: the export's skill tree says so, or, without it,
- * Follow Stars Unlocked. Assumption: a player with Ctrl+F uses it before going offline.
+ * The player's `starGainEstimate` inputs, from export and manual stats, except `following`: the
+ * player chooses it (Offline: following must be turned on before going offline, and a wish keeps
+ * the full gain without it). Ctrl+F 'Stars' only decides whether `follow` can be chosen: the
+ * export's skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const stats = effectiveStats(loaded);
@@ -76,19 +80,19 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const follow =
     node === undefined
       ? typeof unlocked === 'boolean'
-        ? { follows: unlocked, from: 'follow_stars_unlocked' as const }
+        ? { unlocked, from: 'follow_stars_unlocked' as const }
         : undefined
-      : { follows: node >= 1, from: 'skill_tree_nodes_array' as const };
+      : { unlocked: node >= 1, from: 'skill_tree_nodes_array' as const };
   if (follow === undefined) missing.push('follow_stars_unlocked');
   if (follow === undefined || missing.length > 0) return { missing };
   return {
     inputs: {
       ...rates,
       floorsPerHour: floorsPerHour(floorsPerMinute, gameSpeed),
-      following: follow.follows ? 'follow' : 'none',
     },
     floorsPerMinute,
     gameSpeed,
+    followUnlocked: follow.unlocked,
     followFrom: follow.from,
   };
 }

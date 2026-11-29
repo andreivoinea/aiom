@@ -54,22 +54,24 @@ describe('readStarGainInputs', () => {
         superTripleChance: 20,
         superTenChance: 8.4,
         autoCatchChance: 100,
-        following: 'follow',
       },
       floorsPerMinute: 48,
       gameSpeed: 4.025447711999999,
+      followUnlocked: true,
       followFrom: 'skill_tree_nodes_array',
     });
   });
 
-  it('follows only with Ctrl+F in the skill tree, whatever the manual stat says', () => {
+  it('reads the Ctrl+F unlock only from the skill tree, whatever the manual stat says', () => {
     const noCtrlF = skillTree.map((level, i) => (i === 38 ? 0 : level));
     const profile = withManual(
       imported({ ...ownerExport.stats, skill_tree_nodes_array: noCtrlF }),
       { floors_cleared_per_minute: 48, follow_stars_unlocked: true },
     );
-    const result = read(profile);
-    expect('inputs' in result && result.inputs.following).toBe('none');
+    expect(read(profile)).toMatchObject({
+      followUnlocked: false,
+      followFrom: 'skill_tree_nodes_array',
+    });
   });
 
   it('falls back to Follow Stars Unlocked without a skill tree', () => {
@@ -84,7 +86,7 @@ describe('readStarGainInputs', () => {
       }),
     );
     expect(manual).toMatchObject({
-      inputs: { following: 'none' },
+      followUnlocked: false,
       followFrom: 'follow_stars_unlocked',
     });
   });
