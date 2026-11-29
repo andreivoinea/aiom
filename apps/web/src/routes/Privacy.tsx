@@ -305,11 +305,6 @@ export function Privacy() {
           in with. The GDPR requires an answer within one month of your request
           (Art. 12(3)).
         </p>
-        <p>
-          You can also complain to a data protection authority:{' '}
-          <Owner text="supervisory authority (country of establishment)" />, or
-          the authority where you live or work.
-        </p>
       </Part>
 
       <Part title="Changes">
