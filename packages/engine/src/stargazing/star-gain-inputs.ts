@@ -51,8 +51,9 @@ export type StarGainRead =
  *   skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
  * - `unlockedFloors`: the export doesn't say which of the star's floors are unlocked.
  *
- * Assumption `rates-as-given`: the export's Game Speed Multiplier and Star Spawn Rate are used as
- * they are, whatever world penalty or running buff they include or leave out.
+ * Assumption `rates-as-given`: every rate read from the export is used as it is, whatever world
+ * penalty or running buff it includes or leaves out: Game Speed Multiplier, Star Spawn Rate, Super
+ * Star Spawn Rate, the double, triple, Super Star triple and 10x chances, and auto-catch.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const stats = effectiveStats(loaded);

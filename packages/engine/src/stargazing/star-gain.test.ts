@@ -203,6 +203,39 @@ describe('starGainEstimate', () => {
     ]);
   });
 
+  it('lists each assumption only past the edge that decides it', () => {
+    // Wishing, without Super Stars: only the rates as given.
+    const quiet: Partial<StarGainInputs> = {
+      following: 'wish',
+      superStarSpawnRate: 0,
+    };
+    const listed = (changes: Partial<StarGainInputs>) =>
+      estimate({ ...quiet, ...changes }).assumptions;
+    expect(listed({})).toEqual(['rates-as-given']);
+    // Any game speed but 1x, slower as well as faster.
+    expect(listed({ gameSpeed: 0.5 })).toEqual([
+      'game-speed',
+      'rates-as-given',
+    ]);
+    // The star's floors count only when following.
+    expect(listed({ following: 'none' })).toEqual(['rates-as-given']);
+    // One chance alone has no roll order, and a chance of exactly 100% needs no cap.
+    expect(listed({ doubleSpawnChance: 100 })).toEqual(['rates-as-given']);
+    expect(listed({ tripleSpawnChance: 100 })).toEqual(['rates-as-given']);
+    // (1/50) × 50 is exactly one spawn per clear.
+    expect(listed({ starSpawnRate: 50 })).toEqual(['rates-as-given']);
+    // The same edges for Super Stars, which bring their offline factors.
+    const superStars = ['rates-as-given', 'super-stars-offline'];
+    expect(listed({ superStarSpawnRate: 1, superTripleChance: 100 })).toEqual(
+      superStars,
+    );
+    expect(listed({ superStarSpawnRate: 1, superTenChance: 100 })).toEqual(
+      superStars,
+    );
+    // (1/100) × 100 is exactly one Super Star spawn per star spawn.
+    expect(listed({ superStarSpawnRate: 100 })).toEqual(superStars);
+  });
+
   it('rejects impossible inputs', () => {
     expect(() => estimate({ floorsPerMinute: -1 })).toThrow(RangeError);
     expect(() => estimate({ starSpawnRate: Number.NaN })).toThrow(RangeError);
@@ -221,6 +254,31 @@ describe('starGainFits', () => {
     ).toBe(false);
     expect(starGainFits({ ...base, starSpawnRate: 1e307 })).toBe(false);
     expect(() => estimate({ gameSpeed: 1e308 })).toThrow(RangeError);
+  });
+
+  it('rejects a Super Star count that passes the largest number on its own', () => {
+    // 100 star spawns an hour × 1e306 Super Star spawns each × 10 Super Stars; the stars fit.
+    expect(
+      starGainFits({ ...base, superStarSpawnRate: 1e308, superTenChance: 100 }),
+    ).toBe(false);
+  });
+
+  it('gives every rate of stats that fit a goal time, in every following mode', () => {
+    // 5,000 clears an hour pass the largest number past 3.6e304x game speed. Just below, 2e306
+    // stars spawn an hour, and the offline counts must fit too, wherever the spawned ones do.
+    for (const gameSpeed of [1e303, 1e304, 2e304, 3e304, 4e304]) {
+      for (const autoCatchChance of [1, 50, 100]) {
+        const stats = { ...base, gameSpeed, autoCatchChance };
+        if (!starGainFits(stats)) continue;
+        for (const following of ['wish', 'follow', 'none'] as const) {
+          const gain = starGainEstimate({ ...stats, following });
+          for (const rates of [gain.spawned, gain.online, gain.offline]) {
+            expect(hoursToGoal(5000, rates.stars)).toBeGreaterThan(0);
+            expect(hoursToGoal(5000, rates.superStars)).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
   });
 });
 
