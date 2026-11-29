@@ -40,8 +40,8 @@ function valueAt(
 /**
  * A card's gilding cost and drop odds (Module:Cards): its own override, else its category's
  * encoding at the card's `index`. A card without an index reads a one-segment encoding only.
- * Odds are not rounded: the wiki shows fish odds rounded down (Stonescale Carp 1,477,459.9 →
- * 1,477,459) and drone infernal odds rounded to the nearest (Chain 543,207.5 → 543,208).
+ * Fish odds are not rounded: the wiki shows them rounded down (Stonescale Carp 1,477,459.9 →
+ * 1,477,459) as display only.
  */
 export function cardTerms(
   card: Card,

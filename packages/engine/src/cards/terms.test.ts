@@ -56,7 +56,7 @@ describe('cardTerms', () => {
     expect(termsOf('carriagum_ore').standardOdds).toBe(2e34);
   });
 
-  it('resolves the fish and drone formulas unrounded', () => {
+  it('resolves the fish formulas unrounded and drone odds as the article rounds them', () => {
     // Cards/Fish card odds rev 30915: Stonescale Carp 1 in 1,477,459 / 14,774,599, shown rounded down.
     const carp = termsOf('stonescale_carp_fish');
     expect(Math.floor(carp.standardOdds ?? 0)).toBe(1_477_459);
@@ -64,7 +64,7 @@ describe('cardTerms', () => {
     expect(carp.infernalOdds).toBe(2e11);
     // Cards/Drone card odds rev 30916: Chain Bomber infernal 1 in 543,208 = round(98765 × 5.5);
     // Angler 86,400 and Prism 518,400 standard.
-    expect(termsOf('chain_drone').infernalOdds).toBe(543_207.5);
+    expect(termsOf('chain_drone').infernalOdds).toBe(543_208);
     expect(termsOf('angler_drone').standardOdds).toBe(86_400);
     expect(termsOf('prism_drone').standardOdds).toBe(518_400);
   });

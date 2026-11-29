@@ -235,7 +235,6 @@ export const cardCategoryTerms: readonly CardCategoryTerms[] = [
       { kind: 'constant', end: 9, value: 196605 },
       { kind: 'constant', end: 10, value: 393216 },
     ],
-    infernalOdds: [{ kind: 'linear', end: 0, base: 493825, step: 49382.5 }],
   },
   {
     category: 'misc',
@@ -292,7 +291,10 @@ export const cardCategoryTerms: readonly CardCategoryTerms[] = [
   },
 ];
 
-/** Cards whose own values replace their category's: pet and drone gilding, misc and pet odds. */
+/**
+ * Cards whose own values replace their category's: pet and drone gilding, misc odds, pet and
+ * drone infernal odds.
+ */
 export const cardTermsOverrides: readonly CardTermsOverride[] = [
   {
     card: 'crab_pet',
@@ -390,28 +392,71 @@ export const cardTermsOverrides: readonly CardTermsOverride[] = [
     gildingGems: 125000,
     infernalOdds: 1500,
   },
-  { card: 'bear_drone', gildingPrestigePoints: 2000000, gildingGems: 1000 },
-  { card: 'chain_drone', gildingPrestigePoints: 2250000, gildingGems: 1000 },
-  { card: 'midas_drone', gildingPrestigePoints: 2500000, gildingGems: 1000 },
-  { card: 'frogger_drone', gildingPrestigePoints: 2750000, gildingGems: 1000 },
+  {
+    card: 'bear_drone',
+    gildingPrestigePoints: 2000000,
+    gildingGems: 1000,
+    infernalOdds: 493825,
+  },
+  {
+    card: 'chain_drone',
+    gildingPrestigePoints: 2250000,
+    gildingGems: 1000,
+    infernalOdds: 543208,
+  },
+  {
+    card: 'midas_drone',
+    gildingPrestigePoints: 2500000,
+    gildingGems: 1000,
+    infernalOdds: 592590,
+  },
+  {
+    card: 'frogger_drone',
+    gildingPrestigePoints: 2750000,
+    gildingGems: 1000,
+    infernalOdds: 641973,
+  },
   {
     card: 'veinseeker_drone',
     gildingPrestigePoints: 3000000,
     gildingGems: 1000,
+    infernalOdds: 691355,
   },
   {
     card: 'starburst_drone',
     gildingPrestigePoints: 3250000,
     gildingGems: 1000,
+    infernalOdds: 740738,
   },
-  { card: 'elixir_drone', gildingPrestigePoints: 3500000, gildingGems: 1000 },
-  { card: 'void_drone', gildingPrestigePoints: 3750000, gildingGems: 1000 },
-  { card: 'angler_drone', gildingPrestigePoints: 4000000, gildingGems: 1000 },
-  { card: 'prism_drone', gildingPrestigePoints: 4250000, gildingGems: 250000 },
+  {
+    card: 'elixir_drone',
+    gildingPrestigePoints: 3500000,
+    gildingGems: 1000,
+    infernalOdds: 790120,
+  },
+  {
+    card: 'void_drone',
+    gildingPrestigePoints: 3750000,
+    gildingGems: 1000,
+    infernalOdds: 839503,
+  },
+  {
+    card: 'angler_drone',
+    gildingPrestigePoints: 4000000,
+    gildingGems: 1000,
+    infernalOdds: 888885,
+  },
+  {
+    card: 'prism_drone',
+    gildingPrestigePoints: 4250000,
+    gildingGems: 250000,
+    infernalOdds: 938268,
+  },
   {
     card: 'minotaur_drone',
     gildingPrestigePoints: 4500000,
     gildingGems: 250000,
+    infernalOdds: 987650,
   },
   {
     card: 'super_star_misc',

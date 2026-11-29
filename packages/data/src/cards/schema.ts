@@ -77,9 +77,9 @@ const encoding = Schema.optionalKey(Piecewise);
  * A category's gilding cost (paid once, in each of the three currencies) and drop odds per tier
  * (`1 in N` per roll: per ore mined, bar crafted, second of drone fuel, …), each a `Piecewise`
  * over the card `index`, as Module:Cards resolves User:Painezor/Cards/data's `i:…` encodings.
- * A missing key or a `none` segment means the wiki gives no value: no infernal tier (bombs,
- * arcanist cards), misc odds (per card only), standard pet odds (`1/(12 − new level)`, engine
- * `petCardChance`).
+ * A missing key or a `none` segment means the category has no value: no infernal tier (bombs,
+ * arcanist cards), per-card values only (misc odds, pet and drone infernal odds), standard pet
+ * odds (`1/(12 − new level)`, engine `petCardChance`).
  */
 export const CardCategoryTerms = Schema.Struct({
   category: CardCategory,
@@ -94,7 +94,10 @@ export type CardCategoryTerms = typeof CardCategoryTerms.Type;
 
 const amount = Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0)));
 
-/** One card's own values, replacing its category's: pet and drone gilding, misc and pet odds. */
+/**
+ * One card's own values, replacing its category's: pet and drone gilding, misc odds, pet and
+ * drone infernal odds (Cards' `round(98765 × (5 + n ÷ 2))`, stored rounded as its table shows).
+ */
 export const CardTermsOverride = Schema.Struct({
   card: EntityId,
   gildingGold: amount,
