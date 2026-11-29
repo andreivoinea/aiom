@@ -1,4 +1,5 @@
-import { decodeUserDoc, emptyUserDoc, type UserDoc } from './userDoc';
+import { Result, Schema } from 'effect';
+import { decodeUserDoc, emptyUserDoc, UserDoc } from './userDoc';
 
 /** The part of `Storage` this module uses. Every call may throw (blocked storage, full quota). */
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
@@ -58,41 +59,88 @@ const parseJson = (raw: string): unknown => {
 };
 
 /**
- * The saved doc, or the empty doc when none is saved. A saved doc this version cannot read is
- * copied to `UNREADABLE_KEY` first. `undefined` when that copy fails: the original is then the
+ * The saved doc and the account it belongs to, under one key: one write saves both, so the doc
+ * and its owner never disagree.
+ */
+const LocalRecord = Schema.Struct({
+  /** The account the doc belongs to: `null` until it is first synced. Kept on sign-out. */
+  owner: Schema.NullOr(Schema.String),
+  /** The doc is the version its owner's account holds, so replacing it loses nothing. */
+  synced: Schema.Boolean,
+  doc: UserDoc,
+});
+export type LocalRecord = typeof LocalRecord.Type;
+
+export const emptyRecord = (): LocalRecord => ({
+  owner: null,
+  synced: false,
+  doc: emptyUserDoc(),
+});
+
+/** A record, or a bare doc saved before records existed (never synced). */
+const decodeRecord = (input: unknown): LocalRecord | undefined => {
+  const record = Result.getOrUndefined(
+    Schema.decodeUnknownResult(LocalRecord)(input),
+  );
+  if (record !== undefined) return record;
+  const doc = decodeUserDoc(input);
+  return doc === undefined ? undefined : { owner: null, synced: false, doc };
+};
+
+/**
+ * The saved record, or the empty one when none is saved. A saved value this version cannot read
+ * is copied to `UNREADABLE_KEY` first. `undefined` when that copy fails: the original is then the
  * only copy, so nothing may be written to `STORAGE_KEY` this session.
  */
-export const loadUserDoc = (
+export const loadLocal = (
   storage: KeyValueStore | undefined,
-): UserDoc | undefined => {
-  if (storage === undefined) return emptyUserDoc();
+): LocalRecord | undefined => {
+  if (storage === undefined) return emptyRecord();
   const raw = read(storage, STORAGE_KEY);
-  if (raw === null) return emptyUserDoc();
-  const doc = decodeUserDoc(parseJson(raw));
-  if (doc !== undefined) return doc;
-  return write(storage, UNREADABLE_KEY, raw) ? emptyUserDoc() : undefined;
+  if (raw === null) return emptyRecord();
+  const record = decodeRecord(parseJson(raw));
+  if (record !== undefined) return record;
+  return write(storage, UNREADABLE_KEY, raw) ? emptyRecord() : undefined;
 };
 
-/** False when the doc was not saved: no storage, or the write failed (e.g. full quota). */
-export const saveUserDoc = (
+/** False when nothing was saved: no storage, or the write failed (e.g. full quota). */
+export const saveLocal = (
   storage: KeyValueStore | undefined,
-  doc: UserDoc,
+  record: LocalRecord,
 ): boolean =>
-  storage !== undefined && write(storage, STORAGE_KEY, JSON.stringify(doc));
+  storage !== undefined && write(storage, STORAGE_KEY, JSON.stringify(record));
 
-/** Uid of the account the saved doc is synced with. Set while signed in, cleared on sign-out. */
-export const SYNCED_UID_KEY = 'aiom.user.syncedUid';
+/** The latest local doc that sync replaced, with its owner and when. One slot. */
+export const REPLACED_KEY = 'aiom.user.replaced';
 
-export const loadSyncedUid = (
+/** False when the copy failed: the doc must then not be replaced in storage. */
+export const backupLocal = (
+  storage: KeyValueStore,
+  record: LocalRecord,
+  at: Date,
+): boolean =>
+  write(
+    storage,
+    REPLACED_KEY,
+    JSON.stringify({
+      owner: record.owner,
+      doc: record.doc,
+      replacedAt: at.toISOString(),
+    }),
+  );
+
+/**
+ * Set while this browser is signed in, apart from the doc's owner: a reload restores the session
+ * even when sync never finished. Cleared on sign-out.
+ */
+export const SIGNED_IN_KEY = 'aiom.signedIn';
+
+export const loadSignedIn = (storage: KeyValueStore | undefined): boolean =>
+  storage !== undefined && read(storage, SIGNED_IN_KEY) === '1';
+
+export const saveSignedIn = (
   storage: KeyValueStore | undefined,
-): string | null => {
-  const uid = storage === undefined ? null : read(storage, SYNCED_UID_KEY);
-  return uid === '' ? null : uid;
-};
-
-export const saveSyncedUid = (
-  storage: KeyValueStore | undefined,
-  uid: string | null,
+  signedIn: boolean,
 ): void => {
-  if (storage !== undefined) write(storage, SYNCED_UID_KEY, uid ?? '');
+  if (storage !== undefined) write(storage, SIGNED_IN_KEY, signedIn ? '1' : '');
 };

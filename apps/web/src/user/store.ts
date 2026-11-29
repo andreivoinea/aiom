@@ -1,11 +1,14 @@
 import { createContext, createSignal, createStore, type Store } from 'solid-js';
 import {
-  loadUserDoc,
+  backupLocal,
+  emptyRecord,
+  loadLocal,
+  type LocalRecord,
   probeStorage,
-  saveUserDoc,
+  saveLocal,
   type KeyValueStore,
 } from './storage';
-import { emptyUserDoc, nextUpdatedAt, type UserDoc } from './userDoc';
+import { nextUpdatedAt, type UserDoc } from './userDoc';
 
 /** Whether changes reach this browser's storage. Anything but `saved`: lost when the tab closes. */
 export type SaveState =
@@ -26,8 +29,18 @@ export interface UserStore {
   readonly update: (change: (doc: UserDoc) => UserDoc) => void;
   /** The latest doc as plain data. */
   readonly current: () => UserDoc;
-  /** Takes a doc from another device as is: saved, but not stamped and not reported to `onUpdate`. */
-  readonly replace: (doc: UserDoc) => void;
+  /** The account the doc belongs to: `null` until it is first synced. Kept on sign-out. */
+  readonly owner: () => string | null;
+  /** True while the doc is the version its owner's account holds. An edit clears it. */
+  readonly synced: () => boolean;
+  /**
+   * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped and
+   * not reported to `onUpdate`. With `backup`, the doc it replaces is copied aside first; when
+   * that copy fails, storage is left as it is and the session goes on in memory (`kept`).
+   */
+  readonly replace: (doc: UserDoc, owner: string, backup: boolean) => void;
+  /** Makes the doc `owner`'s without changing it, before its first upload. */
+  readonly claim: (owner: string) => void;
   /** Calls `listener` after every `update` that changed the doc. Returns an unsubscribe. */
   readonly onUpdate: (listener: () => void) => () => void;
 }
@@ -45,36 +58,55 @@ export const createUserStore = (
   storage: KeyValueStore | undefined,
   now: () => Date = () => new Date(),
 ): UserStore => {
-  const loaded = loadUserDoc(storage);
+  const loaded = loadLocal(storage);
   // Saved data that could not be copied aside is never written over: this session stays in memory.
-  const target = loaded === undefined ? undefined : storage;
-  // The latest doc as plain data: store reads can lag behind writes until Solid flushes.
-  let current = loaded ?? emptyUserDoc();
-  const [doc, setDoc] = createStore<UserDoc>(current);
+  let target = loaded === undefined ? undefined : storage;
+  // The latest record as plain data: store reads can lag behind writes until Solid flushes.
+  let record = loaded ?? emptyRecord();
+  const [doc, setDoc] = createStore<UserDoc>(record.doc);
   const [saving, setSaving] = createSignal(
     startState(storage, loaded === undefined),
   );
   const listeners = new Set<() => void>();
-  const replace = (next: UserDoc) => {
-    current = next;
-    setDoc(() => current);
+  const save = (next: LocalRecord) => {
+    record = next;
+    setDoc(() => record.doc);
     if (target !== undefined)
-      setSaving(saveUserDoc(target, current) ? 'saved' : 'failed');
+      setSaving(saveLocal(target, record) ? 'saved' : 'failed');
   };
   return {
     doc,
     saving,
     update: (change) => {
-      const changed = change(current);
-      if (changed === current) return;
-      replace({
-        ...changed,
-        updatedAt: nextUpdatedAt(current.updatedAt, now()),
+      const changed = change(record.doc);
+      if (changed === record.doc) return;
+      save({
+        ...record,
+        synced: false,
+        doc: {
+          ...changed,
+          updatedAt: nextUpdatedAt(record.doc.updatedAt, now()),
+        },
       });
       for (const listener of listeners) listener();
     },
-    current: () => current,
-    replace,
+    current: () => record.doc,
+    owner: () => record.owner,
+    synced: () => record.synced,
+    replace: (next, owner, backup) => {
+      if (
+        backup &&
+        target !== undefined &&
+        !backupLocal(target, record, now())
+      ) {
+        target = undefined;
+        setSaving('kept');
+      }
+      save({ owner, synced: true, doc: next });
+    },
+    claim: (owner) => {
+      save({ ...record, owner });
+    },
     onUpdate: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

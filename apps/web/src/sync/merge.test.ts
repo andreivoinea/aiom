@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { UserDoc } from '../user/userDoc';
+import { emptyUserDoc, type UserDoc } from '../user/userDoc';
 import { decide } from './merge';
 
 const at = (updatedAt: string, enabledTools: string[] = []): UserDoc => ({
@@ -11,43 +11,71 @@ const at = (updatedAt: string, enabledTools: string[] = []): UserDoc => ({
 const older = at('2026-11-01T10:00:00.000Z', ['old']);
 const newer = at('2026-11-02T10:00:00.000Z', ['new']);
 const remote = (data: unknown) => ({ exists: true as const, data });
+const serverHasNone = { exists: false as const, fromCache: false };
+const ME = 'uid-1';
+/** The local doc already belongs to this account. */
+const mine = (doc: UserDoc) => ({ doc, owner: ME });
+/** The local doc was never synced. */
+const anonymous = (doc: UserDoc) => ({ doc, owner: null });
+/** The local doc belongs to the account signed in before. */
+const others = (doc: UserDoc) => ({ doc, owner: 'uid-2' });
 
 describe('decide', () => {
   it('pushes when the server has no doc', () => {
-    expect(decide(newer, { exists: false, fromCache: false }, false)).toEqual({
+    expect(decide(anonymous(newer), ME, serverHasNone)).toEqual({
       action: 'push',
     });
   });
 
   it('waits when "no doc" only comes from the offline cache', () => {
-    expect(decide(newer, { exists: false, fromCache: true }, true)).toEqual({
-      action: 'wait',
-    });
+    expect(decide(mine(newer), ME, { exists: false, fromCache: true })).toEqual(
+      { action: 'wait' },
+    );
   });
 
   it('pulls a newer remote doc', () => {
-    expect(decide(older, remote(newer), true)).toEqual({
+    expect(decide(mine(older), ME, remote(newer))).toEqual({
       action: 'pull',
       doc: newer,
     });
   });
 
   it('pushes a newer local doc', () => {
-    expect(decide(newer, remote(older), true)).toEqual({ action: 'push' });
+    expect(decide(mine(newer), ME, remote(older))).toEqual({ action: 'push' });
   });
 
   it('keeps the remote doc on a tie', () => {
     const local = at(newer.updatedAt, ['local']);
-    expect(decide(local, remote(newer), true)).toEqual({
+    expect(decide(mine(local), ME, remote(newer))).toEqual({
       action: 'pull',
       doc: newer,
     });
   });
 
   it('never lets a doc not yet synced with this account overwrite its data', () => {
-    expect(decide(newer, remote(older), false)).toEqual({
+    expect(decide(anonymous(newer), ME, remote(older))).toEqual({
       action: 'pull',
       doc: older,
+    });
+  });
+
+  it("never lets another account's doc overwrite this account's data", () => {
+    expect(decide(others(newer), ME, remote(older))).toEqual({
+      action: 'pull',
+      doc: older,
+    });
+  });
+
+  it("starts empty rather than upload another account's doc to an empty account", () => {
+    expect(decide(others(newer), ME, serverHasNone)).toEqual({
+      action: 'pull',
+      doc: emptyUserDoc(),
+    });
+  });
+
+  it("pushes this account's own doc when the server has none", () => {
+    expect(decide(mine(older), ME, serverHasNone)).toEqual({
+      action: 'push',
     });
   });
 
@@ -55,7 +83,7 @@ describe('decide', () => {
     ['a newer schema version', { ...newer, schemaVersion: 2 }],
     ['corrupt data', { enabledTools: 'sample' }],
   ])('refuses to touch %s', (_, data) => {
-    expect(decide(older, remote(data), true)).toEqual({
+    expect(decide(mine(older), ME, remote(data))).toEqual({
       action: 'unreadable',
     });
   });

@@ -1,5 +1,6 @@
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { REPLACED_KEY, STORAGE_KEY } from '../user/storage';
 import { createUserStore } from '../user/store';
 import { type UserDoc, withToolEnabled } from '../user/userDoc';
 import type { RemoteSnapshot, SyncAdapter } from './adapter';
@@ -51,14 +52,31 @@ const tick = () => {
   return clock;
 };
 
-const localWith = (doc?: UserDoc) =>
-  createUserStore(
-    {
-      getItem: () => (doc ? JSON.stringify(doc) : null),
-      setItem: () => undefined,
+const ME = 'uid-1';
+
+const memoryStorage = () => {
+  const map = new Map<string, string>();
+  return {
+    map,
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
     },
-    tick,
-  );
+  };
+};
+const stored = (storage: { map: Map<string, string> }, key: string): unknown =>
+  JSON.parse(storage.map.get(key) ?? 'null');
+
+/** A browser whose saved doc belongs to `owner` (`null`: never synced). */
+const localWith = (
+  doc?: UserDoc,
+  owner: string | null = ME,
+  storage: Pick<Storage, 'getItem' | 'setItem'> = memoryStorage(),
+) => {
+  if (doc)
+    storage.setItem(STORAGE_KEY, JSON.stringify({ owner, synced: false, doc }));
+  return createUserStore(storage, tick);
+};
 
 const doc = (updatedAt: string, enabledTools: string[]): UserDoc => ({
   schemaVersion: 1,
@@ -72,17 +90,13 @@ const tuesday = doc('2026-11-03T10:00:00.000Z', ['tuesday']);
 const start = (
   cloud: ReturnType<typeof fakeCloud>,
   local: ReturnType<typeof localWith>,
-  localIsSynced: boolean,
 ) => {
   const statuses: SyncStatus[] = [];
-  const onSynced = vi.fn();
-  const stop = startSync(cloud.adapter, 'uid-1', local, {
-    localIsSynced,
-    onSynced,
+  const stop = startSync(cloud.adapter, ME, local, {
     onStatus: (status) => statuses.push(status),
     debounceMs: DEBOUNCE,
   });
-  return { statuses, onSynced, stop };
+  return { statuses, stop };
 };
 
 beforeEach(() => {
@@ -95,28 +109,33 @@ afterEach(() => {
 describe('startSync', () => {
   it('first sign-in with no remote doc uploads the local one', async () => {
     const cloud = fakeCloud();
-    const local = localWith(monday);
-    const { onSynced, statuses } = start(cloud, local, false);
+    const local = localWith(monday, null);
+    const { statuses } = start(cloud, local);
     cloud.serverSends();
     await vi.runAllTimersAsync();
     expect(cloud.stored()).toEqual(monday);
-    expect(onSynced).toHaveBeenCalledOnce();
+    expect(local.owner()).toBe(ME);
     expect(statuses.at(-1)).toBe('synced');
   });
 
   it('first sign-in takes the account data even over newer local data', () => {
     const cloud = fakeCloud(monday);
-    const local = localWith(tuesday);
-    start(cloud, local, false);
+    const storage = memoryStorage();
+    const local = localWith(tuesday, null, storage);
+    start(cloud, local);
     cloud.serverSends();
     expect(local.current()).toEqual(monday);
     expect(cloud.writes).toEqual([]);
+    expect(stored(storage, REPLACED_KEY)).toMatchObject({
+      owner: null,
+      doc: tuesday,
+    });
   });
 
   it('pulls a newer remote doc without writing', () => {
     const cloud = fakeCloud(tuesday);
     const local = localWith(monday);
-    start(cloud, local, true);
+    start(cloud, local);
     cloud.serverSends();
     flush();
     expect(local.doc).toEqual(tuesday);
@@ -126,7 +145,7 @@ describe('startSync', () => {
   it('pushes a newer local doc', () => {
     const cloud = fakeCloud(monday);
     const local = localWith(tuesday);
-    start(cloud, local, true);
+    start(cloud, local);
     cloud.serverSends();
     expect(cloud.stored()).toEqual(tuesday);
   });
@@ -135,7 +154,7 @@ describe('startSync', () => {
     const remote = { ...tuesday, enabledTools: ['remote'] };
     const cloud = fakeCloud(remote);
     const local = localWith(tuesday);
-    start(cloud, local, true);
+    start(cloud, local);
     cloud.serverSends();
     expect(local.current()).toEqual(remote);
     expect(cloud.writes).toEqual([]);
@@ -144,7 +163,7 @@ describe('startSync', () => {
   it('uploads edits made offline once the server answers', async () => {
     const cloud = fakeCloud(monday);
     const local = localWith(monday);
-    start(cloud, local, true);
+    start(cloud, local);
     cloud.cacheSendsNothing();
     local.update((d) => withToolEnabled(d, 'offline-edit', true));
     await vi.runAllTimersAsync();
@@ -158,7 +177,7 @@ describe('startSync', () => {
 
   it('never uploads an empty doc because the offline cache has nothing', async () => {
     const cloud = fakeCloud(monday);
-    start(cloud, localWith(), false);
+    start(cloud, localWith());
     cloud.cacheSendsNothing();
     await vi.runAllTimersAsync();
     expect(cloud.writes).toEqual([]);
@@ -167,7 +186,7 @@ describe('startSync', () => {
   it('writes a burst of edits once, after the debounce', async () => {
     const cloud = fakeCloud(monday);
     const local = localWith(monday);
-    start(cloud, local, true);
+    start(cloud, local);
     cloud.serverSends();
     local.update((d) => withToolEnabled(d, 'a', true));
     local.update((d) => withToolEnabled(d, 'b', true));
@@ -181,7 +200,7 @@ describe('startSync', () => {
   it('takes a newer doc another device writes while running', () => {
     const cloud = fakeCloud(monday);
     const local = localWith(monday);
-    start(cloud, local, true);
+    start(cloud, local);
     cloud.serverSends();
     cloud.anotherDeviceWrites(tuesday);
     expect(local.current()).toEqual(tuesday);
@@ -191,7 +210,7 @@ describe('startSync', () => {
     const remote = { ...tuesday, theme: 'dark' };
     const cloud = fakeCloud(remote);
     const local = localWith(monday);
-    start(cloud, local, true);
+    start(cloud, local);
     cloud.serverSends();
     expect(local.current()).toEqual(remote);
 
@@ -207,7 +226,7 @@ describe('startSync', () => {
     const remote = { ...tuesday, schemaVersion: 2 };
     const cloud = fakeCloud(remote);
     const local = localWith(monday);
-    const { statuses } = start(cloud, local, true);
+    const { statuses } = start(cloud, local);
     cloud.serverSends();
     local.update((d) => withToolEnabled(d, 'sample', true));
     await vi.runAllTimersAsync();
@@ -219,7 +238,7 @@ describe('startSync', () => {
   it('stopping writes pending edits and stops listening', async () => {
     const cloud = fakeCloud(monday);
     const local = localWith(monday);
-    const { stop } = start(cloud, local, true);
+    const { stop } = start(cloud, local);
     cloud.serverSends();
     local.update((d) => withToolEnabled(d, 'last', true));
     stop();
@@ -234,5 +253,115 @@ describe('startSync', () => {
       'after-stop',
     ]);
     expect(cloud.writes).toHaveLength(1);
+  });
+});
+
+describe('startSync and the owner of the local doc', () => {
+  // After every local edit: the test clock starts on 2026-11-05.
+  const later = doc('2026-12-01T10:00:00.000Z', ['later']);
+  const quotaOn = (key: string) => {
+    const storage = memoryStorage();
+    const state = { full: false };
+    return {
+      storage,
+      state,
+      adapter: {
+        getItem: storage.getItem,
+        setItem: (k: string, value: string) => {
+          if (state.full && k === key)
+            throw new DOMException('full', 'QuotaExceededError');
+          storage.setItem(k, value);
+        },
+      },
+    };
+  };
+
+  it('first sign-in leaves the local doc in place when it cannot back it up', () => {
+    const cloud = fakeCloud(monday);
+    const { storage, state, adapter } = quotaOn(REPLACED_KEY);
+    const local = localWith(tuesday, null, adapter);
+    state.full = true;
+    start(cloud, local);
+    cloud.serverSends();
+    flush();
+    expect(local.current()).toEqual(monday);
+    expect(local.saving()).toBe('kept');
+    expect(stored(storage, STORAGE_KEY)).toEqual({
+      owner: null,
+      synced: false,
+      doc: tuesday,
+    });
+    expect(cloud.writes).toEqual([]);
+  });
+
+  it('a failed save never leaves the new owner on the old doc', () => {
+    const cloud = fakeCloud(monday);
+    const { storage, state, adapter } = quotaOn(STORAGE_KEY);
+    const local = localWith(tuesday, null, adapter);
+    state.full = true;
+    start(cloud, local);
+    cloud.serverSends();
+    flush();
+    expect(local.saving()).toBe('failed');
+    // After a reload this is still a never-synced doc: the account keeps winning.
+    expect(stored(storage, STORAGE_KEY)).toEqual({
+      owner: null,
+      synced: false,
+      doc: tuesday,
+    });
+  });
+
+  it("an empty second account never receives the first account's doc", async () => {
+    const cloud = fakeCloud();
+    const storage = memoryStorage();
+    const local = localWith(tuesday, 'uid-2', storage);
+    start(cloud, local);
+    cloud.serverSends();
+    local.update((d) => withToolEnabled(d, 'new', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.writes.map((w) => w.enabledTools)).toEqual([['new']]);
+    expect(local.owner()).toBe(ME);
+    expect(stored(storage, REPLACED_KEY)).toMatchObject({
+      owner: 'uid-2',
+      doc: tuesday,
+    });
+  });
+
+  it("a second account with data replaces the first account's doc, which is backed up", () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const local = localWith(tuesday, 'uid-2', storage);
+    start(cloud, local);
+    cloud.serverSends();
+    expect(local.current()).toEqual(monday);
+    expect(cloud.writes).toEqual([]);
+    expect(stored(storage, REPLACED_KEY)).toMatchObject({
+      owner: 'uid-2',
+      doc: tuesday,
+    });
+  });
+
+  it('signing back in to the same account keeps edits made while signed out', async () => {
+    const cloud = fakeCloud(monday);
+    const local = localWith(monday, ME);
+    local.update((d) => withToolEnabled(d, 'while-out', true));
+    start(cloud, local);
+    cloud.serverSends();
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(local.current());
+    expect(local.current().enabledTools).toEqual(['monday', 'while-out']);
+  });
+
+  it('keeps the first backup while later docs the server already has replace each other', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const local = localWith(tuesday, null, storage);
+    start(cloud, local);
+    cloud.serverSends();
+    local.update((d) => withToolEnabled(d, 'mine', true));
+    await vi.runAllTimersAsync();
+    cloud.anotherDeviceWrites(later);
+    expect(local.current()).toEqual(later);
+    expect(stored(storage, REPLACED_KEY)).toMatchObject({ doc: tuesday });
   });
 });
