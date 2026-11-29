@@ -125,7 +125,7 @@ describe('lootbug and lootfrog values match the wiki', () => {
 
   // Stats/Lootbugs rev 30615.
   it('keeps the spawn interval out of the spawn rate multiplier base', () => {
-    const rate = bugStats.lootbugStatMenus.find(
+    const rate: StatListing | undefined = bugStats.lootbugStatMenus.find(
       (e) => e.stat === 'Lootbug Spawn Rate Multiplier',
     );
     expect(rate).toBeDefined();
