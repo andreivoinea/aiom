@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Requirement } from '../schema/requirement';
+import { WikiEffect } from '../schema/effect';
 import { EntityId } from '../schema/id';
 
 const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
@@ -14,13 +15,15 @@ const Amount = Schema.Struct({
 });
 
 /**
- * A store bonus as the page words it: `value` in `unit` (`%` points, `x` a multiplier, or a
- * plain amount). Store labels are not mapped to the stat registry yet.
+ * A store bonus as the page words it, in the wiki's effect grammar (`WikiEffect`): `+5x` is
+ * operator `+` (5 added to the multiplier), `1.10x` no operator with unit `x` (a factor), `x1.25`
+ * operator `x`. `compounds`: each level multiplies by `value` again, value^level (`5x per level
+ * (multiplicative)`), which the grammar cannot say. Store labels are not mapped to the stat
+ * registry yet.
  */
 export const StoreEffect = Schema.Struct({
-  stat: Schema.NonEmptyString,
-  value: Schema.Finite,
-  unit: Schema.Literals(['%', 'x', '']),
+  ...WikiEffect.fields,
+  compounds: Schema.optionalKey(Schema.Literal(true)),
 });
 export type StoreEffect = typeof StoreEffect.Type;
 
@@ -199,7 +202,8 @@ export type GemPack = typeof GemPack.Type;
 
 /**
  * A VIP Lounge tier: reaching it unlocks `effect` at `base` (in `unit`: `%`, `x`, `min` or
- * plain), and every later tier adds `perTier` (`null` where the page has ???).
+ * plain), and every later tier adds `perTier` (`null` where the page has ???). Every tier adds:
+ * `x` is added to the stat's multiplier (tier 4 `Bomb Of Plenty Multiplier +2x`), not a factor.
  */
 export const FounderTier = Schema.Struct({
   tier: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 13 })),

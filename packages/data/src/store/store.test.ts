@@ -108,6 +108,36 @@ describe('store values match the wiki', () => {
     });
   });
 
+  it('effects keep how they apply: a factor, an added amount, a compounding factor', () => {
+    const effects = byId(
+      store.valuePacks,
+      'bomber_extraordinaire_bundle',
+    ).effects;
+    // `Bomb Capacity 1.10x` is ×1.10; `+5x Plenty Bomb Multi` adds 5 to the multiplier.
+    expect(effects).toContainEqual({
+      stat: 'Bomb Capacity',
+      operator: '',
+      value: 1.1,
+      unit: 'x',
+    });
+    expect(effects).toContainEqual({
+      stat: 'Plenty Bomb Multi',
+      operator: '+',
+      value: 5,
+      unit: 'x',
+    });
+    // `5x per level (multiplicative)`: ×5 per level, compounding.
+    expect(byId(store.gemUpgrades, 'chest_meter_fill_rate').perLevel).toEqual([
+      {
+        stat: 'Chest Meter Fill Rate',
+        operator: '',
+        value: 5,
+        unit: 'x',
+        compounds: true,
+      },
+    ]);
+  });
+
   it('gift rolls: 12 base slots at 1/12 and 20 rare rolls', () => {
     const base = store.giftRolls.filter((r) => r.roll === 'base');
     expect(new Set(base.map((r) => r.slot)).size).toBe(12);
@@ -125,7 +155,9 @@ describe('store values match the wiki', () => {
     expect(byId(store.gemUpgrades, 'pickaxe_damage')).toEqual({
       id: 'pickaxe_damage',
       name: 'Pickaxe Damage',
-      perLevel: [{ stat: 'Pickaxe Damage', value: 0.2, unit: 'x' }],
+      perLevel: [
+        { stat: 'Pickaxe Damage', operator: '+', value: 0.2, unit: 'x' },
+      ],
       baseMaxLevel: 10,
       gemCost: 200,
     });
