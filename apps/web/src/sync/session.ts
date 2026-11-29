@@ -1,0 +1,129 @@
+import { createContext, createSignal } from 'solid-js';
+import {
+  loadSignedIn,
+  saveSignedIn,
+  type KeyValueStore,
+} from '../user/storage';
+import type { Account, SyncAdapter } from './adapter';
+import type { FirebaseConfig } from './config';
+import { startSync, type SyncedStore, type SyncStatus } from './sync';
+
+export type SyncState =
+  /** Firebase is not configured: local-only. */
+  | { readonly kind: 'off' }
+  | { readonly kind: 'signed-out'; readonly error?: string }
+  | { readonly kind: 'connecting' }
+  | {
+      readonly kind: 'signed-in';
+      readonly account: Account;
+      readonly status: SyncStatus;
+    };
+
+export interface Sync {
+  readonly state: () => SyncState;
+  readonly signIn: () => void;
+  readonly signOut: () => void;
+}
+
+export const SyncContext = createContext<Sync>();
+
+export const accountOf = (state: SyncState): Account | undefined =>
+  state.kind === 'signed-in' ? state.account : undefined;
+
+export interface SessionOptions {
+  readonly user: SyncedStore;
+  readonly storage: KeyValueStore | undefined;
+  /** `undefined`: local-only, no sign-in. */
+  readonly config: FirebaseConfig | undefined;
+  /** Loads the cloud: the lazy Firebase chunk in the app, a fake in tests. */
+  readonly load: (config: FirebaseConfig) => Promise<SyncAdapter>;
+  readonly debounceMs: number;
+}
+
+/** Signs in and out, restores the session after a reload, and syncs the doc while signed in. */
+export const createSession = (options: SessionOptions): Sync => {
+  const { user, storage, config } = options;
+  // Signed in last time: load Firebase now to restore the session. Otherwise only on sign-in.
+  const resume = config !== undefined && loadSignedIn(storage);
+  const [state, setState] = createSignal<SyncState>(
+    config === undefined
+      ? { kind: 'off' }
+      : { kind: resume ? 'connecting' : 'signed-out' },
+  );
+  let cloud: Promise<SyncAdapter> | undefined;
+  let stop: (() => void) | undefined;
+  let signingIn = false;
+
+  const onAuthChange = (adapter: SyncAdapter) => (account: Account | null) => {
+    stop?.();
+    stop = undefined;
+    if (account === null) {
+      saveSignedIn(storage, false);
+      // Keep a sign-in error on screen; this event can arrive after it.
+      if (!signingIn && state().kind !== 'signed-out')
+        setState({ kind: 'signed-out' });
+      return;
+    }
+    const show = (status: SyncStatus) => {
+      setState({ kind: 'signed-in', account, status });
+    };
+    // Before sync starts: a reload restores this session even if sync never finishes.
+    saveSignedIn(storage, true);
+    show('connecting');
+    stop = startSync(adapter, account.uid, user, {
+      onStatus: show,
+      debounceMs: options.debounceMs,
+    });
+  };
+
+  const connect = (firebase: FirebaseConfig) =>
+    (cloud ??= options.load(firebase).then(
+      (adapter) => {
+        adapter.onAuthChange(onAuthChange(adapter));
+        return adapter;
+      },
+      (error: unknown) => {
+        cloud = undefined; // The SDK did not load: let the next attempt retry.
+        throw error;
+      },
+    ));
+
+  const fail = (error: string) => {
+    setState({ kind: 'signed-out', error });
+  };
+
+  if (config !== undefined && resume) {
+    connect(config).catch(() => {
+      fail('Could not reach sign-in. Check your connection and reload.');
+    });
+  }
+
+  return {
+    state,
+    signIn: () => {
+      if (config === undefined) return;
+      signingIn = true;
+      setState({ kind: 'connecting' });
+      connect(config)
+        .then((adapter) => adapter.signIn())
+        .then(
+          () => {
+            signingIn = false;
+            if (state().kind !== 'signed-in') setState({ kind: 'signed-out' });
+          },
+          () => {
+            signingIn = false;
+            fail('Sign-in failed. Try again.');
+          },
+        );
+    },
+    signOut: () => {
+      stop?.();
+      stop = undefined;
+      // The doc keeps its owner: signing back in to the same account is last-write-wins.
+      saveSignedIn(storage, false);
+      setState({ kind: config === undefined ? 'off' : 'signed-out' });
+      void cloud?.then((adapter) => adapter.signOut()).catch(() => undefined);
+    },
+  };
+};

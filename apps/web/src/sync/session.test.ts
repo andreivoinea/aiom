@@ -1,0 +1,122 @@
+import { flush } from 'solid-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadSignedIn } from '../user/storage';
+import { createUserStore } from '../user/store';
+import type { UserDoc } from '../user/userDoc';
+import type { FirebaseConfig } from './config';
+import { fakeCloud } from './fakeCloud';
+import { createSession } from './session';
+
+const config: FirebaseConfig = {
+  apiKey: 'key',
+  authDomain: 'example.test',
+  projectId: 'project',
+  appId: 'app',
+};
+const monday: UserDoc = {
+  schemaVersion: 1,
+  enabledTools: ['monday'],
+  profile: null,
+  updatedAt: '2026-11-02T10:00:00.000Z',
+};
+
+const memoryStorage = () => {
+  const map = new Map<string, string>();
+  return {
+    map,
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
+    },
+  };
+};
+
+/** Opens the app in one browser: a new page load on the same storage and cloud. */
+const open = (
+  cloud: ReturnType<typeof fakeCloud>,
+  storage: ReturnType<typeof memoryStorage>,
+) => {
+  const user = createUserStore(storage);
+  const load = vi.fn(() => Promise.resolve(cloud.adapter));
+  const session = createSession({
+    user,
+    storage,
+    config,
+    load,
+    debounceMs: 500,
+  });
+  const state = () => {
+    flush();
+    return session.state();
+  };
+  return { user, load, session, state };
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('createSession', () => {
+  it('a reload while sync is still connecting restores the session at startup', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const first = open(cloud, storage);
+    first.session.signIn();
+    await vi.runAllTimersAsync();
+    expect(first.state()).toMatchObject({
+      kind: 'signed-in',
+      status: 'connecting',
+    });
+
+    const second = open(cloud, storage);
+    expect(second.state()).toEqual({ kind: 'connecting' });
+    expect(second.load).toHaveBeenCalledOnce();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    expect(second.state()).toMatchObject({
+      kind: 'signed-in',
+      status: 'synced',
+    });
+  });
+
+  it('a reload after the first snapshot failed restores the session and retries sync', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    cloud.state.failWatch = true;
+    const first = open(cloud, storage);
+    first.session.signIn();
+    await vi.runAllTimersAsync();
+    expect(first.state()).toMatchObject({ kind: 'signed-in', status: 'error' });
+
+    cloud.state.failWatch = false;
+    const second = open(cloud, storage);
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    expect(cloud.watches()).toBe(2);
+    expect(second.state()).toMatchObject({
+      kind: 'signed-in',
+      status: 'synced',
+    });
+  });
+
+  it('signing out keeps the doc owner but not the session', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const first = open(cloud, storage);
+    first.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    first.session.signOut();
+    await vi.runAllTimersAsync();
+    expect(first.state()).toEqual({ kind: 'signed-out' });
+    expect(loadSignedIn(storage)).toBe(false);
+
+    const second = open(cloud, storage);
+    expect(second.user.owner()).toBe('uid-1');
+    expect(second.state()).toEqual({ kind: 'signed-out' });
+    expect(second.load).not.toHaveBeenCalled();
+  });
+});

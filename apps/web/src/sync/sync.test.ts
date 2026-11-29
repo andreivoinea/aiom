@@ -3,103 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REPLACED_KEY, STORAGE_KEY } from '../user/storage';
 import { createUserStore } from '../user/store';
 import { type UserDoc, withToolEnabled } from '../user/userDoc';
-import type { RemoteSnapshot, SyncAdapter } from './adapter';
+import { fakeCloud } from './fakeCloud';
 import { startSync, type SyncStatus } from './sync';
 
 const DEBOUNCE = 500;
-
-/** The rules a later task adds to Firestore: `updatedAt` must grow, `schemaVersion` must not drop. */
-interface ServerDoc {
-  readonly updatedAt: string;
-  readonly schemaVersion: number;
-}
-const allowed = (previous: ServerDoc | undefined, next: ServerDoc) =>
-  previous === undefined ||
-  (Date.parse(next.updatedAt) > Date.parse(previous.updatedAt) &&
-    next.schemaVersion >= previous.schemaVersion);
-
-/**
- * One account's doc on the server, as Firestore shows it to one browser. Online, a write reaches
- * the server at once and comes back as a snapshot. Offline, writes queue and reach the server in
- * order on reconnect. The server checks each write against the rules.
- */
-const fakeCloud = (initial?: ServerDoc) => {
-  let server = initial;
-  let listener: ((remote: RemoteSnapshot) => void) | undefined;
-  /** `refuseAll`: every write fails, like a locked project. `throwOnWrite`: data the SDK rejects. */
-  const state = { online: true, refuseAll: false, throwOnWrite: false };
-  const writes: UserDoc[] = [];
-  const queue: {
-    doc: UserDoc;
-    resolve: () => void;
-    reject: (error: Error) => void;
-  }[] = [];
-  const snapshot = (): RemoteSnapshot =>
-    server === undefined
-      ? { exists: false, fromCache: false }
-      : { exists: true, data: structuredClone(server) };
-  const send = () => {
-    if (state.online) listener?.(snapshot());
-  };
-  /** Sends the queued writes in order. False when the server refused any. */
-  const deliver = () => {
-    let accepted = true;
-    for (const write of queue.splice(0)) {
-      if (!state.refuseAll && allowed(server, write.doc)) {
-        server = structuredClone(write.doc);
-        write.resolve();
-      } else {
-        accepted = false;
-        write.reject(new Error('permission-denied'));
-      }
-    }
-    return accepted;
-  };
-  const adapter: Pick<SyncAdapter, 'watchDoc' | 'writeDoc'> = {
-    watchDoc: (_uid, onRemote) => {
-      listener = onRemote;
-      return () => {
-        listener = undefined;
-      };
-    },
-    writeDoc: (_uid, doc) => {
-      if (state.throwOnWrite)
-        throw new Error('invalid-argument: nested arrays are not supported');
-      writes.push(doc);
-      return new Promise((resolve, reject) => {
-        queue.push({ doc, resolve, reject });
-        if (!state.online) return;
-        // An accepted write shows at once; after a refusal the server's doc comes back later.
-        if (deliver()) send();
-        else setTimeout(send, 0);
-      });
-    },
-  };
-  return {
-    adapter,
-    state,
-    writes,
-    stored: () => server,
-    /** The server answers (first connect, reconnect, or another device wrote). */
-    serverSends: send,
-    /** Offline with nothing cached: Firestore reports a missing doc "from cache". */
-    cacheSendsNothing: () => listener?.({ exists: false, fromCache: true }),
-    /** Reaches the server; this browser hears of it only while online. */
-    anotherDeviceWrites: (doc: ServerDoc) => {
-      server = doc;
-      send();
-    },
-    goOffline: () => {
-      state.online = false;
-    },
-    /** Sends the queued writes; with `answer`, the server's snapshot comes before the replies. */
-    goOnline: (answer = true) => {
-      state.online = true;
-      deliver();
-      if (answer) send();
-    },
-  };
-};
 
 let clock = new Date('2026-11-05T10:00:00.000Z');
 const tick = () => {

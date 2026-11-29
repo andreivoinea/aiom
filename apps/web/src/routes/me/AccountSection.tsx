@@ -1,6 +1,6 @@
 import { Match, Show, Switch, useContext } from 'solid-js';
 import type { SyncStatus } from '../../sync/sync';
-import { accountOf, SyncContext } from '../../sync/SyncProvider';
+import { accountOf, SyncContext } from '../../sync/session';
 import { UserContext } from '../../user/store';
 import { Section } from './Section';
 

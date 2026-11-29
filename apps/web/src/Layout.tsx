@@ -1,6 +1,6 @@
 import { createMemo, For, Show, useContext, type ParentProps } from 'solid-js';
 import { enabledTools } from './modules/registry';
-import { accountOf, SyncContext } from './sync/SyncProvider';
+import { accountOf, SyncContext } from './sync/session';
 import { StorageWarning } from './user/StorageWarning';
 import { UserContext } from './user/store';
 

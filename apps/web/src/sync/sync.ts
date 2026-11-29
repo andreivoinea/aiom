@@ -6,6 +6,12 @@ import { decide } from './merge';
 export type SyncStatus =
   'connecting' | 'saving' | 'synced' | 'unreadable' | 'error';
 
+/** The part of the user store sync reads and writes. */
+export type SyncedStore = Pick<
+  UserStore,
+  'current' | 'owner' | 'synced' | 'replace' | 'claim' | 'onUpdate'
+>;
+
 export interface SyncOptions {
   readonly onStatus: (status: SyncStatus) => void;
   /** Wait before writing local edits, so a burst of edits is one write. */
@@ -16,10 +22,7 @@ export interface SyncOptions {
 export const startSync = (
   cloud: Pick<SyncAdapter, 'watchDoc' | 'writeDoc'>,
   uid: string,
-  local: Pick<
-    UserStore,
-    'current' | 'owner' | 'synced' | 'replace' | 'claim' | 'onUpdate'
-  >,
+  local: SyncedStore,
   options: SyncOptions,
 ): (() => void) => {
   // Local edits are written only after a remote snapshot was reconciled; until then `decide` rules.
