@@ -245,7 +245,7 @@ describe('startSync', () => {
 describe('startSync and the owner of the local doc', () => {
   // After every local edit: the test clock starts on 2026-11-05.
   const later = doc('2026-12-01T10:00:00.000Z', ['later']);
-  const quotaOn = (key: string) => {
+  const quotaOn = (...keys: string[]) => {
     const storage = memoryStorage();
     const state = { full: false };
     return {
@@ -254,7 +254,7 @@ describe('startSync and the owner of the local doc', () => {
       adapter: {
         getItem: storage.getItem,
         setItem: (k: string, value: string) => {
-          if (state.full && k === key)
+          if (state.full && keys.includes(k))
             throw new DOMException('full', 'QuotaExceededError');
           storage.setItem(k, value);
         },
@@ -262,16 +262,16 @@ describe('startSync and the owner of the local doc', () => {
     };
   };
 
-  it('first sign-in leaves the local doc in place when it cannot back it up', () => {
+  it('first sign-in replaces nothing and pauses when it cannot back up the local doc', () => {
     const cloud = fakeCloud(monday);
     const { storage, state, adapter } = quotaOn(REPLACED_KEY);
     const local = localWith(tuesday, null, adapter);
     state.full = true;
-    start(cloud, local);
+    const { statuses } = start(cloud, local);
     cloud.serverSends();
     flush();
-    expect(local.current()).toEqual(monday);
-    expect(local.saving()).toBe('kept');
+    expect(local.current()).toEqual(tuesday);
+    expect(statuses.at(-1)).toBe('paused');
     expect(stored(storage, STORAGE_KEY)).toEqual({
       owner: null,
       synced: false,
@@ -347,6 +347,31 @@ describe('startSync and the owner of the local doc', () => {
     cloud.anotherDeviceWrites(later);
     expect(local.current()).toEqual(later);
     expect(stored(storage, REPLACED_KEY)).toMatchObject([{ doc: tuesday }]);
+  });
+
+  it('a failed save and a failed backup at first sign-in keep the unsaved edit, then retry', async () => {
+    const cloud = fakeCloud(monday);
+    const { storage, state, adapter } = quotaOn(STORAGE_KEY, REPLACED_KEY);
+    const local = localWith(tuesday, null, adapter);
+    state.full = true;
+    local.update((d) => withToolEnabled(d, 'unsaved', true));
+    const edited = local.current();
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    expect(local.current()).toEqual(edited);
+    expect(statuses.at(-1)).toBe('paused');
+    expect(stored(storage, STORAGE_KEY)).toMatchObject({ doc: tuesday });
+    expect(cloud.writes).toEqual([]);
+
+    state.full = false;
+    local.update((d) => withToolEnabled(d, 'retry', true));
+    await vi.runAllTimersAsync();
+    expect(local.current()).toEqual(monday);
+    expect(stored(storage, REPLACED_KEY)).toMatchObject([
+      { doc: { enabledTools: ['tuesday', 'unsaved', 'retry'] } },
+    ]);
+    expect(cloud.writes).toEqual([]);
+    expect(statuses.at(-1)).toBe('synced');
   });
 });
 

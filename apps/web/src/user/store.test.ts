@@ -204,7 +204,7 @@ describe('replace and claim', () => {
     const storage = recordingStorage(savedEntries);
     const user = createUserStore(storage, now);
     storage.keys.length = 0;
-    user.replace(cloud, 'uid-1', true);
+    expect(user.replace(cloud, 'uid-1', true)).toBe(true);
     expect(storage.keys).toEqual([REPLACED_KEY, STORAGE_KEY]);
     expect(stored(storage, REPLACED_KEY)).toEqual([
       {
@@ -216,7 +216,7 @@ describe('replace and claim', () => {
     ]);
   });
 
-  it('when the copy fails, storage is left as it is and the session goes on in memory', () => {
+  it('when the backup fails, nothing is replaced and edits are still saved', () => {
     const storage = memoryStorage(savedEntries);
     const user = createUserStore(
       {
@@ -229,12 +229,16 @@ describe('replace and claim', () => {
       },
       now,
     );
-    user.replace(cloud, 'uid-1', true);
-    user.update((doc) => withToolEnabled(doc, 'a', true));
-    flush();
+    expect(user.replace(cloud, 'uid-1', true)).toBe(false);
+    expect([user.current(), user.owner()]).toEqual([saved, null]);
     expect(storage.map.get(STORAGE_KEY)).toBe(JSON.stringify(saved));
-    expect(user.saving()).toBe('kept');
-    expect(user.doc.enabledTools).toEqual(['cloud', 'a']);
+
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    expect(stored(storage, STORAGE_KEY)).toMatchObject({
+      owner: null,
+      doc: { enabledTools: ['sample', 'a'] },
+    });
+    expect(user.saving()).toBe('saved');
   });
 
   it('turns the single backup of a version before the list into a list at startup', () => {

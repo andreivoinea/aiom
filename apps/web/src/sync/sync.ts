@@ -4,7 +4,13 @@ import type { RemoteSnapshot, SyncAdapter } from './adapter';
 import { decide } from './merge';
 
 export type SyncStatus =
-  'connecting' | 'saving' | 'synced' | 'unreadable' | 'error';
+  | 'connecting'
+  | 'saving'
+  | 'synced'
+  | 'unreadable'
+  | 'error'
+  /** A save to this browser that must come first failed: nothing was replaced or uploaded. */
+  | 'paused';
 
 /** The part of the user store sync reads and writes. */
 export type SyncedStore = Pick<
@@ -34,6 +40,8 @@ export const startSync = (
 ): SyncHandle => {
   // Local edits are written only after a remote snapshot was reconciled; until then `decide` rules.
   let inStep = false;
+  /** A save `reconcile` needs first failed; the next edit or snapshot tries again. */
+  let paused = false;
   let stopped = false;
   let writing = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -85,6 +93,13 @@ export const startSync = (
     );
   };
 
+  const pause = () => {
+    paused = true;
+    inStep = false;
+    cancelTimer();
+    status('paused');
+  };
+
   const reconcile = (remote: RemoteSnapshot) => {
     if (stopped) return;
     const decision = decide(
@@ -101,8 +116,12 @@ export const startSync = (
     }
     if (decision.action === 'pull') {
       cancelTimer(); // A pending edit lost to this doc: writing it now would undo the pull.
-      local.replace(decision.doc, uid, worthKeeping(decision.doc));
+      if (!local.replace(decision.doc, uid, worthKeeping(decision.doc))) {
+        pause(); // Without a backup the local doc may be the only copy: keep it.
+        return;
+      }
     } else if (local.owner() !== uid) local.claim(uid);
+    paused = false;
     inStep = true;
     if (decision.action === 'push') push();
     else if (writing === 0) status('synced');
@@ -120,6 +139,10 @@ export const startSync = (
   );
 
   const stopLocal = local.onUpdate(() => {
+    if (paused) {
+      if (latest !== undefined) reconcile(latest);
+      return;
+    }
     if (!inStep) return;
     cancelTimer();
     timer = setTimeout(push, options.debounceMs);

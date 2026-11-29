@@ -37,10 +37,11 @@ export interface UserStore {
   readonly synced: () => boolean;
   /**
    * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped and
-   * not reported to `onUpdate`. With `backup`, the doc it replaces is first added to the backups;
-   * when that fails, storage is left as it is and the session goes on in memory (`kept`).
+   * not reported to `onUpdate`. With `backup`, the doc it replaces is first added to the backups.
+   * False when that backup failed: nothing is replaced. A session without storage has nowhere to
+   * keep a backup and replaces at once; its doc ends with the tab anyway.
    */
-  readonly replace: (doc: UserDoc, owner: string, backup: boolean) => void;
+  readonly replace: (doc: UserDoc, owner: string, backup: boolean) => boolean;
   /** Makes the doc `owner`'s without changing it, before its first upload. */
   readonly claim: (owner: string) => void;
   /** Calls `listener` after every `update` that changed the doc. Returns an unsubscribe. */
@@ -67,7 +68,7 @@ export const createUserStore = (
 ): UserStore => {
   const loaded = loadLocal(storage);
   // Saved data that could not be copied aside is never written over: this session stays in memory.
-  let target = loaded === undefined ? undefined : storage;
+  const target = loaded === undefined ? undefined : storage;
   if (target !== undefined) upgradeBackups(target);
   // The latest record as plain data: store reads can lag behind writes until Solid flushes.
   let record = loaded ?? emptyRecord();
@@ -106,11 +107,10 @@ export const createUserStore = (
         backup &&
         target !== undefined &&
         !backupLocal(target, record, reasonFor(record.owner, owner), now())
-      ) {
-        target = undefined;
-        setSaving('kept');
-      }
+      )
+        return false;
       save({ owner, synced: true, doc: next });
+      return true;
     },
     claim: (owner) => {
       save({ ...record, owner });
