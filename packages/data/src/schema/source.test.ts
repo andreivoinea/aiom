@@ -21,3 +21,10 @@ it('rejects a permalink to another revision', () => {
   };
   expect(() => decode(source)).toThrow(/oldid=32882/);
 });
+
+it('rejects a game version or fetch date in another format', () => {
+  const source = wikiSource('Archaeology', 32882, '2.2.23');
+  expect(() => decode({ ...source, gameVersion: '2.2' })).toThrow();
+  expect(() => decode({ ...source, gameVersion: '' })).toThrow();
+  expect(() => decode({ ...source, fetched: '28.11.2026' })).toThrow();
+});
