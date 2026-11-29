@@ -1,7 +1,12 @@
-import { workshopCapIncrease, workshopUpgrades } from '@aiom/data';
+import {
+  type WorkshopUpgrade,
+  workshopCapIncrease,
+  workshopUpgrades,
+} from '@aiom/data';
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { CostSpec, costAt } from '../core/cost';
+import { effectAt, statTotal } from '../core/stat';
 import { workshopMaxLevel } from './upgrades';
 
 // Workshop/Costs rev 27521: bar costs per level as Module:CostTable rev 30599 renders them
@@ -201,5 +206,34 @@ describe('workshop max level', () => {
   it('rejects a negative increase', () => {
     const damage = byId.get('w1_pickaxe_damage');
     expect(() => damage && workshopMaxLevel(damage, -1)).toThrow(RangeError);
+  });
+});
+
+describe('workshop damage stacking', () => {
+  const all: readonly WorkshopUpgrade[] = workshopUpgrades;
+  const atLevel1 = (ids: readonly string[]) =>
+    all
+      .filter((u) => ids.includes(u.id))
+      .flatMap((u) => u.effects)
+      .flatMap((e) => effectAt(e, 1) ?? []);
+
+  it('multiplies the W2, W3 and W4 Bomb Damage upgrades (Stats/Bombs rev 30608)', () => {
+    // `W2× W3× W4` at level 1: 100 × 1.35 × 1.15 × 1.1.
+    const sources = atLevel1([
+      'w2_bomb_damage',
+      'w3_bomb_damage',
+      'w4_pickaxe_and_bomb_damage',
+    ]);
+    expect(statTotal('Bomb Damage', 100, sources)).toBeCloseTo(170.775, 9);
+  });
+
+  it('multiplies the +Nx Pickaxe Damage upgrades (User:Painezor/sandbox rev 24515)', () => {
+    // (1 + 0.03·W1)(1 + 0.08·W3)(1 + 0.10·W4) at level 1, on base 100.
+    const sources = atLevel1([
+      'w1_pickaxe_damage',
+      'w3_pickaxe_damage',
+      'w4_pickaxe_and_bomb_damage',
+    ]);
+    expect(statTotal('Pickaxe Damage', 100, sources)).toBeCloseTo(122.364, 9);
   });
 });

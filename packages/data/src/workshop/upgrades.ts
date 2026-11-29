@@ -343,14 +343,7 @@ export const workshopUpgrades = [
     name: 'Bomb Damage',
     minObelisk: 19,
     baseMaxLevel: 20,
-    effects: [
-      {
-        stat: 'Bomb Damage',
-        operation: 'multiply',
-        group: 'Workshop',
-        gain: 0.35,
-      },
-    ],
+    effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.35 }],
     cost: {
       maxLevel: 42,
       resources: [
@@ -409,14 +402,7 @@ export const workshopUpgrades = [
     name: 'Bomb Damage',
     minObelisk: 40,
     baseMaxLevel: 20,
-    effects: [
-      {
-        stat: 'Bomb Damage',
-        operation: 'multiply',
-        group: 'Workshop',
-        gain: 0.15,
-      },
-    ],
+    effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.15 }],
     cost: {
       maxLevel: 42,
       resources: [
@@ -454,14 +440,7 @@ export const workshopUpgrades = [
     name: 'Pickaxe Damage',
     minObelisk: 42,
     baseMaxLevel: 25,
-    effects: [
-      {
-        stat: 'Pickaxe Damage',
-        operation: 'multiply',
-        group: 'Workshop',
-        gain: 0.08,
-      },
-    ],
+    effects: [{ stat: 'Pickaxe Damage', operation: 'multiply', gain: 0.08 }],
     cost: {
       maxLevel: 47,
       resources: [
@@ -562,14 +541,7 @@ export const workshopUpgrades = [
     name: 'Fishing Drone Power',
     minObelisk: 60,
     baseMaxLevel: 30,
-    effects: [
-      {
-        stat: 'Drone Power',
-        operation: 'multiply',
-        group: 'Workshop',
-        gain: 0.02,
-      },
-    ],
+    effects: [{ stat: 'Drone Power', operation: 'multiply', gain: 0.02 }],
     cost: {
       maxLevel: 52,
       resources: [
@@ -589,18 +561,8 @@ export const workshopUpgrades = [
     minObelisk: 62,
     baseMaxLevel: 30,
     effects: [
-      {
-        stat: 'Pickaxe Damage',
-        operation: 'multiply',
-        group: 'Workshop',
-        gain: 0.1,
-      },
-      {
-        stat: 'Bomb Damage',
-        operation: 'multiply',
-        group: 'Workshop',
-        gain: 0.1,
-      },
+      { stat: 'Pickaxe Damage', operation: 'multiply', gain: 0.1 },
+      { stat: 'Bomb Damage', operation: 'multiply', gain: 0.1 },
     ],
     cost: {
       maxLevel: 52,
