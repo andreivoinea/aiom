@@ -1,5 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 /** The owner's v2.2.52 export, the engine's fixture. */
 const ownerExport = fileURLToPath(
@@ -21,32 +22,36 @@ const openTool = async (page: Page) => {
   ).toBeVisible();
 };
 
-test('the star gain estimator shows stars per hour from an imported export', async ({
-  page,
-}) => {
-  const main = page.getByRole('main');
+const enableTool = async (page: Page) => {
   await page.goto('/tools');
-  await main
+  await page
+    .getByRole('main')
     .getByRole('button', { name: 'Enable Star gain estimator' })
     .click();
   await openTool(page);
-  await expect(main).toContainText('Import your stats export');
+};
 
+/** Imports a v2.2.52 export on /me from `file`. */
+const importExport = async (
+  page: Page,
+  file: Parameters<Locator['setInputFiles']>[0],
+) => {
   await page.goto('/me');
-  const importer = main.getByRole('region', { name: 'Import game export' });
-  await importer.getByLabel('Or pick a file').setInputFiles(ownerExport);
+  const importer = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Import game export' });
+  await importer.getByLabel('Or pick a file').setInputFiles(file);
   await importer.getByRole('button', { name: 'Apply import' }).click();
   await expect(importer.getByRole('status')).toHaveText(
     'Imported the v2.2.52 export.',
   );
+};
 
-  await openTool(page);
-  await expect(main.getByRole('listitem')).toHaveText([
-    'Floors Cleared per Minute',
-  ]);
-
+const setFloorsPerMinute = async (page: Page) => {
   await page.goto('/me');
-  const stats = main.getByRole('region', { name: 'Manual stats' });
+  const stats = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Manual stats' });
   await stats.getByLabel('Filter stats').fill('Floors Cleared per Minute');
   const input = stats.getByLabel('Floors Cleared per Minute', { exact: true });
   await input.fill('48');
@@ -56,7 +61,22 @@ test('the star gain estimator shows stars per hour from an imported export', asy
       .getByRole('listitem')
       .filter({ hasText: 'Floors Cleared per Minute' }),
   ).toContainText('48 (manual)');
+};
 
+test('the star gain estimator shows stars per hour from an imported export', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await enableTool(page);
+  await expect(main).toContainText('Import your stats export');
+
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await expect(main.getByRole('listitem')).toHaveText([
+    'Floors Cleared per Minute',
+  ]);
+
+  await setFloorsPerMinute(page);
   await openTool(page);
   const gain = main.getByRole('region', { name: 'Star gain' });
   const offline = gain.getByRole('row', { name: /^Offline/ });
@@ -88,4 +108,47 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await expect(
     main.getByRole('region', { name: 'Not included' }),
   ).toContainText('All Star Multiplier');
+});
+
+test('online counts only auto-caught stars, and Follow needs Ctrl+F', async ({
+  page,
+}) => {
+  // The owner's export at 50% auto-catch, without Ctrl+F 'Stars' (skill node 38).
+  const variant: unknown = JSON.parse(
+    await readFile(ownerExport, 'utf8'),
+    (key: string, value: unknown) => {
+      if (key === 'star_auto_catch_chance') return 50;
+      if (key === 'skill_tree_nodes_array' && Array.isArray(value)) {
+        return value.map((level: unknown, i) => (i === 38 ? 0 : level));
+      }
+      return value;
+    },
+  );
+  await enableTool(page);
+  await importExport(page, {
+    name: 'export.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(variant)),
+  });
+  await setFloorsPerMinute(page);
+  await openTool(page);
+
+  const gain = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Star gain' });
+  // Half of the 6.92k stars and 168 Super Stars that spawn.
+  await expect(gain.getByRole('row', { name: /^Online/ })).toHaveText(
+    /Online\s*3\.46k\s*83\.8/,
+  );
+  await expect(gain).toContainText(
+    'Catching every spawn gives up to 6.92k stars and 168 Super Stars an hour in total.',
+  );
+  await expect(gain.getByLabel('Follow', { exact: true })).toBeDisabled();
+  await expect(gain).toContainText(
+    "Follow needs Ctrl+F 'Stars', and your export's skill tree says it isn't unlocked.",
+  );
+  await gain.getByLabel('Wish', { exact: true }).check();
+  await expect(gain.getByRole('row', { name: /^Offline/ })).toHaveText(
+    /Offline\s*2\.94k\s*71\.2/,
+  );
 });
