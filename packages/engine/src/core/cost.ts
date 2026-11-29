@@ -53,7 +53,10 @@ export type CostScaling = typeof CostScaling.Type;
 const CostResource = Schema.Struct({
   resource: Schema.NonEmptyString,
   base: Schema.Finite,
-  /** Replaces the cost at `level`; later levels step from the replacement. */
+  /**
+   * Replaces the cost at `level`. With `exponential` / `linear` scaling later levels step from
+   * the replacement; `formula` levels are computed from `base` and ignore it (Module:CostTable).
+   */
   costOverrides: Schema.optionalKey(
     Schema.Array(Schema.Struct({ level: Level, cost: Schema.Finite })),
   ),

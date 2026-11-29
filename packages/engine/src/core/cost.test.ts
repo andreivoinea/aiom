@@ -170,6 +170,31 @@ describe('cost series', () => {
     expect(amount(idol, 107)).toBe(999);
   });
 
+  it('recomputes formula levels from the base after a cost override', () => {
+    // Module:CostTable rev 30599 evaluates the formula from baseCost at every level, so an
+    // override only replaces its own level.
+    const doubling = decode({
+      maxLevel: 4,
+      resources: [
+        {
+          resource: 'Gems',
+          base: 10,
+          costOverrides: [{ level: 2, cost: 999 }],
+        },
+      ],
+      scaling: {
+        type: 'formula',
+        scaling: 2,
+        scalingPerLevel: 0,
+        exponentOffset: 0,
+      },
+      rounding: 'floor',
+    });
+    expect(costTable(doubling).map((r) => r.costs[0]?.amount)).toEqual([
+      10, 999, 40, 80,
+    ]);
+  });
+
   it('starts at startingLevelOffset + 1', () => {
     // Stargazing rev 32700: "Aries", 28 levels, 1.25, base 150, startingLevelOffset=1, round.
     const aries = decode({
