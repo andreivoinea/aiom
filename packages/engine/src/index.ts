@@ -62,3 +62,4 @@ export * from './drones/drones';
 export * from './lootbugs/lootbugs';
 export * from './items/items';
 export * from './events/events';
+export * from './store/store';
