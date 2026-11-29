@@ -84,6 +84,11 @@ const whenReleasedAway = (element: Element, away: () => void) => {
   );
 };
 
+/** A held Enter clicks again on each repeat: a prompt that asks again needs a new press. */
+const ignoreRepeat = (event: KeyboardEvent) => {
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+};
+
 const byCategory = statCategories
   .map((category) => ({
     category,
@@ -339,6 +344,7 @@ function StatRow(props: {
                 type="button"
                 class={clearButton}
                 aria-label={`Keep saved ${props.definition.label}`}
+                onKeyDown={ignoreRepeat}
                 onClick={() => {
                   settle('saved');
                 }}
@@ -349,6 +355,7 @@ function StatRow(props: {
                 type="button"
                 class={clearButton}
                 aria-label={`Use mine for ${props.definition.label}`}
+                onKeyDown={ignoreRepeat}
                 onClick={() => {
                   settle('mine');
                 }}

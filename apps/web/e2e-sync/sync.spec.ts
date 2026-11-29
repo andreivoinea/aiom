@@ -401,3 +401,55 @@ test('a conflict prompt replaces an inline error of an earlier draft', async ({
   await expect(rowB).not.toContainText('Expected at least 1');
   await expect(inputB).toHaveAttribute('aria-invalid', 'false');
 });
+
+test('Enter held on Use mine or Keep saved does not answer the prompt it asks again', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  const saveA = async (value: string) => {
+    await inputA.fill(value);
+    await inputA.press('Enter');
+  };
+  await saveA('100');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  // B's 120 is held back: A saved 150 meanwhile.
+  const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await inputB.fill('120');
+  await saveA('150');
+  await expect(rowB).toContainText('150 (manual)');
+  await inputB.blur();
+  const conflict = rowB.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 150. Yours: 120.');
+
+  // A saves a newer value; B holds Enter on a button. Its first keydown asks again with that
+  // value, and the repeated keydown does not answer the new prompt.
+  for (const [button, value] of [
+    ['Use mine for Player Level', '200'],
+    ['Keep saved Player Level', '250'],
+  ] as const) {
+    await saveA(value);
+    await expect(rowB).toContainText(`${value} (manual)`);
+    await conflict.getByRole('button', { name: button }).focus();
+    await b.keyboard.down('Enter');
+    await b.keyboard.down('Enter');
+    await b.keyboard.up('Enter');
+    await expect(conflict).toContainText(`Saved: ${value}. Yours: 120.`);
+    await expect(rowB).toContainText(`${value} (manual)`);
+  }
+
+  // A new press answers it.
+  await conflict
+    .getByRole('button', { name: 'Use mine for Player Level' })
+    .press('Enter');
+  await expect(rowA).toContainText('120 (manual)');
+  await expect(conflict).toHaveCount(0);
+});
