@@ -143,11 +143,12 @@ function dataIndex(): DataIndex {
 }
 
 /**
- * A line's value at `level` in the units of a stat of `format` (`LineValue`), as Module:StatSource
- * rev 32016 reads the grammar: `x` and unit-`x` lines are factors; on a multiplier stat, a `%`
- * line is N / 100 within its menu and every other line (`+Nx`, `+N`, a resolved add effect) adds
- * to the base (D32 (1)); elsewhere a `+Nx` line is a factor of 1 + N × level (D26: the Rabbit's
- * −0.03x per level is 0.52x at level 16, D38) and a `%` line adds percentage points. Undefined
+ * A line's value at `level` in the units of a stat of `format` (`LineValue`). `xN` and `Nx` lines
+ * are factors. On a multiplier stat, as Module:StatSource rev 32016 reads the grammar, a `%` line
+ * is N / 100 within its menu and every other line (`+Nx`, `+N`, a resolved add effect) adds to the
+ * base (D32 (1)). Elsewhere a `%` line adds percentage points, and a `+Nx` line is a factor of
+ * 1 + N × level: Module:StatSource adds `+Nx` on every stat, but the evaluator keeps D26/D38 here
+ * (the Rabbit's −0.03x per level is 0.52x at level 16, not −0.48 added). Undefined
  * when the line counts nothing (level 0, or an `itemUpgrade` line, counted from `itemUpgrades`,
  * D34 (2)); a reason when it has no value here (`set` and `per` lines, a `%` line on a flat stat).
  */
