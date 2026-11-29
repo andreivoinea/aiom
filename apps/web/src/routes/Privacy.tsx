@@ -161,13 +161,14 @@ export function Privacy() {
         <p>
           Signing out first tries to send any change still waiting to be saved,
           but doesn't wait for it. A change that doesn't get through stays in
-          this browser. It is sent the next time you sign in here with the same
-          account. If that account has a newer change by then, or you sign in
-          with another account, it is kept as one of the backups above instead.
-          AIOM shows you as signed out only after Firebase has removed your
-          sign-in session from this browser. If that fails, AIOM says so and you
-          can try again. Your tools, stats and backups stay in this browser. To
-          remove them, clear this site's data in your browser settings.
+          this browser, unless AIOM could not save it there. It is usually sent
+          the next time you sign in here with the same account. If that account
+          has a newer change by then, or you sign in with another account, it is
+          usually kept as one of the backups above instead. AIOM shows you as
+          signed out only after Firebase has removed your sign-in session from
+          this browser. If that fails, AIOM says so and you can try again. Your
+          tools, stats and backups stay in this browser. To remove them, clear
+          this site's data in your browser settings.
         </p>
       </Part>
 
