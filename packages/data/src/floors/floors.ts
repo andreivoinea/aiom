@@ -82,7 +82,7 @@ export const floorPairs = [
 ] as const satisfies readonly FloorPair[];
 
 /** "split by 80%/20% on initially occuring floor and 50%/50% on following floor". */
-export const floorOreShares = {
+export const floorOreShareTable = {
   first: [80, 20],
   second: [50, 50],
 } as const satisfies FloorOreShares;

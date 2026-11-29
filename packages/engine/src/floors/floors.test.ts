@@ -1,6 +1,6 @@
 import {
   floorClearTiming,
-  floorOreShares,
+  floorOreShareTable,
   floorPairs,
   worlds,
   zones,
@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   floorClearRequirement,
-  floorOreShares as sharesOn,
+  floorOreShares,
   maxFloorsPerMinute,
   worldOfFloor,
 } from './floors';
@@ -41,15 +41,15 @@ describe('floorClearRequirement', () => {
 describe('floorOreShares', () => {
   it('splits 80/20 on the first floor of a pair and 50/50 on the second', () => {
     // Floors rev 31647: 80%/20% on the initially occurring floor, 50%/50% on the following one.
-    expect(sharesOn(1, floorPairs, floorOreShares)).toEqual([
+    expect(floorOreShares(1, floorPairs, floorOreShareTable)).toEqual([
       { ore: 'tin', share: 80 },
       { ore: 'copper', share: 20 },
     ]);
-    expect(sharesOn(2, floorPairs, floorOreShares)).toEqual([
+    expect(floorOreShares(2, floorPairs, floorOreShareTable)).toEqual([
       { ore: 'tin', share: 50 },
       { ore: 'copper', share: 50 },
     ]);
-    expect(sharesOn(3, floorPairs, floorOreShares)[0]).toEqual({
+    expect(floorOreShares(3, floorPairs, floorOreShareTable)[0]).toEqual({
       ore: 'copper',
       share: 80,
     });

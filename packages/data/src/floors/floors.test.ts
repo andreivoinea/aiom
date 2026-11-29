@@ -6,7 +6,7 @@ import { WikiSource } from '../schema/source';
 import {
   floorClearTiming,
   floorLayers,
-  floorOreShares,
+  floorOreShareTable,
   floorPairs,
   floorsSource,
   worldQuests,
@@ -30,7 +30,7 @@ describe('floors and veins', () => {
     Schema.decodeUnknownSync(Schema.Array(Zone))(zones);
     Schema.decodeUnknownSync(Schema.Array(Vein))(veins);
     Schema.decodeUnknownSync(Schema.Array(FloorPair))(floorPairs);
-    Schema.decodeUnknownSync(FloorOreShares)(floorOreShares);
+    Schema.decodeUnknownSync(FloorOreShares)(floorOreShareTable);
     Schema.decodeUnknownSync(Schema.Array(WorldInfo))(worlds);
     Schema.decodeUnknownSync(Schema.Array(WorldQuest))(worldQuests);
     Schema.decodeUnknownSync(Schema.Array(MultiplierLayer))([
@@ -79,7 +79,7 @@ describe('floors and veins', () => {
       maxFloor: 86,
       ores: ['cognite', 'telophite'],
     });
-    expect(floorOreShares).toEqual({ first: [80, 20], second: [50, 50] });
+    expect(floorOreShareTable).toEqual({ first: [80, 20], second: [50, 50] });
   });
 
   it('states the world rules, quests and multiplier layers', () => {
