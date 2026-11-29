@@ -1,5 +1,6 @@
 import { founderData, storeData } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
+import { requirementMet } from '../core/requirement';
 import {
   founderDropsPerHourMultiplier,
   founderJackpotGems,
@@ -55,6 +56,24 @@ describe('gifts (Store rev 31921)', () => {
     expect(giftFuelRange(18)).toEqual({ min: 31, max: 51 });
     expect(giftFuelRange(10)).toEqual({ min: 30, max: 35 }); // 25 ± 10, at least 30
     expect(giftCherryCharges(42, 1, 1000)).toBe(11);
+  });
+
+  it('slot 11 leaves out Lasagna: 1 % plus 10 % from Lasagna gives 25-40 Item Chests', () => {
+    const player = (id: string) =>
+      id === 'Golden Ore Chance Without Lasagna'
+        ? 1
+        : id === 'Golden Ore Chance'
+          ? 11
+          : 0;
+    const slot11 = storeData.giftRolls.filter(
+      (r) =>
+        r.slot === 11 &&
+        r.requirement !== undefined &&
+        requirementMet(r.requirement, player),
+    );
+    expect(slot11.map((r) => r.reward)).toEqual([
+      { kind: 'resource', resource: 'Item Chests', min: 25, max: 40 },
+    ]);
   });
 });
 

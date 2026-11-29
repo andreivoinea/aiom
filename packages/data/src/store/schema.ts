@@ -119,7 +119,10 @@ const GiftReward = Schema.Union([
   }),
 ]);
 
-/** One gift roll. Base rolls share a `slot`; the one whose requirement holds is used. */
+/**
+ * One gift roll. Base rolls share a `slot`; the one whose requirement holds is used. Slot 11
+ * compares `Golden Ore Chance Without Lasagna` (the Store footnote: Lasagna's chance doesn't count).
+ */
 export const GiftRoll = Schema.Struct({
   roll: Schema.Literals(['base', 'rare']),
   slot: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),

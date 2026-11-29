@@ -1036,7 +1036,7 @@ export const giftRolls = [
       criteria: [
         {
           criteriaMenu: 'Ore',
-          criteriaId: 'Golden Ore Chance',
+          criteriaId: 'Golden Ore Chance Without Lasagna',
           operator: '<',
           criterion: 3,
         },
@@ -1053,7 +1053,7 @@ export const giftRolls = [
       criteria: [
         {
           criteriaMenu: 'Ore',
-          criteriaId: 'Golden Ore Chance',
+          criteriaId: 'Golden Ore Chance Without Lasagna',
           operator: '>=',
           criterion: 3,
         },
