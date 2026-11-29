@@ -2,6 +2,7 @@
   "name": "@aiom/web",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,15 +10,20 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "vitest run --dir src --passWithNoTests",
-    "e2e": "playwright test"
+    "test:rules": "vitest run --dir rules",
+    "e2e": "playwright test",
+    "e2e:sync": "playwright test --config playwright.sync.config.ts"
   },
   "dependencies": {
     "@aiom/engine": "workspace:*",
     "@solidjs/router": "2.0.1",
     "@solidjs/web": "2.0.4",
+    "effect": "4.1.7",
+    "firebase": "13.4.0",
     "solid-js": "2.0.4"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
     "@playwright/test": "1.65.1",
     "@solidjs/vite-plugin": "3.0.1",
     "@tailwindcss/vite": "4.3.5",

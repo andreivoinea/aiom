@@ -1,8 +1,10 @@
 {
   // Tooling that runs in Node: Vite and Playwright configs, e2e specs.
+  // DOM is for Playwright's browser-side callbacks (page.evaluate, locator.evaluate).
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "lib": ["ES2024", "DOM"],
     "types": ["node"]
   },
-  "include": ["*.ts", "e2e"]
+  "include": ["*.ts", "e2e", "e2e-sync", "rules"]
 }
