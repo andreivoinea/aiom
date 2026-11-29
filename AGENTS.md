@@ -55,6 +55,7 @@ pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2
 - Emulator ports are fixed in `firebase.json` (auth 9099, firestore 8080, websocket 9150): one emulator run per machine at a time.
 - The sign-in popup loads Google's `gapi` scripts, so `e2e:sync` needs internet.
 - By hand: `pnpm firebase emulators:start --only auth,firestore`, then `pnpm --filter @aiom/web dev --mode emulators` (`.env.emulators`). The popup lets you add fake accounts.
+- The deploy runs firebase-tools from `tools/firebase`, a locked project outside the workspace. Bump both pins together: the `firebase` script in the root `package.json` and `tools/firebase/package.json`, then `pnpm --dir tools/firebase install --ignore-workspace --lockfile-only` and commit its `pnpm-lock.yaml`.
 
 ## Rules
 

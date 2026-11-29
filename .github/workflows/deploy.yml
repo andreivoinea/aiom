@@ -56,6 +56,10 @@ jobs:
 
       - run: pnpm build
 
+      # The deploy runs with the production key, so its whole dependency tree comes from a lockfile
+      # (pnpm dlx would resolve it fresh each time). Its own project, outside the workspace.
+      - run: pnpm --dir tools/firebase install --frozen-lockfile --ignore-workspace --ignore-scripts
+
       - name: Deploy Hosting and Firestore rules
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -69,4 +73,5 @@ jobs:
           fi
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
           (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
-          pnpm firebase deploy --only hosting,firestore:rules --project prod --non-interactive
+          tools/firebase/node_modules/.bin/firebase deploy --only hosting,firestore:rules \
+            --project prod --non-interactive
