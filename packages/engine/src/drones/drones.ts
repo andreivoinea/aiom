@@ -94,7 +94,9 @@ export function coalCapacity(
 
 /**
  * Fuel to raise the generator from `level` to `level + 1`: floor((level − 1) + 1.5^(level − 1))
- * (Drones rev 32997).
+ * (Drones rev 32997). This is the generator's cost source: it reproduces every exact value of the
+ * Drones/Costs table (rev 32835), which is wrong at level 12 (a scaling override one level early)
+ * and from level 25 on (rounded display values compound), so the table is not stored.
  */
 export function generatorLevelCost(level: number): number {
   assertCount('level', level);
