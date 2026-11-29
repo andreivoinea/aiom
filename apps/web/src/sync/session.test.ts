@@ -265,6 +265,49 @@ describe('createSession', () => {
     expect(loadSignedIn(storage)).toBe(true);
   });
 
+  it('an older sign-in popup still open keeps sign-out waiting, and its failure keeps the newer sign-in', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    // Firebase cancels an older popup when a newer one opens; the session must not rely on that.
+    const older = Promise.withResolvers<undefined>();
+    const popups = [older.promise];
+    const app = open(
+      {
+        ...cloud,
+        adapter: {
+          ...cloud.adapter,
+          signIn: () => popups.shift() ?? cloud.adapter.signIn(),
+        },
+      },
+      storage,
+    );
+    app.session.signIn();
+    await vi.runAllTimersAsync();
+    app.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    app.session.signOut();
+    await vi.runAllTimersAsync();
+    expect(app.state()).toMatchObject({
+      kind: 'signed-in',
+      account: { uid: 'uid-1' },
+      status: 'synced',
+    });
+
+    older.reject(new Error('auth/network-request-failed'));
+    await vi.runAllTimersAsync();
+    expect(app.state()).toMatchObject({
+      kind: 'signed-in',
+      account: { uid: 'uid-1' },
+      status: 'synced',
+    });
+
+    app.session.signOut();
+    await vi.runAllTimersAsync();
+    expect(app.state()).toEqual({ kind: 'signed-out' });
+    expect(loadSignedIn(storage)).toBe(false);
+  });
+
   it('an account change during sign-out waits for Firebase, and a failed removal still shows its error', async () => {
     const cloud = fakeCloud(monday);
     const storage = memoryStorage();
