@@ -247,8 +247,12 @@ describe('decodeProfile', () => {
       theme: 'dark',
       export: { source: 'clipboard' },
     });
-    expect(clearManualStat(edited, 'player_level', t2).theme).toBe('dark');
-    expect(applyImport(edited, exportData({}), t2).theme).toBe('dark');
+    expect(clearManualStat(edited, 'player_level', t2)).toMatchObject({
+      theme: 'dark',
+    });
+    expect(applyImport(edited, exportData({}), t2)).toMatchObject({
+      theme: 'dark',
+    });
   });
 
   it('keeps newer fields of the stored export through a re-import', () => {

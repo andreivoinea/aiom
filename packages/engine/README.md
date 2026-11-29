@@ -54,10 +54,11 @@ own dependency to do that (it is in our stack).
 - **Nothing is dropped.** Unknown export keys and unusable values stay in `export.text`. Invalid
   manual values of any JSON type (`issues`: `manual.<id>`) and unknown manual ids stay in
   `manual`; one bad value never hides the others or the export. Fields written by a newer AIOM
-  version are kept through load, edit and save.
+  version are kept through load, edit and save. The `Profile` type leaves them out; they stay on
+  the decoded object, so edit it with a spread as the functions above do.
 - **Effective value**: the stored export's value when it has a usable one (the stat's kind and
-  min/max are checked as for manual values), otherwise a valid manual value. A manual value the export hides is returned as `shadowed`, so the UI can offer
-  `clearManualStat`.
+  min/max are checked as for manual values), otherwise a valid manual value. A manual value the
+  export hides is returned as `shadowed`, so the UI can offer `clearManualStat`.
 - Array fields (`pet_array`, `drones_suit_level_array`, ...) are not stats. Read them from
   `loaded.export?.stats`. Their index meanings are documented in
   `packages/data/src/stats/export-stats.ts`.

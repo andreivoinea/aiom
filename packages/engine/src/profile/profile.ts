@@ -21,40 +21,41 @@ export const StatValue = Schema.Union([Schema.Finite, Schema.Boolean]);
 export type StatValue = typeof StatValue.Type;
 
 /**
- * Fields this version does not know, from a newer AIOM version on another device. They are kept
- * so that saving from this version does not delete them.
+ * Fields this version does not know, from a newer AIOM version on another device. Decoding keeps
+ * them on the object, so an edited copy made with a spread still saves them. The `Profile` and
+ * `StoredExport` types leave them out, so code cannot use a misspelled field.
  */
 const newerFields = [Schema.Record(Schema.String, Schema.Unknown)] as const;
 
+const KnownExport = Schema.Struct({
+  /** The export JSON as pasted (trimmed); see `ParsedExport.text`. */
+  text: Schema.String,
+  importedAt: IsoTimestamp,
+});
+
 /** The stored export: the pasted text. Everything else about it is derived on load. */
-export const StoredExport = Schema.StructWithRest(
-  Schema.Struct({
-    /** The export JSON as pasted (trimmed); see `ParsedExport.text`. */
-    text: Schema.String,
-    importedAt: IsoTimestamp,
-  }),
-  newerFields,
-);
-export type StoredExport = typeof StoredExport.Type;
+export const StoredExport = Schema.StructWithRest(KnownExport, newerFields);
+export type StoredExport = typeof KnownExport.Type;
+
+const KnownProfile = Schema.Struct({
+  schemaVersion: Schema.Literal(1),
+  export: Schema.optionalKey(StoredExport),
+  /**
+   * Manual stat values by stat id, as stored. Values are opaque here, so one of the wrong type
+   * cannot fail the whole profile; `loadProfile` checks each known id. Unknown ids are kept.
+   */
+  manual: Schema.Record(Schema.String, Schema.Unknown),
+  updatedAt: IsoTimestamp,
+});
 
 /**
  * Everything AIOM stores for one player: strings, numbers, booleans and maps only, so it can be
  * saved to Firestore or localStorage as-is.
  */
-export const Profile = Schema.StructWithRest(
-  Schema.Struct({
-    schemaVersion: Schema.Literal(1),
-    export: Schema.optionalKey(StoredExport),
-    /**
-     * Manual stat values by stat id, as stored. Values are opaque here, so one of the wrong type
-     * cannot fail the whole profile; `loadProfile` checks each known id. Unknown ids are kept.
-     */
-    manual: Schema.Record(Schema.String, Schema.Unknown),
-    updatedAt: IsoTimestamp,
-  }),
-  newerFields,
-);
-export type Profile = typeof Profile.Type;
+export const Profile = Schema.StructWithRest(KnownProfile, newerFields);
+export type Profile = Omit<typeof KnownProfile.Type, 'export'> & {
+  readonly export?: StoredExport;
+};
 
 /** A stored profile plus what this version derives from it. */
 export interface LoadedProfile {
