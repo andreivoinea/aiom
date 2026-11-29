@@ -134,6 +134,11 @@ export const fakeCloud = (initial?: ServerDoc, account = ME) => {
       server = doc;
       send();
     },
+    /** Another tab signs in: Firebase tells this one too. */
+    anotherTabSignsIn: (other = account) => {
+      signedIn = other;
+      tellAuth();
+    },
     /** Firestore ends the listener after an error, e.g. permission-denied. */
     watchDies: () => {
       listener = undefined;

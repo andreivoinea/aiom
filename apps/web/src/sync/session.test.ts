@@ -180,6 +180,42 @@ describe('createSession', () => {
     expect(loadSignedIn(storage)).toBe(false);
   });
 
+  it('a sign-in popup that ends after a failed sign-out keeps the error and the retry', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const popup = Promise.withResolvers<undefined>();
+    const app = open(
+      { ...cloud, adapter: { ...cloud.adapter, signIn: () => popup.promise } },
+      storage,
+    );
+    app.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.anotherTabSignsIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    cloud.state.failSignOut = true;
+    app.session.signOut();
+    await vi.runAllTimersAsync();
+
+    popup.resolve(undefined); // The user closes the popup this tab opened.
+    await vi.runAllTimersAsync();
+    const failed = app.state();
+    expect(failed).toMatchObject({
+      kind: 'signing-out',
+      account: { uid: 'uid-1' },
+    });
+    expect(failed.kind === 'signing-out' ? failed.error : undefined).toContain(
+      'Try again',
+    );
+    expect(loadSignedIn(storage)).toBe(true);
+
+    cloud.state.failSignOut = false;
+    app.session.signOut();
+    await vi.runAllTimersAsync();
+    expect(app.state()).toEqual({ kind: 'signed-out' });
+    expect(loadSignedIn(storage)).toBe(false);
+  });
+
   it('dispose stops listening to auth and stops sync', async () => {
     const cloud = fakeCloud(monday);
     const app = open(cloud, memoryStorage());

@@ -75,7 +75,8 @@ export const createSession = (options: SessionOptions): Session => {
   let sync: SyncHandle | undefined;
   let stopAuth: (() => void) | undefined;
   let disposed = false;
-  let signingIn = false;
+  /** The sign-in whose popup is open. A sign-out or a newer sign-in replaces it: its end is ignored. */
+  let signingIn: symbol | undefined;
 
   const onAuthChange = (adapter: SyncAdapter) => (account: Account | null) => {
     sync?.stop();
@@ -83,7 +84,7 @@ export const createSession = (options: SessionOptions): Session => {
     if (account === null) {
       saveSignedIn(storage, false);
       // Keep a sign-in error on screen; this event can arrive after it.
-      if (!signingIn && state().kind !== 'signed-out')
+      if (signingIn === undefined && state().kind !== 'signed-out')
         setState({ kind: 'signed-out' });
       return;
     }
@@ -125,17 +126,20 @@ export const createSession = (options: SessionOptions): Session => {
     state,
     signIn: () => {
       if (config === undefined) return;
-      signingIn = true;
+      const attempt = Symbol('sign-in');
+      signingIn = attempt;
       setState({ kind: 'connecting' });
       connect(config)
         .then((adapter) => adapter.signIn())
         .then(
           () => {
-            signingIn = false;
+            if (signingIn !== attempt) return;
+            signingIn = undefined;
             if (state().kind !== 'signed-in') setState({ kind: 'signed-out' });
           },
           () => {
-            signingIn = false;
+            if (signingIn !== attempt) return;
+            signingIn = undefined;
             fail('Sign-in failed. Try again.');
           },
         );
@@ -143,6 +147,7 @@ export const createSession = (options: SessionOptions): Session => {
     signOut: () => {
       const account = accountOf(state());
       if (cloud === undefined || account === undefined) return;
+      signingIn = undefined; // A popup closed later must not replace what sign-out shows.
       sync?.stop(); // Sends an edit still waiting for the debounce.
       sync = undefined;
       setState({ kind: 'signing-out', account });
