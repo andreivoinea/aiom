@@ -277,7 +277,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   bar_upgrade_cost_reduction: [
     'Bar Upgrade Cost Reduction',
-    'percent',
+    'multiplier',
     'Bar Cost Reduction',
     'Bar Upgrade Costs',
   ],
