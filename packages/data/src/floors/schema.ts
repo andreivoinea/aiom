@@ -41,7 +41,10 @@ export type Vein = typeof Vein.Type;
 export const FloorPair = Schema.Struct({
   minFloor: Floor,
   maxFloor: Floor,
-  /** The ore introduced on the previous pair, then the ore new on this pair. */
+  /**
+   * In `{{FloorLine}}` order: the ore with the larger share on the pair's first floor (80%), then
+   * the other. On 20 pairs both ores are new (1-2, 19-20, 25-26, …).
+   */
   ores: Schema.Tuple([EntityId, EntityId]),
 }).check(Schema.makeFilter(floorRange));
 export type FloorPair = typeof FloorPair.Type;
