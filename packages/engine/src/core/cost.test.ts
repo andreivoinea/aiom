@@ -544,6 +544,21 @@ describe('CostSpec decoding', () => {
     );
   });
 
+  it('reports the span before the generated amounts', () => {
+    // Level 3 costs −1, but the span error must come first. 10,001 rows stay cheap if the order
+    // ever flips, so this fails on the amount message instead of running out of memory.
+    const negative = {
+      ...valid,
+      maxLevel: 10_001,
+      resources: [{ resource: 'Gems', base: 1 }],
+      scaling: { type: 'linear', scaling: -1 },
+    };
+    expect(() => decode({ ...negative, maxLevel: 3 })).toThrow(
+      /finite and at least 0/,
+    );
+    expect(() => decode(negative)).toThrow(/at most 10000/);
+  });
+
   it.each([
     [
       'NaN (negative power base, fractional exponent)',
