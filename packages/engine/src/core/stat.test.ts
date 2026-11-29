@@ -48,6 +48,15 @@ describe('statTotal', () => {
     ).toBe(15 * 2 * 3 * 1.25);
   });
 
+  it('applies a single grouped factor unchanged', () => {
+    // Base 100 × one 0.2 factor must meet a >= 20 gate exactly.
+    expect(
+      statTotal('Pickaxe Damage', 100, [
+        source({ operation: 'multiply', group: 'Workshop', value: 0.2 }),
+      ]),
+    ).toBe(20);
+  });
+
   it('lets the first set source win and ignores other stats', () => {
     expect(
       statTotal('Pickaxe Damage', 10, [
