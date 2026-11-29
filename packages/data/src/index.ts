@@ -31,3 +31,6 @@ export * from './workshop';
 export * from './contracts';
 export * from './challenges';
 export * from './construct';
+
+// WP-D systems
+export * from './drones';
