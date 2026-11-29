@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { WikiSource } from '../schema/source';
 import * as costs from './costs';
 import * as data from './events';
@@ -37,7 +37,7 @@ describe('event data decodes', () => {
       ...Object.values(data.emporiumCosts),
     ];
     expect(specs).toHaveLength(39);
-    for (const spec of specs) decodes(CostSpec, spec);
+    for (const spec of specs) decodes(CostSpecShape, spec);
   });
 
   it('keys every cost series by an existing id', () => {
