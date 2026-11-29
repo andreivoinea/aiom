@@ -3,6 +3,7 @@ import {
   offlineHours,
   parseNumber,
   readStarGainInputs,
+  type StarFollowing,
   starGainEstimate,
   starGainExcluded,
   statDefinitions,
@@ -35,10 +36,17 @@ type Mode = 'online' | 'offline';
 const modes: readonly Mode[] = ['online', 'offline'];
 const modeLabel = { online: 'Online', offline: 'Offline' } as const;
 
-const followSource = {
-  skill_tree_nodes_array: "Ctrl+F 'Stars' in your export's skill tree",
-  follow_stars_unlocked: label('follow_stars_unlocked'),
+const followings: readonly StarFollowing[] = ['none', 'follow', 'wish'];
+const followingLabel = {
+  none: 'No follow',
+  follow: 'Follow',
+  wish: 'Wish',
 } as const;
+const followSource = {
+  skill_tree_nodes_array: "your export's skill tree",
+  follow_stars_unlocked: `${label('follow_stars_unlocked')} on your user page`,
+} as const;
+const floorCounts: readonly number[] = [5, 4, 3, 2, 1];
 
 /** Most hours one offline session gives, without and with Founder. */
 const offlineCap = {
@@ -68,11 +76,23 @@ export function StarGainTool() {
       ? current.missing
       : undefined;
   };
+  const [choice, setChoice] = createSignal<StarFollowing>('none');
+  const [unlockedFloors, setUnlockedFloors] = createSignal<number>();
+  const followName = createUniqueId();
   const ready = createMemo(() => {
     const current = read();
-    return current !== undefined && 'inputs' in current
-      ? { ...current, estimate: starGainEstimate(current.inputs) }
-      : undefined;
+    if (current === undefined || !('inputs' in current)) return undefined;
+    const following =
+      choice() === 'follow' && !current.followUnlocked ? 'none' : choice();
+    return {
+      ...current,
+      following,
+      estimate: starGainEstimate({
+        ...current.inputs,
+        following,
+        unlockedFloors: unlockedFloors(),
+      }),
+    };
   });
   const excluded = createMemo(() => {
     const stats = statsOf(view()) ?? {};
@@ -138,6 +158,57 @@ export function StarGainTool() {
           {(current) => (
             <>
               <section aria-label="Star gain" class={card}>
+                <fieldset class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  <legend class="mb-1 font-medium">Offline, you</legend>
+                  <For each={followings}>
+                    {(option) => (
+                      <label class="flex items-center gap-1">
+                        <input
+                          type="radio"
+                          name={followName}
+                          checked={current().following === option}
+                          disabled={
+                            option === 'follow' && !current().followUnlocked
+                          }
+                          onChange={() => {
+                            setChoice(option);
+                          }}
+                        />
+                        {followingLabel[option]}
+                      </label>
+                    )}
+                  </For>
+                </fieldset>
+                <Show when={!current().followUnlocked}>
+                  <p class={muted}>
+                    Follow needs Ctrl+F 'Stars', and{' '}
+                    {followSource[current().followFrom]} says it isn't unlocked.
+                  </p>
+                </Show>
+                <Show when={current().following === 'follow'}>
+                  <label class="block space-y-1">
+                    <span class="block text-sm font-medium">
+                      Star floors unlocked
+                    </span>
+                    <select
+                      class={field}
+                      onChange={(event) => {
+                        setUnlockedFloors(Number(event.currentTarget.value));
+                      }}
+                    >
+                      <For each={floorCounts}>
+                        {(count) => (
+                          <option
+                            value={count}
+                            selected={(unlockedFloors() ?? 5) === count}
+                          >
+                            {count} of 5
+                          </option>
+                        )}
+                      </For>
+                    </select>
+                  </label>
+                </Show>
                 <table class="text-sm">
                   <thead>
                     <tr>
@@ -227,9 +298,10 @@ export function StarGainTool() {
                 </summary>
                 <ul class="list-disc space-y-0.5 pl-5 text-sm">
                   <li>
-                    Floors: {formatAmount(current().floorsPerMinute)} a minute ×
-                    60 × {formatAmount(current().gameSpeed)}x game speed ={' '}
-                    {formatAmount(current().inputs.floorsPerHour)} an hour
+                    Floors: {formatAmount(current().inputs.floorsPerMinute)} a
+                    minute at 1x × 60 ×{' '}
+                    {formatAmount(current().inputs.gameSpeed)}x game speed ={' '}
+                    {formatAmount(current().estimate.floorsPerHour)} an hour
                   </li>
                   <li>
                     Star spawns: {formatShare(current().estimate.spawnChance)}{' '}
@@ -253,11 +325,9 @@ export function StarGainTool() {
                     Auto-catch: {formatShare(current().estimate.autoCatch)}
                   </li>
                   <li>
-                    Offline: × {formatAmount(current().estimate.offlineFactor)},{' '}
-                    {current().inputs.following === 'follow'
-                      ? 'following the star'
-                      : `not following the star: × ${formatAmount(current().estimate.followShare)}`}{' '}
-                    (from {followSource[current().followFrom]})
+                    Offline: × {formatAmount(current().estimate.offlineFactor)}{' '}
+                    × {formatAmount(current().estimate.followShare)} (
+                    {followingLabel[current().following]})
                   </li>
                 </ul>
               </details>
@@ -282,10 +352,6 @@ export function StarGainTool() {
                   <li>
                     Other stars on your floor: offline without following, you
                     also gain the other stars that can spawn there.
-                  </li>
-                  <li>
-                    Star floors you have not unlocked: following loses a fifth
-                    of the star for each.
                   </li>
                   <li>
                     Game speed changes of your floor or world, if your Game

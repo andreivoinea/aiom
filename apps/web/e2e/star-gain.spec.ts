@@ -59,19 +59,25 @@ test('the star gain estimator shows stars per hour from an imported export', asy
 
   await openTool(page);
   const gain = main.getByRole('region', { name: 'Star gain' });
+  const offline = gain.getByRole('row', { name: /^Offline/ });
   // 48 × 60 × 4.03x game speed × 1/50 × 12.1x spawn rate × 2.46 stars per spawn.
   await expect(gain.getByRole('row', { name: /^Online/ })).toHaveText(
     /Online\s*6\.92k\s*168/,
   );
-  await expect(gain.getByRole('row', { name: /^Offline/ })).toHaveText(
-    /Offline\s*5\.89k\s*142/,
-  );
+  // No follow until the player picks one: a fifth of the offline gain.
+  await expect(offline).toHaveText(/Offline\s*1\.18k\s*28\.5/);
+  await gain.getByLabel('Follow', { exact: true }).check();
+  await expect(offline).toHaveText(/Offline\s*5\.89k\s*142/);
 
   const goal = main.getByRole('region', { name: 'Star goal' });
   await goal.getByLabel('Stars to gain').fill('5000');
   await expect(goal.getByRole('status')).toHaveText('5k stars offline: 51m.');
   await goal.getByLabel('Online').check();
   await expect(goal.getByRole('status')).toHaveText('5k stars online: 43m.');
+
+  // Following with 3 of the star's 5 floors keeps 3/5 offline.
+  await gain.getByLabel('Star floors unlocked').selectOption('3');
+  await expect(offline).toHaveText(/Offline\s*3\.53k\s*85\.5/);
 
   await expect(
     main.getByRole('region', { name: 'Not included' }),
