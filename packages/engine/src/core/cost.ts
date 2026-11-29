@@ -240,8 +240,24 @@ export function cumulativeCost(
 }
 
 /**
- * Highest level reachable from `fromLevel` without any resource total exceeding the budget.
- * A resource missing from the budget counts as 0. Returns `fromLevel` if nothing is affordable.
+ * Relative slack when comparing a cost total with a budget. Compounding a raw series leaves float
+ * noise (Events "2x Gifts" level 2 is 6 × 1.35 = 8.100000000000001 h). 1e-12 is far above that
+ * noise (about 1e-16 per step, so below 1e-13 after 255 levels) and below anything a 3-digit
+ * display can show.
+ */
+const BUDGET_TOLERANCE = 1e-12;
+
+function exceeds(spent: number, budget: number): boolean {
+  return (
+    spent - budget >
+    BUDGET_TOLERANCE * Math.max(Math.abs(spent), Math.abs(budget))
+  );
+}
+
+/**
+ * Highest level reachable from `fromLevel` without any resource total exceeding the budget
+ * (within `BUDGET_TOLERANCE`). A resource missing from the budget counts as 0. Returns
+ * `fromLevel` if nothing is affordable.
  */
 export function maxAffordableLevel(
   spec: CostSpec,
@@ -255,8 +271,8 @@ export function maxAffordableLevel(
     if (row.level <= fromLevel) continue;
     addCosts(spent, row.costs);
     if (
-      row.costs.some(
-        (c) => (spent[c.resource] ?? 0) > (budget[c.resource] ?? 0),
+      row.costs.some((c) =>
+        exceeds(spent[c.resource] ?? 0, budget[c.resource] ?? 0),
       )
     ) {
       break;

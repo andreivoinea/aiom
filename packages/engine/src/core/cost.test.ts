@@ -281,6 +281,23 @@ describe('budgets and ranges', () => {
     expect(maxAffordableLevel(spec, 42, {})).toBe(42);
   });
 
+  it('affords an exact budget despite float noise, but not one just below', () => {
+    // Events rev 32654: Emporium "2x Gifts", 15 levels, base 6 h Game Speed, 1.35, exponential,
+    // useDateTimeCalculation (raw). Level 2 is 6 × 1.35 = 8.1 h (8h06m), stored 8.100000000000001.
+    const gifts = decode({
+      maxLevel: 15,
+      resources: [{ resource: 'Game Speed', base: 6 }],
+      scaling: { type: 'exponential', scaling: 1.35 },
+      rounding: 'raw',
+    });
+    expect(maxAffordableLevel(gifts, 1, { 'Game Speed': 8.1 })).toBe(2);
+    expect(maxAffordableLevel(gifts, 0, { 'Game Speed': 6 + 8.1 })).toBe(2);
+    const oneSecond = 1 / 3600;
+    expect(
+      maxAffordableLevel(gifts, 1, { 'Game Speed': 8.1 - oneSecond }),
+    ).toBe(1);
+  });
+
   it('rejects levels outside the series', () => {
     expect(() => costAt(spec, 0)).toThrow(RangeError);
     expect(() => costAt(spec, 43)).toThrow(RangeError);
