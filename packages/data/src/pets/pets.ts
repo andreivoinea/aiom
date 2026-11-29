@@ -1126,7 +1126,7 @@ export const petQuests: readonly PetQuest[] = [
 
 /**
  * Level Caps: where each pet's level cap comes from. `stat` is the pet (its Maximum Level),
- * `base` its starting cap; each source is named as the tab writes it.
+ * `base` its starting cap; each source is named as the tab writes it. The menus add (D32).
  */
 export const petLevelCapListings: readonly StatListing[] = [
   {
@@ -1135,7 +1135,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1146,7 +1146,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1156,7 +1156,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Fishing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Storm Serpent Tier 1 Tribute',
@@ -1166,12 +1166,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1182,7 +1182,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1193,7 +1193,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1207,12 +1207,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1223,7 +1223,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1234,7 +1234,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1244,12 +1244,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1260,7 +1260,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1271,7 +1271,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1281,12 +1281,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1297,7 +1297,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1308,7 +1308,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1318,12 +1318,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1334,7 +1334,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1345,7 +1345,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1355,12 +1355,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1371,7 +1371,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1382,7 +1382,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1392,12 +1392,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1408,7 +1408,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1419,7 +1419,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1429,7 +1429,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Fishing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Glacial Shellstealer Tier 1 Tribute',
@@ -1439,12 +1439,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1455,7 +1455,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1466,7 +1466,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1476,12 +1476,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1492,7 +1492,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1503,7 +1503,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1513,7 +1513,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Fishing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Rainbow Trout Tier 1 Tribute',
@@ -1523,7 +1523,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           { name: 'Pisces', refs: ['Stargazing#Stars'] },
           { name: 'Black Hole 2', refs: ['Stargazing#Black_Hole '] },
@@ -1531,7 +1531,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1542,14 +1542,14 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Archaeology',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           { name: 'Xanthe', refs: ['Archaeology#tabber-Mythic Idols'] },
         ],
       },
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1560,7 +1560,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1570,12 +1570,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1586,14 +1586,14 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Archaeology',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           { name: 'Xanthe', refs: ['Archaeology#tabber-Mythic Idols'] },
         ],
       },
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1604,7 +1604,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1614,12 +1614,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1630,7 +1630,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1641,7 +1641,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1651,7 +1651,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Fishing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Rainbow Trout Tier 2 Tribute',
@@ -1661,7 +1661,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           { name: 'Pisces', refs: ['Stargazing#Stars'] },
           { name: 'Black Hole 12', refs: ['Stargazing#Black_Hole '] },
@@ -1669,7 +1669,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1680,7 +1680,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1691,7 +1691,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1701,12 +1701,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1717,7 +1717,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1728,7 +1728,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1738,17 +1738,17 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Floors',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'World Quests', refs: ['Floors#World Quests'] }],
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],
@@ -1759,7 +1759,7 @@ export const petLevelCapListings: readonly StatListing[] = [
     menus: [
       {
         menu: 'Construct',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Platinized Statue of Slaying',
@@ -1770,7 +1770,7 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Challenges',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           {
             name: 'Extreme Challenge Reward',
@@ -1780,12 +1780,12 @@ export const petLevelCapListings: readonly StatListing[] = [
       },
       {
         menu: 'Stargazing',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Pisces', refs: ['Stargazing#Stars'] }],
       },
       {
         menu: 'Pets',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ name: 'Dino pet skin', refs: ['Pets#tabber-Dino Skin'] }],
       },
     ],

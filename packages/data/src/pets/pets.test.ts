@@ -140,7 +140,7 @@ describe('pets', () => {
     const starfish = petLevelCapListings.find((l) => l.stat === 'Starfish');
     expect(starfish?.menus.find((m) => m.menu === 'Archaeology')).toEqual({
       menu: 'Archaeology',
-      stacking: 'multiply',
+      stacking: 'add',
       sources: [{ name: 'Xanthe', refs: ['Archaeology#tabber-Mythic Idols'] }],
     });
     const dwarf = petLevelCapListings.find((l) => l.stat === 'Dwarf');
@@ -149,5 +149,32 @@ describe('pets', () => {
         .find((m) => m.menu === 'Challenges')
         ?.sources.map((t) => ('name' in t ? t.name : undefined)),
     ).toEqual(['Extreme Challenge Reward', 'Divine Challenge Reward']);
+  });
+
+  it('adds level cap bonuses across menus (D32): Duck 10 + 4 + 1 + 4 + 1 = 20', () => {
+    // Pets rev 32896, Level Caps › Duck, Maximum Level 20: Construct 1 + 3, Challenges 1,
+    // Stargazing 4, Pets 1. The listing has no amounts, so the article's menu totals are folded
+    // by the listing's own menu markers.
+    const perMenu: Record<string, number> = {
+      Construct: 4,
+      Challenges: 1,
+      Stargazing: 4,
+      Pets: 1,
+    };
+    const menus =
+      petLevelCapListings.find((l) => l.stat === 'Duck')?.menus ?? [];
+    expect(menus.map((m) => m.menu)).toEqual(Object.keys(perMenu));
+    const amount = (menu: string) => perMenu[menu] ?? Number.NaN;
+    const sum = menus
+      .filter((m) => m.stacking === 'add')
+      .reduce((total, m) => total + amount(m.menu), pet('duck').baseLevelCap);
+    const cap = menus
+      .filter((m) => m.stacking !== 'add')
+      .reduce((total, m) => total * amount(m.menu), sum);
+    expect(cap).toBe(20);
+    expect(pet('duck').maxLevel).toBe(20);
+    expect(
+      petLevelCapListings.flatMap((l) => l.menus.map((m) => m.stacking)),
+    ).not.toContain('multiply');
   });
 });
