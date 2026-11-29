@@ -8,6 +8,7 @@ import type {
 } from './schema';
 
 // Extracted from the Events article (event list, wave rewards, upgrades, Emporium).
+// Pre-rework event system (v2.2.23): the Events page says the December event is entirely new.
 
 export const source = {
   page: 'Events',

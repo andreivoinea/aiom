@@ -2,6 +2,7 @@ import type { CostSpec } from '../schema/cost';
 import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{CostTable}} calls on Events/Costs; resources renamed per currency sprite.
+// Pre-rework event system (v2.2.23): the Events page says the December event is entirely new.
 
 export const source = {
   page: 'Events/Costs',

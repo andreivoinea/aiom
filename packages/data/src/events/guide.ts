@@ -3,6 +3,7 @@ import type { EventConstants, EventMonsterScaling } from './schema';
 
 // Extracted from Guides/Events Guide (monster scaling, player stat rules) and the Events article
 // (World Monument reward multiplier).
+// Pre-rework event system (v2.2.23): the Events page says the December event is entirely new.
 
 export const source = {
   page: 'Guides/Events Guide',
