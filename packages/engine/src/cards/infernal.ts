@@ -37,7 +37,9 @@ export function infernalCategoryMultiplier(
  * An infernal card's bonus as a multiplier (Cards, Infernal Cards Multiplier): 1 + (bonus − 1) ×
  * multiplier, and bonus × multiplier for legendary fish cards. `bonus` is the card's polychrome
  * bonus as a multiplier (1.25 for 1.25x), or the base bonus of its own infernal line where it has
- * one (`CardInfernalEffects`).
+ * one (`CardInfernalEffects`). For an add line (`Bomb Recharge Speed +3.25%`, `Arch Flat Damage
+ * +20`) pass 1 + value (a percent as value / 100) and subtract 1 from the result: the line's
+ * value × multiplier, as Module:Cards scales it.
  */
 export function infernalCardBonus(
   category: CardCategory,
