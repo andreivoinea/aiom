@@ -434,6 +434,20 @@ describe('budgets and ranges', () => {
     expect(maxAffordableLevel(bombDamage, 41, budget(price - 1))).toBe(41);
   });
 
+  it('gives fractional rounded totals the float tolerance', () => {
+    // A fractional maxCost caps a floored series below 1: three 0.1 charges sum to
+    // 0.30000000000000004, which an exact comparison refuses on a budget of 0.3.
+    const capped = decode({
+      maxLevel: 3,
+      resources: [{ resource: 'Gems', base: 1 }],
+      scaling: { type: 'exponential', scaling: 1 },
+      rounding: 'floor',
+      maxCost: 0.1,
+    });
+    expect(maxAffordableLevel(capped, 0, { Gems: 0.3 })).toBe(3);
+    expect(maxAffordableLevel(capped, 0, { Gems: 0.299 })).toBe(2);
+  });
+
   it('rejects non-finite budget entries', () => {
     const budget = {
       'Topaz Bar': 1e9,
