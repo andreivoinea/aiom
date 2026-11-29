@@ -20,7 +20,8 @@ import { Schema } from 'effect';
  * (`1.10x`; `+Nx` on a stat that is not itself a multiplier) multiplies (D26) — on a multiplier
  * stat `+Nx` adds N to it, as Module:StatSource does (Hamburger: 3.00 + 0.12 × level);
  * (2) otherwise an explicit `multiply` marker multiplies; (3) otherwise the stat's format from the
- * stat registry decides (a chance or flat stat adds to its base); (4) otherwise the defaults
+ * stat registry decides (a percent, chance or flat stat adds to its base, as Module:StatSource
+ * adds `±N%`); (4) otherwise the defaults
  * above. A menu's `base` counts as an add term of that menu. Real data needs each rule:
  * Stats/Lootbugs Banked Lootbug Cap's unmarked `1.10x`/`1.20x` bonuses multiply by (1); Tier 1
  * Pickaxe Radius is a percent stat the Stats page marks `×`, by (2); Disco Wizard's `0.10%`
