@@ -15,7 +15,7 @@ import { Schema } from 'effect';
  * is ambiguous, and both readings would add a `1.10x` bundle to the `+N` sources. A term marked
  * `unknown` leaves the stat unresolved.
  *
- * The integration step resolves a stat in two steps (D32). The marker is only one input, and
+ * The integration step resolves a stat in three steps (D32). The marker is only one input, and
  * not the strongest.
  *
  * 1. Lines within a menu. Each line (or group) is an add or a multiply term of its own menu, in
@@ -37,6 +37,13 @@ import { Schema } from 'effect';
  *    0.40, and the menus multiply: 0.85 × 0.40 = 0.34, the value in Guides/Working With
  *    ExportStats/example.json rev 26131. Challenges is marked `+` but is the only add term. The
  *    format alone (`#.##%`, which adds) would put all reductions on one base and give 0.25.
+ * 3. Stat-wide lines. A line the page says "multiplies everything" scales the whole stat after
+ *    the menus combine, not its own menu's sum. Banked Lootbug Cap › Stargazing's 8th Black Hole
+ *    (`1.20x`) with 10 from Items and 1 from Stargazing gives (10 + 1) × 1.20 = 13.2, not
+ *    10 + 1 × 1.20 = 11.2. The schema has no field for this scope: data marks such lines
+ *    `unknown` until the integration step applies them. WP-F keeps the list: the 8th Black Hole,
+ *    Drone Cloner on Fishing Drone Capacity (Stats/Fishing rev 30616), and Comfort and Rodentia on
+ *    Pickaxe Damage, which multiply as separate factors despite (4).
  */
 export const Stacking = Schema.Literals(['add', 'multiply', 'unknown']);
 export type Stacking = typeof Stacking.Type;
