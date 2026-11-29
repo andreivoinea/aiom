@@ -65,6 +65,17 @@ describe('workshop data', () => {
     );
   });
 
+  it('targets the stats the Stats pages list the upgrades under', () => {
+    // Stats/Fishing rev 30616: a Drone Power Multiplier source; `+0.02x` adds to that multiplier.
+    expect(byId.get('w3_fishing_drone_power')?.effects).toEqual([
+      { stat: 'Drone Multiplier', operation: 'add', gain: 0.02 },
+    ]);
+    // Stats/Arcanist rev 30619: an Exchange Wizard Loot Multi source.
+    expect(byId.get('w4_wizard_loot_multi')?.effects[0]?.stat).toBe(
+      'Exchange Wizard Loot Multiplier',
+    );
+  });
+
   it('rejects an id outside the w<world>_ pattern', () => {
     const [first] = workshopUpgrades;
     expect(() =>

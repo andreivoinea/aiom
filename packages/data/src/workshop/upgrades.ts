@@ -541,7 +541,7 @@ export const workshopUpgrades = [
     name: 'Fishing Drone Power',
     minObelisk: 60,
     baseMaxLevel: 30,
-    effects: [{ stat: 'Drone Power', operation: 'multiply', gain: 0.02 }],
+    effects: [{ stat: 'Drone Multiplier', operation: 'add', gain: 0.02 }],
     cost: {
       maxLevel: 52,
       resources: [
@@ -681,7 +681,7 @@ export const workshopUpgrades = [
     baseMaxLevel: 10,
     effects: [
       {
-        stat: 'Wizard Loot Multi',
+        stat: 'Exchange Wizard Loot Multiplier',
         operation: 'multiply',
         group: 'Workshop',
         gain: 0.005,
