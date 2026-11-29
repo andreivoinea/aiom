@@ -23,19 +23,23 @@ export function petLevelUpOdds(levelUpOdds: number, newLevel: number): number {
 }
 
 /**
- * Quest XP to go from rank `rank` to `rank + 1` (quests start at rank 1, so this is the article's
- * rank-r row): xpBase × xpScaling^(rank − 1), rounded down to a whole number and then to the
- * nearest multiple of 5 (Module:PetLevelChance).
+ * Quest XP to go from rank `rank` to `rank + 1`: the article's row `rank + 1` (row r is the XP to
+ * reach rank r), xpBase × xpScaling^rank × `requirementMultiplier`, rounded down to a whole number
+ * and then to the nearest multiple of 5 (Module:PetLevelChance). `requirementMultiplier` is the
+ * Pet Quest Req reduction (Buns Misc card, −4% → 0.96); it applies before both roundings (owner
+ * in-game, D38: Crab rank 8 needs 6,145 and Dwarf rank 4 needs 3,525 at 0.96).
  */
 export function petQuestRankXp(
   xpBase: number,
   xpScaling: number,
   rank: number,
+  requirementMultiplier = 1,
 ): number {
   checkPositive('xpBase', xpBase);
   checkPositive('xpScaling', xpScaling);
   checkInteger('rank', rank, 1);
-  const whole = Math.floor(xpBase * xpScaling ** (rank - 1));
+  checkPositive('requirementMultiplier', requirementMultiplier);
+  const whole = Math.floor(xpBase * xpScaling ** rank * requirementMultiplier);
   const remainder = whole % 5;
   return remainder < 2.5 ? whole - remainder : whole + 5 - remainder;
 }

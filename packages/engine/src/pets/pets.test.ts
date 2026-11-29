@@ -28,21 +28,27 @@ describe('petLevelUpOdds', () => {
 describe('petQuestRankXp', () => {
   it('rounds down, then to the nearest 5', () => {
     // Pets rev 32896, Pet Quest XP Requirements: Crab 25 × 2^(r − 1); Dwarf 350 × 1.8^(r − 1)
-    // gives 1134 at rank 3, shown as 1135, and 2041.2 at rank 4, shown as 2040.
+    // gives 1134 at row 3, shown as 1135, and 2041.2 at row 4, shown as 2040. Rank r reads row
+    // r + 1.
     const crab = quest('crab');
-    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 1)).toBe(25);
-    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 11)).toBe(25_600);
+    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 1)).toBe(50);
+    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 10)).toBe(25_600);
     const dwarf = quest('dwarf');
-    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 3)).toBe(1135);
-    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 4)).toBe(2040);
+    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 2)).toBe(1135);
+    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 3)).toBe(2040);
     expect(() => petQuestRankXp(25, 2, 0)).toThrow(RangeError);
+    expect(() => petQuestRankXp(25, 2, 1, 0)).toThrow(RangeError);
   });
 
-  it('gives the XP from rank r to r + 1', () => {
-    // Pets rev 32896: "Quests start at rank 1", so the rank-1 row (Dwarf 350) is the first rank-up.
-    // A Dwarf quest at rank 3 needs its rank-3 row, 1,135 XP, to reach rank 4 (not 2,040).
+  it('gives the XP from rank r to r + 1 as row r + 1, less the requirement reduction', () => {
+    // Owner in-game, 2026-11-29 (D38): Crab rank 8 needs 6,145 XP and Dwarf rank 4 needs 3,525.
+    // Rows 9 and 5 are 6,400 and 3,674.16; × 0.96 (−4% Pet Quest Req) before rounding gives
+    // 6,144 → 6,145 and 3,527.19 → 3,525 (rounding first would give 3,530).
+    const crab = quest('crab');
+    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 8)).toBe(6400);
+    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 8, 0.96)).toBe(6145);
     const dwarf = quest('dwarf');
-    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 1)).toBe(350);
-    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 3)).toBe(1135);
+    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 4)).toBe(3675);
+    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 4, 0.96)).toBe(3525);
   });
 });
