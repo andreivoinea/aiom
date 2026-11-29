@@ -34,6 +34,11 @@ export function RecoverySection() {
   const problems = createMemo(() =>
     problemsIn({ saved: saved(), doc: user.doc }),
   );
+  // This version cannot read the account's doc, so a sign-in after clearing brings nothing back.
+  const accountUnreadable = () => {
+    const state = sync.state();
+    return state.kind === 'signed-in' && state.status === 'unreadable';
+  };
   const [message, setMessage] = createSignal<string>();
   const save = () => {
     const data = savedData(user, storage);
@@ -85,8 +90,9 @@ export function RecoverySection() {
         </p>
         <Show when={accountOf(sync.state())}>
           <p class={muted}>
-            You are signed in: clearing changes nothing in your account, and
-            when you sign in again, AIOM brings the account's copy back here.
+            {accountUnreadable()
+              ? "Your account's data was saved by a newer AIOM: clearing changes nothing in it, but only an updated AIOM can bring it back here."
+              : "You are signed in: clearing changes nothing in your account. When you sign in again, AIOM brings the account's copy back here as it is, so stats this version cannot read come back too."}
           </p>
         </Show>
         {/* Always there: screen readers announce a live region's new text only once it is in the page. */}
