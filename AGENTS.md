@@ -12,7 +12,7 @@ packages/engine/   Framework-independent: user profile schema, JSON importer, fo
 packages/data/     Game data extracted from the wiki + Effect schemas for it.
 ```
 
-- `packages/*` must never import `solid-js`, DOM APIs, or Firebase. They run in Node and the browser.
+- `packages/*` must never import `solid-js`, DOM APIs, or Firebase. They are TypeScript source consumed through Vite (browser) and Vitest (Node); importing them directly with plain `node` is not supported (relative imports have no `.ts` extension).
 - `apps/web` gets game logic only through `@aiom/engine` / `@aiom/data`. Do not put formulas in components.
 - Dependency direction: `web -> engine -> data`. Never the reverse.
 
