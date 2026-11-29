@@ -121,4 +121,13 @@ describe('formatNumber', () => {
   it('round-trips through parseNumber', () => {
     expect(parseNumber(formatNumber(6.42e28))).toBe(6.42e28);
   });
+
+  it('stays parseable when rounding would overflow the double range', () => {
+    expect(formatNumber(1.79e308)).toBe('1.79e308');
+    expect(formatNumber(Number.MAX_VALUE)).toBe('1.7976931348623157e308');
+    expect(parseNumber(formatNumber(Number.MAX_VALUE))).toBe(Number.MAX_VALUE);
+    expect(parseNumber(formatNumber(-Number.MAX_VALUE, 'scientific'))).toBe(
+      -Number.MAX_VALUE,
+    );
+  });
 });
