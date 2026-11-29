@@ -110,6 +110,13 @@ describe('the example export’s levels', () => {
     );
   });
 
+  it('gives Bar Upgrade Cost 1 with no source: a multiplier with nothing to multiply', () => {
+    // Stats/Crafting rev 30815: the multiplier applied to bar upgrade costs. 0 would make every
+    // bar upgrade free.
+    const fresh = state({ challenge_upgrades_array: {}, contracts_array: {} });
+    expect(valueOf('bar_upgrade_cost_reduction', fresh)).toBe(1);
+  });
+
   const workshopCap = (slug: number) =>
     state(
       {
