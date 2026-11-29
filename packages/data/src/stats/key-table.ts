@@ -1772,6 +1772,25 @@ export const statKeyGroups: Readonly<Record<string, readonly string[]>> = {
     'bomb_super_crit_chance',
     'bomb_ultra_crit_chance',
   ],
+  // Pets rev 32896, Level Caps: the Pet Level Cap sources under every pet
+  pet_level_cap: [
+    'crab_pet_cap',
+    'dwarf_pet_cap',
+    'duck_pet_cap',
+    'rabbit_pet_cap',
+    'penguin_pet_cap',
+    'axolotl_pet_cap',
+    'whale_pet_cap',
+    'totem_pet_cap',
+    'happy_bot_pet_cap',
+    'leprechaun_pet_cap',
+    'starfish_pet_cap',
+    'dino_pet_cap',
+    'mr_nibbles_pet_cap',
+    'nagini_pet_cap',
+    'butterfly_pet_cap',
+    'rhino_pet_cap',
+  ],
 };
 
 /**
