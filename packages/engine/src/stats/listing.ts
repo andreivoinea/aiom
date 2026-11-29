@@ -137,8 +137,8 @@ function fold(terms: readonly Term[]): { value: number; sum: boolean } {
  * The terms of a line or group, by D32's line-level order: (1) a factor multiplies; (2) a line
  * marked × multiplies; (3) on a percent, chance or flat stat the line adds; (4) an unmarked line
  * adds. A line marked `unknown` on a multiplier stat has no rule. `everything` lines go to
- * `stat.everything`, lines added to the base to `stat.toBase`; a base add marked × or `unknown`
- * has no rule.
+ * `stat.everything`, lines added to the base to `stat.toBase`; a base add marked × or `unknown`,
+ * on its line or its group, has no rule.
  */
 function termsOf(
   terms: readonly ListingTerm[],
@@ -148,7 +148,17 @@ function termsOf(
   const out: Term[] = [];
   for (const term of terms) {
     if ('group' in term) {
+      const based = stat.toBase.length;
       const members = termsOf(term.group, format, stat);
+      const toBase = stat.toBase.slice(based);
+      if (
+        toBase.length > 0 &&
+        (term.stacking === 'multiply' || term.stacking === 'unknown')
+      ) {
+        fail(
+          `(${toBase.map((t) => t.label).join(', ')}) adds to the base but is marked ${term.stacking}`,
+        );
+      }
       if (members.length === 0) continue;
       const label = `(${members.map((m) => m.label).join(', ')})`;
       const { value, sum } = fold(members);

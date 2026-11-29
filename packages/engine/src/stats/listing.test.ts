@@ -369,4 +369,20 @@ describe('evaluateListing (D32)', () => {
       ]),
     ).toMatch(/no base or add term/);
   });
+
+  it('refuses base adds in a group marked × or unknown, as on their own line', () => {
+    const upgrades = (stacking: Stacking) =>
+      menu('Upgrades', 'add', {
+        group: [line('A', [{ toBase: 1 }]), line('B', [{ toBase: 2 }])],
+        stacking,
+      });
+    expect(value('multiplier', [upgrades('multiply')], 3)).toMatch(
+      /\(A, B\) adds to the base but is marked multiply/,
+    );
+    expect(value('multiplier', [upgrades('unknown')], 3)).toMatch(
+      /\(A, B\) adds to the base but is marked unknown/,
+    );
+    // Marked +, the group's base adds join the base: 3 + 1 + 2.
+    expect(value('multiplier', [upgrades('add')], 3)).toBe(6);
+  });
 });
