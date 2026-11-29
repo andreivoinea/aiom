@@ -60,3 +60,4 @@ export * from './construct/statues';
 export * from './drones/drones';
 export * from './lootbugs/lootbugs';
 export * from './items/items';
+export * from './events/events';

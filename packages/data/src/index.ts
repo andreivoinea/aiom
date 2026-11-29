@@ -37,3 +37,4 @@ export * from './drones';
 export * from './lootbugs';
 export * from './items';
 export * from './chests';
+export * from './events';
