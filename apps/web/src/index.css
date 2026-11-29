@@ -8,4 +8,12 @@
   body {
     @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
   }
+
+  :focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-sky-500;
+  }
+}
+
+@utility text-link {
+  @apply font-medium text-sky-700 underline underline-offset-2 dark:text-sky-400;
 }
