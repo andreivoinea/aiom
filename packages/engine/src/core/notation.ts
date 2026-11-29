@@ -35,8 +35,9 @@ function finite(value: number): number | undefined {
 /**
  * Formats with `digits` significant digits, rounded half up, trailing zeros dropped.
  * Below 1000 both notations print a plain number. Suffix notation falls back to scientific
- * above nvdc. `formatNumber(12475)` → `12.5k`. Throws a RangeError unless `digits` is an
- * integer from 1 to 100 (the range `toPrecision` accepts).
+ * above nvdc. `formatNumber(12475)` → `12.5k`. If rounding would overflow to Infinity, the full
+ * value is printed instead, so the output always parses back. Throws a RangeError unless `digits`
+ * is an integer from 1 to 100 (the range `toPrecision` accepts).
  */
 export function formatNumber(
   value: number,
@@ -58,7 +59,11 @@ export function formatNumber(
   const group = Math.floor(exponent / 3);
   const suffix = SUFFIXES[group - 1];
   if (notation === 'scientific' || suffix === undefined) {
-    return `${String(Number(mantissa))}e${String(exponent)}`;
+    const text = `${String(Number(mantissa))}e${String(exponent)}`;
+    // Rounding up next to Number.MAX_VALUE can leave the finite range (`1.8e308`).
+    return Number.isFinite(Number(text))
+      ? text
+      : value.toExponential().replace('e+', 'e');
   }
   return `${String(Number(`${mantissa}e${String(exponent - 3 * group)}`))}${suffix}`;
 }
