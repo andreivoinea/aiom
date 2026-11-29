@@ -317,6 +317,46 @@ describe('createSession', () => {
     expect(cloud.watches()).toBe(1);
   });
 
+  it('an account another tab signs in to after Firebase said null, before the removal settles, starts one watch for it', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const removal = Promise.withResolvers<undefined>();
+    const app = open(
+      {
+        ...cloud,
+        adapter: {
+          ...cloud.adapter,
+          // Firebase says null, then the removal takes its time to resolve.
+          signOut: () => cloud.adapter.signOut().then(() => removal.promise),
+        },
+      },
+      storage,
+    );
+    app.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    app.session.signOut();
+    await vi.runAllTimersAsync();
+    cloud.anotherTabSignsIn({ uid: 'uid-2', name: 'Other', photoUrl: null });
+    await vi.runAllTimersAsync();
+    expect(app.state()).toMatchObject({
+      kind: 'signing-out',
+      account: { uid: 'uid-1' },
+    });
+    expect(cloud.watches()).toBe(1);
+
+    removal.resolve(undefined);
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    expect(app.state()).toMatchObject({
+      kind: 'signed-in',
+      account: { uid: 'uid-2' },
+      status: 'synced',
+    });
+    expect(cloud.watches()).toBe(2);
+    expect(loadSignedIn(storage)).toBe(true);
+  });
+
   it('dispose stops listening to auth and stops sync', async () => {
     const cloud = fakeCloud(monday);
     const app = open(cloud, memoryStorage());
