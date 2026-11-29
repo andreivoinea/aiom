@@ -1,0 +1,251 @@
+import type { ParentProps } from 'solid-js';
+import {
+  MAX_BACKUPS,
+  PROBE_KEY,
+  REPLACED_KEY,
+  SIGNED_IN_KEY,
+  STORAGE_KEY,
+  UNREADABLE_KEY,
+} from '../user/storage';
+
+const muted = 'text-sm text-slate-600 dark:text-slate-400';
+const list = 'list-disc space-y-1 pl-5';
+
+/** A choice only the owner can make. It stays visible until the text is filled in. */
+function Owner(props: { text: string }) {
+  return (
+    <mark class="rounded-sm bg-amber-200 px-1 text-slate-900">
+      [OWNER: {props.text}]
+    </mark>
+  );
+}
+
+function Part(props: ParentProps<{ title: string }>) {
+  return (
+    <section class="space-y-2">
+      <h2 class="text-lg font-semibold">{props.title}</h2>
+      {props.children}
+    </section>
+  );
+}
+
+export function Privacy() {
+  return (
+    <article class="max-w-prose space-y-6">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-semibold">Privacy</h1>
+        <p class={muted}>
+          Last updated: <time datetime="2026-11-29">29 November 2026</time>
+        </p>
+      </div>
+      <p>
+        AIOM is a free, non-commercial companion app for Idle Obelisk Miner.
+        This page says what data it keeps, where, why, and how to get it back or
+        have it deleted.
+      </p>
+
+      <Part title="Who runs AIOM">
+        <p>
+          <Owner text="controller name" /> runs AIOM and decides how your data
+          is used (the controller under the GDPR). Contact:{' '}
+          <Owner text="contact address" />.
+        </p>
+      </Part>
+
+      <Part title="If you don't sign in">
+        <p>
+          Your tools and stats stay in this browser. AIOM doesn't load Firebase
+          and sends them nowhere.
+        </p>
+      </Part>
+
+      <Part title="What is stored in the cloud">
+        <p>
+          When you sign in, AIOM keeps one document for your account in Google
+          Cloud Firestore, named by your account's user ID. It holds:
+        </p>
+        <ul class={list}>
+          <li>the tools you enabled;</li>
+          <li>
+            the game export you pasted, as raw text, and when you imported it;
+          </li>
+          <li>
+            the stats you entered by hand, including values AIOM can't use;
+          </li>
+          <li>when your data last changed, and its format version.</li>
+        </ul>
+        <p>It holds no name, email address or photo.</p>
+      </Part>
+
+      <Part title="What your sign-in holds">
+        <p>
+          You sign in with Google through Firebase Authentication. It keeps your
+          user ID, email address, display name, profile photo URL, your Google
+          account ID, and when you created the account and last signed in. AIOM
+          shows your name and photo and doesn't use your email address. Your
+          photo loads from Google's servers.
+        </p>
+        <p>
+          Firebase also uses your IP address and browser details (user agent) to
+          keep sign-in secure and prevent abuse.
+        </p>
+      </Part>
+
+      <Part title="What stays in your browser">
+        <p>AIOM saves these in this browser's local storage:</p>
+        <ul class={list}>
+          <li>
+            <code>{STORAGE_KEY}</code>: your tools and stats, the account they
+            belong to, and whether they are synced;
+          </li>
+          <li>
+            <code>{REPLACED_KEY}</code>: up to {MAX_BACKUPS} earlier versions of
+            your data that sync replaced, with when and why. They never leave
+            this browser;
+          </li>
+          <li>
+            <code>{UNREADABLE_KEY}</code>: only if saved data could not be read,
+            a copy kept aside so it isn't lost;
+          </li>
+          <li>
+            <code>{SIGNED_IN_KEY}</code>: whether to restore your sign-in after
+            a reload;
+          </li>
+          <li>
+            <code>{PROBE_KEY}</code>: a test that storage works.
+          </li>
+        </ul>
+        <p>
+          While you are signed in, Firebase also saves, in IndexedDB (or local
+          storage if IndexedDB is not available):
+        </p>
+        <ul class={list}>
+          <li>
+            your sign-in session: the account details above and sign-in tokens;
+          </li>
+          <li>
+            the days the Firebase library ran and its version, which it sends to
+            Google with its requests. This holds no account or game data.
+          </li>
+        </ul>
+        <p>
+          AIOM sets no cookies. The Google sign-in window is Google's own page
+          and uses Google's cookies.
+        </p>
+        <p>
+          Signing out ends your sign-in session but keeps your tools, stats and
+          backups in this browser. To remove them, clear this site's data in
+          your browser settings.
+        </p>
+      </Part>
+
+      <Part title="Why">
+        <p>
+          Only to sync your tools and stats across your devices. Legal basis:{' '}
+          <Owner text="legal basis, e.g. Art. 6(1)(b) GDPR" />.
+        </p>
+      </Part>
+
+      <Part title="Who processes it">
+        <p>
+          Google stores and processes this data for AIOM through Firebase, as a
+          processor. See{' '}
+          <a href="https://policies.google.com/privacy" class="text-link">
+            Google's privacy policy
+          </a>{' '}
+          and{' '}
+          <a
+            href="https://firebase.google.com/support/privacy"
+            class="text-link"
+          >
+            Privacy and Security in Firebase
+          </a>
+          .
+        </p>
+        <p>
+          This site is served by Firebase Hosting, which uses visitors' IP
+          addresses to detect abuse.
+        </p>
+      </Part>
+
+      <Part title="Where">
+        <ul class={list}>
+          <li>
+            Your cloud document: in the EU, Firestore location <code>eur3</code>{' '}
+            (Belgium and the Netherlands, with Finland as a witness region).
+          </li>
+          <li>
+            Your sign-in account: Firebase Authentication runs only in the
+            United States. Google states that it complies with the EU-U.S. Data
+            Privacy Framework.
+          </li>
+          <li>Firebase Hosting: Google's global network.</li>
+        </ul>
+      </Part>
+
+      <Part title="Sharing">
+        <p>
+          Nobody else gets your data. AIOM doesn't sell or share it, shows no
+          ads, and uses no analytics or tracking.
+        </p>
+      </Part>
+
+      <Part title="How long">
+        <ul class={list}>
+          <li>
+            Your cloud document: until you ask for it to be deleted. AIOM never
+            deletes it on its own.
+          </li>
+          <li>
+            Your sign-in account: until it is deleted. Google then removes it
+            from its live and backup systems within 180 days. Google keeps
+            sign-in IP addresses for a few weeks.
+          </li>
+          <li>Firebase Hosting keeps IP addresses for a few months.</li>
+          <li>Your browser: until you clear this site's data.</li>
+        </ul>
+      </Part>
+
+      <Part title="Get a copy">
+        <p>
+          Your user page shows your stats, and your export is the text you
+          pasted from the game. For a full copy of your cloud data, write to{' '}
+          <Owner text="contact address" />. You get it as a JSON file within one
+          month.
+        </p>
+      </Part>
+
+      <Part title="Delete your data">
+        <p>
+          The app has no delete button yet. Write to{' '}
+          <Owner text="contact address" /> and say which Google account it is.
+          Within one month we delete your cloud document and your sign-in
+          account, and confirm.
+        </p>
+        <p>
+          To remove data from a browser, clear this site's data in that
+          browser's settings.
+        </p>
+      </Part>
+
+      <Part title="Your rights">
+        <p>
+          Under the GDPR you can ask to see your data, correct it, delete it,
+          restrict or object to its use, and get it in a portable format. Write
+          to <Owner text="contact address" />.
+        </p>
+        <p>
+          You can also complain to a data protection authority: in Romania,{' '}
+          <a href="https://www.dataprotection.ro" class="text-link">
+            ANSPDCP
+          </a>
+          , or the authority where you live or work.
+        </p>
+      </Part>
+
+      <Part title="Changes">
+        <p>When this changes, this page and its date are updated.</p>
+      </Part>
+    </article>
+  );
+}
