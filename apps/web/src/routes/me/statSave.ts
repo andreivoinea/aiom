@@ -90,16 +90,19 @@ export const settleConflict = (
     : { kind: 'done' };
 };
 
-/** What started a press: a key, or the pointer (mouse, touch, pen) with this `pointerId`. */
+/** What holds a press: a key, or the pointer (mouse, touch, pen) with this `pointerId`. */
 export type PressBy = 'key' | number;
 
-/** A press of a button or a pick in a select, checked against the value in use when it started. */
+/**
+ * A press of a button or a pick in a select, checked against the value in use when it started.
+ * A key and pointers can hold it at once: it keeps its first start until none of them holds it.
+ */
 export interface Press {
-  /** The press starts (pointerdown, or its first keydown) from `inUse`, the value in use now. */
+  /** `by` holds the press (pointerdown, or its first keydown); a new press starts from `inUse`. */
   readonly start: (inUse: StatValue | undefined, by?: PressBy) => void;
   /**
    * It ended with no click or change (dragged off, a picker dismissed, Tab): forgets it. With
-   * `by`, only a press that `by` started: a pointer held down while focus leaves can still click.
+   * `by`, only the hold of `by`: a pointer held down while focus leaves can still click.
    */
   readonly abandon: (by?: PressBy) => void;
   /** A draft saved while it is held is the user's own value: the press now starts from it. */
@@ -109,21 +112,25 @@ export interface Press {
 }
 
 export const trackPress = (): Press => {
-  let started:
-    { readonly value: StatValue | undefined; readonly by: PressBy } | undefined;
+  const holders = new Set<PressBy>();
+  let started: StatValue | undefined;
   return {
     start: (inUse, by = 'key') => {
-      started = { value: inUse, by };
+      // Holding it again, `by` let go unseen: alone, it starts a new press.
+      holders.delete(by);
+      if (holders.size === 0) started = inUse;
+      holders.add(by);
     },
     abandon: (by) => {
-      if (by === undefined || started?.by === by) started = undefined;
+      if (by === undefined) holders.clear();
+      else holders.delete(by);
     },
     saved: (value) => {
-      if (started !== undefined) started = { ...started, value };
+      if (holders.size > 0) started = value;
     },
     end: (inUse) => {
-      const value = started === undefined ? inUse : started.value;
-      started = undefined;
+      const value = holders.size === 0 ? inUse : started;
+      holders.clear();
       return value;
     },
   };

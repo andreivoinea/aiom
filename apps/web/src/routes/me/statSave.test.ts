@@ -150,6 +150,20 @@ describe('trackPress', () => {
     press.abandon('key');
     expect(press.end(200)).toBe(200);
   });
+
+  it('keeps its first start until no key or pointer holds it', () => {
+    const press = trackPress();
+    // Mouse down on Clear at 100; another device saves 120; Space down, then Shift+Tab.
+    press.start(100, mouse);
+    press.start(120, 'key');
+    press.abandon('key');
+    // Another device saves 150; the mouse is released over Clear.
+    expect(press.end(150)).toBe(100);
+    // Released over Clear with no click (a touch elsewhere cancelled it), then pressed again.
+    press.start(150, mouse);
+    press.start(200, mouse);
+    expect(press.end(250)).toBe(200);
+  });
 });
 
 describe('watchRelease', () => {
