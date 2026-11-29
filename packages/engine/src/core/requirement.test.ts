@@ -97,6 +97,37 @@ describe('requirementMet', () => {
     expect(requirementMet(fishingTick, levels(36, 99))).toBe(false);
   });
 
+  it('decodes percent thresholds to percentage points', () => {
+    // Drones rev 32997: the Elixir Drone's 100% Star Auto-Catch buff is replaced by another
+    // 3x Experience slot once 75% Auto-Catch is reached. User:Painezor/BuffTest rev 25278 gates
+    // the two with Stats / Star Auto-Catch < 75% and >= 75%.
+    const autoCatch = (operator: string) =>
+      decode({
+        mode: 'AND',
+        criteria: [
+          {
+            criteriaMenu: 'Stats',
+            criteriaId: 'Star Auto-Catch',
+            operator,
+            criterion: '75%',
+          },
+        ],
+      });
+    const buff = autoCatch('<');
+    const replacement = autoCatch('>=');
+    expect(buff.criteria[0]?.criterion).toBe(75);
+    const at = (percent: number) => (id: string, menu?: string) =>
+      menu === 'Stats' && id === 'Star Auto-Catch' ? percent : 0;
+    expect([74.99, 75].map((p) => requirementMet(buff, at(p)))).toEqual([
+      true,
+      false,
+    ]);
+    expect([74.99, 75].map((p) => requirementMet(replacement, at(p)))).toEqual([
+      false,
+      true,
+    ]);
+  });
+
   it('treats no criteria as met', () => {
     expect(requirementMet(decode({ mode: 'AND', criteria: [] }), valueOf)).toBe(
       true,
@@ -122,4 +153,16 @@ describe('requirementMet', () => {
   ])('rejects %s', (_, input) => {
     expect(() => decode(input)).toThrow();
   });
+
+  it.each(['75', '75 %', '%', 'abc%', '1k%'])(
+    'rejects the criterion string %s',
+    (criterion) => {
+      expect(() =>
+        decode({
+          mode: 'AND',
+          criteria: [{ criteriaId: 'X', operator: '>=', criterion }],
+        }),
+      ).toThrow();
+    },
+  );
 });
