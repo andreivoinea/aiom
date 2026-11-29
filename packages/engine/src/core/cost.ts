@@ -53,7 +53,10 @@ export type CostScaling = typeof CostScaling.Type;
 const CostResource = Schema.Struct({
   resource: Schema.NonEmptyString,
   base: Schema.Finite,
-  /** Replaces the cost at `level`; later levels step from the replacement. */
+  /**
+   * Replaces the cost at `level`. With `exponential` / `linear` scaling later levels step from
+   * the replacement; `formula` levels are computed from `base` and ignore it (Module:CostTable).
+   */
   costOverrides: Schema.optionalKey(
     Schema.Array(Schema.Struct({ level: Level, cost: Schema.Finite })),
   ),
@@ -119,9 +122,21 @@ function checkSpec(spec: typeof CostSpecFields.Type): string | undefined {
   const outside = levels.find(
     (level) => level < first || level > spec.maxLevel,
   );
-  return outside === undefined
-    ? undefined
-    : `override level ${String(outside)} is outside ${String(first)}..${String(spec.maxLevel)}`;
+  if (outside !== undefined) {
+    return `override level ${String(outside)} is outside ${String(first)}..${String(spec.maxLevel)}`;
+  }
+  return checkAmounts(spec);
+}
+
+/** Every generated cost must be a finite amount ≥ 0; a decreasing series is fine. */
+function checkAmounts(spec: typeof CostSpecFields.Type): string | undefined {
+  for (const { level, costs } of costTable(spec)) {
+    const bad = costs.find((c) => !Number.isFinite(c.amount) || c.amount < 0);
+    if (bad !== undefined) {
+      return `level ${String(level)} costs ${String(bad.amount)} ${bad.resource}; costs must be finite and at least 0`;
+    }
+  }
+  return undefined;
 }
 
 function step(
@@ -214,12 +229,14 @@ export function costAt(spec: CostSpec, level: number): readonly CostAmount[] {
   return row.costs;
 }
 
+// Totals and budgets live in Maps so a resource named `constructor` or `__proto__` is an
+// ordinary key, never an inherited Object property.
 function addCosts(
-  totals: Record<string, number>,
+  totals: Map<string, number>,
   costs: readonly CostAmount[],
 ): void {
   for (const { resource, amount } of costs) {
-    totals[resource] = (totals[resource] ?? 0) + amount;
+    totals.set(resource, (totals.get(resource) ?? 0) + amount);
   }
 }
 
@@ -231,17 +248,33 @@ export function cumulativeCost(
 ): Readonly<Record<string, number>> {
   assertLevel(spec, fromLevel, firstLevel(spec) - 1);
   assertLevel(spec, toLevel, fromLevel);
-  const totals: Record<string, number> = {};
+  const totals = new Map<string, number>();
   for (const row of costTable(spec)) {
     if (row.level > fromLevel && row.level <= toLevel)
       addCosts(totals, row.costs);
   }
-  return totals;
+  return Object.fromEntries(totals);
 }
 
 /**
- * Highest level reachable from `fromLevel` without any resource total exceeding the budget.
- * A resource missing from the budget counts as 0. Returns `fromLevel` if nothing is affordable.
+ * Relative slack when comparing a cost total with a budget. Compounding a raw series leaves float
+ * noise (Events "2x Gifts" level 2 is 6 × 1.35 = 8.100000000000001 h). 1e-12 is far above that
+ * noise (about 1e-16 per step, so below 1e-13 after 255 levels) and below anything a 3-digit
+ * display can show.
+ */
+const BUDGET_TOLERANCE = 1e-12;
+
+function exceeds(spent: number, budget: number): boolean {
+  return (
+    spent - budget >
+    BUDGET_TOLERANCE * Math.max(Math.abs(spent), Math.abs(budget))
+  );
+}
+
+/**
+ * Highest level reachable from `fromLevel` without any resource total exceeding the budget
+ * (within `BUDGET_TOLERANCE`). A resource missing from the budget counts as 0. Returns
+ * `fromLevel` if nothing is affordable. Throws a RangeError for a non-finite budget entry.
  */
 export function maxAffordableLevel(
   spec: CostSpec,
@@ -249,14 +282,23 @@ export function maxAffordableLevel(
   budget: Readonly<Record<string, number>>,
 ): number {
   assertLevel(spec, fromLevel, firstLevel(spec) - 1);
-  const spent: Record<string, number> = {};
+  // Own properties only: Object.entries never reads the prototype chain.
+  const available = new Map(Object.entries(budget));
+  for (const [resource, amount] of available) {
+    if (!Number.isFinite(amount)) {
+      throw new RangeError(
+        `budget for ${resource} must be finite, got ${String(amount)}`,
+      );
+    }
+  }
+  const spent = new Map<string, number>();
   let reached = fromLevel;
   for (const row of costTable(spec)) {
     if (row.level <= fromLevel) continue;
     addCosts(spent, row.costs);
     if (
-      row.costs.some(
-        (c) => (spent[c.resource] ?? 0) > (budget[c.resource] ?? 0),
+      row.costs.some((c) =>
+        exceeds(spent.get(c.resource) ?? 0, available.get(c.resource) ?? 0),
       )
     ) {
       break;

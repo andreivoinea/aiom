@@ -100,7 +100,7 @@ describe('cost series', () => {
     ).toEqual([50, 65, 85, 111]);
   });
 
-  it('caps the output but keeps stepping from the uncapped value', () => {
+  it('caps the output at maxCost', () => {
     // Fishing/Enhance Upgrade Costs rev 29896: "Fish Multiplier", 255 levels, linear +500,
     // base 500 Gems, maxCost=99999.
     const enhance = decode({
@@ -113,6 +113,22 @@ describe('cost series', () => {
     expect(amount(enhance, 199)).toBe(99500);
     expect(amount(enhance, 200)).toBe(99999);
     expect(amount(enhance, 255)).toBe(99999);
+  });
+
+  it('keeps stepping from the uncapped value', () => {
+    // Module:CostTable rev 30599 caps the displayed cost only (prev = raw). A decreasing series
+    // tells the two apart: raw 200, 100, 50 shows 100, 100, 50; stepping from the capped value
+    // would show 100, 50, 25.
+    const halving = decode({
+      maxLevel: 3,
+      resources: [{ resource: 'Gems', base: 200 }],
+      scaling: { type: 'exponential', scaling: 0.5 },
+      rounding: 'raw',
+      maxCost: 100,
+    });
+    expect(costTable(halving).map((r) => r.costs[0]?.amount)).toEqual([
+      100, 100, 50,
+    ]);
   });
 
   it('evaluates every CostTable formula= variant as typed parameters', () => {
@@ -168,6 +184,87 @@ describe('cost series', () => {
     expect(amount(idol, 2)).toBeCloseTo(1.1 - 1 / 3250, 12);
     expect(amount(idol, 106)).toBeCloseTo(970.157, 3);
     expect(amount(idol, 107)).toBe(999);
+  });
+
+  it('evaluates the plain Drones formula s^n', () => {
+    // Drones/Costs rev 32835: "Drone Damage", formula=baseCost*(costScaling)^(n), 10 levels,
+    // base 5 Drone Points, 1.45, default floor. Rows as Module:CostTable rev 30599 renders them.
+    const droneDamage = decode({
+      maxLevel: 10,
+      resources: [{ resource: 'Drone Point', base: 5 }],
+      scaling: {
+        type: 'formula',
+        scaling: 1.45,
+        scalingPerLevel: 0,
+        exponentOffset: 0,
+      },
+      rounding: 'floor',
+    });
+    expect(costTable(droneDamage).map((r) => r.costs[0]?.amount)).toEqual([
+      5, 7, 10, 15, 22, 32, 46, 67, 97, 141,
+    ]);
+  });
+
+  it('keeps linear scaling overrides until the next one', () => {
+    // Contracts rev 30728: "Pickaxe Damage Per Contract +1%", 15 levels, linear +490, base 10
+    // Contract Points, overrideLevel=3=1500,5=5000,7=12500,8=14000 and
+    // overrideScaling=3=1500,5=3500,8=3000. Rows as Module:CostTable rev 30599 renders them.
+    const pickaxePerContract = decode({
+      maxLevel: 15,
+      resources: [
+        {
+          resource: 'Contract Point',
+          base: 10,
+          costOverrides: [
+            { level: 3, cost: 1500 },
+            { level: 5, cost: 5000 },
+            { level: 7, cost: 12500 },
+            { level: 8, cost: 14000 },
+          ],
+        },
+      ],
+      scaling: {
+        type: 'linear',
+        scaling: 490,
+        scalingOverrides: [
+          { level: 3, scaling: 1500 },
+          { level: 5, scaling: 3500 },
+          { level: 8, scaling: 3000 },
+        ],
+      },
+      rounding: 'floor',
+    });
+    expect(
+      costTable(pickaxePerContract).map((r) => r.costs[0]?.amount),
+    ).toEqual([
+      10, 500, 1500, 3000, 5000, 8500, 12500, 14000, 17000, 20000, 23000, 26000,
+      29000, 32000, 35000,
+    ]);
+  });
+
+  it('recomputes formula levels from the base after a cost override', () => {
+    // Module:CostTable rev 30599 evaluates the formula from baseCost at every level, so an
+    // override only replaces its own level.
+    const doubling = decode({
+      maxLevel: 4,
+      resources: [
+        {
+          resource: 'Gems',
+          base: 10,
+          costOverrides: [{ level: 2, cost: 999 }],
+        },
+      ],
+      scaling: {
+        type: 'formula',
+        scaling: 2,
+        scalingPerLevel: 0,
+        exponentOffset: 0,
+      },
+      rounding: 'floor',
+    });
+    expect(costTable(doubling).map((r) => r.costs[0]?.amount)).toEqual([
+      10, 999, 40, 80,
+    ]);
   });
 
   it('starts at startingLevelOffset + 1', () => {
@@ -281,6 +378,56 @@ describe('budgets and ranges', () => {
     expect(maxAffordableLevel(spec, 42, {})).toBe(42);
   });
 
+  it('affords an exact budget despite float noise, but not one just below', () => {
+    // Events rev 32654: Emporium "2x Gifts", 15 levels, base 6 h Game Speed, 1.35, exponential,
+    // useDateTimeCalculation (raw). Level 2 is 6 × 1.35 = 8.1 h (8h06m), stored 8.100000000000001.
+    const gifts = decode({
+      maxLevel: 15,
+      resources: [{ resource: 'Game Speed', base: 6 }],
+      scaling: { type: 'exponential', scaling: 1.35 },
+      rounding: 'raw',
+    });
+    expect(maxAffordableLevel(gifts, 1, { 'Game Speed': 8.1 })).toBe(2);
+    expect(maxAffordableLevel(gifts, 0, { 'Game Speed': 6 + 8.1 })).toBe(2);
+    const oneSecond = 1 / 3600;
+    expect(
+      maxAffordableLevel(gifts, 1, { 'Game Speed': 8.1 - oneSecond }),
+    ).toBe(1);
+  });
+
+  it('rejects non-finite budget entries', () => {
+    const budget = {
+      'Topaz Bar': 1e9,
+      'Obsidian Bar': 1e9,
+      'Demonite Bar': 1e9,
+    };
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      expect(() =>
+        maxAffordableLevel(spec, 0, { ...budget, 'Obsidian Bar': bad }),
+      ).toThrow(RangeError);
+    }
+  });
+
+  it.each(['constructor', '__proto__'])(
+    'treats %s as an ordinary resource name',
+    (resource) => {
+      const named = decode({
+        maxLevel: 2,
+        resources: [{ resource, base: 10 }],
+        scaling: { type: 'exponential', scaling: 1 },
+        rounding: 'floor',
+      });
+      expect(Object.entries(cumulativeCost(named, 0, 2))).toEqual([
+        [resource, 20],
+      ]);
+      expect(maxAffordableLevel(named, 0, {})).toBe(0);
+      const budget = (amount: number) =>
+        Object.fromEntries([[resource, amount]]);
+      expect(maxAffordableLevel(named, 0, budget(10))).toBe(1);
+      expect(maxAffordableLevel(named, 0, budget(20))).toBe(2);
+    },
+  );
+
   it('rejects levels outside the series', () => {
     expect(() => costAt(spec, 0)).toThrow(RangeError);
     expect(() => costAt(spec, 43)).toThrow(RangeError);
@@ -301,6 +448,72 @@ describe('CostSpec decoding', () => {
 
   it('accepts a minimal spec', () => {
     expect(decode(valid).maxLevel).toBe(10);
+  });
+
+  it('accepts a decreasing series that stays at or above 0', () => {
+    const halving = decode({
+      ...valid,
+      maxLevel: 3,
+      resources: [{ resource: 'Gems', base: 200 }],
+      scaling: { type: 'exponential', scaling: 0.5 },
+      rounding: 'raw',
+    });
+    expect(costTable(halving).map((r) => r.costs[0]?.amount)).toEqual([
+      200, 100, 50,
+    ]);
+    const toZero = decode({
+      ...valid,
+      maxLevel: 2,
+      scaling: { type: 'linear', scaling: -5 },
+    });
+    expect(costTable(toZero).map((r) => r.costs[0]?.amount)).toEqual([5, 0]);
+  });
+
+  it.each([
+    [
+      'NaN (negative power base, fractional exponent)',
+      {
+        ...valid,
+        scaling: {
+          type: 'formula',
+          scaling: -2,
+          scalingPerLevel: 0,
+          exponentOffset: 0.5,
+        },
+      },
+    ],
+    [
+      'a negative amount (decreasing linear)',
+      {
+        ...valid,
+        resources: [{ resource: 'Gems', base: 10 }],
+        scaling: { type: 'linear', scaling: -20 },
+      },
+    ],
+    [
+      'an overflow to Infinity',
+      {
+        ...valid,
+        resources: [{ resource: 'Gems', base: 1e300 }],
+        scaling: { type: 'exponential', scaling: 1e10 },
+      },
+    ],
+    [
+      'a negative override',
+      {
+        ...valid,
+        resources: [
+          {
+            resource: 'Gems',
+            base: 5,
+            costOverrides: [{ level: 2, cost: -1 }],
+          },
+        ],
+      },
+    ],
+    ['a negative maxCost', { ...valid, maxCost: -1 }],
+  ])('rejects a spec that generates %s', (_, input) => {
+    expect(() => decode(input)).toThrow(/finite and at least 0/);
   });
 
   it.each([

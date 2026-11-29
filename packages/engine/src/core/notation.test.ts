@@ -61,6 +61,18 @@ describe('parseNumber', () => {
       expect(parseNumber(text)).toBeUndefined();
     }
   });
+
+  it('rejects values that overflow to Infinity', () => {
+    for (const text of [
+      '1e309',
+      '1e400',
+      '-1e400',
+      '9'.repeat(400),
+      `${'9'.repeat(300)}nvdc`,
+    ]) {
+      expect(parseNumber(text)).toBeUndefined();
+    }
+  });
 });
 
 describe('formatNumber', () => {
@@ -94,6 +106,16 @@ describe('formatNumber', () => {
     expect(formatNumber(0)).toBe('0');
     expect(formatNumber(-12475)).toBe('-12.5k');
     expect(formatNumber(Infinity)).toBe('Infinity');
+  });
+
+  it('rejects a digits count that is not an integer from 1 to 100', () => {
+    for (const digits of [0, -1, NaN, 2.5, 101]) {
+      expect(() => formatNumber(1500, 'suffix', digits)).toThrow(
+        /digits must be an integer/,
+      );
+    }
+    expect(formatNumber(1500, 'suffix', 1)).toBe('2k');
+    expect(formatNumber(1 / 3, 'suffix', 100)).toBe(String(1 / 3));
   });
 
   it('round-trips through parseNumber', () => {
