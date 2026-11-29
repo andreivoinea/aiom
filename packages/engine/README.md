@@ -11,32 +11,52 @@ menu): `{ "version": "v2.2.20", "time": <days since 1899-12-30>, "stats": { ... 
 import { Effect } from 'effect';
 import {
   applyImport,
-  emptyProfile,
+  decodeProfile,
+  effectiveStats,
+  loadProfile,
   parseExport,
   setManualStat,
 } from '@aiom/engine';
 
 const program = Effect.gen(function* () {
-  const data = yield* parseExport(pastedText); // ExportParseError on bad input
-  let profile = applyImport(emptyProfile(new Date()), data, new Date());
+  const loaded = yield* decodeProfile(savedJson); // ProfileDecodeError: never save over it
+  const parsed = yield* parseExport(pastedText); // ExportParseError: only a broken outer shape
+  // Show parsed.version, parsed.exportedAt, parsed.warnings and parsed.unknownKeys first.
+  // An export older than the stored one is allowed; the UI asks the user to confirm it:
+  const older = loaded.export !== undefined && parsed.time < loaded.export.time;
+  let profile = applyImport(loaded.stored, parsed, new Date());
   profile = yield* setManualStat(profile, 'player_level', 250, new Date()); // ManualStatError
-  return profile;
+  return { older, profile, stats: effectiveStats(loadProfile(profile)) };
 });
 ```
 
-| export                                      | what it does                                                                                                                                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `parseExport(text)`                         | JSON text → `ExportData`. Keys are lowercased. Known keys are typed and optional; unknown keys are kept. Fails with `ExportParseError { message, issues: [{ path, message }] }`. |
-| `unknownExportKeys(data)`                   | Keys this version does not know (`stats.<key>`): the import warnings.                                                                                                            |
-| `emptyProfile(now)`                         | New `Profile`.                                                                                                                                                                   |
-| `applyImport(profile, data, now)`           | Sets `profile.export` (`importedAt`, `gameVersion`, `exportedAt`, `data`, `unknownKeys`). Replaces the previous import, keeps `manual`.                                          |
-| `setManualStat(profile, id, value, now)`    | Sets a `source: 'manual'` stat. Fails with `ManualStatError` for unknown ids, export stats, wrong kind or out-of-range values.                                                   |
-| `decodeProfile(input)`                      | Validates persisted data (Firestore, localStorage). Fails with `ProfileDecodeError`.                                                                                             |
-| `statDefinitions`, `manualStatDefinitions`  | Stat registry: `{ id, label, category, kind, min?, max?, source, exportKey?, description? }`.                                                                                    |
-| `ExportData`, `Profile`, `ManualValue`, ... | Effect schemas; the same names are the TypeScript types.                                                                                                                         |
+Functions that can fail return an `Effect`; the others are plain functions. None of them needs
+services, so `Effect.runSync` / `Effect.runSyncExit` runs them. `@aiom/web` needs `effect` as its
+own dependency to do that (it is in our stack).
 
-- `Profile` is plain JSON (`schemaVersion: 1`). Store it as-is.
-- Export stat ids equal their export key, so `profile.export?.data.stats.pickaxe_damage` and
-  `statDefinitions` share ids. Manual stats live in `profile.manual[id]`.
-- Array fields (`pet_array`, `drones_suit_level_array`, ...) and their index meanings are
-  documented in `packages/data/src/stats/export-stats.ts`.
+| export                                   | what it does                                                                                                                                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `parseExport(text)`                      | Text → `ParsedExport { text, version, time, exportedAt, stats, unknownKeys, warnings }`. Keys are lowercased; a BOM and surrounding whitespace are ignored. Fails only on the outer shape. |
+| `excelSerialToIso(serial)`               | Export `time` → ISO timestamp (read as UTC).                                                                                                                                               |
+| `emptyProfile(now)`                      | New `Profile`.                                                                                                                                                                             |
+| `applyImport(profile, parsed, now)`      | Stores `parsed.text` as `profile.export`. Replaces the previous export, keeps `manual`.                                                                                                    |
+| `setManualStat(profile, id, value, now)` | Sets any known stat that the stored export has no usable value for. Checks kind/min/max. Fails with `ManualStatError`.                                                                     |
+| `clearManualStat(profile, id, now)`      | Removes a stored manual value (shadowed, invalid or unknown ids too).                                                                                                                      |
+| `decodeProfile(input)`                   | Persisted JSON (Firestore, localStorage) → `LoadedProfile`. Fails with `ProfileDecodeError` only on a broken profile shape.                                                                |
+| `loadProfile(profile)`                   | `Profile` → `LoadedProfile { stored, export, issues }`: the stored export parsed with this version, and stored values it cannot use.                                                       |
+| `effectiveStats(loaded)`                 | Every known stat by id: `{ source: 'export', value, shadowed? }`, `{ source: 'manual', value }` or `{ source: 'missing' }`.                                                                |
+| `statDefinitions`, ...                   | Stat registry from `@aiom/data`, re-exported: `{ id, label, category, kind, min?, max?, source, exportKey?, description? }`.                                                               |
+
+- **Store only `Profile`**: `{ schemaVersion: 1, export?: { text, importedAt }, manual, updatedAt }`.
+  It holds strings, numbers, booleans and maps, so it can be saved as-is; export text over
+  250,000 characters is rejected so the document stays under Firestore's 1 MiB limit. Everything
+  else (`ParsedExport`, `issues`, effective stats) is derived on load with the current registry.
+- **Nothing is dropped.** Unknown export keys and unusable values stay in `export.text`. Invalid
+  manual values (`issues`: `manual.<id>`) and unknown manual ids stay in `manual`. Fields written
+  by a newer AIOM version are kept through load, edit and save.
+- **Effective value**: the stored export's value when it has a usable one, otherwise a valid
+  manual value. A manual value the export hides is returned as `shadowed`, so the UI can offer
+  `clearManualStat`.
+- Array fields (`pet_array`, `drones_suit_level_array`, ...) are not stats. Read them from
+  `loaded.export?.stats`. Their index meanings are documented in
+  `packages/data/src/stats/export-stats.ts`.
