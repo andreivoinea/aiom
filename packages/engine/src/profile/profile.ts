@@ -19,25 +19,37 @@ const IsoTimestamp = Schema.String.check(
 export const StatValue = Schema.Union([Schema.Finite, Schema.Boolean]);
 export type StatValue = typeof StatValue.Type;
 
+/**
+ * Fields this version does not know, from a newer AIOM version on another device. They are kept
+ * so that saving from this version does not delete them.
+ */
+const newerFields = [Schema.Record(Schema.String, Schema.Unknown)] as const;
+
 /** The stored export: the pasted text. Everything else about it is derived on load. */
-export const StoredExport = Schema.Struct({
-  /** The export JSON as pasted (trimmed); see `ParsedExport.text`. */
-  text: Schema.String,
-  importedAt: IsoTimestamp,
-});
+export const StoredExport = Schema.StructWithRest(
+  Schema.Struct({
+    /** The export JSON as pasted (trimmed); see `ParsedExport.text`. */
+    text: Schema.String,
+    importedAt: IsoTimestamp,
+  }),
+  newerFields,
+);
 export type StoredExport = typeof StoredExport.Type;
 
 /**
  * Everything AIOM stores for one player: strings, numbers, booleans and maps only, so it can be
  * saved to Firestore or localStorage as-is.
  */
-export const Profile = Schema.Struct({
-  schemaVersion: Schema.Literal(1),
-  export: Schema.optionalKey(StoredExport),
-  /** Manual stat values by stat id. Ids unknown to this version are kept. */
-  manual: Schema.Record(Schema.String, StatValue),
-  updatedAt: IsoTimestamp,
-});
+export const Profile = Schema.StructWithRest(
+  Schema.Struct({
+    schemaVersion: Schema.Literal(1),
+    export: Schema.optionalKey(StoredExport),
+    /** Manual stat values by stat id. Ids unknown to this version are kept. */
+    manual: Schema.Record(Schema.String, StatValue),
+    updatedAt: IsoTimestamp,
+  }),
+  newerFields,
+);
 export type Profile = typeof Profile.Type;
 
 /** A stored profile plus what this version derives from it. */
@@ -69,7 +81,10 @@ export const emptyProfile = (now: Date): Profile => ({
   updatedAt: now.toISOString(),
 });
 
-/** Replaces the stored export with `parsed`; manual stats are kept. */
+/**
+ * Replaces the stored export with `parsed`, including any newer fields of the old one, which
+ * described the old export. Manual stats and other profile fields are kept.
+ */
 export const applyImport = (
   profile: Profile,
   parsed: ParsedExport,

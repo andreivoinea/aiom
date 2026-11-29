@@ -219,6 +219,26 @@ describe('decodeProfile', () => {
     expect(loaded.stored).toEqual(saved);
   });
 
+  it('keeps fields from a newer AIOM version through load, edit and save', () => {
+    const imported = applyImport(emptyProfile(t0), exportData({}), t0);
+    const saved = {
+      ...imported,
+      theme: 'dark',
+      export: { ...imported.export, source: 'clipboard' },
+    };
+    const loaded = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(saved))),
+    );
+    expect(loaded.stored).toEqual(saved);
+    const edited = set(loaded.stored, 'player_level', 120);
+    expect(edited).toMatchObject({
+      theme: 'dark',
+      export: { source: 'clipboard' },
+    });
+    expect(clearManualStat(edited, 'player_level', t2).theme).toBe('dark');
+    expect(applyImport(edited, exportData({}), t2).theme).toBe('dark');
+  });
+
   it('keeps and reports stored manual values that fail their check', () => {
     const manual = {
       player_level: true,
