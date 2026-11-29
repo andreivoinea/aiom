@@ -1,6 +1,5 @@
-Game data in this package (everything under packages/data) is derived from the
-Idle Obelisk Miner Wiki (https://shminer.miraheze.org) and from strategies and
-tools shared by the Idle Obelisk Miner community Discord.
+Game data in this package (everything under packages/data, including its schema
+code) is derived from the Idle Obelisk Miner Wiki (https://shminer.miraheze.org).
 
 It is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
 International License (CC BY-NC-SA 4.0), the license of the source wiki.
@@ -8,8 +7,12 @@ International License (CC BY-NC-SA 4.0), the license of the source wiki.
   Summary:    https://creativecommons.org/licenses/by-nc-sa/4.0/
   Legal code: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
 
-Attribution: Idle Obelisk Miner Wiki contributors and the Idle Obelisk Miner
-Discord community. Each data file names its source page and revision.
+Attribution: Idle Obelisk Miner Wiki contributors. Each data file names its
+source page, revision id and a permalink to that revision.
+
+Material shared in the Idle Obelisk Miner community Discord is included only with
+its author's permission; such files name the author and the terms they granted,
+which apply in place of the license above where they differ.
 
 Changes: values were extracted from wiki tables, templates and modules and
 restructured into typed data; no wiki prose is reproduced.
