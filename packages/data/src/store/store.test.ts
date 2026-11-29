@@ -22,6 +22,7 @@ import {
   RewardCode,
   SkinConstants,
   SkinReward,
+  StoreEffect,
   SupplyDrop,
   ValuePack,
 } from './schema';
@@ -74,6 +75,18 @@ describe('store, founder, skin and code data decodes', () => {
     decodes(Schema.Array(SkinReward), skins.skinRewards);
     decodes(SkinConstants, skins.skinConstants);
     decodes(Schema.Array(RewardCode), codes.rewardCodes);
+  });
+
+  it('keeps the per suffix check of the effect grammar', () => {
+    expect(() =>
+      Schema.decodeUnknownSync(StoreEffect)({
+        stat: 'Relic Chest Chance',
+        operator: '+',
+        value: 1,
+        unit: '%',
+        per: '250 Relics Opened',
+      }),
+    ).toThrow(/perAmount must be the leading number of per/);
   });
 
   it('has unique ids and resolvable perk references', () => {

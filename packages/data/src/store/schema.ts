@@ -21,10 +21,14 @@ const Amount = Schema.Struct({
  * (multiplicative)`), which the grammar cannot say. Store labels are not mapped to the stat
  * registry yet.
  */
-export const StoreEffect = Schema.Struct({
-  ...WikiEffect.fields,
-  compounds: Schema.optionalKey(Schema.Literal(true)),
-});
+export const StoreEffect = WikiEffect.mapFields(
+  (fields) => ({
+    ...fields,
+    compounds: Schema.optionalKey(Schema.Literal(true)),
+  }),
+  // WikiEffect's per/perAmount check reads only those two fields, so it holds here too.
+  { unsafePreserveChecks: true },
+);
 export type StoreEffect = typeof StoreEffect.Type;
 
 /** Freebie Pack values; chances are percent. */
