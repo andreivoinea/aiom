@@ -48,3 +48,80 @@ it('rejects a raw marker and a menu without stacking', () => {
   ).toThrow();
   expect(() => decode(listing({ menu: 'Drones', sources: [] }))).toThrow();
 });
+
+it('decodes a parenthesised group that is then multiplied', () => {
+  // Stats/Bombs rev 30608, Bomb Damage › Upgrades: (Gold Coin + VR-Tin + Lapis)× Cocore× …
+  const upgrades = (id: string) => ({ refs: [`Upgrades#Upgrades_${id}`] });
+  const listing = {
+    stat: 'Bomb Damage',
+    menus: [
+      {
+        menu: 'Upgrades',
+        stacking: 'multiply',
+        sources: [
+          {
+            group: [
+              { ...upgrades('W1_BombDamage_1'), stacking: 'add' },
+              { ...upgrades('W1_BombDamage_2'), stacking: 'add' },
+              upgrades('W2_BombDamage_1'),
+            ],
+            stacking: 'multiply',
+          },
+          { ...upgrades('W2_BombDamage_2'), stacking: 'multiply' },
+          { ...upgrades('W3_BombDamage'), stacking: 'multiply' },
+          { ...upgrades('W3_PickaxeAndBombDamage'), stacking: 'multiply' },
+          { ...upgrades('W4_BombDamage'), stacking: 'multiply' },
+          { ...upgrades('W4_PickaxeAndBombDamage_1'), stacking: 'multiply' },
+          upgrades('W4_PickaxeAndBombDamage_2'),
+        ],
+      },
+    ],
+  };
+  expect(decode(listing)).toEqual(listing);
+});
+
+it('decodes a group nested in a group', () => {
+  // Constructed: ((A + B)× C) + D. Stats rev 32987 and its subpages have no nested group yet.
+  const listing = {
+    stat: 'Ore Sell Price Multiplier',
+    menus: [
+      {
+        menu: 'Skill-Tree',
+        stacking: 'multiply',
+        sources: [
+          {
+            group: [
+              {
+                group: [
+                  { refs: ['Skill-Tree#EasyProgressor'], stacking: 'add' },
+                  { refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'] },
+                ],
+                stacking: 'multiply',
+              },
+              { refs: ['Skill-Tree#PolychromePower'] },
+            ],
+            stacking: 'add',
+          },
+          { refs: ['Skill-Tree#PPGoUp'] },
+        ],
+      },
+    ],
+  };
+  expect(decode(listing)).toEqual(listing);
+});
+
+it('rejects a group of one term and a term that is both a source and a group', () => {
+  const listing = (term: object) => ({
+    stat: 'Ore Sell Price Multiplier',
+    menus: [{ menu: 'Skill-Tree', stacking: 'multiply', sources: [term] }],
+  });
+  const easy = { refs: ['Skill-Tree#EasyProgressor'] };
+  const polychrome = { refs: ['Skill-Tree#PolychromePower'] };
+  expect(() => decode(listing({ group: [easy] }))).toThrow(/at least 2/);
+  expect(() =>
+    decode(listing({ ...easy, group: [easy, polychrome] })),
+  ).toThrow();
+  expect(() =>
+    decode(listing({ group: [easy, polychrome], name: 'Skills' })),
+  ).toThrow();
+});
