@@ -211,6 +211,7 @@ test('each Clear removes only the value it is next to', async ({ page }) => {
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('/me');
   let row = await statRow(page, 'Obelisk Level');
   const input = row.getByLabel('Obelisk Level', { exact: true });
@@ -228,6 +229,8 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
   await expect(row).toContainText(
     'Your manual value 5 is not used: the export has this stat.',
   );
+  // 5 was saved before the import's page load, and the import hides it rather than saving it.
+  await letSee(page);
   await row.getByRole('button', { name: 'Clear manual Obelisk Level' }).click();
   await expect(row).not.toContainText('is not used');
   await expect(row).toContainText('12 (from export)');
