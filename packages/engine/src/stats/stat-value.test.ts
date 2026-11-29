@@ -209,6 +209,29 @@ describe('the example export’s levels', () => {
   });
 });
 
+describe("the owner's in-game answers", () => {
+  it('counts a pet quest at rank 0 once its skin is owned: Transmuter BoP Chance 25 + 2 = 27', () => {
+    // Owner in-game, 2026-11-29: a pet quest at rank 0 already gives its bonus.
+    const leprechaun = index(pets, 'leprechaun');
+    const bop = (skin: number) =>
+      valueOf(
+        'bomb_trans_apply_bop_chance',
+        state(
+          {
+            workshop_array: {
+              [index(workshopUpgrades, 'w2_transmuter_gives_bop_chance')]: 1,
+            },
+            pet_skin_set_b_array: { [leprechaun]: skin },
+            pet_quest_array: { [leprechaun]: 0 },
+          },
+          { [exportKey('statue_of_ignition')]: 0 },
+        ),
+      );
+    expect(bop(1)).toBe(27);
+    expect(bop(0)).toBe(25);
+  });
+});
+
 describe('unresolved stats', () => {
   it('leaves Banked Lootbug Cap open: the export lacks Store purchases, items and more', () => {
     // The example export's lootbug_bank_cap 205 needs these too.
