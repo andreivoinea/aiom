@@ -48,3 +48,4 @@ export {
 export * from './ores';
 export * from './floors';
 export * from './bombs';
+export * from './upgrades';
