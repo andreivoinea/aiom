@@ -59,8 +59,8 @@ const pickaxeDamage = (rounding: string): CostSpec =>
 
 describe('cost series', () => {
   it('reproduces a total the wiki states', () => {
-    // Events rev 32654: "Base cost is 3, scaling by x1.22 with each purchase and flooring.
-    // The total cost is 1941 blue cows."
+    // Events rev 32654 (https://shminer.miraheze.org/w/index.php?oldid=32654): base 3,
+    // x1.22 per purchase, floored; the page states a total of 1941 blue cows.
     expect(cumulativeCost(sushi, 0, 25)).toEqual({ 'Blue Cow': 1941 });
   });
 
