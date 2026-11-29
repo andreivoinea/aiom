@@ -33,19 +33,23 @@ const NUMBER_PATTERN =
 
 /**
  * Parses `1500`, `1.5k`, `25 m`, `2.026dc`, `1.5e3` (suffixes are case-insensitive).
- * Returns `undefined` for anything else: thousands separators, an unknown suffix, or a suffix
- * combined with an exponent.
+ * Returns `undefined` for anything else: thousands separators, an unknown suffix, a suffix
+ * combined with an exponent, or a value too large for a finite number (`1e309`).
  */
 export function parseNumber(text: string): number | undefined {
   const match = NUMBER_PATTERN.exec(text.trim().toLowerCase());
   if (!match) return undefined;
   const [, mantissa = '', exponent, suffix = ''] = match;
-  if (suffix === '') return Number(`${mantissa}e${exponent ?? '0'}`);
+  if (suffix === '') return finite(Number(`${mantissa}e${exponent ?? '0'}`));
   if (exponent !== undefined) return undefined;
   const index = SUFFIXES.findIndex((s) => s === suffix);
   if (index < 0) return undefined;
   // Decimal string → number in one step, so `64.2oc` is the closest double to 64.2e27.
-  return Number(`${mantissa}e${String(3 * (index + 1))}`);
+  return finite(Number(`${mantissa}e${String(3 * (index + 1))}`));
+}
+
+function finite(value: number): number | undefined {
+  return Number.isFinite(value) ? value : undefined;
 }
 
 /**

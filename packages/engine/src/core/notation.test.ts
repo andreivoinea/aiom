@@ -61,6 +61,18 @@ describe('parseNumber', () => {
       expect(parseNumber(text)).toBeUndefined();
     }
   });
+
+  it('rejects values that overflow to Infinity', () => {
+    for (const text of [
+      '1e309',
+      '1e400',
+      '-1e400',
+      '9'.repeat(400),
+      `${'9'.repeat(300)}nvdc`,
+    ]) {
+      expect(parseNumber(text)).toBeUndefined();
+    }
+  });
 });
 
 describe('formatNumber', () => {
