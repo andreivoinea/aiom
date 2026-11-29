@@ -322,17 +322,28 @@ export function ManualStatsSection() {
   const stats = createMemo(() => statsOf(view()));
   const unused = createMemo(() => unusedManual(view()));
   const [query, setQuery] = createSignal('');
-  // Groups the user opened. A filter opens every group, only while it is active.
+  // Groups the user opened without a filter, kept for when it is cleared. A filter opens every
+  // group except those the user closed since it last changed.
   const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set());
+  const [closed, setClosed] = createSignal<ReadonlySet<string>>(new Set());
+  const filtering = () => query().trim() !== '';
   const isOpen = (category: string) =>
-    query().trim() !== '' || opened().has(category);
+    filtering() ? !closed().has(category) : opened().has(category);
+  const withToggled = (
+    set: ReadonlySet<string>,
+    category: string,
+    add: boolean,
+  ) => {
+    const next = new Set(set);
+    if (add) next.add(category);
+    else next.delete(category);
+    return next;
+  };
   const toggled = (category: string, open: boolean) => {
     // The page's own toggles match isOpen(); any other one is the user's.
     if (open === isOpen(category)) return;
-    const next = new Set(opened());
-    if (open) next.add(category);
-    else next.delete(category);
-    setOpened(next);
+    if (filtering()) setClosed(withToggled(closed(), category, !open));
+    else setOpened(withToggled(opened(), category, open));
   };
   // Rows are filtered by hiding them, so their inputs and the open categories stay as they are.
   const shown = createMemo(() => {
@@ -363,6 +374,7 @@ export function ManualStatsSection() {
               value={query()}
               onInput={(event) => {
                 setQuery(event.currentTarget.value);
+                setClosed(new Set<string>());
               }}
               class={[fieldClass, 'sm:w-72']}
             />

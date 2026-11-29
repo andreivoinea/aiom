@@ -258,6 +258,32 @@ test('clearing the filter keeps the groups the user opened open', async ({
   await expect(group('Progress')).toHaveJSProperty('open', false);
 });
 
+test('a new filter opens the matching groups the user closed', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const stats = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Manual stats' });
+  const progress = stats
+    .locator('details')
+    .filter({ has: page.locator('summary', { hasText: 'Progress' }) });
+  const filter = stats.getByLabel('Filter stats');
+  await filter.fill('player level');
+  await expect(progress).toHaveJSProperty('open', true);
+  await progress.locator('summary').click();
+  await expect(progress).toHaveJSProperty('open', false);
+
+  await filter.fill('obelisk level');
+  await expect(progress).toHaveJSProperty('open', true);
+  await expect(
+    stats.getByLabel('Obelisk Level', { exact: true }),
+  ).toBeVisible();
+  // The user never opened it without a filter.
+  await filter.fill('');
+  await expect(progress).toHaveJSProperty('open', false);
+});
+
 test('a yes/no stat is set from its select, kept after a reload and unset', async ({
   page,
 }) => {
