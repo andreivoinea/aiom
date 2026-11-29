@@ -1,8 +1,9 @@
 /**
- * Average veins per screen in a zone: Vein Spawn Rate Multiplier ÷ the vein's spawn rarity,
- * doubled by that zone's 2x Vein Spawn research (Veins "Vein Spawn Rate").
+ * Target veins per screen in a zone: Vein Spawn Rate Multiplier ÷ the vein's spawn rarity,
+ * doubled by that zone's 2x Vein Spawn research (Veins "Vein Spawn Rate"). Uncapped: it can
+ * exceed the ores on screen, so use `veinsPerScreen` for the average a screen actually reaches.
  */
-export function veinsPerScreen(
+export function veinSpawnTarget(
   veinSpawnRateMultiplier: number,
   spawnRarity: number,
   doubled = false,
@@ -19,20 +20,30 @@ export function veinsPerScreen(
   return (veinSpawnRateMultiplier / spawnRarity) * (doubled ? 2 : 1);
 }
 
-/**
- * Chance (0-1) for one ore to become a vein: the average veins per screen spread over the ores on
- * screen, so the screen size does not change the average. Capped at 1: at most every ore on screen
- * becomes a vein, so above `oresOnScreen` veins per screen the average is no longer reached.
- */
-export function veinChancePerOre(
-  averageVeinsPerScreen: number,
-  oresOnScreen: number,
-): number {
-  if (!Number.isFinite(averageVeinsPerScreen) || averageVeinsPerScreen < 0) {
-    throw new RangeError('averageVeinsPerScreen must be finite and >= 0');
+function checkScreen(target: number, oresOnScreen: number): void {
+  if (!Number.isFinite(target) || target < 0) {
+    throw new RangeError('target must be finite and >= 0');
   }
   if (!Number.isInteger(oresOnScreen) || oresOnScreen < 1) {
     throw new RangeError('oresOnScreen must be an integer >= 1');
   }
-  return Math.min(averageVeinsPerScreen / oresOnScreen, 1);
+}
+
+/**
+ * Chance (0-1) for one ore to become a vein: the `veinSpawnTarget` spread over the ores on
+ * screen, so the screen size does not change the average. Capped at 1: at most every ore on screen
+ * becomes a vein, so above `oresOnScreen` veins per screen the target is no longer reached.
+ */
+export function veinChancePerOre(target: number, oresOnScreen: number): number {
+  checkScreen(target, oresOnScreen);
+  return Math.min(target / oresOnScreen, 1);
+}
+
+/**
+ * Average veins per screen: the ores on screen × `veinChancePerOre`, so the `veinSpawnTarget`
+ * up to the ores on screen.
+ */
+export function veinsPerScreen(target: number, oresOnScreen: number): number {
+  checkScreen(target, oresOnScreen);
+  return Math.min(target, oresOnScreen);
 }
