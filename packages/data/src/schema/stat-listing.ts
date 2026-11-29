@@ -40,7 +40,9 @@ import { Schema } from 'effect';
  *    Bar Upgrade Cost (Stats/Crafting rev 30815, a multiplier): within each menu the
  *    −5-point-per-level reductions add into one factor, Challenges at level 3 → 0.85 and Contracts
  *    at level 12 → 0.40, and the menus multiply although Challenges is marked `+`: 1 × 0.85 × 0.40
- *    = 0.34, the value in Guides/Working With ExportStats/example.json rev 26131.
+ *    = 0.34, the value in Guides/Working With ExportStats/example.json rev 26131. A stat that is
+ *    not a multiplier and has no base or add term is unresolved, not a bare product of its
+ *    factors: Pickaxe Radius (Stats/Pickaxe rev 29802) is in percentage points in the exports.
  * 3. Stat-wide lines. A line the page says "multiplies everything" scales the whole stat after
  *    the menus combine, not its own menu's sum. Banked Lootbug Cap › Stargazing's 8th Black Hole
  *    (`1.20x`) with 10 from Items and 1 from Stargazing gives (10 + 1) × 1.20 = 13.2, not

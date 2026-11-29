@@ -233,6 +233,37 @@ describe('evaluateListing (D32)', () => {
     expect(value('flat', [menu('Items', 'add')], 10)).toBe(10);
   });
 
+  it('leaves a stat that is not a multiplier unresolved when it has only factors', () => {
+    // Stats/Pickaxe rev 29802, Pickaxe Radius: a percent stat with no Base whose four menus each
+    // multiply (Tier 1 Artifact × +12% per level, Bread +25%, …). The exports hold it in points
+    // (example export rev 26131: 699.71), so a bare product such as 2.44 × 1.25 is not its value.
+    expect(
+      value('percent', [
+        menu(
+          'Prestige',
+          'multiply',
+          line('Tier 1 Artifact', [{ amount: 144 }], { stacking: 'multiply' }),
+        ),
+        menu('Items', 'multiply', line('Bread', [{ amount: 25 }])),
+      ]),
+    ).toMatch(
+      /no base or add term: a product of factors is not in percent units/,
+    );
+    expect(
+      value('flat', [
+        menu('Store', 'multiply', line('Bundle', [{ factor: 1.1 }])),
+      ]),
+    ).toMatch(/not in flat units/);
+    // With an add term the product has its units: 10 × 1.1.
+    expect(
+      value(
+        'flat',
+        [menu('Store', 'multiply', line('Bundle', [{ factor: 1.1 }]))],
+        10,
+      ),
+    ).toBeCloseTo(11, 12);
+  });
+
   it('leaves a stat unresolved where a rule meets an unknown marker', () => {
     expect(
       value('flat', [menu('Items', 'unknown', line('Item', [{ amount: 1 }]))]),

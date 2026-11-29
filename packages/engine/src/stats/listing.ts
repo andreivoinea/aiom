@@ -217,9 +217,11 @@ const parts = (terms: readonly Term[]): TermPart[] =>
  * Golden Transmuter's Construct ×2. A chance stat's menus of added chances add whatever their
  * marker (Stats rev 32987). The base is an add term; a multiplier without a `Base` entry has base
  * 1 (Module:StatSource). Lines added to the base (`toBase`) join it whatever their menu. The
- * result is the sum of the add terms (or 1 when there are none but factors, or 0 when there is
- * nothing) times the menu factors, times the `everything` lines. Menus without sources are left
- * out. A line or menu marked `unknown` that a rule must read leaves the stat unresolved.
+ * result is the sum of the add terms (0 when there is nothing) times the menu factors, times the
+ * `everything` lines. A stat that is not a multiplier, with factors but no base or add term, is
+ * unresolved: a bare product of factors is not in the stat's units (Pickaxe Radius, percentage
+ * points in the exports). Menus without sources are left out. A line or menu marked `unknown`
+ * that a rule must read leaves the stat unresolved.
  */
 export function evaluateListing(listing: ValuedListing): ListingEvaluation {
   const { format } = listing;
@@ -246,15 +248,15 @@ export function evaluateListing(listing: ValuedListing): ListingEvaluation {
       ...stat.toBase.map((t) => t.value),
     ];
     const factors = menus.filter((m) => m.as === 'multiply');
-    const start =
-      added.length > 0
-        ? added.reduce((a, b) => a + b)
-        : factors.length > 0
-          ? 1
-          : 0;
+    // Only a stat that is not a multiplier can lack an add term: a multiplier has base 1.
+    if (added.length === 0 && factors.length > 0) {
+      fail(
+        `no base or add term: a product of factors is not in ${format} units`,
+      );
+    }
     const value = [...factors, ...stat.everything].reduce(
       (v, f) => v * f.value,
-      start,
+      added.reduce((a, b) => a + b, 0),
     );
     return {
       value,
