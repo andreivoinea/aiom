@@ -88,7 +88,11 @@ export const droneUpgradeCosts = {
   },
 } satisfies Record<string, CostSpec>;
 
-/** Suit upgrade levels, keyed by `droneSuits` id. Paid in Drone Points. */
+/**
+ * Suit upgrade levels, keyed by `droneSuits` id. Paid in Drone Points. Levels 11-15 cost base ×
+ * 55/96/143/196/255; Minotaur level 15 stores that pattern value, 127.5sp, where Drones/Costs
+ * writes 127sp (D29, suspected typo). Prism has no level 11-15 overrides on the wiki.
+ */
 export const droneSuitUpgradeCosts = {
   bomb_bear: {
     maxLevel: 15,
@@ -269,7 +273,7 @@ export const droneSuitUpgradeCosts = {
           { level: 12, cost: 4.8e25 },
           { level: 13, cost: 7.15e25 },
           { level: 14, cost: 9.8e25 },
-          { level: 15, cost: 1.27e26 },
+          { level: 15, cost: 1.275e26 },
         ],
       },
     ],

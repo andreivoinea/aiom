@@ -85,6 +85,12 @@ describe('pets', () => {
     ]);
   });
 
+  it('gives Rabbit 0.52x Contract Upgrade Cost Reduction at level 16', () => {
+    // Owner in-game, 2026-11-29 (D38): −0.03x per level, linear.
+    const [reduction] = pet('rabbit').effects;
+    expect(1 + 16 * (reduction?.value ?? NaN)).toBeCloseTo(0.52, 12);
+  });
+
   it('keeps skin names, prices and bonuses, split per stat', () => {
     const skin = (id: string) => petSkins.find((s) => s.id === id);
     // Infobox `-2 Gem Lootbug Cost`: value written first.

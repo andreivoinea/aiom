@@ -1,11 +1,13 @@
 import {
   enhancementCosts,
   fishingUpgradeCosts,
+  fishingUpgrades,
   noticeUpgradeCosts,
 } from '@aiom/data';
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { CostSpec, costAt } from '../core/cost';
+import { piecewiseAt } from '../core/piecewise';
 import {
   catchChance,
   legendaryCatchChance,
@@ -39,6 +41,20 @@ describe('fishing cost data', () => {
     expect(costAt(fishMultiplier, 255)).toEqual([
       { resource: 'Gems', amount: 99999 },
     ]);
+  });
+});
+
+describe('fishing rod power', () => {
+  it('reads level L at index L: 125 at level 17, 145 at 18', () => {
+    // Owner in-game, 2026-11-29 (D38): base rod power goes from 125 to 145 at levels 17 → 18.
+    const rod = fishingUpgrades.find((u) => u.id === 'fish_upgrade_0');
+    const values = rod?.levelValues;
+    if (values === undefined) throw new Error('no rod level values');
+    const power = (level: number) =>
+      Math.round((piecewiseAt(values.values, level) ?? NaN) / values.roundTo) *
+      values.roundTo;
+    expect(power(17)).toBe(125);
+    expect(power(18)).toBe(145);
   });
 });
 

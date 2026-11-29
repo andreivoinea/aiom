@@ -53,10 +53,11 @@ export const PetSkin = Schema.Struct({
 export type PetSkin = typeof PetSkin.Type;
 
 /**
- * A pet quest. Quests start at rank 1 (Pets rev 32896), so the article's rank-r XP row is the XP
- * to go from rank r to r + 1: engine `petQuestRankXp` from `xpBase` and `xpScaling` (D10; the
- * other reading, XP to reach rank r, needs an in-game check to rule out). `effects` count once per
- * rank. Ranks stop at `baseRankCap` until a cap increase, at most `maxRank`.
+ * A pet quest. The article's rank-r XP row (Pets rev 32896) is the XP to reach rank r, so a quest
+ * at rank r needs row r + 1 to rank up (owner in-game, D38/D40: Crab rank 8 needs 6,145 XP and
+ * Dwarf rank 4 needs 3,525, rows 9 and 5 less a −4% Pet Quest Req card): engine `petQuestRankXp`
+ * from `xpBase` and `xpScaling`. The rows stop at `maxRank`, which has no rank-up. `effects` count
+ * once per rank. Ranks stop at `baseRankCap` until a cap increase, at most `maxRank`.
  */
 export const PetQuest = Schema.Struct({
   /** `<pet>_quest`. */
