@@ -11,3 +11,4 @@ export * from './core/requirement';
 
 // WP-D systems
 export * from './drones/drones';
+export * from './store/store';
