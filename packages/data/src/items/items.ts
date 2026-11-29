@@ -365,7 +365,7 @@ export const items = [
     name: 'Time-Turner',
     tier: 3,
     effects: [],
-    grants: [{ resource: 'Gifts', amount: 5 }],
+    grants: [{ resource: 'Gifts', amount: 5, since: '2.2.29' }],
     duration: null,
   },
   {

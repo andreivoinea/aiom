@@ -113,6 +113,13 @@ describe('item, sticker and offline values match the wiki', () => {
     });
   });
 
+  it('Time-Turner grants 5 Gifts since 2.2.29 (Items rev 32059, Update:V2.2.29 rev 28424)', () => {
+    expect(itemData.source.gameVersion).toBe('2.2.23');
+    expect(byId(itemData.items, 'time_turner').grants).toEqual([
+      { resource: 'Gifts', amount: 5, since: '2.2.29' },
+    ]);
+  });
+
   it('golden items', () => {
     expect(byId(itemData.goldenItems, 'golden_yummy_pizza')).toMatchObject({
       item: 'yummy_pizza',

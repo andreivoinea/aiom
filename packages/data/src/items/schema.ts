@@ -26,6 +26,13 @@ const ItemGrant = Schema.Struct({
   amount: Positive,
   maxAmount: Schema.optionalKey(Positive),
   perBomb: Schema.optionalKey(Schema.Literal(true)),
+  /**
+   * The game version that introduced this grant, newer than the page's `gameVersion` tag
+   * (Time-Turner's 5 Gifts since 2.2.29). Older values are not stored (D36).
+   */
+  since: Schema.optionalKey(
+    Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/)),
+  ),
 });
 
 export const Item = Schema.Struct({
