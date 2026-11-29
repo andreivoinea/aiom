@@ -181,7 +181,7 @@ export const createSession = (options: SessionOptions): Session => {
               // An account Firebase reported meanwhile is the one it may still have saved.
               account: removal.latest ?? account,
               error:
-                'Sign-out failed: this browser may still be signed in to this account. Try again.',
+                'Sign-out failed: sync has stopped, but this browser may still be signed in to this account. Try again.',
             });
           },
         ),
