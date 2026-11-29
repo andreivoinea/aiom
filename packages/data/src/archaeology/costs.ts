@@ -1337,7 +1337,7 @@ export const archUpgradeCosts = [
       maxLevel: 10,
       resources: [{ resource: 'Divine Fragment', base: 7500 }],
       scaling: { type: 'exponential', scaling: 1.2 },
-      rounding: 'floor',
+      rounding: 'raw',
     },
   },
 ] as const satisfies readonly ArchUpgradeCost[];

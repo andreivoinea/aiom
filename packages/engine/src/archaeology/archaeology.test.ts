@@ -54,6 +54,11 @@ describe('archaeology cost data', () => {
     ]);
     expect(amount(costOf('arch_upgrade_3', 0), 1)).toBe(0.1);
   });
+
+  it('keeps fragment prices unrounded where the wiki misspells the option', () => {
+    // Archaeology/Costs rev 30870, All Mod Multipliers at Ascension 2: 7500 × 1.2^5 at level 6.
+    expect(amount(costOf('arch_upgrade_50', 2), 6)).toBeCloseTo(18662.4, 9);
+  });
 });
 
 describe('ascendedCost', () => {
