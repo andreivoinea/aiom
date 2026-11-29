@@ -4,12 +4,14 @@ import { CostSpecShape } from '../schema/cost';
 import { WikiSource } from '../schema/source';
 import {
   BlackHoleBonus,
+  BlackHoleCostPools,
   Star,
   StargazingCost,
   StargazingUpgrade,
 } from './schema';
 import {
   blackHoleBonuses,
+  blackHoleCostPools,
   starCosts,
   starDiscoveryCost,
   stargazingDataSource,
@@ -127,5 +129,26 @@ describe('stargazing spot checks', () => {
       starCost: { min: 850e6, max: 1.15e9 },
     });
     expect(blackHoleBonuses[17].veinCost.min).toBe(1.16458220727927e16);
+  });
+
+  it('names the pool of each black hole cost slot', () => {
+    // Stargazing rev 32700: Stone to Neon Vein, Aries to Pisces, Ophiuchus to Cetus.
+    expect(() =>
+      Schema.decodeUnknownSync(BlackHoleCostPools)(blackHoleCostPools),
+    ).not.toThrow();
+    expect(blackHoleCostPools.vein).toEqual({
+      first: 'Stone Vein',
+      last: 'Neon Vein',
+    });
+    const names: readonly string[] = [...stars]
+      .sort((a, b) => a.jsonIndex - b.jsonIndex)
+      .map((s) => s.sourceId);
+    const run = (pool: { first: string; last: string }) =>
+      names.slice(names.indexOf(pool.first), names.indexOf(pool.last) + 1);
+    const early = run(blackHoleCostPools.earlyStar);
+    const late = run(blackHoleCostPools.lateStar);
+    expect(early).toHaveLength(12);
+    expect(late).toEqual(['Ophiuchus', 'Orion', 'Hercules', 'Draco', 'Cetus']);
+    expect([...early, ...late]).not.toContain('Phoenix');
   });
 });

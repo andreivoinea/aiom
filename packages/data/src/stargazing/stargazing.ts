@@ -4,6 +4,7 @@ import type { CostSpec } from '../schema/cost';
 import { wikiSource } from '../schema/source';
 import type {
   BlackHoleBonus,
+  BlackHoleCostPools,
   Star,
   StargazingCost,
   StargazingUpgrade,
@@ -1252,6 +1253,12 @@ export const blackHoleBonuses = [
     starCost: { min: 1.03103486953997e17, max: 1.39492952937761e17 },
   },
 ] as const satisfies readonly BlackHoleBonus[];
+
+export const blackHoleCostPools = {
+  vein: { first: 'Stone Vein', last: 'Neon Vein' },
+  earlyStar: { first: 'Aries', last: 'Pisces' },
+  lateStar: { first: 'Ophiuchus', last: 'Cetus' },
+} as const satisfies BlackHoleCostPools;
 
 /** Star levels from 2 (level 1 is the unlock) up to the highest cap. */
 export const starCosts = [

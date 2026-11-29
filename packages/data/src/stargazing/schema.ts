@@ -47,7 +47,7 @@ export type CostRange = typeof CostRange.Type;
 
 /**
  * The `level`-th Black Hole bonus: paid with a random vein and two random stars, each amount
- * rolled in its range.
+ * rolled in its range. `blackHoleCostPools` says which vein and stars can be rolled.
  */
 export const BlackHoleBonus = Schema.Struct({
   id: EntityId,
@@ -58,6 +58,24 @@ export const BlackHoleBonus = Schema.Struct({
   starCost: CostRange,
 });
 export type BlackHoleBonus = typeof BlackHoleBonus.Type;
+
+/** Resources from `first` to `last` in game order, both included, by their cost names. */
+const ResourcePool = Schema.Struct({
+  first: Schema.NonEmptyString,
+  last: Schema.NonEmptyString,
+});
+
+/**
+ * The pool each Black Hole cost slot rolls from (Stargazing). `earlyStar` and `lateStar` are runs
+ * of `stars` by `jsonIndex`; `vein` runs in zone order. Both star slots pay the bonus's
+ * `starCost`.
+ */
+export const BlackHoleCostPools = Schema.Struct({
+  vein: ResourcePool,
+  earlyStar: ResourcePool,
+  lateStar: ResourcePool,
+});
+export type BlackHoleCostPools = typeof BlackHoleCostPools.Type;
 
 /** A cost series keyed by the star or upgrade it prices. */
 export const StargazingCost = Schema.Struct({
