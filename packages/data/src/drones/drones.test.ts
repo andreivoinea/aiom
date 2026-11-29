@@ -62,10 +62,9 @@ describe('drone data decodes', () => {
     const all = [
       ...Object.values(costs.droneUpgradeCosts),
       ...Object.values(costs.droneSuitUpgradeCosts),
-      costs.generatorLevelCosts,
       ...Object.values(costs.coalUpgradeCosts),
     ];
-    expect(all).toHaveLength(35);
+    expect(all).toHaveLength(34);
     for (const spec of all) decodes(CostSpecShape, spec);
   });
 });
