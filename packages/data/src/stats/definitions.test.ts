@@ -19,6 +19,35 @@ describe('stat registry', () => {
     expect(Object.keys(exportArrayLengths)).toHaveLength(26);
   });
 
+  it('types representative keys of the v2.2.20 example export', () => {
+    // Written out by hand from the wiki example, so a misspelled or retyped key fails here.
+    const expected = {
+      pickaxe_damage: 'number',
+      obelisk_armor_reduction: 'number',
+      game_speed_multi: 'number',
+      pizzas_eaten: 'integer',
+      world_4_quest_progress: 'integer',
+      artifact_tier4_cap_increase: 'integer',
+      minotaur_fuel_grade: 'integer',
+      statue_0_set1: 'integer',
+      vein_researched_array: 'integer',
+      is_drone_chain_equipped: 'boolean',
+      is_drone_minotaur_equipped_and_fueled: 'boolean',
+    };
+    const kindById = new Map(exportStatDefinitions.map((d) => [d.id, d.kind]));
+    const actual = Object.fromEntries(
+      Object.keys(expected).map((id) => [id, kindById.get(id)]),
+    );
+    expect(actual).toEqual(expected);
+    expect(exportArrayLengths).toMatchObject({
+      regular_upgrades_array: 93,
+      challenge_upgrades_array: 52,
+      pet_array: 16,
+      fishing_enhance_array: 15,
+      item_uptime_array: 29,
+    });
+  });
+
   it('links export stats to their key and manual stats to none', () => {
     for (const d of exportStatDefinitions) {
       expect(d).toMatchObject({ source: 'export', exportKey: d.id });
