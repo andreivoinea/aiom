@@ -121,8 +121,8 @@ export function Privacy() {
           </li>
           <li>
             <code>{REPLACED_KEY}</code>: up to {MAX_BACKUPS} earlier versions of
-            your data that sync replaced, with when and why. They never leave
-            this browser;
+            your data that sync replaced, with when and why. A new one pushes
+            out the oldest. They never leave this browser;
           </li>
           <li>
             <code>{UNREADABLE_KEY}</code>: only if saved data could not be read,
@@ -137,16 +137,22 @@ export function Privacy() {
           </li>
         </ul>
         <p>
-          While you are signed in, Firebase also saves, in IndexedDB (or local
-          storage if IndexedDB is not available):
+          These stay until you clear this site's data, also after you sign out.
         </p>
+        <p>Once AIOM loads Firebase, Firebase saves:</p>
         <ul class={list}>
           <li>
-            your sign-in session: the account details above and sign-in tokens;
+            your sign-in session, the account details above and sign-in tokens:
+            in IndexedDB, or else in local storage, session storage or only in
+            memory. Signing out removes the session; its empty store remains;
           </li>
           <li>
-            the days the Firebase library ran and its version, which it sends to
-            Google with its requests. This holds no account or game data.
+            a usage record of the days the Firebase library ran and its version,
+            which it sends to Google with its requests: in IndexedDB, or else
+            only in memory. It is written as soon as Firebase loads, even if you
+            cancel sign-in. Sent days are removed, and the date of the last send
+            is kept. It stays after you sign out and holds no account or game
+            data.
           </li>
         </ul>
         <p>
