@@ -41,6 +41,22 @@ describe('stat labels', () => {
     expect(dirs.sort()).toEqual([...statScopes].sort());
   });
 
+  it('walks an effect reused under two entities once for each', () => {
+    // Cards/Card Effects/Archaeology rev 26715: each block card's Health is its own block's.
+    const health = { stat: 'Health', operation: 'add', gain: 1 };
+    const cards = [
+      { entity: 't1_dirt', effects: [health] },
+      { entity: 't2_dirt', effects: [health] },
+    ];
+    const expected = [
+      { label: 'Health', itemUpgrade: false, entity: 't1_dirt' },
+      { label: 'Health', itemUpgrade: false, entity: 't2_dirt' },
+    ];
+    expect(statLabels(cards)).toEqual(expected);
+    // The same values reached twice (a module's two exports of one table) still count once.
+    expect(statLabels({ cards, again: cards })).toEqual(expected);
+  });
+
   it('flags the lines whose bonus itemUpgrades owns (D34 (2))', async () => {
     // 17 itemUpgrades entries; Cassandra's Rock Cake raises two stats.
     expect(await scopedLabels((line) => line.itemUpgrade)).toEqual([
