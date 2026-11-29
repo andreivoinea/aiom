@@ -4,7 +4,7 @@ import type { Bomb, BombFiringMode } from './schema';
 
 /**
  * Ids, export indices, damage multipliers and effect lines: User:Painezor/Bombs/Data. Cooldowns,
- * unlocks and mechanics: Bombs (D10); the Battery capacity chance is only on the data page.
+ * unlocks and mechanics: Bombs (D10).
  */
 export const bombsSources = [
   wikiSource('Bombs', 32863, '2.2.23'),
