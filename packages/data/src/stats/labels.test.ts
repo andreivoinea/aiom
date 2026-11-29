@@ -32,7 +32,15 @@ async function scopedLabels(
   return found.sort();
 }
 
+/** Dirs with an entry point but shared code, not game data; the registry generator skips them. */
+const helpers = new Set(['notation', 'schema', 'stats']);
+
 describe('stat labels', () => {
+  it('has a scope for every data package: each dir with an entry point', () => {
+    const dirs = [...entryPoints.keys()].filter((dir) => !helpers.has(dir));
+    expect(dirs.sort()).toEqual([...statScopes].sort());
+  });
+
   it('flags the lines whose bonus itemUpgrades owns (D34 (2))', async () => {
     // 17 itemUpgrades entries; Cassandra's Rock Cake raises two stats.
     expect(await scopedLabels((line) => line.itemUpgrade)).toEqual([

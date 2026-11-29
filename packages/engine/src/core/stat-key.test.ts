@@ -64,16 +64,17 @@ const packages = {
 } satisfies Record<StatScope, object>;
 
 describe('stat-key registry coverage (D30)', () => {
-  it('scopes match the data packages, and every package label is walked', () => {
+  it('scopes match the data packages, and every root export is walked in its own', () => {
+    // @aiom/data's tests check statScopes against the package dirs.
     expect(Object.keys(packages).sort()).toEqual([...statScopes].sort());
-    const walked = new Set(
-      Object.values(packages).flatMap((module) =>
-        statLabels(module).map((line) => line.label),
-      ),
+    // A root export that holds labels is a scope package's export, so its labels are resolved in
+    // that package's scope (by origin: a label text another package also has is no proof).
+    const walked = new Set<unknown>(
+      Object.values(packages).flatMap((module) => Object.values(module)),
     );
-    const outside = statLabels(data)
-      .map((line) => line.label)
-      .filter((label) => !walked.has(label));
+    const outside = Object.entries(data)
+      .filter(([, value]) => statLabels(value).length > 0 && !walked.has(value))
+      .map(([name]) => name);
     expect(outside).toEqual([]);
   });
 
