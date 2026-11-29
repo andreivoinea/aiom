@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { CostSpecShape } from '../schema/cost';
+import { EntityId } from '../schema/id';
 import { StatEffect } from '../schema/stat';
 
 export const ArtifactTier = Schema.Literals([1, 2, 3, 4]);
@@ -8,7 +9,7 @@ export type ArtifactTier = typeof ArtifactTier.Type;
 /** One Prestige artifact. Effects are per level; levels cost Prestige Points. */
 export const Artifact = Schema.Struct({
   /** `t<tier>_<name>`, from the Prestige anchor `Artifacts_T<tier>_<Name>`. */
-  id: Schema.String.check(Schema.isPattern(/^t[1-4]_[a-z0-9_]+$/)),
+  id: EntityId.check(Schema.isPattern(/^t[1-4]_/)),
   tier: ArtifactTier,
   name: Schema.NonEmptyString,
   /** Max level before any Artifact (Tier 4) Cap Increase. */

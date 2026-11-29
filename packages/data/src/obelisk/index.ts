@@ -3,7 +3,7 @@ export { sources as obeliskSources } from './rewards';
 export { obeliskRewards } from './rewards';
 export { obeliskUnlocks } from './unlocks';
 export {
-  obeliskBaseArmor,
-  obeliskBaseHealth,
+  obeliskBaseArmorTable,
+  obeliskBaseHealthTable,
   obeliskFightBase,
 } from './base-stats';
