@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// One doc per user, `users/{uid}`, read and written only by that user (D21). Every other path
+// is denied. Tests: apps/web/rules/firestore.test.ts (`pnpm test:rules`).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      // The fields sync compares. `updatedAt` is the app's fixed-width ISO UTC string
+      // (`Date.prototype.toISOString`), so string order is time order.
+      function valid(doc) {
+        return doc.updatedAt is string
+          && doc.updatedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$')
+          && doc.schemaVersion is int;
+      }
+
+      allow read: if owner();
+      allow create: if owner() && valid(request.resource.data);
+      // A stale offline write (not newer than the stored doc) or an older app (lower schema) is
+      // refused, so it can never replace newer data.
+      allow update: if owner()
+        && valid(request.resource.data)
+        && request.resource.data.updatedAt > resource.data.updatedAt
+        && request.resource.data.schemaVersion >= resource.data.schemaVersion;
+      // No delete: the app never deletes the doc.
+    }
+  }
+}

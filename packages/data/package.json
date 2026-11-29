@@ -2,6 +2,7 @@
   "name": "@aiom/data",
   "version": "0.0.0",
   "private": true,
+  "license": "CC-BY-NC-SA-4.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
