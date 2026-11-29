@@ -46,3 +46,4 @@ export {
 } from '@aiom/data';
 
 export * from './ores';
+export * from './floors';
