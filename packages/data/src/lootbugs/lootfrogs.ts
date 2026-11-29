@@ -1,4 +1,4 @@
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 import type { LootfrogConstants, LootfrogReward } from './schema';
 
 // Extracted from the Lootfrogs article (loot table and multiplier bases).
