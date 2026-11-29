@@ -395,6 +395,17 @@ describe('budgets and ranges', () => {
     ).toBe(1);
   });
 
+  it('allows raw totals about 1e-12 of relative slack, no more', () => {
+    const single = decode({
+      maxLevel: 1,
+      resources: [{ resource: 'Gems', base: 1e15 }],
+      scaling: { type: 'exponential', scaling: 1 },
+      rounding: 'raw',
+    });
+    expect(maxAffordableLevel(single, 0, { Gems: 1e15 - 100 })).toBe(1); // 1e-13 short
+    expect(maxAffordableLevel(single, 0, { Gems: 1e15 - 10_000 })).toBe(0); // 1e-11 short
+  });
+
   it('compares rounded totals exactly, even where the raw tolerance would forgive', () => {
     // Workshop/Costs rev 27521: World 3 "Bomb Damage", {{GetWorkshopCap|20}} = 42 levels, 1.3,
     // exponential, base 75b each of Omeletite / Resinite / Impactium Bar, default floor. Level 42
