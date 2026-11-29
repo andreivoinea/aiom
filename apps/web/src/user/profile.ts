@@ -1,0 +1,156 @@
+import {
+  applyImport,
+  clearManualStat,
+  decodeProfile,
+  type EffectiveStat,
+  effectiveStats,
+  emptyProfile,
+  loadProfile,
+  type LoadedProfile,
+  type ParsedExport,
+  parseExport,
+  type Profile,
+  setManualStat,
+  statDefinitions,
+  type StatValue,
+} from '@aiom/engine';
+import { Effect, Result } from 'effect';
+import type { UserStore } from './store';
+import type { UserDoc } from './userDoc';
+
+/** The doc's `profile` as this version reads it. */
+export type ProfileView =
+  /** No stats yet: the doc's `profile` is `null`. */
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'loaded'; readonly loaded: LoadedProfile }
+  /** Damaged, or saved by a newer AIOM: shown as an error and never written over. */
+  | { readonly kind: 'invalid'; readonly message: string };
+
+export const readProfile = (profile: unknown): ProfileView => {
+  if (profile === null) return { kind: 'empty' };
+  const result = Effect.runSync(Effect.result(decodeProfile(profile)));
+  return Result.isSuccess(result)
+    ? { kind: 'loaded', loaded: result.success }
+    : { kind: 'invalid', message: result.failure.message };
+};
+
+const noStats = loadProfile(emptyProfile(new Date(0)));
+
+/** Every known stat's effective value and source; `undefined` while the profile is invalid. */
+export const statsOf = (
+  view: ProfileView,
+): Readonly<Record<string, EffectiveStat>> | undefined => {
+  if (view.kind === 'invalid') return undefined;
+  return effectiveStats(view.kind === 'loaded' ? view.loaded : noStats);
+};
+
+/** A change to a profile: the changed profile, or why it was refused. */
+export type ProfileEdit = (
+  profile: Profile,
+  now: Date,
+) => Result.Result<Profile, string>;
+
+export const UNREADABLE_PROFILE =
+  'Your saved stats cannot be read by this version of AIOM, so they are not changed.';
+
+/**
+ * `doc` with `edit` applied to its profile (a new one when it has none). An invalid profile is
+ * never written over: that fails, as does a refused edit, and nothing changes.
+ */
+export const editProfile = (
+  doc: UserDoc,
+  edit: ProfileEdit,
+  now: Date,
+): Result.Result<UserDoc, string> => {
+  const view = readProfile(doc.profile);
+  if (view.kind === 'invalid') return Result.fail(UNREADABLE_PROFILE);
+  const profile =
+    view.kind === 'loaded' ? view.loaded.stored : emptyProfile(now);
+  return Result.map(edit(profile, now), (next) =>
+    next === profile ? doc : { ...doc, profile: next },
+  );
+};
+
+/** Applies `edit` to the user's profile and saves it. Returns the reason when it was refused. */
+export const updateProfile = (
+  user: Pick<UserStore, 'update'>,
+  edit: ProfileEdit,
+  now: Date = new Date(),
+): string | undefined => {
+  let refused: string | undefined;
+  user.update((doc) => {
+    const result = editProfile(doc, edit, now);
+    if (Result.isSuccess(result)) return result.success;
+    refused = result.failure;
+    return doc;
+  });
+  return refused;
+};
+
+/** Stores `parsed` as the profile's export; manual values stay. */
+export const importExport =
+  (parsed: ParsedExport): ProfileEdit =>
+  (profile, now) =>
+    Result.succeed(applyImport(profile, parsed, now));
+
+/** Sets a manual stat; refused for an unknown stat, one the export has, or a value out of range. */
+export const setManual =
+  (id: string, value: StatValue): ProfileEdit =>
+  (profile, now) =>
+    Result.mapError(
+      Effect.runSync(Effect.result(setManualStat(profile, id, value, now))),
+      (error) => error.message,
+    );
+
+/** Removes a stored manual value: valid, shadowed, invalid or quarantined. */
+export const clearManual =
+  (id: string): ProfileEdit =>
+  (profile, now) =>
+    Result.succeed(clearManualStat(profile, id, now));
+
+/** A pasted or loaded export, checked against the saved profile before it is applied. */
+export type ImportCheck =
+  | { readonly kind: 'error'; readonly message: string }
+  | {
+      readonly kind: 'ready';
+      readonly parsed: ParsedExport;
+      /** Known stats the export has a usable value for. */
+      readonly statsRead: number;
+      /**
+       * Set when applying needs the user's confirmation: the saved export is newer (`older`), or
+       * this version cannot read it to compare (`unreadable`).
+       */
+      readonly confirm?: 'older' | 'unreadable';
+    };
+
+const confirmFor = (
+  view: ProfileView,
+  parsed: ParsedExport,
+): 'older' | 'unreadable' | undefined => {
+  if (view.kind !== 'loaded' || view.loaded.stored.export === undefined)
+    return undefined;
+  const saved = view.loaded.export;
+  if (saved === undefined) return 'unreadable';
+  return saved.time > parsed.time ? 'older' : undefined;
+};
+
+export const checkImport = (text: string, view: ProfileView): ImportCheck => {
+  const result = Effect.runSync(Effect.result(parseExport(text)));
+  if (Result.isFailure(result))
+    return { kind: 'error', message: result.failure.message };
+  const parsed = result.success;
+  const statsRead = statDefinitions.filter(({ id }) =>
+    Object.hasOwn(parsed.stats, id),
+  ).length;
+  const confirm = confirmFor(view, parsed);
+  return {
+    kind: 'ready',
+    parsed,
+    statsRead,
+    ...(confirm === undefined ? {} : { confirm }),
+  };
+};
+
+/** An export's `exportedAt` as the game wrote it, e.g. `2026-11-28 14:05` (no time zone). */
+export const exportTime = (iso: string): string =>
+  iso.slice(0, 16).replace('T', ' ');
