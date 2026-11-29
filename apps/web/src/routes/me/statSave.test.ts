@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   checkImport,
   importExport,
@@ -15,14 +15,10 @@ import {
   saveStat,
   settleConflict,
   type StatChange,
-  trackPress,
-  watchRelease,
+  trackSeen,
 } from './statSave';
 
 const id = 'player_level';
-/** Pointer ids, as in pointer events. */
-const mouse = 1;
-const touch = 2;
 
 /** A store whose doc has `value` as the player level. */
 const fakeUser = (value: number) => {
@@ -122,95 +118,126 @@ describe('settleConflict', () => {
   });
 });
 
-describe('trackPress', () => {
-  it('checks a press against its start, and forgets one that focus left', () => {
-    const press = trackPress();
-    // Held while another device saved 150.
-    press.start(100);
-    expect(press.end(150)).toBe(100);
-    // Dragged off, a picker dismissed, or Tab: no click or change follows.
-    press.start(150);
-    press.abandon();
-    // A later click with no press of its own (e.g. from assistive technology), after 200 came in.
-    expect(press.end(200)).toBe(200);
-  });
-
-  it('keeps a pointer press when focus leaves, and forgets it when no click follows', () => {
-    const press = trackPress();
-    // Mouse down on Clear at 100, then Shift+Tab; another device saves 150; released over Clear.
-    press.start(100, mouse);
-    press.abandon('key');
-    expect(press.end(150)).toBe(100);
-    // Released away from Clear, or cancelled.
-    press.start(150, mouse);
-    press.abandon(mouse);
-    expect(press.end(200)).toBe(200);
-    // A key press focus left.
-    press.start(150, 'key');
-    press.abandon('key');
-    expect(press.end(200)).toBe(200);
-  });
-
-  it('keeps its first start until no key or pointer holds it', () => {
-    const press = trackPress();
-    // Mouse down on Clear at 100; another device saves 120; Space down, then Shift+Tab.
-    press.start(100, mouse);
-    press.start(120, 'key');
-    press.abandon('key');
-    // Another device saves 150; the mouse is released over Clear.
-    expect(press.end(150)).toBe(100);
-    // Released over Clear with no click (a touch elsewhere cancelled it), then pressed again.
-    press.start(150, mouse);
-    press.start(200, mouse);
-    expect(press.end(250)).toBe(200);
+describe('trackSeen', () => {
+  it('holds the value at the latest press, or one the user saved since', () => {
+    const seen = trackSeen();
+    // No press yet (assistive technology, or click()): the value in use.
+    expect(seen.value(100)).toBe(100);
+    seen.pointerDown(100);
+    expect(seen.value(150)).toBe(100);
+    seen.keyDown({ repeat: false }, 150);
+    // A held key repeats: the user saw 150 at its first keydown.
+    seen.keyDown({ repeat: true }, 200);
+    expect(seen.value(200)).toBe(150);
+    // A draft saved as Clear is pressed (focus leaves the field) is the user's own value.
+    seen.saved(120);
+    expect(seen.value(200)).toBe(120);
   });
 });
 
-describe('watchRelease', () => {
-  // Node has no DOM: a bare EventTarget stands in for the document.
-  beforeEach(() => {
-    vi.stubGlobal('document', new EventTarget());
+/**
+ * Clear, as the row wires it: pointerdown and Space or Enter keydown are presses, and nothing else
+ * reaches `seen` (blur, pointerup, pointercancel, keyup, auxclick). Another device saves meanwhile.
+ */
+describe('Clear while another device saves (#53)', () => {
+  const clearOf = (user: FakeUser) => {
+    const seen = trackSeen();
+    return {
+      pointerDown: () => {
+        seen.pointerDown(inUse(user));
+      },
+      keyDown: () => {
+        seen.keyDown({ repeat: false }, inUse(user));
+      },
+      click: () => {
+        const result = saveStat(
+          user,
+          id,
+          { kind: 'clear' },
+          seen.value(inUse(user)),
+        );
+        if (result.kind === 'done') seen.saved(undefined);
+        return result;
+      },
+    };
+  };
+  const asked = (saved: number): Conflict => ({
+    kind: 'conflict',
+    mine: { kind: 'clear' },
+    saved,
   });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-  const clear = new EventTarget();
-  /** Pointer `pointerId`'s `type` event, over `clear` when `over` is set. */
-  const pointer = (type: string, pointerId: number, over = false) =>
-    Object.assign(new Event(type), {
-      pointerId,
-      composedPath: () => (over ? [clear] : []),
-    });
 
-  it('stops listening when Clear goes away', () => {
-    const abandon = vi.fn();
-    const mounted = new AbortController();
-    watchRelease(clear, { ...trackPress(), abandon }, mounted.signal);
-    document.dispatchEvent(pointer('pointercancel', mouse));
-    expect(abandon).toHaveBeenCalledTimes(1);
-    // A synced import removes Clear during a press; its release comes later.
-    mounted.abort();
-    document.dispatchEvent(pointer('pointerup', mouse));
-    document.dispatchEvent(pointer('pointercancel', mouse));
-    expect(abandon).toHaveBeenCalledTimes(1);
+  it('asks when a value came in after the press, whatever else ended meanwhile', () => {
+    const user = fakeUser(100);
+    const clear = clearOf(user);
+    // Mouse down on Clear. Then Shift+Tab, a window blur, or another pointer released elsewhere
+    // or cancelled (a touch scroll). Sol r1 2, Sol r2 1.
+    clear.pointerDown();
+    saveElsewhere(user, 150);
+    // The mouse is released over Clear: it still clicks.
+    expect(clear.click()).toEqual(asked(150));
+    expect(inUse(user)).toBe(150);
   });
 
-  it("keeps a pointer's hold when another pointer is cancelled or released", () => {
-    const press = trackPress();
-    watchRelease(clear, press, new AbortController().signal);
-    // Mouse down on Clear at 100. A touch scroll elsewhere is cancelled, a tap elsewhere released.
-    press.start(100, mouse);
-    document.dispatchEvent(pointer('pointercancel', touch));
-    document.dispatchEvent(pointer('pointerup', touch));
-    // Another device saves 150; the mouse is released over Clear.
-    document.dispatchEvent(pointer('pointerup', mouse, true));
-    expect(press.end(150)).toBe(100);
-    // The mouse released off Clear, or cancelled: no click follows.
-    press.start(150, mouse);
-    document.dispatchEvent(pointer('pointerup', mouse));
-    expect(press.end(200)).toBe(200);
-    press.start(150, mouse);
-    document.dispatchEvent(pointer('pointercancel', mouse));
-    expect(press.end(200)).toBe(200);
+  it('asks when a value came in after a key press during a mouse press', () => {
+    const user = fakeUser(100);
+    const clear = clearOf(user);
+    // Mouse down, 120 comes in, Space down, Shift+Tab, Space up on the field. Opus r2 1.
+    clear.pointerDown();
+    saveElsewhere(user, 120);
+    clear.keyDown();
+    saveElsewhere(user, 150);
+    expect(clear.click()).toEqual(asked(150));
+    expect(inUse(user)).toBe(150);
+  });
+
+  it('asks on both clicks of a key press and a mouse press made before a value came in', () => {
+    const user = fakeUser(100);
+    const clear = clearOf(user);
+    // Mouse down, Space down, 150 comes in, Space up: the key click. Opus r3 1, #53 item 1.
+    clear.pointerDown();
+    clear.keyDown();
+    saveElsewhere(user, 150);
+    expect(clear.click()).toEqual(asked(150));
+    // Focus moves to the field; the mouse is released over Clear.
+    expect(clear.click()).toEqual(asked(150));
+    expect(inUse(user)).toBe(150);
+  });
+
+  it('clears the value the row showed at Enter, pressed during a mouse press', () => {
+    const user = fakeUser(100);
+    const clear = clearOf(user);
+    // Mouse down, 150 comes in, Enter: the key click. Opus r3 1 with Enter.
+    clear.pointerDown();
+    saveElsewhere(user, 150);
+    clear.keyDown();
+    expect(clear.click()).toEqual({ kind: 'done' });
+    expect(inUse(user)).toBeUndefined();
+  });
+
+  it('asks when a value came in after a key press that followed a middle click', () => {
+    const user = fakeUser(100);
+    const clear = clearOf(user);
+    // Middle button down and up on Clear: no click. Sol post-merge.
+    clear.pointerDown();
+    saveElsewhere(user, 150);
+    // Space down while the row shows 150; the other device saves 100 again; Space up.
+    clear.keyDown();
+    saveElsewhere(user, 100);
+    expect(clear.click()).toEqual(asked(100));
+    expect(inUse(user)).toBe(100);
+  });
+
+  it('checks a new press against its own value after a press that ended unseen', () => {
+    const user = fakeUser(100);
+    const clear = clearOf(user);
+    // Space held as the window loses focus, its keyup elsewhere (Opus r3 2, #53 item 2); or a
+    // touch dragged off Clear, or a picker dismissed with Escape (#48 open question 3).
+    clear.keyDown();
+    saveElsewhere(user, 150);
+    // A new press while the row shows 150 clears it, with no prompt.
+    clear.pointerDown();
+    expect(clear.click()).toEqual({ kind: 'done' });
+    expect(inUse(user)).toBeUndefined();
   });
 });

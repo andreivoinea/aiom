@@ -90,74 +90,38 @@ export const settleConflict = (
     : { kind: 'done' };
 };
 
-/** What holds a press: a key, or the pointer (mouse, touch, pen) with this `pointerId`. */
-export type PressBy = 'key' | number;
-
 /**
- * A press of a button or a pick in a select, checked against the value in use when it started.
- * A key and pointers can hold it at once: it keeps its first start until none of them holds it.
+ * The manual value a row's user last saw: the one in use at their latest press of its select or
+ * Clear, or the one they saved since. A pick or a Clear is checked against it, so it replaces only
+ * a value the user saw. Nothing forgets it: no event shows for sure that a press will not click (a
+ * mouse held through a blur still clicks, and another pointer's or key's end says nothing about
+ * it). An older value can only make the check ask.
  */
-export interface Press {
-  /** `by` holds the press (pointerdown, or its first keydown); a new press starts from `inUse`. */
-  readonly start: (inUse: StatValue | undefined, by?: PressBy) => void;
-  /**
-   * It ended with no click or change (dragged off, a picker dismissed, Tab): forgets it. With
-   * `by`, only the hold of `by`: a pointer held down while focus leaves can still click.
-   */
-  readonly abandon: (by?: PressBy) => void;
-  /** A draft saved while it is held is the user's own value: the press now starts from it. */
+export interface Seen {
+  /** A pointer (mouse, touch, pen) went down on the select or Clear; `inUse` is in use. */
+  readonly pointerDown: (inUse: StatValue | undefined) => void;
+  /** A key went down on it. A held key repeats, but the user saw the value at its first keydown. */
+  readonly keyDown: (
+    event: { readonly repeat: boolean },
+    inUse: StatValue | undefined,
+  ) => void;
+  /** The user saved `value`, for example a draft saved as Clear is pressed (focus leaves). */
   readonly saved: (value: StatValue | undefined) => void;
-  /** Ends the press: the value it started from, or `inUse` without one. */
-  readonly end: (inUse: StatValue | undefined) => StatValue | undefined;
+  /** The value to check a pick or a Clear against: the one last seen, else `inUse`. */
+  readonly value: (inUse: StatValue | undefined) => StatValue | undefined;
 }
 
-export const trackPress = (): Press => {
-  const holders = new Set<PressBy>();
-  let started: StatValue | undefined;
-  return {
-    start: (inUse, by = 'key') => {
-      // Holding it again, `by` let go unseen: alone, it starts a new press.
-      holders.delete(by);
-      if (holders.size === 0) started = inUse;
-      holders.add(by);
-    },
-    abandon: (by) => {
-      if (by === undefined) holders.clear();
-      else holders.delete(by);
-    },
-    saved: (value) => {
-      if (holders.size > 0) started = value;
-    },
-    end: (inUse) => {
-      const value = holders.size === 0 ? inUse : started;
-      holders.clear();
-      return value;
-    },
+export const trackSeen = (): Seen => {
+  let seen: { readonly value: StatValue | undefined } | undefined;
+  const saw = (value: StatValue | undefined) => {
+    seen = { value };
   };
-};
-
-/**
- * Until `signal` aborts (`element` goes away), forgets a pointer's hold on `press` when no click on
- * `element` follows: that pointer is released off it, or cancelled. Other pointers leave it alone.
- */
-export const watchRelease = (
-  element: EventTarget,
-  press: Press,
-  signal: AbortSignal,
-) => {
-  document.addEventListener(
-    'pointerup',
-    (event) => {
-      if (!event.composedPath().includes(element))
-        press.abandon(event.pointerId);
+  return {
+    pointerDown: saw,
+    keyDown: (event, inUse) => {
+      if (!event.repeat) saw(inUse);
     },
-    { signal },
-  );
-  document.addEventListener(
-    'pointercancel',
-    (event) => {
-      press.abandon(event.pointerId);
-    },
-    { signal },
-  );
+    saved: saw,
+    value: (inUse) => (seen === undefined ? inUse : seen.value),
+  };
 };
