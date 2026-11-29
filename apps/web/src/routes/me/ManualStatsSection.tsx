@@ -17,6 +17,8 @@ import {
   readProfile,
   setManual,
   statsOf,
+  type UnusedManual,
+  unusedManual,
   updateProfile,
 } from '../../user/profile';
 import { UserContext } from '../../user/store';
@@ -35,10 +37,11 @@ const field =
 const clearButton =
   'rounded-md border border-slate-300 px-2 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
 
-const sourceText: Record<EffectiveStat['source'], string> = {
+const sourceText: Record<EffectiveStat['source'] | 'invalid', string> = {
   export: 'from export',
   manual: 'manual',
   missing: 'missing',
+  invalid: 'invalid',
 };
 
 const byCategory = statCategories
@@ -52,6 +55,8 @@ const byCategory = statCategories
 function StatRow(props: {
   readonly definition: StatDefinition;
   readonly stat: EffectiveStat;
+  /** A saved manual value the engine rejects. */
+  readonly unused: UnusedManual | undefined;
   readonly hidden: boolean;
 }) {
   const user = useContext(UserContext);
@@ -60,8 +65,21 @@ function StatRow(props: {
   const [error, setError] = createSignal<string>();
   const stored = () =>
     props.stat.source === 'manual' ? inputText(props.stat.value) : '';
-  const shadowed = () =>
-    props.stat.source === 'export' ? props.stat.shadowed : undefined;
+  const source = () =>
+    props.stat.source === 'missing' && props.unused !== undefined
+      ? 'invalid'
+      : props.stat.source;
+  /** A saved manual value that is not used, and why. */
+  const notUsed = () => {
+    if (props.stat.source === 'export' && props.stat.shadowed !== undefined)
+      return {
+        value: formatStat(props.stat.shadowed),
+        why: 'the export has this stat',
+      };
+    return props.unused === undefined
+      ? undefined
+      : { value: props.unused.saved, why: props.unused.reason };
+  };
   const edit = (refused: string | undefined) => {
     setError(refused);
     if (refused === undefined) setDraft(undefined);
@@ -93,7 +111,7 @@ function StatRow(props: {
         <span class="text-sm">
           {props.stat.source === 'missing' ? '—' : formatStat(props.stat.value)}{' '}
           <span class="text-xs text-slate-500 dark:text-slate-400">
-            ({sourceText[props.stat.source]})
+            ({sourceText[source()]})
           </span>
         </span>
       </div>
@@ -147,11 +165,12 @@ function StatRow(props: {
           </Show>
         </div>
       </Show>
-      <Show when={shadowed()}>
-        {(value) => (
+      <Show when={notUsed()}>
+        {(saved) => (
           <p class="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-            Your manual value {formatStat(value())} is not used: the export has
-            this stat.
+            <span class="wrap-anywhere">
+              Your manual value {saved().value} is not used: {saved().why}.
+            </span>
             <button
               type="button"
               class={clearButton}
@@ -177,7 +196,9 @@ function StatRow(props: {
 /** Every known stat by category: entered by hand where the export does not have it. */
 export function ManualStatsSection() {
   const user = useContext(UserContext);
-  const stats = createMemo(() => statsOf(readProfile(user.doc.profile)));
+  const view = createMemo(() => readProfile(user.doc.profile));
+  const stats = createMemo(() => statsOf(view()));
+  const unused = createMemo(() => unusedManual(view()));
   const [query, setQuery] = createSignal('');
   // Rows are filtered by hiding them, so their inputs and the open categories stay as they are.
   const shown = createMemo(() => {
@@ -233,6 +254,7 @@ export function ManualStatsSection() {
                           stat={
                             effective()[definition.id] ?? { source: 'missing' }
                           }
+                          unused={unused().get(definition.id)}
                           hidden={!shown().has(definition)}
                         />
                       )}

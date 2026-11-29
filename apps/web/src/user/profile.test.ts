@@ -10,6 +10,7 @@ import {
   setManual,
   statsOf,
   UNREADABLE_PROFILE,
+  unusedManual,
   updateProfile,
   type ImportCheck,
   type ProfileView,
@@ -69,6 +70,41 @@ describe('readProfile', () => {
     expect(view.kind).toBe('invalid');
     expect(view.kind === 'invalid' && view.message).toContain('schemaVersion');
     expect(statsOf(view)).toBeUndefined();
+  });
+});
+
+describe('unusedManual', () => {
+  it('lists saved values the engine rejects, with the value and the reason', () => {
+    const view = readProfile(
+      profileWith({
+        manual: { player_level: 0, obelisk_level: 'abc', current_floor: 3 },
+        quarantinedManual: { pickaxe_damage: '{"a":1}' },
+      }),
+    );
+    expect(Object.fromEntries(unusedManual(view))).toEqual({
+      player_level: { saved: '0', reason: 'Expected at least 1, got 0' },
+      obelisk_level: { saved: '"abc"', reason: 'Expected number, got "abc"' },
+      pickaxe_damage: {
+        saved: '{"a":1}',
+        reason: 'Kept as JSON text and not used: {"a":1}',
+      },
+    });
+  });
+
+  it('lists nothing for an empty or invalid profile', () => {
+    expect(unusedManual({ kind: 'empty' }).size).toBe(0);
+    expect(unusedManual(readProfile({ schemaVersion: 2 })).size).toBe(0);
+  });
+
+  it('lists nothing once the value is cleared', () => {
+    const doc = Result.getOrThrow(
+      editProfile(
+        docWith(profileWith({ manual: { player_level: 0 } })),
+        clearManual('player_level'),
+        now,
+      ),
+    );
+    expect(unusedManual(readProfile(doc.profile)).size).toBe(0);
   });
 });
 

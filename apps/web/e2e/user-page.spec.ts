@@ -130,3 +130,44 @@ test('a manual stat is checked, saved and still there after a reload', async ({
     reloaded.getByLabel('Player Level', { exact: true }),
   ).toHaveValue('250');
 });
+
+/** Saves a doc with `profile` in this browser, as the app does, and reloads /me. */
+const seedProfile = async (page: Page, profile: unknown) => {
+  const updatedAt = '2026-11-01T10:00:00.000Z';
+  const record = {
+    owner: null,
+    synced: false,
+    doc: { schemaVersion: 1, enabledTools: [], profile, updatedAt },
+  };
+  await page.goto('/me');
+  await page.evaluate((saved) => {
+    localStorage.setItem('aiom.user', saved);
+  }, JSON.stringify(record));
+  await page.reload();
+};
+
+/** A profile with a manual value out of range, and how its row explains it. */
+const rejectedProfile = {
+  schemaVersion: 1,
+  manual: { player_level: 0 },
+  updatedAt: '2026-11-01T10:00:00.000Z',
+};
+const rejectedNote =
+  'Your manual value 0 is not used: Expected at least 1, got 0.';
+
+test('a saved value the engine rejects shows as invalid and can be cleared', async ({
+  page,
+}) => {
+  await seedProfile(page, rejectedProfile);
+  const row = await statRow(page, 'Player Level');
+  await expect(row).toContainText('— (invalid)');
+  await expect(row).toContainText(rejectedNote);
+
+  await row.getByRole('button', { name: 'Clear manual Player Level' }).click();
+  await expect(row).toContainText('— (missing)');
+  await expect(row).not.toContainText('is not used');
+  await page.reload();
+  await expect(await statRow(page, 'Player Level')).toContainText(
+    '— (missing)',
+  );
+});

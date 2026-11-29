@@ -44,6 +44,37 @@ export const statsOf = (
   return effectiveStats(view.kind === 'loaded' ? view.loaded : noStats);
 };
 
+/** A saved manual value the engine does not use: wrong kind, out of range, or quarantined. */
+export interface UnusedManual {
+  /** The value as saved, as JSON text. */
+  readonly saved: string;
+  /** Why it is not used: the engine's messages. */
+  readonly reason: string;
+}
+
+/** Saved manual values the engine does not use, by stat id. `clearManual` removes them. */
+export const unusedManual = (
+  view: ProfileView,
+): ReadonlyMap<string, UnusedManual> => {
+  const unused = new Map<string, UnusedManual>();
+  if (view.kind !== 'loaded') return unused;
+  const { stored, issues } = view.loaded;
+  const reasons = Map.groupBy(issues, ({ path }) => path);
+  const add = (id: string, saved: string, path: string) => {
+    const found = reasons.get(path);
+    if (found === undefined || unused.has(id)) return;
+    unused.set(id, {
+      saved,
+      reason: found.map(({ message }) => message).join('; '),
+    });
+  };
+  for (const [id, value] of Object.entries(stored.manual))
+    add(id, JSON.stringify(value), `manual.${id}`);
+  for (const [id, text] of Object.entries(stored.quarantinedManual ?? {}))
+    add(id, text, `quarantinedManual.${id}`);
+  return unused;
+};
+
 /** A change to a profile: the changed profile, or why it was refused. */
 export type ProfileEdit = (
   profile: Profile,
