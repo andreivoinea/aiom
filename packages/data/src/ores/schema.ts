@@ -83,6 +83,10 @@ export type OreValueSpec = typeof OreValueSpec.Type;
 export const OreMark = Schema.Struct({
   id: EntityId,
   name: Schema.NonEmptyString,
+  /** The ore multiplier of a marked rock, where Ores states one (Triple Rock: 3x ore). */
+  oreMultiplier: Schema.optionalKey(
+    Schema.Finite.check(Schema.isGreaterThan(0)),
+  ),
   /** `Page#anchor` links of the bombs, items and stats that apply the mark. */
   sources: Schema.Array(Schema.NonEmptyString),
 });
