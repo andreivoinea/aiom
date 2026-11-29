@@ -165,7 +165,8 @@ export const manualValue = (
 
 /**
  * `edit`, unless the stat's manual value in use is no longer `expected`, the one the user's edit
- * started from (e.g. another device saved a newer one): then refused with `MANUAL_CHANGED`.
+ * started from (e.g. another device saved a newer one): then refused with `MANUAL_CHANGED`. An
+ * edit that would leave that newer value as it is succeeds without a change.
  */
 export const ifManualIs =
   (
@@ -173,10 +174,17 @@ export const ifManualIs =
     expected: StatValue | undefined,
     edit: ProfileEdit,
   ): ProfileEdit =>
-  (profile, now) =>
-    manualValue(effectiveStats(loadProfile(profile))[id]) === expected
-      ? edit(profile, now)
-      : Result.fail(MANUAL_CHANGED);
+  (profile, now) => {
+    const inUse = (stored: Profile) =>
+      manualValue(effectiveStats(loadProfile(stored))[id]);
+    const current = inUse(profile);
+    if (current === expected) return edit(profile, now);
+    return Result.flatMap(edit(profile, now), (next) =>
+      inUse(next) === current
+        ? Result.succeed(profile)
+        : Result.fail(MANUAL_CHANGED),
+    );
+  };
 
 /** A pasted or loaded export, checked against the saved profile before it is applied. */
 export type ImportCheck =

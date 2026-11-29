@@ -166,6 +166,21 @@ describe('ifManualIs', () => {
     ).toEqual(Result.fail(MANUAL_CHANGED));
   });
 
+  it.each([
+    ['a set', setManual('player_level', 120), { player_level: 120 }],
+    ['a clear', clearManual('player_level'), {}],
+  ])(
+    'accepts %s that matches the value saved since, without a write',
+    (_, change, manual) => {
+      const saved = docWith(profileWith({ manual }));
+      expect(
+        Result.getOrThrow(
+          editProfile(saved, ifManualIs('player_level', 100, change), now),
+        ),
+      ).toBe(saved);
+    },
+  );
+
   it('applies the edit while the value is the one it started from', () => {
     const next = Result.getOrThrow(
       editProfile(
