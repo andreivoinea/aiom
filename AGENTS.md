@@ -113,6 +113,13 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 - `gh pr edit` fails on a deprecated Projects field. Set a PR body with `gh api -X PATCH repos/andreivoinea/aiom/pulls/<n> -F body=@<file>`.
 - Delegated workers can't poll CI. Report "checks pending"; the overseer watches CI.
 
+## Releases
+
+- `production` holds stable releases. It is the only branch CI deploys (`.github/workflows/deploy.yml`: Hosting and Firestore rules to `aiom-544da`).
+- A release is a PR from `main` to `production`, merged with a merge commit. The overseer opens it; the owner merges it.
+- Nobody pushes to `production` directly, and it is never force-pushed.
+- Local Firebase commands stay on `demo-aiom` (the `.firebaserc` default); `--project prod` is CI's.
+
 ## Review protocol
 
 Every PR gets three independent reviewers in parallel: Claude Opus 5.5, GPT-6.2 Sol, Muse Wonder Full. Each reviews the diff without seeing the others' findings.
