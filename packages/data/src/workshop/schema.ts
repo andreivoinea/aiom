@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { StatEffect } from '../schema/stat';
 
 /**
@@ -21,6 +21,6 @@ export const WorkshopUpgrade = Schema.Struct({
   /** The bomb or spell a one-time purchase unlocks. */
   unlocks: Schema.optionalKey(Schema.NonEmptyString),
   /** Workshop/Costs table; its `maxLevel` is the wiki's rendered cap, see `workshopCapIncrease`. */
-  cost: CostSpec,
+  cost: CostSpecShape,
 });
 export type WorkshopUpgrade = typeof WorkshopUpgrade.Type;

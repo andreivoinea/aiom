@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { WikiSource } from '../schema/source';
 import { WorkshopUpgrade } from './schema';
 import { sources, workshopUpgrades } from './upgrades';
@@ -18,7 +18,9 @@ describe('workshop data', () => {
       Schema.decodeUnknownSync(Schema.Array(WorkshopUpgrade))(workshopUpgrades),
     ).not.toThrow();
     for (const u of workshopUpgrades) {
-      expect(() => Schema.decodeUnknownSync(CostSpec)(u.cost)).not.toThrow();
+      expect(() =>
+        Schema.decodeUnknownSync(CostSpecShape)(u.cost),
+      ).not.toThrow();
     }
   });
 
