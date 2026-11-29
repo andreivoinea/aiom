@@ -125,6 +125,8 @@ function checkSpec(spec: typeof CostSpecFields.Type): string | undefined {
  * `@aiom/engine` `CostSpec` decoder adds the check that every generated cost is finite and at
  * least 0, which needs the series, so validate cost data (and data files in tests) with that one.
  * This check aborts on failure, so the engine never builds a table for a spec that fails here.
+ * Full validation (generated costs) is the engine's `CostSpec`; tests that run it on data files
+ * live in `packages/engine`, since this package must not import the engine.
  */
 export const CostSpecShape = CostSpecFields.check(
   Schema.makeFilter(checkSpec).abort(),
