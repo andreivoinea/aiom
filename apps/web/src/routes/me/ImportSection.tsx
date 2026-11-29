@@ -63,6 +63,7 @@ export function ImportSection() {
     const current = view();
     return current.kind === 'loaded' ? current.loaded : undefined;
   };
+  let textarea: HTMLTextAreaElement | undefined;
   const [text, setText] = createSignal('');
   const [message, setMessage] = createSignal<string>();
   const check = createMemo(() =>
@@ -84,9 +85,13 @@ export function ImportSection() {
     const current = ready();
     if (current === undefined) return;
     const refused = updateProfile(user, importExport(current.parsed));
-    if (refused === undefined)
-      show('', `Imported the ${current.parsed.version} export.`);
-    else setMessage(refused);
+    if (refused !== undefined) {
+      setMessage(refused);
+      return;
+    }
+    show('', `Imported the ${current.parsed.version} export.`);
+    // The summary and its button go away: keep keyboard focus in the form.
+    textarea?.focus();
   };
   const pick = (input: HTMLInputElement) => {
     const file = input.files?.[0];
@@ -152,6 +157,9 @@ export function ImportSection() {
           <label class="block space-y-1">
             <span class="text-sm font-medium">Export text</span>
             <textarea
+              ref={(element) => {
+                textarea = element;
+              }}
               rows={4}
               spellcheck="false"
               value={text()}
@@ -172,13 +180,10 @@ export function ImportSection() {
               class="block w-full text-sm"
             />
           </label>
-          <Show when={message()}>
-            {(status) => (
-              <p class={muted} role="status">
-                {status()}
-              </p>
-            )}
-          </Show>
+          {/* Always there: screen readers announce a live region's new text only once it is in the page. */}
+          <p class={muted} role="status">
+            {message()}
+          </p>
           <Show when={parseError()}>
             {(error) => (
               <p class={errorText} role="alert">

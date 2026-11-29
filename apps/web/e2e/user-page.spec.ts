@@ -49,3 +49,18 @@ test('text that is not JSON shows an error and no summary', async ({
     importer.getByRole('group', { name: 'Export summary' }),
   ).toHaveCount(0);
 });
+
+test('applying with the keyboard keeps focus in the form and announces the result', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const importer = importSection(page);
+  // A live region is announced only when it is in the page before its text changes.
+  const status = importer.getByRole('status');
+  await expect(status).toBeEmpty();
+  const input = importer.getByLabel('Export text');
+  await input.fill(exportText);
+  await importer.getByRole('button', { name: 'Apply import' }).press('Enter');
+  await expect(status).toHaveText('Imported the v2.2.20 export.');
+  await expect(input).toBeFocused();
+});
