@@ -231,7 +231,7 @@ export function Privacy() {
       <Part title="How long">
         <ul class={list}>
           <li>
-            Your cloud document: until you ask for it to be deleted. AIOM never
+            Your cloud document: until it is deleted on your request. AIOM never
             deletes it on its own.
           </li>
           <li>
@@ -255,10 +255,10 @@ export function Privacy() {
 
       <Part title="Delete your data">
         <p>
-          The app has no delete button yet. Write to{' '}
-          <Owner text="contact address" /> and say which Google account it is.
-          Within one month we delete your cloud document and your sign-in
-          account, and confirm.
+          The app has no delete button yet. To have your cloud document and your
+          sign-in account deleted:{' '}
+          <Owner text="how to ask, and how you show the account is yours" />. We
+          delete both and confirm within <Owner text="time limit" />.
         </p>
         <p>
           To remove data from a browser, clear this site's data in that
