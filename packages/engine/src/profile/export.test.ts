@@ -108,6 +108,11 @@ describe('parseExport', () => {
     ]);
   });
 
+  it('ignores a leading BOM and surrounding whitespace', () => {
+    const text = `\uFEFF \n${exportText({ pickaxe_damage: 1 })}\r\n\t `;
+    expect(parse(text).stats).toEqual({ pickaxe_damage: 1 });
+  });
+
   it('rejects text that is not JSON', () => {
     const error = parseError('{"version": "v2.2.20", "stats": {');
     expect(error._tag).toBe('ExportParseError');

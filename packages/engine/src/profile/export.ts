@@ -133,11 +133,14 @@ const decodeJson = Schema.decodeUnknownEffect(
 );
 const decodeExportData = Schema.decodeUnknownEffect(ExportData);
 
-/** Parses the text copied from the game. Keys are matched case-insensitively. */
+/**
+ * Parses the text copied from the game. Keys are matched case-insensitively. A leading UTF-8 BOM
+ * and surrounding whitespace are ignored (`trim` removes U+FEFF too).
+ */
 export const parseExport = Effect.fnUntraced(function* (
   text: string,
 ): Effect.fn.Return<ExportData, ExportParseError> {
-  const json = yield* decodeJson(text).pipe(
+  const json = yield* decodeJson(text.trim()).pipe(
     Effect.mapError(
       () => new ExportParseError({ message: NOT_JSON, issues: [] }),
     ),
