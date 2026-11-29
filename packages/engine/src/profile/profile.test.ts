@@ -142,6 +142,32 @@ describe('decodeProfile', () => {
     expect(loaded.stored).toEqual(saved);
   });
 
+  it('keeps and reports stored manual values that fail their check', () => {
+    const manual = {
+      player_level: true,
+      archaeology_ascension: 3,
+      orion_cap: 1.5,
+      auto_prestige_unlocked: 1,
+      fishing_rod_multi: 12.5,
+    };
+    const loaded = Effect.runSync(
+      decodeProfile({ ...emptyProfile(t0), manual }),
+    );
+    expect(loaded.stored.manual).toEqual(manual);
+    expect(loaded.issues).toEqual([
+      { path: 'manual.player_level', message: 'Expected number, got true' },
+      {
+        path: 'manual.archaeology_ascension',
+        message: 'Expected at most 2, got 3',
+      },
+      { path: 'manual.orion_cap', message: 'Expected an integer, got 1.5' },
+      {
+        path: 'manual.auto_prestige_unlocked',
+        message: 'Expected boolean, got 1',
+      },
+    ]);
+  });
+
   it('rejects invalid saved data with readable issues', () => {
     const error = Effect.runSync(
       Effect.flip(

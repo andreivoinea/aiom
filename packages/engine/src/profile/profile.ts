@@ -1,6 +1,7 @@
 import {
   exportStatDefinitions,
   manualStatDefinitions,
+  statDefinitions,
   type StatDefinition,
 } from '@aiom/data';
 import { Effect, Result, Schema } from 'effect';
@@ -44,7 +45,10 @@ export interface LoadedProfile {
   readonly stored: Profile;
   /** The stored export, parsed. Undefined when there is none or it no longer parses. */
   readonly export: ParsedExport | undefined;
-  /** Stored values this version cannot use, e.g. `export.text`. They stay in `stored`. */
+  /**
+   * Stored values this version cannot use: `export.text` (the export no longer parses) or
+   * `manual.<id>` (wrong kind or out of range). They stay in `stored` and are not used.
+   */
   readonly issues: readonly Issue[];
 }
 
@@ -90,13 +94,14 @@ const numberValue = ({ kind, min, max }: StatDefinition) =>
     ...(kind === 'integer' ? [Schema.isInt()] : []),
   );
 
-const decodeValue = (
+/** Checks a value against its stat's kind and range; setManualStat and loading share it. */
+const checkValue = (
   definition: StatDefinition,
   value: unknown,
-): Effect.Effect<ManualValue, Schema.SchemaError> =>
+): Result.Result<ManualValue, Schema.SchemaError> =>
   definition.kind === 'boolean'
-    ? Schema.decodeUnknownEffect(Schema.Boolean)(value, decodeOptions)
-    : Schema.decodeUnknownEffect(numberValue(definition))(value, decodeOptions);
+    ? Schema.decodeUnknownResult(Schema.Boolean)(value, decodeOptions)
+    : Schema.decodeUnknownResult(numberValue(definition))(value, decodeOptions);
 
 /** Sets a `source: 'manual'` stat after checking its kind and range. */
 export const setManualStat = (
@@ -112,7 +117,7 @@ export const setManualStat = (
       : `Unknown manual stat "${id}".`;
     return Effect.fail(new ManualStatError({ statId: id, message }));
   }
-  return decodeValue(definition, value).pipe(
+  return Effect.fromResult(checkValue(definition, value)).pipe(
     Effect.mapError(
       (error) =>
         new ManualStatError({
@@ -138,14 +143,40 @@ const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
         message: issue.message,
       }));
 
+const definitionById = new Map(statDefinitions.map((d) => [d.id, d]));
+
+/** `manual.<id>` issues for stored values of known stats that fail their check. */
+const manualIssues = (manual: Profile['manual']): Issue[] =>
+  Object.entries(manual).flatMap(([id, value]) => {
+    const definition = definitionById.get(id);
+    if (definition === undefined) return []; // unknown ids are kept, not checked
+    const checked = checkValue(definition, value);
+    return Result.isSuccess(checked)
+      ? []
+      : toIssues(checked.failure).map(({ message }) => ({
+          path: `manual.${id}`,
+          message,
+        }));
+  });
+
 /** Derives the view of a stored profile with this version's registry. */
 export const loadProfile = (stored: Profile): LoadedProfile => {
   const parsed =
     stored.export === undefined ? undefined : readExport(stored.export.text);
-  if (parsed === undefined || Result.isSuccess(parsed)) {
-    return { stored, export: parsed?.success, issues: [] };
-  }
-  return { stored, export: undefined, issues: exportIssues(parsed.failure) };
+  const exported =
+    parsed !== undefined && Result.isSuccess(parsed)
+      ? parsed.success
+      : undefined;
+  return {
+    stored,
+    export: exported,
+    issues: [
+      ...(parsed !== undefined && Result.isFailure(parsed)
+        ? exportIssues(parsed.failure)
+        : []),
+      ...manualIssues(stored.manual),
+    ],
+  };
 };
 
 const decodeProfileSchema = Schema.decodeUnknownEffect(Profile);
