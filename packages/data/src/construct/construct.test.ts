@@ -117,12 +117,16 @@ describe('construct data', () => {
     }
   });
 
-  it('lists 21 veins per research tab, Stone Vein unlock costs left out', () => {
+  it('lists 21 veins per research tab, Stone Vein unlock costs from the data page', () => {
     expect(veinUnlockResearch.map((r) => r.vein)).toEqual(
       veinSpawnResearch.map((r) => r.vein),
     );
     expect(veinUnlockResearch).toHaveLength(21);
-    expect('costs' in veinUnlockResearch[0]).toBe(false);
+    // Construct marks its 75k / 75k outdated; User:Painezor/Veins/data rev 29614 wins (D27).
+    expect(veinUnlockResearch[0].costs).toEqual([
+      { resource: 'Adamant Bar', amount: 7_500_000 },
+      { resource: 'Runite Bar', amount: 7_500_000 },
+    ]);
     expect(monuments[2].costs[0]).toEqual({ resource: 'Gems', amount: 1e6 });
   });
 });

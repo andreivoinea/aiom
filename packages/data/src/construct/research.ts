@@ -11,14 +11,28 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: '2.2.23',
   },
+  {
+    page: 'User:Painezor/Veins/data',
+    revid: 29614,
+    permalink: 'https://shminer.miraheze.org/w/index.php?oldid=29614',
+    fetched: '2026-11-28',
+    gameVersion: null,
+  },
 ] as const satisfies readonly WikiSource[];
 
 /**
- * Research "Vein unlocks": cost to unlock each of the 21 veins, in table order. Stone Vein has no
- * costs: the page marks them outdated.
+ * Research "Vein unlocks": cost to unlock each of the 21 veins, in table order. Stone Vein's costs
+ * come from User:Painezor/Veins/data: Construct marks its own outdated (D27).
  */
 export const veinUnlockResearch = [
-  { index: 0, vein: 'Stone Vein' },
+  {
+    index: 0,
+    vein: 'Stone Vein',
+    costs: [
+      { resource: 'Adamant Bar', amount: 7500000 },
+      { resource: 'Runite Bar', amount: 7500000 },
+    ],
+  },
   {
     index: 1,
     vein: 'Magma Vein',

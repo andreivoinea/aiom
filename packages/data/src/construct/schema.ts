@@ -64,8 +64,7 @@ export type StatueCost = typeof StatueCost.Type;
 export const VeinResearch = Schema.Struct({
   index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   vein: Schema.NonEmptyString,
-  /** Absent when the wiki marks the costs outdated. */
-  costs: Schema.optionalKey(Costs),
+  costs: Costs,
 });
 export type VeinResearch = typeof VeinResearch.Type;
 
