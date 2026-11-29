@@ -233,3 +233,25 @@ test('clearing the filter keeps the groups the user opened open', async ({
   await expect(group('Pickaxe')).toHaveJSProperty('open', true);
   await expect(group('Progress')).toHaveJSProperty('open', false);
 });
+
+test('a yes/no stat is set from its select, kept after a reload and unset', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const label = 'Auto-Bomber Unlocked';
+  const select = (await statRow(page, label)).getByLabel(label, {
+    exact: true,
+  });
+  await select.selectOption('Yes');
+  await expect(await statRow(page, label)).toContainText('Yes (manual)');
+
+  await page.reload();
+  const row = await statRow(page, label);
+  await expect(row).toContainText('Yes (manual)');
+  const reloaded = row.getByLabel(label, { exact: true });
+  await expect(reloaded).toHaveValue('true');
+  await reloaded.selectOption('No');
+  await expect(row).toContainText('No (manual)');
+  await reloaded.selectOption('Not set');
+  await expect(row).toContainText('— (missing)');
+});
