@@ -1,4 +1,4 @@
-import type { EventMonsterScaling } from '@aiom/data';
+import type { EventMonsterScaling, EventWaveReward } from '@aiom/data';
 import { eventGuide } from '@aiom/data';
 import { roundHalfUp } from '../core/round';
 
@@ -125,13 +125,15 @@ export function eventWaveCurrencies(
 }
 
 /**
- * Wave reward multiplier for `monuments` World Monuments built: ×2 each; Gifts, Mythic Chests
- * and skins are never multiplied (Events rev 32654).
+ * Multiplier on a wave `reward` for `monuments` World Monuments built: ×2 each; skins, Gifts and
+ * Mythic Chests are never multiplied (Events rev 32654).
  */
 export function eventRewardMultiplier(
   monuments: number,
-  resource: string,
+  reward: EventWaveReward['reward'],
 ): number {
-  if (eventConstants.monumentExcludedResources.includes(resource)) return 1;
+  if (reward.kind === 'skin') return 1;
+  if (eventConstants.monumentExcludedResources.includes(reward.resource))
+    return 1;
   return eventConstants.monumentRewardMultiplier ** monuments;
 }

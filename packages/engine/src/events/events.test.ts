@@ -92,8 +92,20 @@ describe('event prestige and rewards (Events rev 32654)', () => {
   });
 
   it('World Monuments double rewards except Gifts and Mythic Chests', () => {
-    expect(eventRewardMultiplier(3, 'Gems')).toBe(8);
-    expect(eventRewardMultiplier(1, 'Skill Bits')).toBe(2);
-    expect(eventRewardMultiplier(3, 'Gifts')).toBe(1);
+    const res = (resource: string) =>
+      ({ kind: 'resource', resource, amount: 1 }) as const;
+    expect(eventRewardMultiplier(3, res('Gems'))).toBe(8);
+    expect(eventRewardMultiplier(1, res('Skill Bits'))).toBe(2);
+    expect(eventRewardMultiplier(3, res('Gifts'))).toBe(1);
+  });
+
+  it('World Monuments never multiply the wave 40 and 80 skins', () => {
+    const skins = eventData.eventWaveRewards.filter(
+      (r) => r.reward.kind === 'skin',
+    );
+    expect(skins.map((r) => r.wave)).toEqual([40, 80]);
+    for (const { reward } of skins) {
+      expect(eventRewardMultiplier(3, reward)).toBe(1);
+    }
   });
 });
