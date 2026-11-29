@@ -146,7 +146,9 @@ function StatRow(props: {
       ),
     );
     setConflict(refused === MANUAL_CHANGED ? change : undefined);
-    if (refused !== MANUAL_CHANGED) edit(refused);
+    // An error shown before was about an earlier draft, not the one the prompt holds back.
+    if (refused === MANUAL_CHANGED) setError(undefined);
+    else edit(refused);
     // A draft saved as Clear is pressed (focus leaves the field) is the user's own value.
     if (refused === undefined && press !== undefined)
       press = { value: change.kind === 'set' ? change.value : undefined };

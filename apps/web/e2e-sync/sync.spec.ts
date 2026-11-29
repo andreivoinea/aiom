@@ -370,3 +370,34 @@ test('a yes/no pick begun before another device saved the stat asks before repla
   await expect(rowB).toContainText('No (manual)');
   await expect(rowA).toContainText('No (manual)');
 });
+
+test('a conflict prompt replaces an inline error of an earlier draft', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await inputA.fill('100');
+  await inputA.press('Enter');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await inputB.fill('0');
+  await inputB.press('Enter');
+  await expect(rowB).toContainText('Expected at least 1, got 0');
+  // B types 120 and keeps the field focused; A saves 150 meanwhile.
+  await inputB.fill('120');
+  await inputA.fill('150');
+  await inputA.press('Enter');
+  await expect(rowB).toContainText('150 (manual)');
+  await inputB.blur();
+  await expect(rowB).toContainText('Saved: 150. Yours: 120.');
+  await expect(rowB).not.toContainText('Expected at least 1');
+  await expect(inputB).toHaveAttribute('aria-invalid', 'false');
+});
