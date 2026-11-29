@@ -3,6 +3,7 @@ import {
   statCategories,
   type StatDefinition,
   statDefinitions,
+  type StatValue,
   type StoredStatField,
 } from '@aiom/engine';
 import {
@@ -15,6 +16,9 @@ import {
 } from 'solid-js';
 import {
   clearManual,
+  ifManualIs,
+  MANUAL_CHANGED,
+  manualValue,
   readProfile,
   setManual,
   statsOf,
@@ -29,6 +33,7 @@ import {
   matchesQuery,
   parseStatInput,
   rangeHint,
+  type StatInput,
 } from './statInput';
 import { Section } from './Section';
 
@@ -44,6 +49,12 @@ const sourceText: Record<EffectiveStat['source'] | 'invalid', string> = {
   missing: 'missing',
   invalid: 'invalid',
 };
+
+/** A change the user asked for: set or clear the manual value. */
+type StatChange = Exclude<StatInput, { kind: 'error' }>;
+
+const changeText = (change: StatChange) =>
+  change.kind === 'set' ? formatStat(change.value) : 'not set';
 
 const byCategory = statCategories
   .map((category) => ({
@@ -68,6 +79,11 @@ function StatRow(props: {
   let field: HTMLInputElement | HTMLSelectElement | undefined;
   const [draft, setDraft] = createSignal<string>();
   const [error, setError] = createSignal<string>();
+  /** The user's change, held back: the value changed elsewhere since their edit started. */
+  const [conflict, setConflict] = createSignal<StatChange>();
+  /** The manual value in use when the draft started: its commit is checked against it. */
+  let base: { readonly value: StatValue | undefined } | undefined;
+  const inUse = () => manualValue(props.stat);
   const stored = () =>
     props.stat.source === 'manual' ? inputText(props.stat.value) : '';
   const source = () =>
@@ -99,7 +115,25 @@ function StatRow(props: {
   };
   const edit = (refused: string | undefined) => {
     setError(refused);
-    if (refused === undefined) setDraft(undefined);
+    if (refused !== undefined) return;
+    setDraft(undefined);
+    base = undefined;
+  };
+  /** Saves `change` unless the value in use is no longer `expected`: then the user chooses. */
+  const save = (change: StatChange, expected: StatValue | undefined) => {
+    const statId = props.definition.id;
+    const refused = updateProfile(
+      user,
+      ifManualIs(
+        statId,
+        expected,
+        change.kind === 'set'
+          ? setManual(statId, change.value)
+          : clearManual(statId),
+      ),
+    );
+    setConflict(refused === MANUAL_CHANGED ? change : undefined);
+    if (refused !== MANUAL_CHANGED) edit(refused);
   };
   const commit = (raw: string) => {
     const input = parseStatInput(props.definition, raw);
@@ -107,16 +141,17 @@ function StatRow(props: {
       setError(input.message);
       return;
     }
-    edit(
-      updateProfile(
-        user,
-        input.kind === 'set'
-          ? setManual(props.definition.id, input.value)
-          : clearManual(props.definition.id),
-      ),
-    );
+    save(input, base === undefined ? inUse() : base.value);
   };
-  /** Clears the value a button is next to: the manual value, or the unused one its note names. */
+  /** Settles a conflict: `change` against the value in use now, or none to keep that value. */
+  const settle = (change?: StatChange) => {
+    if (change === undefined) {
+      setConflict(undefined);
+      edit(undefined);
+    } else save(change, inUse());
+    field?.focus();
+  };
+  /** Clears the unused value a note names. */
   const clear = (entry: StoredStatField) => {
     // Clearing never adds the stat to the export, so the row keeps or lacks its input.
     const next = props.stat.source === 'export' ? row : field;
@@ -162,6 +197,7 @@ function StatRow(props: {
                 placeholder={rangeHint(props.definition)}
                 value={draft() ?? stored()}
                 onInput={(event) => {
+                  base ??= { value: inUse() };
                   setDraft(event.currentTarget.value);
                 }}
                 onChange={(event) => {
@@ -197,7 +233,9 @@ function StatRow(props: {
               class={clearButton}
               aria-label={`Clear ${props.definition.label}`}
               onClick={() => {
-                clear('manual');
+                save({ kind: 'clear' }, inUse());
+                // The clicked button goes away: keep focus in this row.
+                field?.focus();
               }}
             >
               Clear
@@ -222,6 +260,44 @@ function StatRow(props: {
               Clear
             </button>
           </p>
+        )}
+      </Show>
+      <Show when={conflict()}>
+        {(mine) => (
+          <div
+            role="alert"
+            class="space-y-1 text-xs text-amber-800 dark:text-amber-300"
+          >
+            <p>
+              {props.definition.label} {MANUAL_CHANGED}. Saved:{' '}
+              {props.stat.source === 'missing'
+                ? 'not set'
+                : formatStat(props.stat.value)}
+              . Yours: {changeText(mine())}.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                class={clearButton}
+                aria-label={`Keep saved ${props.definition.label}`}
+                onClick={() => {
+                  settle();
+                }}
+              >
+                Keep saved
+              </button>
+              <button
+                type="button"
+                class={clearButton}
+                aria-label={`Use mine for ${props.definition.label}`}
+                onClick={() => {
+                  settle(mine());
+                }}
+              >
+                Use mine
+              </button>
+            </div>
+          </div>
         )}
       </Show>
       <Show when={error()}>

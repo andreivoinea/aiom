@@ -155,6 +155,29 @@ export const clearManual =
   (profile, now) =>
     Result.succeed(clearStoredValue(profile, field, id, now));
 
+export const MANUAL_CHANGED = 'changed elsewhere while you edited it';
+
+/** A stat's manual value in use, from `statsOf`; `undefined` when it has none. */
+export const manualValue = (
+  stat: EffectiveStat | undefined,
+): StatValue | undefined =>
+  stat?.source === 'manual' ? stat.value : undefined;
+
+/**
+ * `edit`, unless the stat's manual value in use is no longer `expected`, the one the user's edit
+ * started from (e.g. another device saved a newer one): then refused with `MANUAL_CHANGED`.
+ */
+export const ifManualIs =
+  (
+    id: string,
+    expected: StatValue | undefined,
+    edit: ProfileEdit,
+  ): ProfileEdit =>
+  (profile, now) =>
+    manualValue(effectiveStats(loadProfile(profile))[id]) === expected
+      ? edit(profile, now)
+      : Result.fail(MANUAL_CHANGED);
+
 /** A pasted or loaded export, checked against the saved profile before it is applied. */
 export type ImportCheck =
   | { readonly kind: 'error'; readonly message: string }

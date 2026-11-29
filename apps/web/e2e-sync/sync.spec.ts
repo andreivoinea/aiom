@@ -264,3 +264,50 @@ test('a key held on Apply import does not replace a newer export another device 
   await replace.click();
   await expect(importer(a)).toContainText('Current export: v2.2.21');
 });
+
+/** The manual-stats row whose label is exactly `label`, after filtering for it. */
+const statRow = async (page: Page, label: string) => {
+  const stats = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Manual stats' });
+  await stats.getByLabel('Filter stats').fill(label);
+  return stats
+    .getByRole('listitem')
+    .filter({ has: page.getByText(label, { exact: true }) });
+};
+
+test('a draft begun before another device saved the stat asks before replacing it', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await inputA.fill('100');
+  await inputA.press('Enter');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  // B types 120 and keeps the field focused; A saves 150 meanwhile.
+  const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await inputB.fill('120');
+  await inputA.fill('150');
+  await inputA.press('Enter');
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(inputB).toHaveValue('120');
+  await inputB.blur();
+  const conflict = rowB.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 150. Yours: 120.');
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(rowA).toContainText('150 (manual)');
+
+  await conflict
+    .getByRole('button', { name: 'Use mine for Player Level' })
+    .click();
+  await expect(rowA).toContainText('120 (manual)');
+  await expect(conflict).toHaveCount(0);
+});

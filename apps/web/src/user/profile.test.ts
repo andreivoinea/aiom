@@ -5,7 +5,10 @@ import {
   clearManual,
   editProfile,
   exportTime,
+  ifManualIs,
   importExport,
+  MANUAL_CHANGED,
+  manualValue,
   readProfile,
   SAVED_EXPORT_CHANGED,
   setManual,
@@ -144,6 +147,36 @@ describe('clearManual', () => {
     expect(
       unusedManual(readProfile(cleared.profile)).get('player_level'),
     ).toEqual(unused);
+  });
+});
+
+describe('ifManualIs', () => {
+  const doc = docWith(profileWith({ manual: { player_level: 150 } }));
+
+  it.each([
+    ['a set', setManual('player_level', 120)],
+    ['a clear', clearManual('player_level')],
+  ])('refuses %s that started from another value', (_, change) => {
+    expect(
+      editProfile(doc, ifManualIs('player_level', 100, change), now),
+    ).toEqual(Result.fail(MANUAL_CHANGED));
+    // Started from no value: one saved since is a change too.
+    expect(
+      editProfile(doc, ifManualIs('player_level', undefined, change), now),
+    ).toEqual(Result.fail(MANUAL_CHANGED));
+  });
+
+  it('applies the edit while the value is the one it started from', () => {
+    const next = Result.getOrThrow(
+      editProfile(
+        doc,
+        ifManualIs('player_level', 150, setManual('player_level', 120)),
+        now,
+      ),
+    );
+    expect(manualValue(statsOf(readProfile(next.profile))?.player_level)).toBe(
+      120,
+    );
   });
 });
 
