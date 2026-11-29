@@ -241,6 +241,37 @@ describe('replace and claim', () => {
     expect(user.saving()).toBe('saved');
   });
 
+  it('marks an owned doc behind while its backup fails, and a replace that works clears it', () => {
+    const owned = { owner: 'uid-1', synced: false, doc: saved };
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(owned) });
+    const state = { full: true };
+    const user = createUserStore(
+      {
+        getItem: storage.getItem,
+        setItem: (key, value) => {
+          if (key === REPLACED_KEY && state.full)
+            throw new DOMException('full', 'QuotaExceededError');
+          storage.setItem(key, value);
+        },
+      },
+      now,
+    );
+    expect(user.replace(cloud, 'uid-1', true)).toBe(false);
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    expect(user.behind()).toBe(true);
+    expect(stored(storage, STORAGE_KEY)).toMatchObject({ behind: true });
+
+    state.full = false;
+    expect(user.replace(cloud, 'uid-1', true)).toBe(true);
+    expect(user.behind()).toBe(false);
+    expect(stored(storage, STORAGE_KEY)).toEqual({
+      owner: 'uid-1',
+      synced: true,
+      doc: cloud,
+    });
+    expect(createUserStore(storage, now).behind()).toBe(false);
+  });
+
   it('turns the single backup of a version before the list into a list at startup', () => {
     const single = {
       owner: 'uid-1',

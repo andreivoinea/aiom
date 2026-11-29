@@ -10,15 +10,19 @@ export const statusText: Record<SyncStatus, string> = {
   error:
     'Sync failed. Your changes stay in this browser; your next change or a reload tries again.',
   paused:
-    "Sync paused: AIOM must save to this browser first, and that failed, maybe because storage is full. Nothing was replaced or uploaded. Your next change or a reload tries again. If your account has newer data, it then replaces what is here, and this version is kept as a backup. AIOM keeps a few backup copies of your data in this browser, so its own data can fill the storage. Clearing this site's data deletes everything AIOM saved here, backups included.",
+    "Sync paused: AIOM could not save to this browser, maybe because storage is full. Your next change or a reload retries; account data that was about to replace what is here still will, changes made now included, and this version is kept as a backup. AIOM's backups can fill the storage; clearing this site's data deletes everything.",
   disconnected:
     'Not receiving updates from your other devices. Your changes stay in this browser; reload the page to reconnect.',
 };
 
-/** Statuses that also warn on every page: sync stays stopped until the user acts. */
+/**
+ * Statuses that also warn on every page: sync stays stopped until the user acts. Not `error`:
+ * the next change retries.
+ */
 const warnEverywhere: ReadonlySet<SyncStatus> = new Set([
   'paused',
   'disconnected',
+  'unreadable',
 ]);
 
 /** The warning for the banner on every page, if any. */

@@ -23,4 +23,12 @@ describe('syncWarning', () => {
       expect(syncWarning(signedIn(status))).toBeUndefined();
     },
   );
+
+  it('shows unreadable in the banner: nothing syncs until a reload', () => {
+    expect(syncWarning(signedIn('unreadable'))).toBe(statusText.unreadable);
+  });
+
+  it('shows no banner for error: the next change retries', () => {
+    expect(syncWarning(signedIn('error'))).toBeUndefined();
+  });
 });
