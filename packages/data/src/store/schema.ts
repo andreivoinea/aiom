@@ -18,8 +18,11 @@ const Amount = Schema.Struct({
  * A store bonus as the page words it, in the wiki's effect grammar (`WikiEffect`): `+5x` is
  * operator `+` (5 added to the multiplier), `1.10x` no operator with unit `x` (a factor), `x1.25`
  * operator `x`. `compounds`: each level multiplies by `value` again, value^level (`5x per level
- * (multiplicative)`), which the grammar cannot say. Store labels are not mapped to the stat
- * registry yet.
+ * (multiplicative)`), which the grammar cannot say; only a factor line (no operator, unit `x`)
+ * has it. A resolver must read `compounds` before the grammar's rules: Chest Meter Fill Rate at
+ * level 5 is 5^5 = 3125x, not 1 + 4·5 = 21x. A store effect is also a valid `WikiEffect`, so a
+ * resolver that knows only `WikiEffect` gets that wrong silently. Store labels are not mapped to
+ * the stat registry yet.
  */
 export const StoreEffect = WikiEffect.mapFields(
   (fields) => ({
@@ -28,6 +31,12 @@ export const StoreEffect = WikiEffect.mapFields(
   }),
   // WikiEffect's per/perAmount check reads only those two fields, so it holds here too.
   { unsafePreserveChecks: true },
+).check(
+  Schema.makeFilter((effect) =>
+    effect.compounds === true && (effect.operator !== '' || effect.unit !== 'x')
+      ? 'compounds needs a factor line (no operator, unit x)'
+      : undefined,
+  ),
 );
 export type StoreEffect = typeof StoreEffect.Type;
 

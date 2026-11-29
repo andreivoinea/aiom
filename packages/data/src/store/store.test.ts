@@ -89,6 +89,18 @@ describe('store, founder, skin and code data decodes', () => {
     ).toThrow(/perAmount must be the leading number of per/);
   });
 
+  it('allows compounds only on a factor line', () => {
+    expect(() =>
+      Schema.decodeUnknownSync(StoreEffect)({
+        stat: 'Chest Meter Fill Rate',
+        operator: '+',
+        value: 5,
+        unit: 'x',
+        compounds: true,
+      }),
+    ).toThrow(/compounds needs a factor line/);
+  });
+
   it('has unique ids and resolvable perk references', () => {
     for (const rows of [store.valuePacks, store.perks, store.gemUpgrades]) {
       const ids = rows.map((r) => r.id);
