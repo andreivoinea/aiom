@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { Requirement } from '../schema/requirement';
 import { WikiSource } from '../schema/source';
 import {
@@ -83,7 +83,7 @@ describe('archaeology data decodes', () => {
     ['upgrade costs', Schema.Array(ArchUpgradeCost), archUpgradeCosts],
     [
       'idol and level costs',
-      Schema.Array(CostSpec),
+      Schema.Array(CostSpecShape),
       [idolCraftingCost, archLevelXp],
     ],
     [

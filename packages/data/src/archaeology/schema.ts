@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { WikiEffect } from '../schema/effect';
 import { Requirement } from '../schema/requirement';
 
@@ -146,7 +146,7 @@ export type ArchAscensionCostFactors = typeof ArchAscensionCostFactors.Type;
 export const ArchUpgradeCost = Schema.Struct({
   upgrade: Id,
   ascension: ArchAscension,
-  cost: CostSpec,
+  cost: CostSpecShape,
 });
 export type ArchUpgradeCost = typeof ArchUpgradeCost.Type;
 
