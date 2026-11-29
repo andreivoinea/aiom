@@ -2,6 +2,9 @@ import type { StatListing } from '../schema/stat-listing';
 import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{Stat}} source lists on Stats/Lootbugs (descriptions left out).
+// Banked Lootbug Cap › Stargazing: the unmarked 8th Black Hole line is `unknown` because the page
+// says it multiplies everything. D32 rule (1) also resolves it at integration, since its value
+// (Stargazing BH8) is the multiplier 1.20x.
 
 export const source = {
   page: 'Stats/Lootbugs',
@@ -133,7 +136,10 @@ export const lootbugStatMenus = [
               { name: 'Super Star Upgrades' },
             ],
           },
-          { name: '8th Black Hole bonus (Multiplies everything)' },
+          {
+            name: '8th Black Hole bonus (Multiplies everything)',
+            stacking: 'unknown',
+          },
         ],
       },
       {

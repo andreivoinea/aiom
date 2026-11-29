@@ -112,6 +112,18 @@ describe('lootbug and lootfrog values match the wiki', () => {
     expect(bugs.lootbugConstants.spawnIntervalSeconds).toBe(1200); // 20 game minutes
   });
 
+  // Stats/Lootbugs rev 30615.
+  it('leaves the unmarked 8th Black Hole line unresolved', () => {
+    const cap = bugStats.lootbugStatMenus.find(
+      (e) => e.stat === 'Banked Lootbug Cap',
+    );
+    const stargazing = cap?.menus.find((m) => m.menu === 'Stargazing');
+    expect(stargazing?.sources).toContainEqual({
+      name: '8th Black Hole bonus (Multiplies everything)',
+      stacking: 'unknown',
+    });
+  });
+
   it('lootfrog loot weights total 978 and caps match', () => {
     const total = frogs.lootfrogRewards.reduce((sum, r) => sum + r.weight, 0);
     expect(total).toBe(978);
