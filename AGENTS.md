@@ -121,6 +121,7 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 - Nobody pushes to `production` directly, and it is never force-pushed.
 - Once the owner has set them up (guide in PR #43), two rulesets on `production` enforce: no deletion and no force push; changes only through a PR with merge method Merge whose `ci` and `emulators` checks from GitHub Actions passed, with no bypass; and only Repository admin (the owner) may update it, only by merging such a PR.
 - The deploy key is a secret of the `production` environment, which only the `production` branch can deploy to.
+- A re-run of a deploy whose commit is no longer the `production` tip deploys nothing and ends with a `::notice::`, yet GitHub's Deployments page still lists it as a successful `production` deployment. The run's notice is the source of truth.
 - Local Firebase commands stay on `demo-aiom` (the `.firebaserc` default); `--project prod` is CI's.
 
 ## Review protocol
