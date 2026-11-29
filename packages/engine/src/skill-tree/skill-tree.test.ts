@@ -1,7 +1,7 @@
 import { skillPointGemPrice, skills } from '@aiom/data';
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { CostSpec } from '../core/cost';
+import { CostSpec, cumulativeCost } from '../core/cost';
 import { skillLevelCost } from './skill-tree';
 
 function cost(id: string): CostSpec {
@@ -40,5 +40,27 @@ describe('skill costs', () => {
     expect(() => skillLevelCost(cost('motley_school'), 1, 0)).toThrow(
       RangeError,
     );
+  });
+
+  it("reproduces the article's Trivia totals", () => {
+    // Skill-Tree rev 32714, Trivia: 233,625 skill points for every skill; 18,814 without Portal
+    // Schmortal, Straight Outta Yanille, Mess With The Bull, Look Mom, No Hands! and Fronks.
+    // Rounding every step instead would give 233,630 / 18,819.
+    const big = new Set([
+      'portal_schmortal',
+      'straight_outta_yanille',
+      'mess_with_the_bull',
+      'look_mom_no_hands',
+      'fronks',
+    ]);
+    const total = (list: typeof skills) =>
+      list.reduce(
+        (sum, s) =>
+          sum +
+          (cumulativeCost(s.cost, 0, s.cost.maxLevel)['Skill Points'] ?? 0),
+        0,
+      );
+    expect(total(skills)).toBe(233_625);
+    expect(total(skills.filter((s) => !big.has(s.id)))).toBe(18_814);
   });
 });
