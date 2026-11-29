@@ -7,9 +7,9 @@ export function AccountSection() {
   return (
     <Section title="Account">
       <p class="text-sm text-slate-600 dark:text-slate-400">
-        {user.persistent
+        {user.saving() === 'saved'
           ? 'Local only: your data is saved in this browser.'
-          : 'Local only: this browser blocks storage, so changes are lost when the tab closes.'}
+          : 'Local only: your data is not being saved right now.'}
       </p>
     </Section>
   );

@@ -1,0 +1,30 @@
+import { Show, useContext } from 'solid-js';
+import { type SaveState, UserContext } from './store';
+
+const warnings: Record<Exclude<SaveState, 'saved'>, string> = {
+  blocked:
+    'This browser blocks storage, so your changes are lost when the tab closes.',
+  failed:
+    'Saving in this browser failed, maybe because its storage is full. Changes since then are lost when the tab closes.',
+};
+
+/** Shown on every page while changes are not being saved. */
+export function StorageWarning() {
+  const user = useContext(UserContext);
+  const warning = () => {
+    const state = user.saving();
+    return state === 'saved' ? undefined : warnings[state];
+  };
+  return (
+    <Show when={warning()}>
+      {(text) => (
+        <p
+          role="alert"
+          class="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+        >
+          {text()}
+        </p>
+      )}
+    </Show>
+  );
+}

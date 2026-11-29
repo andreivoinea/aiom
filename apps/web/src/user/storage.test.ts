@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   type KeyValueStore,
   loadUserDoc,
+  openStorage,
+  probeStorage,
   saveUserDoc,
   STORAGE_KEY,
   UNREADABLE_KEY,
@@ -35,6 +37,32 @@ const doc: UserDoc = {
   updatedAt: '2026-11-01T10:00:00.000Z',
   addedByNewerVersion: [1, 2],
 };
+
+describe('openStorage', () => {
+  it('gives the storage it opened', () => {
+    const storage = memoryStorage();
+    expect(openStorage(() => storage)).toBe(storage);
+  });
+
+  it('is undefined when the browser gives null instead of storage', () => {
+    expect(openStorage(() => null)).toBeUndefined();
+  });
+
+  it('is undefined when opening storage throws', () => {
+    expect(
+      openStorage(() => {
+        throw new DOMException('denied', 'SecurityError');
+      }),
+    ).toBeUndefined();
+  });
+});
+
+describe('probeStorage', () => {
+  it('is true when a write works and false when it throws', () => {
+    expect(probeStorage(memoryStorage())).toBe(true);
+    expect(probeStorage(blockedStorage)).toBe(false);
+  });
+});
 
 describe('loadUserDoc', () => {
   it('starts empty when nothing is saved', () => {
@@ -78,5 +106,13 @@ describe('saveUserDoc', () => {
       saveUserDoc(blockedStorage, doc);
       saveUserDoc(undefined, doc);
     }).not.toThrow();
+  });
+});
+
+describe('saveUserDoc result', () => {
+  it('is true only when the doc was written', () => {
+    expect(saveUserDoc(memoryStorage(), doc)).toBe(true);
+    expect(saveUserDoc(blockedStorage, doc)).toBe(false);
+    expect(saveUserDoc(undefined, doc)).toBe(false);
   });
 });
