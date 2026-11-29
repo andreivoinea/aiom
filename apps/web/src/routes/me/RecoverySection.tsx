@@ -147,7 +147,7 @@ export function RecoverySection() {
             <Show when={accountOf(sync.state())}>
               <p class={muted}>
                 {accountUnreadable()
-                  ? "Your account's data was saved by a newer AIOM: clearing changes nothing in it, but only an updated AIOM can bring it back here."
+                  ? "This version of AIOM cannot read your account's copy: clearing changes nothing in it, and AIOM brings it back here once it can read it."
                   : "You are signed in: clearing changes nothing in your account. When you sign in again, AIOM brings the account's copy back here as it is, so stats this version cannot read come back too."}
               </p>
             </Show>
