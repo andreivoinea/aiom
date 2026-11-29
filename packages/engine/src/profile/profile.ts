@@ -307,11 +307,20 @@ const droppedIssue = (path: string, value: unknown): Issue => {
   return { path, message: `Dropped: JSON cannot store ${what}` };
 };
 
-/** The first of `id~2`, `id~3`, ... that `taken` lacks. No stat id holds "~". */
-const freeId = (taken: ReadonlyMap<string, string>, id: string): string => {
+/**
+ * The first of `id~2`, `id~3`, ... that neither `taken` nor a saved manual value uses, so clearing
+ * the copy cannot remove another value. No stat id holds "~".
+ */
+const freeId = (
+  taken: ReadonlyMap<string, string>,
+  manual: Readonly<Record<string, unknown>>,
+  id: string,
+): string => {
   for (let n = 2; ; n += 1) {
     const candidate = `${id}~${String(n)}`;
-    if (!taken.has(candidate)) return candidate;
+    if (!taken.has(candidate) && !Object.hasOwn(manual, candidate)) {
+      return candidate;
+    }
   }
 };
 
@@ -351,7 +360,7 @@ const sortManual = ({
     if (text === undefined) issues.push(droppedIssue(`manual.${id}`, value));
     else if (!quarantined.has(id)) quarantined.set(id, text);
     else if (quarantined.get(id) !== text) {
-      const free = freeId(quarantined, id);
+      const free = freeId(quarantined, saved.manual, id);
       quarantined.set(free, text);
       const message = `Kept as quarantinedManual.${free}: quarantinedManual.${id} holds another value`;
       issues.push({ path: `manual.${id}`, message: capLength(message) });

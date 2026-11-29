@@ -59,8 +59,9 @@ own dependency to do that (it is in our stack).
   (`issues`: `manual.<id>`). This version keeps `manual` to those three types, so any other value
   moves to `quarantinedManual` as JSON text (`quarantinedManual.<id>`); it is kept through load,
   edit and save and never used. If `quarantinedManual.<id>` already holds other text, both are
-  kept: the new one as `<id>~2` (`~3`, ...), with a `manual.<id>` issue. A saved quarantined
-  value that is not a string is kept as its JSON text, with a `quarantinedManual.<id>` issue.
+  kept: the new one as the first `<id>~2`, `~3`, ... that no saved value uses, with a
+  `manual.<id>` issue. A saved quarantined value that is not a string is kept as its JSON text,
+  with a `quarantinedManual.<id>` issue.
   Only a value JSON cannot store exactly (`Infinity`, `NaN`, also inside an array) is dropped,
   with an issue saying so. Unknown manual ids are kept. One bad value never hides the others or
   the export. Fields written by a newer AIOM version are kept through load, edit and save. The
