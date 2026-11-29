@@ -851,6 +851,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Floor Clear Req',
     'Floor Clear Requirement',
   ],
+  floors_cleared_per_minute: ['Floors Cleared per Minute', 'flat'],
   follow_stars_unlocked: [
     'Unlocks ability to follow Stars',
     'flat',
