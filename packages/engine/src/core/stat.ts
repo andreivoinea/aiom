@@ -34,10 +34,14 @@ export function effectAt(
       return { stat, operation: 'add', value: gain * level };
     case 'set':
       return { stat, operation: 'set', value: gain };
-    case 'multiply': {
-      const { gain: bonus, ...fields } = effect;
-      return { ...fields, value: 1 + bonus * level };
-    }
+    case 'multiply':
+      // Built field by field so line flags such as `itemUpgrade` don't leak into the source.
+      return {
+        stat,
+        operation: 'multiply',
+        ...(effect.group === undefined ? {} : { group: effect.group }),
+        value: 1 + gain * level,
+      };
   }
 }
 
