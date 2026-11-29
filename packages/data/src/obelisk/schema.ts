@@ -46,10 +46,20 @@ export const ObeliskUnlockKind = Schema.Literals([
 ]);
 export type ObeliskUnlockKind = typeof ObeliskUnlockKind.Type;
 
-/** Something that unlocks at Obelisk level `obelisk`, by its wiki name. */
+/**
+ * Something the Obelisk "Unlocks" table lists at Obelisk level `obelisk`, by its wiki name.
+ * `monument`: it also needs that World Monument, so it is available from `monument.obelisk` on
+ * (the table's footnotes).
+ */
 export const ObeliskUnlock = Schema.Struct({
   obelisk: ObeliskLevel,
   kind: ObeliskUnlockKind,
   name: Schema.NonEmptyString,
+  monument: Schema.optionalKey(
+    Schema.Struct({
+      world: Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 4 })),
+      obelisk: ObeliskLevel,
+    }),
+  ),
 });
 export type ObeliskUnlock = typeof ObeliskUnlock.Type;

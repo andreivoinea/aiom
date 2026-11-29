@@ -1,6 +1,6 @@
 import {
-  obeliskBaseArmor as armorTable,
-  obeliskBaseHealth as healthTable,
+  obeliskBaseArmorTable as armorTable,
+  obeliskBaseHealthTable as healthTable,
 } from '@aiom/data';
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
@@ -23,10 +23,11 @@ describe('Obelisk base armor and health (Obelisk rev 32644)', () => {
     expect(obeliskBaseHealth(61) / obeliskBaseHealth(60)).toBeCloseTo(84, 9);
   });
 
-  it('rounds where the CostTable floors', () => {
-    // 28 × 2.8² = 219.52: the article formula rounds, its CostTable floors.
+  it('rounds, as the article formula does', () => {
+    // 28 × 2.8² = 219.52: the article formula rounds (the wiki's CostTable floors to 219; the
+    // data table rounds, overseer call in review round 1).
     expect(obeliskBaseArmor(4)).toBe(220);
-    expect(row(armorSpec, 4)).toBe(219);
+    expect(row(armorSpec, 4)).toBe(220);
   });
 
   it('decodes the CostTables and renders their rows', () => {
@@ -38,7 +39,7 @@ describe('Obelisk base armor and health (Obelisk rev 32644)', () => {
   });
 
   it('stays within the precision of its CostTable overrides', () => {
-    // The tables restart from OB61 at 64.2oc / 2.026dc and floor; the formulas are exact.
+    // The tables restart from OB61 at 64.2oc / 2.026dc; the formulas are exact.
     const gap = (spec: CostSpec, formula: number, level: number) =>
       Math.abs((row(spec, level) ?? 0) - formula) / formula;
     for (let level = 2; level <= 75; level++) {

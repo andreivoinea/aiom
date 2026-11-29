@@ -13,7 +13,11 @@ export const sources = [
   },
 ] as const satisfies readonly WikiSource[];
 
-/** What each Obelisk level unlocks, one entry per name (Obelisk "Unlocks"). */
+/**
+ * What each Obelisk level unlocks, one entry per name (Obelisk "Unlocks"). Entries with `monument`
+ * also need that World Monument, so they are available from its Obelisk level, not the row's (the
+ * table's footnotes).
+ */
 export const obeliskUnlocks = [
   { obelisk: 1, kind: 'menu', name: 'Workshop' },
   { obelisk: 1, kind: 'drone', name: 'Triple Damage Chance' },
@@ -89,10 +93,30 @@ export const obeliskUnlocks = [
   { obelisk: 37, kind: 'skill', name: 'Friendship Ended With Tier 1 Items' },
   { obelisk: 37, kind: 'skill', name: 'With This Fish I Summon Two More Fish' },
   { obelisk: 37, kind: 'other', name: 'Tier 2 Items' },
-  { obelisk: 40, kind: 'workshop', name: 'Bomb Damage' },
-  { obelisk: 40, kind: 'contract', name: 'Rainbow Floor Chance' },
-  { obelisk: 40, kind: 'contract', name: 'Golden Ore Chance' },
-  { obelisk: 40, kind: 'contract', name: 'Pickaxe & Bomb Omega Crit Chance' },
+  {
+    obelisk: 40,
+    kind: 'workshop',
+    name: 'Bomb Damage',
+    monument: { world: 3, obelisk: 42 },
+  },
+  {
+    obelisk: 40,
+    kind: 'contract',
+    name: 'Rainbow Floor Chance',
+    monument: { world: 3, obelisk: 42 },
+  },
+  {
+    obelisk: 40,
+    kind: 'contract',
+    name: 'Golden Ore Chance',
+    monument: { world: 3, obelisk: 42 },
+  },
+  {
+    obelisk: 40,
+    kind: 'contract',
+    name: 'Pickaxe & Bomb Omega Crit Chance',
+    monument: { world: 3, obelisk: 42 },
+  },
   { obelisk: 42, kind: 'workshop', name: 'Pickaxe Damage' },
   { obelisk: 42, kind: 'other', name: 'World 3 Monument' },
   {
@@ -119,9 +143,19 @@ export const obeliskUnlocks = [
   { obelisk: 60, kind: 'skill', name: 'Flaming Veins' },
   { obelisk: 60, kind: 'skill', name: 'Astral Forge' },
   { obelisk: 60, kind: 'other', name: 'Improved Gift Loot' },
-  { obelisk: 62, kind: 'workshop', name: 'Pickaxe & Bomb Damage' },
+  {
+    obelisk: 62,
+    kind: 'workshop',
+    name: 'Pickaxe & Bomb Damage',
+    monument: { world: 4, obelisk: 64 },
+  },
   { obelisk: 62, kind: 'skill', name: 'Frog Frenzy' },
-  { obelisk: 63, kind: 'workshop', name: 'Starfruit: All Star Multi' },
+  {
+    obelisk: 63,
+    kind: 'workshop',
+    name: 'Starfruit: All Star Multi',
+    monument: { world: 4, obelisk: 64 },
+  },
   { obelisk: 64, kind: 'workshop', name: 'Bomb of Plenty Multi' },
   { obelisk: 64, kind: 'drone', name: 'Prism Suit' },
   { obelisk: 64, kind: 'skill', name: 'Why Are There Stars In My Mining Game' },
