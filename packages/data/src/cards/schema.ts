@@ -83,7 +83,8 @@ const encoding = Schema.optionalKey(Piecewise);
 
 /**
  * A category's gilding cost (paid once, in each of the three currencies) and drop odds per tier
- * (`1 in N` per roll: per ore mined, bar crafted, second of drone fuel, …), each a `Piecewise`
+ * (`1 in N` per roll: per ore mined, bar crafted, drone tick, …; a fueled drone ticks once a
+ * second, twice on fuel-depletion floors, both scaled by game speed), each a `Piecewise`
  * over the card `index`, as Module:Cards resolves User:Painezor/Cards/data's `i:…` encodings.
  * A missing key or a `none` segment means the category has no value: no infernal tier (bombs,
  * arcanist cards), per-card values only (misc odds, pet and drone infernal odds), standard pet
@@ -100,9 +101,8 @@ export const CardCategoryTerms = Schema.Struct({
 });
 export type CardCategoryTerms = typeof CardCategoryTerms.Type;
 
-const amount = Schema.optionalKey(
-  Schema.NullOr(Schema.Finite.check(Schema.isGreaterThan(0))),
-);
+const positive = Schema.Finite.check(Schema.isGreaterThan(0));
+const amount = Schema.optionalKey(Schema.NullOr(positive));
 
 /**
  * One card's own values, replacing its category's: pet and drone gilding, misc odds, pet and
@@ -118,5 +118,15 @@ export const CardTermsOverride = Schema.Struct({
   standardOdds: amount,
   polychromeOdds: amount,
   infernalOdds: amount,
+  /**
+   * Standard and polychrome odds roll once every this many seconds of the action, before game
+   * speed, not once per action (Vydn: 5).
+   */
+  rollSeconds: Schema.optionalKey(positive),
+  /**
+   * Only 1 in this many actions can give the infernal shard, at `infernalOdds`; the rest give
+   * none (Lootfrog, Golden and Big Lootfrog: 1 in 100 wears a flame hat).
+   */
+  infernalQualifierOdds: Schema.optionalKey(positive),
 });
 export type CardTermsOverride = typeof CardTermsOverride.Type;

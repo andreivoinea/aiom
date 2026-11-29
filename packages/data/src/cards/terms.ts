@@ -293,7 +293,8 @@ export const cardCategoryTerms: readonly CardCategoryTerms[] = [
 
 /**
  * Cards whose own values replace their category's: pet and drone gilding, misc odds, pet and
- * drone infernal odds. `null`: unknown, the category's value does not apply.
+ * drone infernal odds, and misc roll qualifiers from the Misc card odds notes. `null`: unknown,
+ * the category's value does not apply.
  */
 export const cardTermsOverrides: readonly CardTermsOverride[] = [
   {
@@ -656,6 +657,7 @@ export const cardTermsOverrides: readonly CardTermsOverride[] = [
     standardOdds: 200,
     polychromeOdds: 200,
     infernalOdds: 50,
+    rollSeconds: 5,
   },
   {
     card: 'lute_misc',
@@ -694,18 +696,21 @@ export const cardTermsOverrides: readonly CardTermsOverride[] = [
     standardOdds: 200,
     polychromeOdds: 200,
     infernalOdds: 1,
+    infernalQualifierOdds: 100,
   },
   {
     card: 'golden_lootfrog_misc',
     standardOdds: 50,
     polychromeOdds: 50,
     infernalOdds: 1,
+    infernalQualifierOdds: 100,
   },
   {
     card: 'big_lootfrog_misc',
     standardOdds: 10,
     polychromeOdds: 10,
     infernalOdds: 1,
+    infernalQualifierOdds: 100,
   },
   {
     card: 'massive_lootfrog_misc',

@@ -91,6 +91,22 @@ describe('cardTerms', () => {
     expect(termsOf('pet_pet_misc')).toEqual({ infernalOdds: 1 });
   });
 
+  it('passes on the misc odds qualifiers', () => {
+    // Cards rev 32773, Misc card odds: Vydn rolls every 5 s; only flame-hat frogs (1 in 100)
+    // give an infernal shard, guaranteed.
+    expect(termsOf('vydn_misc')).toMatchObject({
+      standardOdds: 200,
+      rollSeconds: 5,
+    });
+    expect(termsOf('golden_lootfrog_misc')).toMatchObject({
+      infernalOdds: 1,
+      infernalQualifierOdds: 100,
+    });
+    expect(termsOf('massive_lootfrog_misc')).not.toHaveProperty(
+      'infernalQualifierOdds',
+    );
+  });
+
   it('gives arch odds by tier and no infernal bomb tier', () => {
     // Cards rev 32773: Tier 1–3 blocks 1.5k / 7.5k / 75k, Tier 4 5k / 35k / 75k.
     expect(termsOf('t1_divine_arch')).toMatchObject({

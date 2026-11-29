@@ -71,3 +71,22 @@ it('leaves Pet Pet gilding unknown rather than the misc category cost', () => {
     infernalOdds: 1,
   });
 });
+
+it('keeps the misc odds qualifiers', () => {
+  // Cards rev 32773, Misc card odds: Vydn rolls once every 5 s before game speed; a Lootfrog,
+  // Golden or Big Lootfrog wears a flame hat 1 in 100, and only those give an infernal shard.
+  expect(
+    cardTermsOverrides
+      .filter((o) => o.rollSeconds !== undefined)
+      .map((o) => [o.card, o.rollSeconds]),
+  ).toEqual([['vydn_misc', 5]]);
+  expect(
+    cardTermsOverrides
+      .filter((o) => o.infernalQualifierOdds !== undefined)
+      .map((o) => [o.card, o.infernalQualifierOdds, o.infernalOdds]),
+  ).toEqual([
+    ['lootfrog_misc', 100, 1],
+    ['golden_lootfrog_misc', 100, 1],
+    ['big_lootfrog_misc', 100, 1],
+  ]);
+});

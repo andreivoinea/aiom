@@ -14,6 +14,10 @@ export interface CardTerms {
   readonly standardOdds?: number;
   readonly polychromeOdds?: number;
   readonly infernalOdds?: number;
+  /** Standard and polychrome odds roll once every this many seconds, before game speed. */
+  readonly rollSeconds?: number;
+  /** Only 1 in this many actions can give the infernal shard, at `infernalOdds`. */
+  readonly infernalQualifierOdds?: number;
 }
 
 const KEYS = [
@@ -41,8 +45,9 @@ function valueAt(
 
 /**
  * A card's gilding cost and drop odds (Module:Cards): its own override, else its category's
- * encoding at the card's `index`. An override's `null` leaves the key absent (unknown). A card
- * without an index reads a single constant or `none` segment only. Fish odds are not rounded: the wiki shows them rounded down (Stonescale Carp
+ * encoding at the card's `index`, plus the override's roll qualifiers. An override's `null`
+ * leaves the key absent (unknown). A card without an index reads a single constant or `none`
+ * segment only. Fish odds are not rounded: the wiki shows them rounded down (Stonescale Carp
  * 1,477,459.9 → 1,477,459) as display only.
  */
 export function cardTerms(
@@ -64,6 +69,12 @@ export function cardTerms(
     const value =
       own === null ? undefined : (own ?? valueAt(category[key], card, key));
     if (value !== undefined) terms[key] = value;
+  }
+  if (override?.rollSeconds !== undefined) {
+    terms.rollSeconds = override.rollSeconds;
+  }
+  if (override?.infernalQualifierOdds !== undefined) {
+    terms.infernalQualifierOdds = override.infernalQualifierOdds;
   }
   return terms;
 }
