@@ -1,11 +1,11 @@
 import { Schema } from 'effect';
 import { expect, it } from 'vitest';
-import { CostSpec } from './cost';
+import { CostSpecShape } from './cost';
 
 it('stops at a failed structure check, even when collecting all errors', () => {
   // @aiom/engine appends a check that builds the whole table; it must never see this spec.
   let later = false;
-  const extended = CostSpec.check(
+  const extended = CostSpecShape.check(
     Schema.makeFilter(() => {
       later = true;
       return undefined;

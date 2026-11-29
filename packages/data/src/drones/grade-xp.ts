@@ -1,4 +1,4 @@
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 
 // Extracted from Calculator:DroneGrade (transcluded on the Drones article).
 
