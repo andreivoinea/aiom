@@ -296,3 +296,24 @@ describe('replace and claim', () => {
     });
   });
 });
+
+describe('a second unreadable doc', () => {
+  it("keeps the first one's copy and runs in memory", () => {
+    const v2 = JSON.stringify({ ...saved, schemaVersion: 2 });
+    const storage = memoryStorage({ [STORAGE_KEY]: v2 });
+    createUserStore(storage, now).update((doc) =>
+      withToolEnabled(doc, 'a', true),
+    );
+    // A newer version in another tab writes over the v1 edit.
+    const v3 = JSON.stringify({ ...saved, schemaVersion: 3 });
+    storage.setItem(STORAGE_KEY, v3);
+
+    const user = createUserStore(storage, now);
+    expect(user.saving()).toBe('kept');
+    user.update((doc) => withToolEnabled(doc, 'b', true));
+    flush();
+    expect(user.doc.enabledTools).toEqual(['b']);
+    expect(storage.map.get(UNREADABLE_KEY)).toBe(v2);
+    expect(storage.map.get(STORAGE_KEY)).toBe(v3);
+  });
+});
