@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { fakeCloud } from '../../sync/fakeCloud';
+import { startSync } from '../../sync/sync';
 import {
   checkImport,
   importExport,
@@ -9,20 +11,26 @@ import {
   unusedManual,
   updateProfile,
 } from '../../user/profile';
+import { REPLACED_KEY, STORAGE_KEY } from '../../user/storage';
 import { createUserStore, type UserStore } from '../../user/store';
-import { emptyUserDoc, type UserDoc } from '../../user/userDoc';
+import {
+  emptyUserDoc,
+  type UserDoc,
+  withToolEnabled,
+} from '../../user/userDoc';
 import {
   clearNote,
   type Conflict,
+  createSeenStats,
   type NoteConflict,
   notesOf,
+  rowParts,
   rowValues,
   type SaveResult,
   saveShown,
   saveStat,
   settleConflict,
   type StatChange,
-  watchSync,
 } from './statSave';
 
 const id = 'player_level';
@@ -149,14 +157,16 @@ const docWith = (
 });
 
 /**
- * Stat `stat`'s row in a tab that already has `doc`, wired as the component wires it: a
- * `watchSync`, and an effect that times each change of the row's values (`rowValues`). Each step
- * takes the time it happens at, in ms.
+ * Stat `stat`'s row on `user`'s page, wired as the component wires it: this tab's saves are seen
+ * (`onUpdate`), and the row reports its values and whether it is on screen whenever either
+ * changes. It mounts at 0, on screen. Each step takes the time it happens at, in ms.
  */
-const rowWith = (doc: UserDoc, stat = id) => {
-  const user = createUserStore(undefined);
-  user.replace(doc, 'uid', false);
-  const sync = watchSync(user);
+const rowOn = (user: UserStore, stat = id) => {
+  const seen = createSeenStats();
+  let stopSaves = user.onUpdate(seen.saved);
+  let mounted = true;
+  let filteredOut = false;
+  let tabVisible = true;
   const shown = () => {
     const view = readProfile(user.current().profile);
     const effective = statsOf(view)?.[stat] ?? { source: 'missing' };
@@ -165,16 +175,22 @@ const rowWith = (doc: UserDoc, stat = id) => {
       inUse: manualValue(effective),
       notes: notesOf(stat, effective, unused),
       values: rowValues(effective, unused),
+      parts: rowParts(effective, unused),
     };
   };
-  let values = shown().values;
+  let reported: string | undefined;
   /** The row renders the latest doc at `now`. */
   const render = (now: number) => {
-    const next = shown().values;
-    if (next === values) return;
-    values = next;
-    sync.changed(now);
+    if (!mounted) return;
+    const { parts } = shown();
+    const onScreen = !filteredOut && tabVisible;
+    const next = JSON.stringify([[...parts], onScreen]);
+    if (next === reported) return;
+    reported = next;
+    seen.show(stat, parts, onScreen, now);
   };
+  render(0);
+  const isSeen = (now: number) => seen.seen(stat, shown().parts, now);
   const step = (now: number, result: SaveResult) => {
     render(now);
     return result;
@@ -188,13 +204,13 @@ const rowWith = (doc: UserDoc, stat = id) => {
     },
     /** Clear or a pick, on the value shown. */
     act: (now: number, change: StatChange) =>
-      step(now, saveShown(user, stat, change, shown().inUse, sync, now)),
+      step(now, saveShown(user, stat, change, shown().inUse, isSeen(now))),
     /** The Clear of the row's note `index`, on the values shown. */
     clearNote: (now: number, index = 0) => {
       const { notes, values: on } = shown();
       const note = notes[index];
       if (note === undefined) throw new Error(`no note ${String(index)}`);
-      return step(now, clearNote(user, stat, note, on, sync, now));
+      return step(now, clearNote(user, stat, note, on, isSeen(now)));
     },
     /** A draft of `value` that began while `base` was in use, saved. */
     draft: (now: number, value: number, base: number | undefined) =>
@@ -207,7 +223,43 @@ const rowWith = (doc: UserDoc, stat = id) => {
       importElsewhere(user, value);
       render(now);
     },
+    /** This tab saves a change to its doc that this row doesn't show. */
+    edited: (now: number, change: (doc: UserDoc) => UserDoc) => {
+      user.update(change);
+      render(now);
+    },
+    rendered: render,
+    /** The filter hides the row (`true`) or shows it again. */
+    filtered: (now: number, out: boolean) => {
+      filteredOut = out;
+      render(now);
+    },
+    /** The browser hides the tab (`false`) or shows it again. */
+    tab: (now: number, visible: boolean) => {
+      tabVisible = visible;
+      render(now);
+    },
+    /** The user goes to another page: the row unmounts. */
+    left: (now: number) => {
+      seen.hide(stat, now);
+      stopSaves();
+      mounted = false;
+      reported = undefined;
+    },
+    /** And comes back: the row mounts again. */
+    back: (now: number) => {
+      stopSaves = user.onUpdate(seen.saved);
+      mounted = true;
+      render(now);
+    },
   };
+};
+
+/** Stat `stat`'s row in a tab that already has `doc`; see `rowOn`. */
+const rowWith = (doc: UserDoc, stat = id) => {
+  const user = createUserStore(undefined);
+  user.replace(doc, 'uid', false);
+  return rowOn(user, stat);
 };
 const inUseOf = (user: UserStore, stat: string) =>
   manualValue(statsOf(readProfile(user.current().profile))?.[stat]);
@@ -374,5 +426,119 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     row.synced(1600, docWith({ [id]: 120 }));
     expect(row.settle(4000, held, 'mine')).toEqual(done);
     expect(statOf(row.user)).toEqual({ source: 'manual', value: 120 });
+  });
+
+  // Round 2 on #65: a value is seen once on screen for 2 s in one stretch, or saved by this tab.
+  it('asks after the filter shows the row again, until it has shown the value for 2 s (Sol 1)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    // 100 was on screen for 5 s. The filter hides the row, and sync brings in 150 meanwhile.
+    row.filtered(5000, true);
+    row.synced(6000, docWith({ [id]: 150 }));
+    row.filtered(16_000, false);
+    expect(row.act(16_500, clear)).toEqual(asked(150));
+    expect(inUseOf(row.user, id)).toBe(150);
+    expect(row.act(18_000, clear)).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
+  });
+
+  it('asks after the user leaves the page and comes back, until the row has shown the value for 2 s (Sol 1)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    // 150 comes in 0.5 s before the user goes to another page and back.
+    row.synced(5000, docWith({ [id]: 150 }));
+    row.left(5500);
+    row.back(7000);
+    expect(row.act(7500, clear)).toEqual(asked(150));
+    // 170 comes in while the user is on another page.
+    row.left(7600);
+    row.synced(8000, docWith({ [id]: 170 }));
+    row.back(20_000);
+    expect(row.act(20_500, clear)).toEqual(asked(170));
+    expect(row.act(22_000, clear)).toEqual(done);
+  });
+
+  it('counts the 2 s only while the tab is visible, from when it is shown again (Opus 1)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    // The tab is hidden, and 150 comes in meanwhile.
+    row.tab(5000, false);
+    row.synced(6000, docWith({ [id]: 150 }));
+    row.tab(16_000, true);
+    expect(row.act(17_000, clear)).toEqual(asked(150));
+    // 1.5 s on screen, then hidden: shown again, the 2 s start over.
+    row.tab(17_500, false);
+    row.tab(20_000, true);
+    expect(row.act(20_600, clear)).toEqual(asked(150));
+    expect(row.act(22_000, clear)).toEqual(done);
+  });
+
+  it("asks when sync pulls another device's value during this tab's own save (Sol 2, Opus 2)", () => {
+    // B's 100 is not synced, so pulling A's newer 150 first backs it up: storage is full for that.
+    const full = { on: false };
+    const map = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (full.on && key === REPLACED_KEY)
+          throw new DOMException('full', 'QuotaExceededError');
+        map.set(key, value);
+      },
+    };
+    const dated = (doc: UserDoc, updatedAt: string) => ({ ...doc, updatedAt });
+    const mine = dated(docWith({ [id]: 100 }), '2026-11-02T10:00:00.000Z');
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ owner: 'uid-1', synced: false, doc: mine }),
+    );
+    const user = createUserStore(
+      storage,
+      () => new Date('2026-11-05T10:00:00.000Z'),
+    );
+    const cloud = fakeCloud(
+      dated(docWith({ [id]: 150 }), '2026-11-03T10:00:00.000Z'),
+    );
+    full.on = true;
+    startSync(cloud.adapter, 'uid-1', user, {
+      onStatus: () => undefined,
+      debounceMs: 500,
+    });
+    cloud.serverSends();
+    // Signed in first, then the user page opens: sync hears this tab's saves first.
+    const row = rowOn(user);
+    expect(inUseOf(user, id)).toBe(100);
+    // Storage frees up, and B enables a tool: inside that save, sync pulls A's 150.
+    full.on = false;
+    row.edited(10_000, (doc) => withToolEnabled(doc, 'sample', true));
+    expect(inUseOf(user, id)).toBe(150);
+    expect(row.act(10_100, clear)).toEqual(asked(150));
+    expect(inUseOf(user, id)).toBe(150);
+  });
+
+  it('asks when sync brought in a value just before a save of this tab elsewhere, both unrendered (Sol 2)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.user.replace(docWith({ [id]: 150 }), 'uid', false);
+    updateProfile(row.user, setManual(yesNo, true));
+    row.rendered(5000);
+    expect(row.act(5100, clear)).toEqual(asked(150));
+  });
+
+  it('an own save marks seen at once the values it saved, and only those (Sol 3)', () => {
+    const row = rowWith(docWith({ [id]: 100 }, { [id]: '[7]' }));
+    // A's 150 comes in; B's draft of 120 began at 100 and asks. Use mine saves it: Clear acts.
+    row.synced(5000, docWith({ [id]: 150 }, { [id]: '[7]' }));
+    const held = row.draft(5200, 120, 100);
+    expect(held).toEqual(asked(150, { kind: 'set', value: 120 }));
+    expect(row.settle(5300, conflictOf(held), 'mine')).toEqual(done);
+    expect(row.act(5400, clear)).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
+    // A new unused text comes in, then B imports an export that has the stat: that changes the
+    // row, but the text is still unseen.
+    row.synced(6000, docWith({}, { [id]: '[8]' }));
+    row.imported(6200, 300);
+    expect(row.clearNote(6300)).toMatchObject({
+      kind: 'conflict',
+      note: { saved: '[8]' },
+    });
+    expect(row.user.current().profile).toMatchObject({
+      quarantinedManual: { [id]: '[8]' },
+    });
   });
 });

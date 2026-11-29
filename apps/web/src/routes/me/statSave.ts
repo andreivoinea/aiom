@@ -1,4 +1,8 @@
-import type { EffectiveStat, StatValue } from '@aiom/engine';
+import {
+  type EffectiveStat,
+  statDefinitions,
+  type StatValue,
+} from '@aiom/engine';
 import { Result } from 'effect';
 import {
   clearManual,
@@ -161,68 +165,149 @@ export const settleConflict = (
     : { kind: 'done' };
 };
 
-/** A value sync brings in counts as seen once it has been on screen this long (D46). */
+/** A row's value counts as seen once it has been on screen this long (D46). */
 export const SEEN_AFTER_MS = 2000;
 
 /**
- * When a row's saved values last changed by sync: any change but one to a doc this tab saved
- * (`UserStore.onUpdate`). Clear, a pick or a note's Clear less than `SEEN_AFTER_MS` after it asks
- * first. No input is tracked, so no sequence of input events can skip the prompt.
+ * A row's values (`rowValues`) in parts, by key: the effective stat, and each unused value by
+ * where it is saved. Each part is seen or not on its own.
  */
-export interface SyncWatch {
-  /** The row's values changed; `now` is when it shows them. */
-  readonly changed: (now: number) => void;
-  /** True while the latest change by sync is less than `SEEN_AFTER_MS` before `now`. */
-  readonly recent: (now: number) => boolean;
-  /** Stops listening to this tab's saves. */
-  readonly stop: () => void;
+export type RowParts = ReadonlyMap<string, string>;
+
+export const rowParts = (
+  stat: EffectiveStat,
+  unused: readonly UnusedManual[],
+): RowParts =>
+  new Map([
+    ['stat', JSON.stringify(stat)],
+    ...unused.map(
+      (note) => [`${note.field}.${note.key}`, JSON.stringify(note)] as const,
+    ),
+  ]);
+
+/** Each stat's `rowParts` in `doc`, as its row shows them. */
+const partsIn = (doc: UserDoc) => {
+  const view = readProfile(doc.profile);
+  const stats = statsOf(view);
+  const unused = unusedManual(view);
+  return (id: string) => rowParts(stats?.[id] ?? missing, unused.get(id) ?? []);
+};
+
+interface Part {
+  readonly value: string;
+  /** Seen in an earlier stretch on screen, or saved by this tab. */
+  readonly seen: boolean;
+  /** When its current stretch on screen began; `undefined` while off screen. */
+  readonly since: number | undefined;
 }
 
-export const watchSync = (
-  user: Pick<UserStore, 'current' | 'onUpdate'>,
-): SyncWatch => {
-  let own: UserDoc | undefined;
-  let syncedAt = Number.NEGATIVE_INFINITY;
+const seenAt = (part: Part, now: number) =>
+  part.seen || (part.since !== undefined && now - part.since >= SEEN_AFTER_MS);
+
+/**
+ * Which values of each stat's row are seen (D46): on screen for `SEEN_AFTER_MS` in one stretch,
+ * or saved by this tab. On screen means the row is mounted and not filtered out, and the tab is
+ * visible. It lives outside the rows, so it outlasts a remount; a reload starts with nothing seen.
+ * No input is tracked, so no sequence of input events can skip the prompt. `now` is any
+ * monotonic clock in ms.
+ */
+export interface SeenStats {
+  /** Stat `id`'s row shows `parts` at `now`, on screen or not. A part that changed starts unseen. */
+  readonly show: (
+    id: string,
+    parts: RowParts,
+    onScreen: boolean,
+    now: number,
+  ) => void;
+  /** Stat `id`'s row left the page at `now`. */
+  readonly hide: (id: string, now: number) => void;
+  /** This tab saved `saved` over `previous` (`UserStore.onUpdate`): each part it changed is seen. */
+  readonly saved: (saved: UserDoc, previous: UserDoc) => void;
+  /** True when every one of `parts` of stat `id`'s row is seen at `now`. */
+  readonly seen: (id: string, parts: RowParts, now: number) => boolean;
+}
+
+export const createSeenStats = (): SeenStats => {
+  const rows = new Map<string, ReadonlyMap<string, Part>>();
+  const show: SeenStats['show'] = (id, parts, onScreen, now) => {
+    const before = rows.get(id);
+    const next = new Map<string, Part>();
+    for (const [key, value] of parts) {
+      const part = before?.get(key);
+      if (part?.value !== value)
+        next.set(key, {
+          value,
+          seen: false,
+          since: onScreen ? now : undefined,
+        });
+      else if (onScreen) next.set(key, { ...part, since: part.since ?? now });
+      else next.set(key, { value, seen: seenAt(part, now), since: undefined });
+    }
+    rows.set(id, next);
+  };
   return {
-    changed: (now) => {
-      if (user.current() !== own) syncedAt = now;
+    show,
+    hide: (id, now) => {
+      const row = rows.get(id);
+      if (row === undefined) return;
+      show(
+        id,
+        new Map([...row].map(([key, { value }]) => [key, value])),
+        false,
+        now,
+      );
     },
-    recent: (now) => now - syncedAt < SEEN_AFTER_MS,
-    stop: user.onUpdate(() => {
-      own = user.current();
-    }),
+    saved: (saved, previous) => {
+      const before = partsIn(previous);
+      const after = partsIn(saved);
+      for (const { id } of statDefinitions) {
+        const was = before(id);
+        const changed = [...after(id)].filter(
+          ([key, value]) => was.get(key) !== value,
+        );
+        if (changed.length === 0) continue;
+        const row = new Map(rows.get(id));
+        for (const [key, value] of changed)
+          row.set(key, { value, seen: true, since: undefined });
+        rows.set(id, row);
+      }
+    },
+    seen: (id, parts, now) => {
+      const row = rows.get(id);
+      return [...parts].every(([key, value]) => {
+        const part = row?.get(key);
+        return part?.value === value && seenAt(part, now);
+      });
+    },
   };
 };
 
 /**
- * Clear or a pick at `now`, on the manual value the row shows (`shown`): saved unless the latest
- * doc no longer has it (`saveStat`). Less than `SEEN_AFTER_MS` after a sync changed the row, it
- * asks first and saves nothing: the user may have aimed at the value before.
+ * Clear or a pick, on the manual value the row shows (`shown`): saved unless the latest doc no
+ * longer has it (`saveStat`). While the row's values are not `seen`, it asks first and saves
+ * nothing: the user may have aimed at the value before.
  */
 export const saveShown = (
   user: User,
   id: string,
   change: StatChange,
   shown: StatValue | undefined,
-  sync: SyncWatch,
-  now: number,
+  seen: boolean,
 ): SaveResult =>
-  sync.recent(now)
-    ? { kind: 'conflict', mine: change, saved: savedValue(user, id) }
-    : saveStat(user, id, change, shown);
+  seen
+    ? saveStat(user, id, change, shown)
+    : { kind: 'conflict', mine: change, saved: savedValue(user, id) };
 
 /**
- * A note's Clear at `now`, on the note and the row values (`rowValues`) shown: cleared unless the
- * latest doc no longer has those. Like `saveShown`, it asks first less than `SEEN_AFTER_MS` after
- * a sync changed the row.
+ * A note's Clear, on the note and the row values (`rowValues`) shown: cleared unless the latest
+ * doc no longer has those. Like `saveShown`, it asks first while the row's values are not `seen`.
  */
 export const clearNote = (
   user: User,
   id: string,
   note: UnusedManual,
   values: string,
-  sync: SyncWatch,
-  now: number,
+  seen: boolean,
 ): SaveResult => {
   const held: NoteConflict = {
     kind: 'conflict',
@@ -230,5 +315,5 @@ export const clearNote = (
     note,
     values,
   };
-  return sync.recent(now) ? held : settleNote(user, id, held, true);
+  return seen ? settleNote(user, id, held, true) : held;
 };

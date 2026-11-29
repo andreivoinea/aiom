@@ -34,14 +34,15 @@ import {
 import {
   clearNote,
   type Conflict,
+  createSeenStats,
   notesOf,
+  rowParts,
   rowValues,
   type SaveResult,
   saveShown,
   saveStat,
   settleConflict,
   type StatChange,
-  watchSync,
 } from './statSave';
 import { Section } from './Section';
 
@@ -70,6 +71,9 @@ const ignoreRepeat = (event: KeyboardEvent) => {
   if (event.key === 'Enter' && event.repeat) event.preventDefault();
 };
 
+/** Which values each row has shown long enough (D46): kept across route changes and remounts. */
+const seen = createSeenStats();
+
 const byCategory = statCategories
   .map((category) => ({
     category,
@@ -84,6 +88,8 @@ function StatRow(props: {
   /** Saved manual values of this stat the engine rejects. */
   readonly unused: readonly UnusedManual[];
   readonly hidden: boolean;
+  /** Not filtered out, and the tab is visible: the time its values are seen runs (D46). */
+  readonly onScreen: boolean;
 }) {
   const user = useContext(UserContext);
   const id = createUniqueId();
@@ -97,17 +103,20 @@ function StatRow(props: {
   /** The manual value in use when the draft started: its commit is checked against it. */
   let base: { readonly value: StatValue | undefined } | undefined;
   const inUse = () => manualValue(props.stat);
-  /** When sync last changed what Clear, a pick or a note's Clear acts on (D46). */
-  const sync = watchSync(user);
-  onCleanup(sync.stop);
+  /** What Clear, a pick or a note's Clear acts on: they ask first until it is seen (D46). */
   const values = createMemo(() => rowValues(props.stat, props.unused));
+  const parts = createMemo(() => rowParts(props.stat, props.unused));
   createEffect(
-    values,
-    () => {
-      sync.changed(performance.now());
+    () => ({ shown: parts(), onScreen: props.onScreen }),
+    ({ shown, onScreen }) => {
+      seen.show(props.definition.id, shown, onScreen, performance.now());
     },
-    { defer: true },
   );
+  onCleanup(() => {
+    seen.hide(props.definition.id, performance.now());
+  });
+  const isSeen = () =>
+    seen.seen(props.definition.id, parts(), performance.now());
   const stored = () =>
     props.stat.source === 'manual' ? inputText(props.stat.value) : '';
   const source = () =>
@@ -137,14 +146,7 @@ function StatRow(props: {
   };
   /** Clear or a pick, on the value the row shows. */
   const act = (change: StatChange) =>
-    saveShown(
-      user,
-      props.definition.id,
-      change,
-      inUse(),
-      sync,
-      performance.now(),
-    );
+    saveShown(user, props.definition.id, change, inUse(), isSeen());
   const commit = (raw: string, apply: (change: StatChange) => SaveResult) => {
     const input = parseStatInput(props.definition, raw);
     if (input.kind === 'error') {
@@ -170,8 +172,7 @@ function StatRow(props: {
       props.definition.id,
       note,
       values(),
-      sync,
-      performance.now(),
+      isSeen(),
     );
     if (result.kind === 'conflict') {
       show(result);
@@ -351,6 +352,18 @@ export function ManualStatsSection() {
   const view = createMemo(() => readProfile(user.doc.profile));
   const stats = createMemo(() => statsOf(view()));
   const unused = createMemo(() => unusedManual(view()));
+  // This tab's saves are seen (D46), from the doc each one saved.
+  onCleanup(user.onUpdate(seen.saved));
+  const [tabVisible, setTabVisible] = createSignal(
+    document.visibilityState === 'visible',
+  );
+  const onVisibility = () => {
+    setTabVisible(document.visibilityState === 'visible');
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  onCleanup(() => {
+    document.removeEventListener('visibilitychange', onVisibility);
+  });
   const [query, setQuery] = createSignal('');
   // Groups the user opened without a filter, kept for when it is cleared. A filter opens every
   // group except those the user closed since it last changed.
@@ -435,6 +448,7 @@ export function ManualStatsSection() {
                           }
                           unused={unused().get(definition.id) ?? []}
                           hidden={!shown().has(definition)}
+                          onScreen={shown().has(definition) && tabVisible()}
                         />
                       )}
                     </For>

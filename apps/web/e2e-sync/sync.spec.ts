@@ -265,6 +265,12 @@ test('a key held on Apply import does not replace a newer export another device 
   await expect(importer(a)).toContainText('Current export: v2.2.21');
 });
 
+/**
+ * Clear and the select ask first until a value has been on screen this long, and a page load
+ * starts with none seen (D46).
+ */
+const SEEN_AFTER_MS = 2000;
+
 /** The manual-stats row whose label is exactly `label`, after filtering for it. */
 const statRow = async (page: Page, label: string) => {
   const stats = page
@@ -354,6 +360,8 @@ test('a yes/no pick begun before another device saved the stat asks before repla
   const label = 'Auto-Bomber Unlocked';
   const rowA = await statRow(a, label);
   const selectA = rowA.getByLabel(label, { exact: true });
+  // A's row is on screen since A signed in: let its value count as seen.
+  await a.waitForTimeout(SEEN_AFTER_MS);
   await selectA.selectOption('Yes');
   const rowB = await statRow(b, label);
   await expect(rowB).toContainText('Yes (manual)');
