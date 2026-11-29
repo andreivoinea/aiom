@@ -70,7 +70,9 @@ describe('stat-key registry coverage (D30)', () => {
     // A root export that holds labels is a scope package's export, so its labels are resolved in
     // that package's scope (by origin: a label text another package also has is no proof).
     const walked = new Set<unknown>(
-      Object.values(packages).flatMap((module) => Object.values(module)),
+      Object.values(packages).flatMap((module) =>
+        Object.values<unknown>(module),
+      ),
     );
     const outside = Object.entries(data)
       .filter(([, value]) => statLabels(value).length > 0 && !walked.has(value))
