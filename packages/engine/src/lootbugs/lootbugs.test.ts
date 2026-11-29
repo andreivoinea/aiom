@@ -46,6 +46,23 @@ describe('weighted buffs (Lootbugs rev 31651)', () => {
     expect(chances.get('free_cherry_charges')).toBe(0);
   });
 
+  it('Cherry Charges weighs 20 or its later 0, as the caller picks: Gems 30/166 or 30/146', () => {
+    const first = lootbugBuffChances(lootbugData.lootbugBuffs, 'free', late);
+    expect(first.get('free_cherry_charges')).toBeCloseTo(20 / 166, 12);
+    expect(first.get('free_gems')).toBeCloseTo(30 / 166, 12);
+    const later = lootbugBuffChances(lootbugData.lootbugBuffs, 'free', late, {
+      laterWeight: true,
+    });
+    expect(later.get('free_cherry_charges')).toBe(0);
+    expect(later.get('free_gems')).toBeCloseTo(30 / 146, 12);
+    // Buffs without a later weight keep their weight.
+    expect(
+      lootbugBuffWeight(buff('free_2x_star_spawn_rate'), late, {
+        laterWeight: true,
+      }),
+    ).toBe(26);
+  });
+
   it('a late gem roll holds Archaeology Banked Seconds once: 8 of 140', () => {
     const chances = lootbugBuffChances(lootbugData.lootbugBuffs, 'gem', late);
     const arch = [...chances.keys()].filter((id) => id.includes('archaeology'));

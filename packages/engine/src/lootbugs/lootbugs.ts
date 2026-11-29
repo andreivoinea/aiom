@@ -13,12 +13,27 @@ export function weightChance(
   return weight / total;
 }
 
+export interface LootbugWeightOptions {
+  /**
+   * Use a buff's `laterWeight` (Cherry Charges `20-0`). The page gives no trigger for it, so
+   * the caller picks the scenario. Default `false`: the first weight.
+   */
+  readonly laterWeight?: boolean;
+}
+
 /**
  * A buff's weight for the player `valueOf` describes: 0 while its requirement is unmet,
- * otherwise the weight of its first met weight change, else its base weight.
+ * otherwise its `laterWeight` when `options.laterWeight` asks for it, else the weight of its
+ * first met weight change, else its base weight.
  */
-export function lootbugBuffWeight(buff: LootbugBuff, valueOf: ValueOf): number {
+export function lootbugBuffWeight(
+  buff: LootbugBuff,
+  valueOf: ValueOf,
+  options: LootbugWeightOptions = {},
+): number {
   if (buff.requirement && !requirementMet(buff.requirement, valueOf)) return 0;
+  if (options.laterWeight === true && buff.laterWeight !== undefined)
+    return buff.laterWeight;
   const change = buff.weightChanges?.find((c) =>
     requirementMet(c.requirement, valueOf),
   );
@@ -30,10 +45,11 @@ export function lootbugBuffChances(
   buffs: readonly LootbugBuff[],
   kind: LootbugBuff['kind'],
   valueOf: ValueOf,
+  options: LootbugWeightOptions = {},
 ): ReadonlyMap<string, number> {
   const pool = buffs
     .filter((b) => b.kind === kind)
-    .map((b) => [b.id, lootbugBuffWeight(b, valueOf)] as const);
+    .map((b) => [b.id, lootbugBuffWeight(b, valueOf, options)] as const);
   const weights = pool.map(([, w]) => w);
   return new Map(pool.map(([id, w]) => [id, weightChance(w, weights)]));
 }
