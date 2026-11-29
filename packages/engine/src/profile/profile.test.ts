@@ -327,11 +327,27 @@ describe('decodeProfile', () => {
       future_card_levels: { c1: 3 },
     };
     const loaded = Effect.runSync(decodeProfile({ ...imported, manual }));
-    expect(loaded.stored.manual).toEqual(manual);
+    expect(loaded.stored.manual).toEqual({
+      player_level: '120',
+      bomb_damage: 7,
+    });
+    expect(loaded.stored.quarantinedManual).toEqual({
+      orion_cap: 'null',
+      future_card_levels: '{"c1":3}',
+    });
     expect(loaded.export?.stats).toEqual({ obelisk_level: 71 });
     expect(loaded.issues).toEqual([
       { path: 'manual.player_level', message: 'Expected number, got "120"' },
-      { path: 'manual.orion_cap', message: 'Expected number, got null' },
+      {
+        path: 'quarantinedManual.orion_cap',
+        message:
+          'Kept as JSON text and not used (not a number, boolean or string): null',
+      },
+      {
+        path: 'quarantinedManual.future_card_levels',
+        message:
+          'Kept as JSON text and not used (not a number, boolean or string): {"c1":3}',
+      },
     ]);
     expect(effectiveStats(loaded)).toMatchObject({
       obelisk_level: { source: 'export', value: 71 },
@@ -342,6 +358,84 @@ describe('decodeProfile', () => {
     expect(set(loaded.stored, 'player_level', 120).manual.player_level).toBe(
       120,
     );
+  });
+
+  it('quarantines manual values Firestore or JSON cannot save as they are', () => {
+    const saved = {
+      ...emptyProfile(t0),
+      manual: {
+        player_level: [[7]],
+        orion_cap: { level: [5] },
+        bomb_damage: 7,
+      },
+    };
+    const loaded = Effect.runSync(decodeProfile(saved));
+    expect(loaded.stored.manual).toEqual({ bomb_damage: 7 });
+    expect(loaded.stored.quarantinedManual).toEqual({
+      player_level: '[[7]]',
+      orion_cap: '{"level":[5]}',
+    });
+    expect(loaded.issues.map((issue) => issue.path)).toEqual([
+      'quarantinedManual.player_level',
+      'quarantinedManual.orion_cap',
+    ]);
+    expect(effectiveStats(loaded)).toMatchObject({
+      player_level: { source: 'missing' },
+      orion_cap: { source: 'missing' },
+      bomb_damage: { source: 'manual', value: 7 },
+    });
+    // Editing another stat keeps them, through a JSON save and load.
+    const edited = set(loaded.stored, 'mana_regen_per_minute', 4);
+    const reloaded = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(edited))),
+    );
+    expect(reloaded.stored).toEqual(edited);
+    expect(reloaded.issues).toEqual(loadProfile(edited).issues);
+    expect(reloaded.issues).toHaveLength(2);
+    // Setting or clearing the same id replaces or removes them.
+    const fixed = set(reloaded.stored, 'player_level', 120);
+    expect(fixed.quarantinedManual).toEqual({ orion_cap: '{"level":[5]}' });
+    const cleared = clearManualStat(fixed, 'orion_cap', t2);
+    expect(cleared.quarantinedManual).toEqual({});
+    expect(loadProfile(cleared).issues).toEqual([]);
+  });
+
+  it('drops manual values JSON cannot store and says so', () => {
+    const json =
+      '{"schemaVersion":1,"updatedAt":"2026-11-01T10:00:00.000Z",' +
+      '"manual":{"player_level":1e400,"orion_cap":[1,-1e400],"bomb_damage":7}}';
+    const fromJson = Effect.runSync(decodeProfile(JSON.parse(json)));
+    expect(fromJson.stored.manual).toEqual({ bomb_damage: 7 });
+    expect(fromJson.stored.quarantinedManual).toBeUndefined();
+    expect(fromJson.issues).toEqual([
+      {
+        path: 'manual.player_level',
+        message: 'Dropped: JSON cannot store Infinity',
+      },
+      {
+        path: 'manual.orion_cap',
+        message: 'Dropped: JSON cannot store this value exactly',
+      },
+    ]);
+    // Firestore can hold NaN; JSON cannot.
+    const nan = Effect.runSync(
+      decodeProfile({
+        ...emptyProfile(t0),
+        manual: { player_level: Number.NaN },
+      }),
+    );
+    expect(nan.stored.manual).toEqual({});
+    expect(nan.issues).toEqual([
+      {
+        path: 'manual.player_level',
+        message: 'Dropped: JSON cannot store NaN',
+      },
+    ]);
+    const reloaded = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(fromJson.stored))),
+    );
+    expect(reloaded.stored).toEqual(fromJson.stored);
+    expect(reloaded.issues).toEqual([]);
   });
 
   it('rejects invalid saved data with readable issues', () => {

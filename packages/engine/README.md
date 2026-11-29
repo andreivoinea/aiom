@@ -40,22 +40,28 @@ own dependency to do that (it is in our stack).
 | `excelSerialToIso(serial)`               | Export `time` → ISO timestamp (read as UTC).                                                                                                                                               |
 | `emptyProfile(now)`                      | New `Profile`.                                                                                                                                                                             |
 | `applyImport(profile, parsed, now)`      | Sets `profile.export.text` to `parsed.text` and `importedAt` to `now`. Keeps `manual` and other fields of the stored export.                                                               |
-| `setManualStat(profile, id, value, now)` | Sets any known stat that the stored export has no usable value for. Checks kind/min/max. Fails with `ManualStatError`.                                                                     |
-| `clearManualStat(profile, id, now)`      | Removes a stored manual value (shadowed, invalid or unknown ids too).                                                                                                                      |
-| `decodeProfile(input)`                   | Persisted JSON (Firestore, localStorage) → `LoadedProfile`. Fails with `ProfileDecodeError` only on a broken profile shape.                                                                |
+| `setManualStat(profile, id, value, now)` | Sets any known stat that the stored export has no usable value for. Checks kind/min/max. Replaces a quarantined value of the id. Fails with `ManualStatError`.                             |
+| `clearManualStat(profile, id, now)`      | Removes a stored manual value (shadowed, invalid, quarantined or unknown ids too).                                                                                                         |
+| `decodeProfile(input)`                   | Persisted JSON (Firestore, localStorage) → `LoadedProfile`, with manual values sorted (see below). Fails with `ProfileDecodeError` only on a broken profile shape.                         |
 | `loadProfile(profile)`                   | `Profile` → `LoadedProfile { stored, export, issues }`: the stored export parsed with this version, and stored values it cannot use.                                                       |
 | `effectiveStats(loaded)`                 | Every known stat by id: `{ source: 'export', value, shadowed? }`, `{ source: 'manual', value }` or `{ source: 'missing' }`.                                                                |
 | `statDefinitions`, ...                   | Stat registry from `@aiom/data`, re-exported: `{ id, label, category, kind, min?, max?, source, exportKey?, description? }`.                                                               |
 
-- **Store only `Profile`**: `{ schemaVersion: 1, export?: { text, importedAt }, manual, updatedAt }`.
-  It holds strings, numbers, booleans and maps, so it can be saved as-is; export text over
-  250,000 characters is rejected so the document stays under Firestore's 1 MiB limit. Everything
-  else (`ParsedExport`, `issues`, effective stats) is derived on load with the current registry.
-- **Nothing is dropped.** Unknown export keys and unusable values stay in `export.text`. Invalid
-  manual values of any JSON type (`issues`: `manual.<id>`) and unknown manual ids stay in
-  `manual`; one bad value never hides the others or the export. Fields written by a newer AIOM
-  version are kept through load, edit and save. The `Profile` type leaves them out; they stay on
-  the decoded object, so edit it with a spread as the functions above do.
+- **Store only `Profile`**:
+  `{ schemaVersion: 1, export?: { text, importedAt }, manual, quarantinedManual?, updatedAt }`.
+  It holds strings, finite numbers, booleans and maps, so it saves to Firestore or JSON as-is and
+  loads back the same; export text over 250,000 characters is rejected so the document stays
+  under Firestore's 1 MiB limit. Everything else (`ParsedExport`, `issues`, effective stats) is
+  derived on load with the current registry.
+- **Nothing usable is dropped.** Unknown export keys and unusable values stay in `export.text`.
+  A saved manual value that is a number, boolean or string stays in `manual`, invalid or not
+  (`issues`: `manual.<id>`). Any other value moves to `quarantinedManual` as JSON text
+  (`quarantinedManual.<id>`), because Firestore rejects nested arrays; it is kept through load,
+  edit and save and never used. Only a value JSON cannot store exactly (`Infinity`, `NaN`, also
+  inside an array) is dropped, with a `manual.<id>` issue saying so. Unknown manual ids are kept.
+  One bad value never hides the others or the export. Fields written by a newer AIOM version are
+  kept through load, edit and save. The `Profile` type leaves them out; they stay on the decoded
+  object, so edit it with a spread as the functions above do.
 - **Effective value**: the stored export's value when it has a usable one (the stat's kind and
   min/max are checked as for manual values), otherwise a valid manual value. A manual value the
   export hides is returned as `shadowed`, so the UI can offer `clearManualStat`.
