@@ -671,3 +671,35 @@ describe('startSync without browser storage', () => {
     expect(statuses.at(-1)).toBe('synced');
   });
 });
+
+describe('startSync status while an edit waits for the debounce', () => {
+  const inStep = () => {
+    const cloud = fakeCloud(monday);
+    const local = localWith(monday);
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    return { cloud, local, statuses };
+  };
+
+  it('shows saving as soon as an edit is made', () => {
+    const { local, statuses } = inStep();
+    local.update((d) => withToolEnabled(d, 'a', true));
+    expect(statuses.at(-1)).toBe('saving');
+  });
+
+  it('an ack for an older write never shows synced while a newer edit waits', async () => {
+    const { cloud, local, statuses } = inStep();
+    cloud.goOffline();
+    local.update((d) => withToolEnabled(d, 'a', true));
+    await vi.runAllTimersAsync();
+    local.update((d) => withToolEnabled(d, 'b', true));
+    cloud.goOnline(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cloud.writes).toHaveLength(1);
+    expect(statuses.at(-1)).toBe('saving');
+
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(local.current());
+    expect(statuses.at(-1)).toBe('synced');
+  });
+});
