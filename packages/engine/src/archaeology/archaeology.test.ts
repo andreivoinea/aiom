@@ -134,4 +134,13 @@ describe('lootbugArchSeconds', () => {
     expect(lootbugArchSeconds(2, 200)).toBe(406);
     expect(lootbugArchSeconds(2, 350)).toBe(406);
   });
+
+  it('rejects a negative or non-finite stage at any ascension', () => {
+    expect(() => lootbugArchSeconds(1, -5)).toThrow(RangeError);
+    expect(() => lootbugArchSeconds(0, -5)).toThrow(RangeError);
+    expect(() => lootbugArchSeconds(1, Number.NaN)).toThrow(RangeError);
+    expect(() => lootbugArchSeconds(1, Number.POSITIVE_INFINITY)).toThrow(
+      RangeError,
+    );
+  });
 });

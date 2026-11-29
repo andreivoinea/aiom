@@ -64,6 +64,11 @@ export function lootbugArchSeconds(
   ascension: ArchAscension,
   highestStage: number,
 ): number {
+  if (!Number.isFinite(highestStage) || highestStage < 0) {
+    throw new RangeError(
+      `highest stage ${String(highestStage)} must be a non-negative number`,
+    );
+  }
   if (ascension === 0) return 600;
   return 2 * Math.min(highestStage, 200) + 6;
 }
