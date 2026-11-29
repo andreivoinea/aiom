@@ -14,6 +14,7 @@ export const source = {
 export const lootbugStatMenus = [
   {
     stat: 'Lootbug Spawn Rate Multiplier',
+    base: { value: 20 },
     menus: [
       {
         menu: 'Drones',
@@ -126,8 +127,12 @@ export const lootbugStatMenus = [
         menu: 'Stargazing',
         stacking: 'add',
         sources: [
-          { name: 'Ophiuchus', stacking: 'add' },
-          { name: 'Super Star Upgrades' },
+          {
+            group: [
+              { name: 'Ophiuchus', stacking: 'add' },
+              { name: 'Super Star Upgrades' },
+            ],
+          },
           { name: '8th Black Hole bonus (Multiplies everything)' },
         ],
       },

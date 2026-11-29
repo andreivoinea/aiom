@@ -34,7 +34,7 @@ export const lootfrogStatMenus = [
   },
   {
     stat: 'Lootfrog Capacity',
-    base: { value: 5 },
+    base: { value: 5, unit: '' },
     menus: [
       {
         menu: 'Store',
@@ -136,7 +136,7 @@ export const lootfrogStatMenus = [
   },
   {
     stat: 'Golden Lootfrog Multiplier',
-    base: { value: 2 },
+    base: { value: 2, unit: 'x' },
     menus: [
       {
         menu: 'Lootfrogs',
@@ -211,7 +211,7 @@ export const lootfrogStatMenus = [
   },
   {
     stat: 'Big Lootfrog Multi',
-    base: { value: 5 },
+    base: { value: 5, unit: 'x' },
     menus: [
       {
         menu: 'Cards',
@@ -245,5 +245,5 @@ export const lootfrogStatMenus = [
       },
     ],
   },
-  { stat: 'Massive Lootfrog Multi', base: { value: 3 }, menus: [] },
+  { stat: 'Massive Lootfrog Multi', base: { value: 3, unit: 'x' }, menus: [] },
 ] satisfies readonly StatListing[];
