@@ -25,6 +25,10 @@ export const DroneSuit = Schema.Struct({
     obeliskLevel: Level,
   }),
   equipped: Effects,
+  /** Source id of the suit's upgrade row, e.g. `Bear DroneUpgradeLevel`. */
+  upgradeSourceId: SourceId,
+  /** When `perUpgradeLevel` counts, e.g. `Bear Drone Equipped >= 1`. */
+  upgradeRequirement: Requirement,
   perUpgradeLevel: Effects,
   fuelled: Effects,
   perFuelGrade: Effects,

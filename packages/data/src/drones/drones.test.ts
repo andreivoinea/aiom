@@ -155,6 +155,30 @@ describe('drone values match the wiki', () => {
     expect(byId(data.elixirBuffs, '2x_game_speed').duration).toBe(120);
   });
 
+  it('suit upgrades keep their source id and equip requirement (User:Painezor/Drones/data rev 29667)', () => {
+    expect(byId(data.droneSuits, 'bomb_bear')).toMatchObject({
+      upgradeSourceId: 'Bear DroneUpgradeLevel',
+      upgradeRequirement: {
+        mode: 'AND',
+        criteria: [
+          { criteriaId: 'Bear Drone Equipped', operator: '>=', criterion: 1 },
+        ],
+      },
+    });
+    for (const suit of data.droneSuits) {
+      expect(suit.upgradeSourceId).toBe(
+        `${suit.sourceId.replace(' Drone', '')} DroneUpgradeLevel`,
+      );
+      expect(suit.upgradeRequirement.criteria).toEqual([
+        {
+          criteriaId: `${suit.sourceId} Equipped`,
+          operator: '>=',
+          criterion: 1,
+        },
+      ]);
+    }
+  });
+
   it('base grade XP (Calculator:DroneGrade rev 27293)', () => {
     expect(gradeXp.droneBaseGradeXp.bomb_bear).toBe(2000);
     expect(gradeXp.droneBaseGradeXp.angler).toBe(22500);
