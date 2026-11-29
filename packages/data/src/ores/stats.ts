@@ -336,7 +336,7 @@ export const oreStatListings: readonly StatListing[] = [
         menu: 'Skill-Tree',
         stacking: 'multiply',
         sources: [
-          { refs: ['Skill-Tree#PerfectGold'], stacking: 'multiply' },
+          { refs: ['Skill-Tree#PerfectGold'], stacking: 'add' },
           {
             refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'],
             stacking: 'multiply',

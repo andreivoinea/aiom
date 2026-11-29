@@ -1,6 +1,7 @@
 import {
   bombStatListings,
   chestStats,
+  oreStatListings,
   type Stacking,
   type StatFormat,
   type StatListing,
@@ -118,6 +119,16 @@ describe('the committed listings', () => {
         'Bombs#tabber-Golden_3': { factor: 2 },
       }),
     ).toBe(12);
+  });
+
+  it('adds Perfect Gold to the Golden Floor Multiplier base: 5 + 2 = 7', () => {
+    // Stats/Ore rev 32127: the Perfect Gold line "Adds to the 5x base multiplier", though it is
+    // marked ×. Its Golden Floor Ore Multiplier +2x (Skill-Tree rev 32714) is a base add.
+    expect(
+      committed(oreStatListings, 'Golden Floor Multiplier', 'ores', {
+        'Skill-Tree#PerfectGold': { toBase: 2 },
+      }),
+    ).toBe(7);
   });
 });
 
