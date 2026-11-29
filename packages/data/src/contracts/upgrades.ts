@@ -27,6 +27,7 @@ export const sources = [
 export const contractUpgrades = [
   {
     id: 'w1_pickaxe_damage_per_contract_complete',
+    jsonIndex: 0,
     world: 1,
     name: 'Pickaxe Damage Per Contract Complete',
     baseMaxLevel: 1,
@@ -67,6 +68,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_triple_craft_chance',
+    jsonIndex: 1,
     world: 1,
     name: 'Triple Craft Chance',
     baseMaxLevel: 5,
@@ -80,6 +82,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_pickaxe_super_crit_chance',
+    jsonIndex: 2,
     world: 1,
     name: 'Pickaxe Super Crit Chance',
     baseMaxLevel: 5,
@@ -93,6 +96,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_bomb_recharge_rate',
+    jsonIndex: 3,
     world: 1,
     name: 'Bomb Recharge Rate',
     baseMaxLevel: 5,
@@ -113,6 +117,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_exp_gain',
+    jsonIndex: 4,
     world: 1,
     name: 'EXP Gain',
     baseMaxLevel: 5,
@@ -133,6 +138,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_pickaxe_crit_damage',
+    jsonIndex: 5,
     world: 1,
     name: 'Pickaxe Crit Damage',
     baseMaxLevel: 5,
@@ -148,6 +154,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_pickaxe_damage',
+    jsonIndex: 6,
     world: 1,
     name: 'Pickaxe Damage',
     baseMaxLevel: 3,
@@ -168,6 +175,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_upgrade_bar_cost',
+    jsonIndex: 7,
     world: 1,
     name: 'Upgrade Bar Cost',
     baseMaxLevel: 3,
@@ -188,6 +196,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_prestige_point_gain',
+    jsonIndex: 8,
     world: 1,
     name: 'Prestige Point Gain',
     baseMaxLevel: 3,
@@ -208,6 +217,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w1_10x_craft_chance',
+    jsonIndex: 9,
     world: 1,
     name: '10x Craft Chance',
     baseMaxLevel: 1,
@@ -221,6 +231,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_bomb_damage_per_contract_complete',
+    jsonIndex: 10,
     world: 2,
     name: 'Bomb Damage Per Contract Complete',
     baseMaxLevel: 1,
@@ -254,6 +265,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_ore_sell_price',
+    jsonIndex: 11,
     world: 2,
     name: 'Ore Sell Price',
     baseMaxLevel: 10,
@@ -274,6 +286,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_vein_income_multiplier',
+    jsonIndex: 12,
     world: 2,
     name: 'Vein Income Multiplier',
     baseMaxLevel: 5,
@@ -294,6 +307,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_pickaxe_and_bomb_ultra_crit_chance',
+    jsonIndex: 13,
     world: 2,
     name: 'Pickaxe and Bomb Ultra Crit Chance',
     baseMaxLevel: 5,
@@ -310,6 +324,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_golden_floor_multiplier',
+    jsonIndex: 14,
     world: 2,
     name: 'Golden Floor Multiplier',
     baseMaxLevel: 5,
@@ -331,6 +346,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_golden_vein_chance',
+    jsonIndex: 15,
     world: 2,
     name: 'Golden Vein Chance',
     baseMaxLevel: 5,
@@ -345,6 +361,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_super_star_spawn_rate',
+    jsonIndex: 16,
     world: 2,
     name: 'Super Star Spawn Rate',
     baseMaxLevel: 5,
@@ -366,6 +383,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_base_game_speed',
+    jsonIndex: 17,
     world: 2,
     name: 'Base Game Speed',
     baseMaxLevel: 10,
@@ -387,6 +405,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_rainbow_floor_multi',
+    jsonIndex: 18,
     world: 2,
     name: 'Rainbow Floor Multi',
     baseMaxLevel: 10,
@@ -408,6 +427,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w2_super_star_supernova_chance',
+    jsonIndex: 19,
     world: 2,
     name: 'Super Star Supernova Chance',
     baseMaxLevel: 10,
@@ -424,6 +444,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w3_rainbow_floor_chance',
+    jsonIndex: 20,
     world: 3,
     name: 'Rainbow Floor Chance',
     baseMaxLevel: 10,
@@ -438,6 +459,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w3_golden_ore_chance',
+    jsonIndex: 21,
     world: 3,
     name: 'Golden Ore Chance',
     baseMaxLevel: 15,
@@ -452,6 +474,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w3_pickaxe_and_bomb_omega_crit_chance',
+    jsonIndex: 22,
     world: 3,
     name: 'Pickaxe & Bomb Omega Crit Chance',
     baseMaxLevel: 15,
@@ -469,6 +492,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w3_pickaxe_and_bomb_damage',
+    jsonIndex: 23,
     world: 3,
     name: 'Pickaxe & Bomb Damage',
     baseMaxLevel: 5,
@@ -486,6 +510,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w3_star_supergiant_chance',
+    jsonIndex: 24,
     world: 3,
     name: 'Star Supergiant Chance',
     baseMaxLevel: 5,
@@ -504,6 +529,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w3_super_star_supergiant_chance',
+    jsonIndex: 25,
     world: 3,
     name: 'Super Star Supergiant Chance',
     baseMaxLevel: 5,
@@ -520,6 +546,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w4_rainbow_vein_multiplier',
+    jsonIndex: 26,
     world: 4,
     name: 'Rainbow Vein Multiplier',
     baseMaxLevel: 5,
@@ -541,6 +568,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w4_prismatic_floor_multi',
+    jsonIndex: 27,
     world: 4,
     name: 'Prismatic Floor Multi',
     baseMaxLevel: 5,
@@ -562,6 +590,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w4_all_star_multiplier',
+    jsonIndex: 28,
     world: 4,
     name: 'All Star Multiplier',
     baseMaxLevel: 5,
@@ -583,6 +612,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w4_lootfrog_triple_spawn_chance',
+    jsonIndex: 29,
     world: 4,
     name: 'Lootfrog Triple Spawn Chance',
     baseMaxLevel: 5,
@@ -599,6 +629,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w4_golden_void_portal_chance',
+    jsonIndex: 30,
     world: 4,
     name: 'Golden Void Portal Chance',
     baseMaxLevel: 5,
@@ -615,6 +646,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w4_all_radiant_multis',
+    jsonIndex: 31,
     world: 4,
     name: 'All Radiant Multis',
     baseMaxLevel: 5,
@@ -642,6 +674,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w4_rune_craft_multi',
+    jsonIndex: 32,
     world: 4,
     name: 'Rune Craft Multi',
     baseMaxLevel: 5,
@@ -663,6 +696,7 @@ export const contractUpgrades = [
   },
   {
     id: 'w4_all_portal_multi',
+    jsonIndex: 33,
     world: 4,
     name: 'All Portal Multi',
     baseMaxLevel: 5,

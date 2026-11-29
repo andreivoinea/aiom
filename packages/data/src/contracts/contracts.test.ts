@@ -54,6 +54,24 @@ describe('contracts data', () => {
     expect(byId.get('w1_exp_gain')?.minObelisk).toBeUndefined();
   });
 
+  it('fits the example export in page order (Guides/Working With ExportStats/example.json rev 26131)', () => {
+    // v2.2.20 `contracts_array`: every level is within the cap at its page index, and the cap-24
+    // W2 upgrades (11, 17, 19) and the cap-17 W1 ones (6, 8) sit at their caps.
+    const exported = [
+      15, 19, 7, 19, 19, 19, 17, 12, 17, 9, 9, 24, 19, 1, 13, 19, 19, 24, 12,
+      24, 22, 17, 24, 19, 19, 19, 1, 4, 19, 19, 3, 19, 15, 0,
+    ];
+    expect(contractUpgrades.map((u) => u.jsonIndex)).toEqual(
+      Array.from({ length: 34 }, (_, i) => i),
+    );
+    for (const u of contractUpgrades) {
+      expect(exported[u.jsonIndex]).toBeLessThanOrEqual(u.cost.maxLevel);
+    }
+    for (const index of [6, 8, 11, 17, 19]) {
+      expect(exported[index]).toBe(contractUpgrades[index]?.cost.maxLevel);
+    }
+  });
+
   it('applies All Radiant Multis to both radiant multipliers', () => {
     expect(
       byId.get('w4_all_radiant_multis')?.effects.map((e) => e.stat),
