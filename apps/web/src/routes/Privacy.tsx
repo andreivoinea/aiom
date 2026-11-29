@@ -91,8 +91,10 @@ export function Privacy() {
           You sign in with Google through Firebase Authentication. It keeps your
           user ID, email address, display name, profile photo URL, your Google
           account ID, and when you created the account and last signed in. AIOM
-          shows your name and photo and doesn't use your email address. Your
-          photo loads from Google's servers.
+          shows your name and photo, and its code never reads your email
+          address. AIOM uses the address only to check that a request you email
+          comes from your account, and to answer it. Your photo loads from
+          Google's servers.
         </p>
         <p>
           To sign you in, Firebase also loads a script from Google
