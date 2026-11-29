@@ -1,6 +1,6 @@
 import {
-  obeliskBaseArmor as armorTable,
-  obeliskBaseHealth as healthTable,
+  obeliskBaseArmorTable as armorTable,
+  obeliskBaseHealthTable as healthTable,
 } from '@aiom/data';
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';

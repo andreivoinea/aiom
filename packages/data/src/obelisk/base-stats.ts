@@ -15,9 +15,10 @@ export const sources = [
 
 /**
  * "Obelisk Base Armor" CostTable: base 5 (OB1 is half), OB2 28, ×2.8, from OB61 64.2oc and ×9.5.
- * Levels are Obelisk levels; `resource` is the stat, not a price.
+ * Levels are Obelisk levels; `resource` is the stat, not a price. Calculators use the exact
+ * `obeliskBaseArmor` formula in `@aiom/engine`; this is the wiki table.
  */
-export const obeliskBaseArmor = {
+export const obeliskBaseArmorTable = {
   maxLevel: 75,
   resources: [
     {
@@ -37,8 +38,11 @@ export const obeliskBaseArmor = {
   rounding: 'floor',
 } as const satisfies CostSpec;
 
-/** "Obelisk Base Health" CostTable: base 100k, ×2.8, from OB61 2.026dc and ×30. */
-export const obeliskBaseHealth = {
+/**
+ * "Obelisk Base Health" CostTable: base 100k, ×2.8, from OB61 2.026dc and ×30. Calculators use
+ * `obeliskBaseHealth` in `@aiom/engine`; this is the wiki table.
+ */
+export const obeliskBaseHealthTable = {
   maxLevel: 75,
   resources: [
     {
