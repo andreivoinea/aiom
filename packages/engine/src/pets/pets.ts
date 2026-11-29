@@ -42,6 +42,7 @@ export function petQuestRankXp(
   checkPositive('xpBase', xpBase);
   checkPositive('xpScaling', xpScaling);
   checkInteger('rank', rank, 1);
+  checkInteger('maxRank', maxRank, 1);
   if (rank >= maxRank) {
     throw new RangeError(
       `rank ${String(rank)} must be below maxRank ${String(maxRank)}`,

@@ -64,6 +64,17 @@ describe('petQuestRankXp', () => {
     expect(() => petQuestRankXp(crab, crab.maxRank)).toThrow(RangeError);
   });
 
+  it('rejects a maxRank that is not a whole number', () => {
+    // Rank 11 is below 11.5 and no comparison with NaN holds, so both would read row 12.
+    const crab = quest('crab');
+    expect(() => petQuestRankXp({ ...crab, maxRank: 11.5 }, 11)).toThrow(
+      RangeError,
+    );
+    expect(() => petQuestRankXp({ ...crab, maxRank: NaN }, 11)).toThrow(
+      RangeError,
+    );
+  });
+
   it('floors before rounding to 5, and applies the reduction before the floor', () => {
     // Pets rev 32896 (Module:PetLevelChance): Butterfly row 2 is 15 × 1.5 = 22.5 → 22 → 20;
     // without the floor, 22.5 rounds to 25. Dwarf row 7 is 350 × 1.8^6 = 11,904.28; × 0.96 =
