@@ -1,7 +1,8 @@
-import type { GoldenItem } from '@aiom/data';
+import type { GoldenItem, ItemEffect } from '@aiom/data';
 import { itemData, relicData, stickerData } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
 import {
+  itemEffectTimesUpgrade,
   itemUpgradeBonus,
   offlineChests,
   offlineCritMultiplier,
@@ -67,6 +68,32 @@ describe('items and stickers', () => {
     expect(6 * factor(1860)).toBeCloseTo(28.32, 12);
     expect(golden?.effects.map((e) => e.maxGain)).toEqual([28.32, 27.32]);
     expect(itemUpgradeBonus(aphrodite, 2000)).toBe(3.72);
+  });
+
+  it('itemEffectTimesUpgrade multiplies both lollipop effects by the Aphrodite factor', () => {
+    // Items rev 32059: Rainbow +3.00-8.16% chance and 3.00-8.16x multi, the top at 860 idols, from
+    // before the Arcanist +1,000 idol-cap raise (rev 32861); Golden +6-28.32% and 6-28.32x at the
+    // 1,860 idol cap (Archaeology rev 32882). Rainbow at 1,860 is 3 × 4.72 = 14.16; adding the
+    // bonus would give 3 + 3.72 = 6.72.
+    const aphrodite = upgradeOf('rainbow_lollipop');
+    const rainbow = itemData.items.find((i) => i.id === 'rainbow_lollipop');
+    const golden = itemData.goldenItems.find((i) => i.id === 'golden_lollipop');
+    const cases: [readonly ItemEffect[] | undefined, number, number][] = [
+      [rainbow?.effects, 0, 3],
+      [rainbow?.effects, 860, 8.16],
+      [rainbow?.effects, 1860, 14.16],
+      [golden?.effects, 1860, 28.32],
+    ];
+    for (const [effects = [], idols, shown] of cases) {
+      const sources = effects.map((e) =>
+        itemEffectTimesUpgrade(e.effect, aphrodite, idols),
+      );
+      expect(sources.map((s) => [s.stat, s.operation])).toEqual([
+        ['Rainbow Floor Chance', 'add'],
+        ['Rainbow Floor Multiplier', 'multiply'],
+      ]);
+      for (const { value } of sources) expect(value).toBeCloseTo(shown, 12);
+    }
   });
 
   it('relics count up to their cap (Chests rev 32677)', () => {
