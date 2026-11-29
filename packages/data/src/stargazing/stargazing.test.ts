@@ -91,6 +91,12 @@ describe('stargazing entity lists', () => {
 
 describe('stargazing spot checks', () => {
   // Stargazing rev 32700 unless noted.
+  it('records the version tag that spans several lines', () => {
+    // Stargazing rev 32700 opens with {{Version|2.2.30|0.90|…}}, its notes on the next lines:
+    // newer than the 2.2.23 baseline (D9).
+    expect(stargazingSource.gameVersion).toBe('2.2.30');
+  });
+
   it('reads stars with their floor sets', () => {
     expect(stars[0]).toMatchObject({
       id: 'aries',

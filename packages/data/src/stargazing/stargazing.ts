@@ -9,7 +9,7 @@ import type {
   StargazingUpgrade,
 } from './schema';
 
-export const stargazingSource = wikiSource('Stargazing', 32700, null);
+export const stargazingSource = wikiSource('Stargazing', 32700, '2.2.30');
 
 export const stargazingDataSource = wikiSource(
   'User:Painezor/Stargazing/data',
