@@ -57,14 +57,20 @@ const parseJson = (raw: string): unknown => {
   }
 };
 
-export const loadUserDoc = (storage: KeyValueStore | undefined): UserDoc => {
+/**
+ * The saved doc, or the empty doc when none is saved. A saved doc this version cannot read is
+ * copied to `UNREADABLE_KEY` first. `undefined` when that copy fails: the original is then the
+ * only copy, so nothing may be written to `STORAGE_KEY` this session.
+ */
+export const loadUserDoc = (
+  storage: KeyValueStore | undefined,
+): UserDoc | undefined => {
   if (storage === undefined) return emptyUserDoc();
   const raw = read(storage, STORAGE_KEY);
   if (raw === null) return emptyUserDoc();
   const doc = decodeUserDoc(parseJson(raw));
   if (doc !== undefined) return doc;
-  write(storage, UNREADABLE_KEY, raw);
-  return emptyUserDoc();
+  return write(storage, UNREADABLE_KEY, raw) ? emptyUserDoc() : undefined;
 };
 
 /** False when the doc was not saved: no storage, or the write failed (e.g. full quota). */

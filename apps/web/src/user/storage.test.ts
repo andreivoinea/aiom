@@ -94,6 +94,21 @@ describe('loadUserDoc', () => {
   });
 });
 
+describe('loadUserDoc when the copy fails', () => {
+  it('leaves unreadable data in place and says so', () => {
+    const raw = JSON.stringify({ ...doc, schemaVersion: 2 });
+    const storage = memoryStorage({ [STORAGE_KEY]: raw });
+    const full = {
+      getItem: storage.getItem,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+    };
+    expect(loadUserDoc(full)).toBeUndefined();
+    expect([...storage.map]).toEqual([[STORAGE_KEY, raw]]);
+  });
+});
+
 describe('saveUserDoc', () => {
   it('writes JSON under the storage key', () => {
     const storage = memoryStorage();

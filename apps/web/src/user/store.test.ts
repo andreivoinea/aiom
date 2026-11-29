@@ -1,6 +1,6 @@
 import { flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
-import { STORAGE_KEY } from './storage';
+import { STORAGE_KEY, UNREADABLE_KEY } from './storage';
 import { createUserStore } from './store';
 import { type UserDoc, withToolEnabled } from './userDoc';
 
@@ -111,5 +111,35 @@ describe('saving', () => {
     expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toMatchObject({
       enabledTools: ['a', 'b'],
     });
+  });
+});
+
+describe('unreadable saved data', () => {
+  it('is never written over when copying it aside fails', () => {
+    // A large doc from a newer version: its copy hits the quota, a small doc would still fit.
+    const raw = JSON.stringify({
+      ...saved,
+      schemaVersion: 2,
+      big: 'x'.repeat(99),
+    });
+    const storage = memoryStorage({ [STORAGE_KEY]: raw });
+    const user = createUserStore(
+      {
+        getItem: storage.getItem,
+        setItem: (key, value) => {
+          if (key === UNREADABLE_KEY)
+            throw new DOMException('full', 'QuotaExceededError');
+          storage.setItem(key, value);
+        },
+      },
+      now,
+    );
+    expect(user.saving()).toBe('kept');
+
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    flush();
+    expect(user.doc.enabledTools).toEqual(['a']);
+    expect(storage.map.get(STORAGE_KEY)).toBe(raw);
+    expect(user.saving()).toBe('kept');
   });
 });

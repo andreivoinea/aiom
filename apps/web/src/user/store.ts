@@ -5,7 +5,7 @@ import {
   saveUserDoc,
   type KeyValueStore,
 } from './storage';
-import { nextUpdatedAt, type UserDoc } from './userDoc';
+import { emptyUserDoc, nextUpdatedAt, type UserDoc } from './userDoc';
 
 /** Whether changes reach this browser's storage. Anything but `saved`: lost when the tab closes. */
 export type SaveState =
@@ -13,7 +13,9 @@ export type SaveState =
   /** The browser blocks storage. */
   | 'blocked'
   /** The latest write failed, e.g. storage is full. The next change tries again. */
-  | 'failed';
+  | 'failed'
+  /** Saved data could not be copied aside before replacing it, so it is left as is until reload. */
+  | 'kept';
 
 export interface UserStore {
   /** Reactive: read it in JSX, memos or effects. */
@@ -24,19 +26,27 @@ export interface UserStore {
   readonly update: (change: (doc: UserDoc) => UserDoc) => void;
 }
 
+const startState = (
+  storage: KeyValueStore | undefined,
+  kept: boolean,
+): SaveState => {
+  if (storage === undefined) return 'blocked';
+  if (kept) return 'kept';
+  return probeStorage(storage) ? 'saved' : 'failed';
+};
+
 export const createUserStore = (
   storage: KeyValueStore | undefined,
   now: () => Date = () => new Date(),
 ): UserStore => {
+  const loaded = loadUserDoc(storage);
+  // Saved data that could not be copied aside is never written over: this session stays in memory.
+  const target = loaded === undefined ? undefined : storage;
   // The latest doc as plain data: store reads can lag behind writes until Solid flushes.
-  let current = loadUserDoc(storage);
+  let current = loaded ?? emptyUserDoc();
   const [doc, setDoc] = createStore<UserDoc>(current);
-  const [saving, setSaving] = createSignal<SaveState>(
-    storage === undefined
-      ? 'blocked'
-      : probeStorage(storage)
-        ? 'saved'
-        : 'failed',
+  const [saving, setSaving] = createSignal(
+    startState(storage, loaded === undefined),
   );
   return {
     doc,
@@ -49,8 +59,8 @@ export const createUserStore = (
         updatedAt: nextUpdatedAt(current.updatedAt, now()),
       };
       setDoc(() => current);
-      if (storage !== undefined)
-        setSaving(saveUserDoc(storage, current) ? 'saved' : 'failed');
+      if (target !== undefined)
+        setSaving(saveUserDoc(target, current) ? 'saved' : 'failed');
     },
   };
 };
