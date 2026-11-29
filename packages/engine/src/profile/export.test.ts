@@ -147,6 +147,14 @@ describe('parseExport', () => {
     ]);
   });
 
+  it('lists each problem of the outer shape in the error message', () => {
+    expect(parseError(exportText({}, { version: 2, time: 'x' })).message).toBe(
+      'This is not a valid stats export:\n' +
+        '- version: Expected string, got 2\n' +
+        '- time: Expected number, got "x"',
+    );
+  });
+
   it('skips known keys with an unusable value and warns about each', () => {
     const data = parse(
       exportText({
