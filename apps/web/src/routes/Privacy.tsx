@@ -97,6 +97,14 @@ export function Privacy() {
           photo loads from Google's servers.
         </p>
         <p>
+          To sign you in, Firebase also loads a script from Google
+          (apis.google.com) and a hidden sign-in frame into AIOM's pages. On a
+          computer this happens when you click "Sign in". On phones, tablets,
+          Safari and iOS it also happens each time you open AIOM while signed
+          in. These requests send Google your IP address and browser details,
+          and Google's cookies where your browser allows them.
+        </p>
+        <p>
           Firebase also uses your IP address and browser details (user agent) to
           keep sign-in secure and prevent abuse.
         </p>
