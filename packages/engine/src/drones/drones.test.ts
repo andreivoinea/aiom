@@ -71,6 +71,16 @@ describe('drone suit effects (Drones rev 32997)', () => {
     ].filter((s) => s !== undefined);
     expect(statTotal('Frogger Autofire Interval', 0, sources)).toBe(7.5);
   });
+
+  it('Midas: +24% Ore Value Gained at upgrade 14', () => {
+    // Owner in-game, 2026-11-29 (D38): 10% equipped, 24% at upgrade 14 (+1% per level).
+    const midas = suit('midas');
+    const sources = [
+      ...midas.equipped.map((e) => effectAt(e, 1)),
+      ...midas.perUpgradeLevel.map((e) => effectAt(e, 14)),
+    ].filter((s) => s !== undefined);
+    expect(statTotal('Ore Value Gained', 0, sources)).toBe(24);
+  });
 });
 
 describe('drone formulas', () => {

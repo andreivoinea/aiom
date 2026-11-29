@@ -28,13 +28,15 @@ export const fakeCloud = (initial?: ServerDoc, account = ME) => {
   let watches = 0;
   /**
    * `refuseAll`: every write fails, like a locked project. `throwOnWrite`: data the SDK rejects.
-   * `failWatch`: the next watches report an error instead of the doc.
+   * `failWatch`: the next watches report an error instead of the doc. `failSignOut`: like Firebase
+   * when it cannot clear its saved session, sign-out fails, the session stays and no event comes.
    */
   const state = {
     online: true,
     refuseAll: false,
     throwOnWrite: false,
     failWatch: false,
+    failSignOut: false,
   };
   const tellAuth = () => {
     for (const notify of authListeners) notify(signedIn);
@@ -81,6 +83,8 @@ export const fakeCloud = (initial?: ServerDoc, account = ME) => {
       return Promise.resolve();
     },
     signOut: () => {
+      if (state.failSignOut)
+        return Promise.reject(new Error('auth/internal-error'));
       signedIn = null;
       tellAuth();
       return Promise.resolve();
@@ -129,6 +133,11 @@ export const fakeCloud = (initial?: ServerDoc, account = ME) => {
     anotherDeviceWrites: (doc: ServerDoc) => {
       server = doc;
       send();
+    },
+    /** Another tab signs in: Firebase tells this one too. */
+    anotherTabSignsIn: (other = account) => {
+      signedIn = other;
+      tellAuth();
     },
     /** Firestore ends the listener after an error, e.g. permission-denied. */
     watchDies: () => {

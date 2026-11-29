@@ -488,7 +488,14 @@ export const workshopUpgrades: readonly WorkshopUpgrade[] = [
     name: 'Hamburger Bonus',
     minObelisk: 45,
     baseMaxLevel: 25,
-    effects: [{ stat: 'Hamburger Bonus', operation: 'add', gain: 0.12 }],
+    effects: [
+      {
+        stat: 'Hamburger Bonus',
+        operation: 'add',
+        gain: 0.12,
+        itemUpgrade: true,
+      },
+    ],
     cost: {
       maxLevel: 47,
       resources: [
@@ -526,7 +533,14 @@ export const workshopUpgrades: readonly WorkshopUpgrade[] = [
     name: 'Sushi Fishing Ticks',
     minObelisk: 55,
     baseMaxLevel: 20,
-    effects: [{ stat: 'Sushi Fishing Ticks', operation: 'add', gain: 1 }],
+    effects: [
+      {
+        stat: 'Sushi Fishing Ticks',
+        operation: 'add',
+        gain: 1,
+        itemUpgrade: true,
+      },
+    ],
     cost: {
       maxLevel: 42,
       resources: [
@@ -592,6 +606,7 @@ export const workshopUpgrades: readonly WorkshopUpgrade[] = [
         operation: 'multiply',
         group: 'Workshop',
         gain: 0.005,
+        itemUpgrade: true,
       },
     ],
     cost: {

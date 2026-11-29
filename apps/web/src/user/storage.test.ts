@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   backupLocal,
+  canRead,
   emptyRecord,
   type KeyValueStore,
   loadLocal,
@@ -8,9 +9,11 @@ import {
   type LocalRecord,
   openStorage,
   probeStorage,
+  readSaved,
   REPLACED_KEY,
   saveLocal,
   saveSignedIn,
+  SIGNED_IN_KEY,
   STORAGE_KEY,
   UNREADABLE_KEY,
 } from './storage';
@@ -239,5 +242,39 @@ describe('loadLocal when an earlier copy is kept', () => {
       [UNREADABLE_KEY]: earlier,
     });
     expect(loadLocal(storage)).toEqual(empty);
+  });
+});
+
+describe('canRead', () => {
+  it('is true for a record or a bare doc, false for anything this version cannot read', () => {
+    expect(canRead(JSON.stringify(record))).toBe(true);
+    expect(canRead(JSON.stringify(doc))).toBe(true);
+    expect(canRead('{"schemaVersion":1,')).toBe(false);
+    expect(canRead(JSON.stringify({ ...doc, schemaVersion: 2 }))).toBe(false);
+  });
+});
+
+describe('readSaved', () => {
+  it("gives each of the user's keys as saved, null where nothing is", () => {
+    const storage = memoryStorage({
+      [STORAGE_KEY]: '{"schemaVersion":1,',
+      [REPLACED_KEY]: '[]',
+      [SIGNED_IN_KEY]: '1',
+    });
+    expect(readSaved(storage)).toEqual({
+      [STORAGE_KEY]: '{"schemaVersion":1,',
+      [UNREADABLE_KEY]: null,
+      [REPLACED_KEY]: '[]',
+    });
+  });
+
+  it('is all null without storage or when storage throws', () => {
+    const none = {
+      [STORAGE_KEY]: null,
+      [UNREADABLE_KEY]: null,
+      [REPLACED_KEY]: null,
+    };
+    expect(readSaved(undefined)).toEqual(none);
+    expect(readSaved(blockedStorage)).toEqual(none);
   });
 });

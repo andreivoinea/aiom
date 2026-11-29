@@ -291,6 +291,7 @@ export const chestStatMenus = [
   {
     stat: 'Stonks Freebie Multiplier',
     base: { value: 1, unit: 'x' },
+    factoredIn: ['All Stonks Multi'],
     menus: [
       {
         menu: 'Store',
@@ -358,6 +359,7 @@ export const chestStatMenus = [
   {
     stat: 'Super Stonks Multiplier',
     base: { value: 2, unit: 'x' },
+    factoredIn: ['All Stonks Multi'],
     menus: [
       {
         menu: 'Store',
@@ -412,6 +414,7 @@ export const chestStatMenus = [
   {
     stat: 'Ultra Stonks Multiplier',
     base: { value: 25, unit: 'x' },
+    factoredIn: ['All Stonks Multi'],
     menus: [],
   },
   {

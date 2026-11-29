@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { CostSpecShape } from '../schema/cost';
+import { CostSpecShape, type CostSpec } from '../schema/cost';
 import { StatListing } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
 import * as costs from './costs';
@@ -103,6 +103,30 @@ describe('drone data is consistent', () => {
       if ('replacedBy' in buff)
         expect(ids(data.elixirBuffs)).toContain(buff.replacedBy);
     }
+  });
+
+  it('prices suit levels 11-15 at base × 55/96/143/196/255', () => {
+    // Drones/Costs rev 32835. D29: Minotaur level 15 is the pattern's 127.5sp, not the table's
+    // 127sp. Prism has no level 11-15 overrides on any source.
+    const pattern = [55, 96, 143, 196, 255];
+    const withoutOverrides: string[] = [];
+    const suits: Readonly<Record<string, CostSpec>> =
+      costs.droneSuitUpgradeCosts;
+    for (const [id, spec] of Object.entries(suits)) {
+      const [resource] = spec.resources;
+      if (resource.costOverrides === undefined) {
+        withoutOverrides.push(id);
+        continue;
+      }
+      expect(resource.costOverrides).toEqual(
+        pattern.map((m, i) => ({ level: 11 + i, cost: resource.base * m })),
+      );
+    }
+    expect(withoutOverrides).toEqual(['prism']);
+    expect(suits.minotaur?.resources[0].costOverrides?.at(-1)).toEqual({
+      level: 15,
+      cost: 127.5e24,
+    });
   });
 
   it('prices each coal upgrade up to its max level', () => {

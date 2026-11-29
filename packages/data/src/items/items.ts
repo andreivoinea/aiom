@@ -3,15 +3,39 @@ import type { GoldenItem, Item, ItemUpgrade } from './schema';
 
 // Extracted from the Items article (effect, upgrade and golden-item tables).
 
-export const source = {
-  page: 'Items',
-  revid: 32059,
-  permalink: 'https://shminer.miraheze.org/w/index.php?oldid=32059',
-  fetched: '2026-11-28',
-  gameVersion: '2.2.23',
-} as const satisfies WikiSource;
+/**
+ * Items for every table; Archaeology and Arcanist for the Aphrodite Idol factor and its idol cap.
+ */
+export const sources: readonly WikiSource[] = [
+  {
+    page: 'Items',
+    revid: 32059,
+    permalink: 'https://shminer.miraheze.org/w/index.php?oldid=32059',
+    fetched: '2026-11-28',
+    gameVersion: '2.2.23',
+  },
+  {
+    page: 'Archaeology',
+    revid: 32882,
+    permalink: 'https://shminer.miraheze.org/w/index.php?oldid=32882',
+    fetched: '2026-11-28',
+    gameVersion: '2.2.23',
+  },
+  {
+    page: 'Arcanist',
+    revid: 32861,
+    permalink: 'https://shminer.miraheze.org/w/index.php?oldid=32861',
+    fetched: '2026-11-28',
+    gameVersion: '2.2.23',
+  },
+];
 
-/** Items by tier. Effects apply at level 1 while the item is active. */
+/**
+ * Items by tier. Effects apply at level 1 while the item is active. Rainbow Lollipop has no
+ * `maxGain`: the article's top, 8.16, is 3 × 2.72, the Aphrodite Idol factor at 860 idols. The
+ * Arcanist Aphrodite Idol Cap upgrade (+1,000) has since raised the cap to 1,860 (Archaeology), so
+ * it is stale.
+ */
 export const items = [
   {
     id: 'apple',
@@ -277,17 +301,13 @@ export const items = [
     name: 'Rainbow Lollipop',
     tier: 2,
     effects: [
-      {
-        effect: { stat: 'Rainbow Floor Chance', operation: 'add', gain: 3 },
-        maxGain: 8.16,
-      },
+      { effect: { stat: 'Rainbow Floor Chance', operation: 'add', gain: 3 } },
       {
         effect: {
           stat: 'Rainbow Floor Multiplier',
           operation: 'multiply',
           gain: 2,
         },
-        maxGain: 7.16,
       },
     ],
     duration: 1500,
@@ -396,7 +416,12 @@ export const items = [
     tier: 4,
     effects: [
       {
-        effect: { stat: 'Sushi Fishing Ticks', operation: 'add', gain: 1 },
+        effect: {
+          stat: 'Sushi Fishing Ticks',
+          operation: 'add',
+          gain: 1,
+          itemUpgrade: true,
+        },
         permanentCap: 10,
       },
     ],
@@ -697,7 +722,11 @@ export const goldenItems = [
   },
 ] satisfies readonly GoldenItem[];
 
-/** Upgrades that add to an item's effect, up to `cap`. */
+/**
+ * Upgrades that add to an item's effect, up to `cap`. The Aphrodite Idol's Rainbow Lollipop Effect
+ * multiplies the lollipop's effects by 1 + its bonus instead (Archaeology "1.002x" per idol). Its
+ * `cap` 3.72 is that bonus at the 1,860 idol cap; the article's "+4.72x" is the factor, 1 + 3.72.
+ */
 export const itemUpgrades = [
   {
     item: 'apple',
@@ -825,7 +854,7 @@ export const itemUpgrades = [
     target: 'Rainbow Lollipop Effect',
     gain: [0.002],
     unit: 'x',
-    cap: 4.72,
+    cap: 3.72,
   },
   {
     item: 'starfruit',
