@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CostSpecShape, type CostSpec } from '../schema/cost';
 import { StatListing } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
+import { skills } from '../skill-tree/skill-tree';
 import * as costs from './costs';
 import * as data from './drones';
 import * as gradeXp from './grade-xp';
@@ -177,6 +178,32 @@ describe('drone values match the wiki', () => {
       realTime: true,
     });
     expect(byId(data.elixirBuffs, '2x_game_speed').duration).toBe(120);
+  });
+
+  it("gives the owner's coal times: 55 s, ÷ 3 with the buff, ÷ game speed on the generator tab", () => {
+    // Owner in-game, 2026-11-29: Stats page Coal Generation Time 18.33 s with the 3x coal buff;
+    // generator tab (level 20) +20 Coal per 4.53 s with the buff, 13.59 s without; 4.05x speed.
+    const time: StatListing | undefined = stats.droneStatMenus.find(
+      (s) => s.stat === 'Coal Generation Time',
+    );
+    const upgrade: CoalUpgrade = byId(data.coalUpgrades, 'coal_production');
+    const guzzler = skills
+      .find((s) => s.id === 'gasoline_guzzler')
+      ?.effects.find((e) => e.stat === 'Coal Production');
+    const buff: ElixirBuff = byId(data.elixirBuffs, '3x_coal_production_speed');
+    const seconds =
+      (time?.base?.value ?? 0) +
+      upgrade.maxLevel * (upgrade.perLevel[0]?.gain ?? 0) +
+      (guzzler?.value ?? 0);
+    expect(seconds).toBe(55); // 90 − 25 × 1 − 10
+    const shown = (s: number) => Math.round(s * 100) / 100;
+    // The Stats page shows game seconds, before game speed.
+    const buffed = seconds / (1 + (buff.effects[0]?.gain ?? 0));
+    expect(shown(buffed)).toBe(18.33);
+    // The tab shows real seconds. 13.59 = 3 × 4.53, and 55 / 13.59 = 4.047 shows as 4.05x.
+    const speed = seconds / 13.59;
+    expect(shown(speed)).toBe(4.05);
+    expect(shown(buffed / speed)).toBe(4.53);
   });
 
   it('2x Game Speed does not speed up its own duration (footnote)', () => {
