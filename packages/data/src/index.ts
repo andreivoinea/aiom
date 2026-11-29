@@ -28,3 +28,4 @@ export * from './upgrades';
 export * from './obelisk';
 export * from './prestige';
 export * from './workshop';
+export * from './contracts';

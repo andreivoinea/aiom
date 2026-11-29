@@ -53,3 +53,4 @@ export * from './obelisk/base-stats';
 export * from './prestige/progression';
 export * from './prestige/artifacts';
 export * from './workshop/upgrades';
+export * from './contracts/upgrades';
