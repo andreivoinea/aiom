@@ -20,11 +20,11 @@ export {
   loadProfile,
   type LoadedProfile,
   ManualStatError,
-  Profile,
+  type Profile,
   ProfileDecodeError,
   setManualStat,
   StatValue,
-  StoredExport,
+  type StoredExport,
 } from './profile/profile';
 // Re-exported so the web app reads the registry next to the profile API.
 export {

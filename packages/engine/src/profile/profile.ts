@@ -23,7 +23,8 @@ export type StatValue = typeof StatValue.Type;
 /**
  * Fields this version does not know, from a newer AIOM version on another device. Decoding keeps
  * them on the object, so an edited copy made with a spread still saves them. The `Profile` and
- * `StoredExport` types leave them out, so code cannot use a misspelled field.
+ * `StoredExport` types leave them out, so code cannot use a misspelled field. The schemas' own
+ * types keep them as an index signature, so the schemas stay private; `decodeProfile` decodes.
  */
 const newerFields = [Schema.Record(Schema.String, Schema.Unknown)] as const;
 
@@ -34,7 +35,7 @@ const KnownExport = Schema.Struct({
 });
 
 /** The stored export: the pasted text. Everything else about it is derived on load. */
-export const StoredExport = Schema.StructWithRest(KnownExport, newerFields);
+const StoredExport = Schema.StructWithRest(KnownExport, newerFields);
 export type StoredExport = typeof KnownExport.Type;
 
 const KnownProfile = Schema.Struct({
@@ -52,7 +53,7 @@ const KnownProfile = Schema.Struct({
  * Everything AIOM stores for one player: strings, numbers, booleans and maps only, so it can be
  * saved to Firestore or localStorage as-is.
  */
-export const Profile = Schema.StructWithRest(KnownProfile, newerFields);
+const Profile = Schema.StructWithRest(KnownProfile, newerFields);
 export type Profile = Omit<typeof KnownProfile.Type, 'export'> & {
   readonly export?: StoredExport;
 };
