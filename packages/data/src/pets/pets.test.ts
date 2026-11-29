@@ -110,10 +110,20 @@ describe('pets', () => {
     });
     const quest = petQuests.find((q) => q.pet === 'starfish');
     expect(quest).toMatchObject({ xpBase: 125, xpScaling: 1.6, maxRank: 11 });
+    // Pets rev 32896: a line the data page does not split keeps the article's label
+    // (`Novagiant Combo Multi`, `Banked Freebies`); combined lines take the data page's split.
     expect(quest?.effects.map((e) => e.stat)).toEqual([
-      'Novagiant Combo Multiplier',
+      'Novagiant Combo Multi',
       'Capricorn Cap',
       'Ophiuchus Cap',
+    ]);
+    expect(
+      petQuests.find((q) => q.pet === 'happy_bot')?.effects.map((e) => e.stat),
+    ).toEqual([
+      'Poly Ore Multiplier',
+      'Poly Star Multiplier',
+      'Poly Vein Multiplier',
+      'Banked Freebies',
     ]);
   });
 

@@ -1008,7 +1008,7 @@ export const petQuests: readonly PetQuest[] = [
       { stat: 'Poly Ore Multiplier', operator: '+', value: 2, unit: '%' },
       { stat: 'Poly Star Multiplier', operator: '+', value: 2, unit: '%' },
       { stat: 'Poly Vein Multiplier', operator: '+', value: 2, unit: '%' },
-      { stat: 'Freebie Bank Cap', operator: '+', value: 1, unit: '' },
+      { stat: 'Banked Freebies', operator: '+', value: 1, unit: '' },
     ],
   },
   {
@@ -1040,12 +1040,7 @@ export const petQuests: readonly PetQuest[] = [
     baseRankCap: 10,
     maxRank: 11,
     effects: [
-      {
-        stat: 'Novagiant Combo Multiplier',
-        operator: '+',
-        value: 3,
-        unit: '%',
-      },
+      { stat: 'Novagiant Combo Multi', operator: '+', value: 3, unit: '%' },
       { stat: 'Capricorn Cap', operator: '+', value: 1, unit: '' },
       { stat: 'Ophiuchus Cap', operator: '+', value: 1, unit: '' },
     ],
