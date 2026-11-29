@@ -508,6 +508,28 @@ describe('CostSpec decoding', () => {
     expect(costTable(toZero).map((r) => r.costs[0]?.amount)).toEqual([5, 0]);
   });
 
+  it('bounds the priced span at 10,000 levels before building the table', () => {
+    const constant = {
+      ...valid,
+      resources: [{ resource: 'Gems', base: 1 }],
+      scaling: { type: 'exponential', scaling: 1 },
+    };
+    expect(costTable(decode({ ...constant, maxLevel: 10_000 }))).toHaveLength(
+      10_000,
+    );
+    expect(
+      decode({ ...constant, maxLevel: 10_001, startingLevelOffset: 1 })
+        .maxLevel,
+    ).toBe(10_001);
+    expect(() => decode({ ...constant, maxLevel: 10_001 })).toThrow(
+      /at most 10000/,
+    );
+    // Without the bound this materializes 1e9 rows and runs out of memory.
+    expect(() => decode({ ...constant, maxLevel: 1_000_000_000 })).toThrow(
+      /at most 10000/,
+    );
+  });
+
   it.each([
     [
       'NaN (negative power base, fractional exponent)',

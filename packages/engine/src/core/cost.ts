@@ -100,10 +100,21 @@ function firstLevel(spec: typeof CostSpecFields.Type): number {
   return (spec.startingLevelOffset ?? 0) + 1;
 }
 
+/**
+ * Most levels one spec may price. Decoding builds the whole table to check its amounts, so an
+ * absurd `maxLevel` fails decoding instead of exhausting memory. The largest span in the wiki's
+ * 563 `{{CostTable}}` calls is 255.
+ */
+const MAX_PRICED_LEVELS = 10_000;
+
 function checkSpec(spec: typeof CostSpecFields.Type): string | undefined {
   const first = firstLevel(spec);
   if (first > spec.maxLevel) {
     return 'maxLevel must be above startingLevelOffset';
+  }
+  const priced = spec.maxLevel - first + 1;
+  if (priced > MAX_PRICED_LEVELS) {
+    return `levels ${String(first)}..${String(spec.maxLevel)} are ${String(priced)} priced levels; at most ${String(MAX_PRICED_LEVELS)} are allowed`;
   }
   if (spec.rounding === 'round-each-step' && spec.scaling.type === 'formula') {
     return 'round-each-step needs exponential or linear scaling';
