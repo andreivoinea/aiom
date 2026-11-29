@@ -22,8 +22,9 @@ export const MIN_PRESTIGE_LEVEL = 20;
 /**
  * Prestige Points for prestiging at `level` (Calculator:PrestigePoints rev 26408):
  * round(floor(12 × 1.084^(level − 10) × late) × multiplier), late = 1 + 0.05 × (level − 200)
- * above level 200, else 1; 0 below level 20. The Prestige article omits the floor and the
- * level-20 rule. `multiplier` is the export's `prestige_point_multi`.
+ * above level 200, else 1; 0 below level 20, the Prestige article's minimum (rev 29989). The
+ * article's formula omits the floor, which the calculator applies. `multiplier` is the export's
+ * `prestige_point_multi`.
  */
 export function prestigePoints(level: number, multiplier: number): number {
   assertLevel('level', level, 1);
