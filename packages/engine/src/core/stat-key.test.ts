@@ -83,8 +83,8 @@ describe('stat-key registry coverage (D30)', () => {
   it('resolves every effect label in packages/data except statKeyUnknown', () => {
     const unresolved = new Set<string>();
     for (const scope of statScopes) {
-      for (const { label } of statLabels(packages[scope])) {
-        if (resolveStat(label, scope) === undefined) {
+      for (const { label, entity } of statLabels(packages[scope])) {
+        if (resolveStat(label, scope, entity) === undefined) {
           unresolved.add(`${scope}|${label}`);
         }
       }
@@ -133,6 +133,46 @@ describe('resolveStat', () => {
     });
     expect(resolveStat('Copper Ore Gain', 'ores')).toBeUndefined();
     expect(resolveStat('Ore Gain', 'cards')).toBeUndefined();
+  });
+
+  it('reads a bomb or block card’s label as its own entity’s stat', () => {
+    // Cards/Card Effects/Bombs rev 23919: a bomb card's recharge bonus is for its own bomb.
+    // Cards/Card Effects/Archaeology rev 26715: a block card's Health, Exp and Loot are its block's.
+    const lines = (id: string) => {
+      const card = cards.cards.find((c) => c.id === id);
+      return (card?.effects ?? []).map(({ effect }) =>
+        resolveStat(effect.stat, 'cards', card?.entity),
+      );
+    };
+    for (const [first, second, keys] of [
+      [
+        'basic_bomb',
+        'chain_bomb',
+        ['bomb_recharge_bonus_chance', 'bomb_recharge_bonus_count'],
+      ],
+      [
+        't1_dirt_arch',
+        't2_dirt_arch',
+        [
+          'archaeology_block_health',
+          'archaeology_block_exp',
+          'archaeology_block_loot',
+        ],
+      ],
+    ] as const) {
+      const [a, b] = [lines(first), lines(second)];
+      expect(a.map((stat) => stat?.key)).toEqual(keys);
+      expect(b.map((stat) => stat?.key)).toEqual(keys);
+      expect(new Set(a.map((stat) => stat?.entity)).size).toBe(1);
+      expect(a[0]?.entity).not.toBe(b[0]?.entity);
+    }
+    expect(resolveStat('Health', 'cards', 't1_dirt')).toEqual({
+      key: 'archaeology_block_health',
+      format: 'percent',
+      entity: 't1_dirt',
+    });
+    // Without its entity the label names no one stat.
+    expect(resolveStat('Health', 'cards')).toBeUndefined();
   });
 
   it('carries a label’s per suffix and transform (D34 (4))', () => {
@@ -260,6 +300,10 @@ describe('keyedSource', () => {
     expect(() => keyedSource(add('Copper Ore Gain'), 1, 'cards')).toThrow(
       RangeError,
     );
+    // A per-entity label that names no entity (a bomb card's).
+    expect(() =>
+      keyedSource(add('Bomb Recharge Bonus Chance'), 1, 'cards'),
+    ).toThrow(/per-entity/);
     // An added amount of a speed has no reciprocal.
     expect(() => keyedSource(add('Tick Speed'), 1, 'drones')).toThrow(
       RangeError,

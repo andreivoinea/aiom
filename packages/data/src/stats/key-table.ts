@@ -110,21 +110,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'percent',
     { label: 'Attack Speed', scope: 'archaeology' },
   ],
-  archaeology_block_exp: [
-    'Archaeology Block Exp',
-    'percent',
-    { label: 'Exp', scope: 'cards' },
-  ],
-  archaeology_block_health: [
-    'Archaeology Block Health',
-    'percent',
-    { label: 'Health', scope: 'cards' },
-  ],
-  archaeology_block_loot: [
-    'Archaeology Block Loot',
-    'percent',
-    { label: 'Loot', scope: 'cards' },
-  ],
   archaeology_corruption_skill_damage: ['Corruption Skill Damage', 'flat'],
   archaeology_corruption_skill_speed_mod: [
     'Corruption Skill Speed Mod',
@@ -344,8 +329,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   bomb_omega_crit_chance: ['Bomb Omega Crit Chance', 'chance'],
   bomb_omega_crit_damage: ['Bomb Omega Crit Damage', 'multiplier'],
-  bomb_recharge_bonus_chance: ['Bomb Recharge Bonus Chance', 'chance'],
-  bomb_recharge_bonus_count: ['Bomb Recharge Bonus Count', 'flat'],
   bomb_recharge_speed: [
     'Bomb Recharge Speed',
     'multiplier',
@@ -1686,8 +1669,46 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   xp_level_cap: ['XP Level Cap', 'flat', 'Player Level Cap'],
 };
 
-/** Per-entity labels `<entity> <suffix>`, e.g. Copper Ore Gain: a card's bonus to its own entity. */
+/**
+ * Per-entity labels: `<entity> <suffix>` (Copper Ore Gain, a card's bonus to its own entity), or,
+ * `unnamed`, the suffix alone on a card for its own entity (a bomb card's Bomb Recharge Bonus Chance).
+ */
 export const statKeyFamilies: readonly StatKeyFamily[] = [
+  {
+    key: 'bomb_recharge_bonus_chance',
+    suffix: 'Bomb Recharge Bonus Chance',
+    format: 'chance',
+    scope: 'cards',
+    unnamed: true,
+  },
+  {
+    key: 'bomb_recharge_bonus_count',
+    suffix: 'Bomb Recharge Bonus Count',
+    format: 'flat',
+    scope: 'cards',
+    unnamed: true,
+  },
+  {
+    key: 'archaeology_block_health',
+    suffix: 'Health',
+    format: 'percent',
+    scope: 'cards',
+    unnamed: true,
+  },
+  {
+    key: 'archaeology_block_exp',
+    suffix: 'Exp',
+    format: 'percent',
+    scope: 'cards',
+    unnamed: true,
+  },
+  {
+    key: 'archaeology_block_loot',
+    suffix: 'Loot',
+    format: 'percent',
+    scope: 'cards',
+    unnamed: true,
+  },
   { key: 'ore_gain', suffix: 'Ore Gain', format: 'multiplier', scope: 'cards' },
   { key: 'bar_gain', suffix: 'Bar Gain', format: 'multiplier', scope: 'cards' },
   {

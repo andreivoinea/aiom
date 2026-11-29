@@ -3,6 +3,11 @@ export interface StatLabel {
   readonly label: string;
   /** The line is flagged `itemUpgrade`: its bonus is counted from `itemUpgrades` (D34 (2)). */
   readonly itemUpgrade: boolean;
+  /**
+   * The `entity` of the nearest object around the label that has one: a card line's card
+   * (`basic_bomb`). An `unnamed` family label resolves with it (`StatKeyFamily`).
+   */
+  readonly entity?: string;
 }
 
 /**
@@ -21,20 +26,33 @@ const labelFields = new Set([
   'buff',
 ]);
 
-function walk(value: unknown, found: StatLabel[], seen: WeakSet<object>): void {
+function walk(
+  value: unknown,
+  around: string | undefined,
+  found: StatLabel[],
+  seen: WeakSet<object>,
+): void {
   if (typeof value !== 'object' || value === null || seen.has(value)) return;
   seen.add(value);
   const itemUpgrade = 'itemUpgrade' in value && value.itemUpgrade === true;
+  const entity =
+    'entity' in value && typeof value.entity === 'string'
+      ? value.entity
+      : around;
+  const line = (label: string): StatLabel =>
+    entity === undefined
+      ? { label, itemUpgrade }
+      : { label, itemUpgrade, entity };
   for (const [field, child] of Object.entries(value)) {
     if (field === 'eventMonsterScaling') continue;
     if (typeof child === 'string' && labelFields.has(field)) {
-      found.push({ label: child, itemUpgrade });
+      found.push(line(child));
     } else if (field === 'capIncreaseStats' && Array.isArray(child)) {
       for (const label of child) {
-        if (typeof label === 'string') found.push({ label, itemUpgrade });
+        if (typeof label === 'string') found.push(line(label));
       }
     } else {
-      walk(child, found, seen);
+      walk(child, entity, found, seen);
     }
   }
 }
@@ -45,6 +63,6 @@ function walk(value: unknown, found: StatLabel[], seen: WeakSet<object>): void {
  */
 export function statLabels(value: unknown): StatLabel[] {
   const found: StatLabel[] = [];
-  walk(value, found, new WeakSet());
+  walk(value, undefined, found, new WeakSet());
   return found;
 }

@@ -91,6 +91,13 @@ export interface StatKeyFamily {
   readonly suffix: string;
   readonly format: StatFormat;
   readonly scope: StatScope;
+  /**
+   * The label is the suffix alone and names no entity: the entity is the `entity` of the card it
+   * is on. Each bomb card's `Bomb Recharge Bonus Chance` is for its own bomb (Cards/Card
+   * Effects/Bombs rev 23919), each block card's `Health` for its own block (Cards/Card
+   * Effects/Archaeology rev 26715).
+   */
+  readonly unnamed?: true;
 }
 
 export const statKeys: readonly StatKey[] = Object.entries(statKeyTable).map(

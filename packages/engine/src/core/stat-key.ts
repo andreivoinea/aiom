@@ -1,6 +1,7 @@
 import {
   type StatEffect,
   type StatFormat,
+  type StatKeyFamily,
   statKeyFamilies,
   statKeys,
   type StatScope,
@@ -16,7 +17,11 @@ export interface ResolvedStat {
   readonly transform?: StatTransform;
   /** The ` per <thing>` the label carries (`Pickaxe Damage Per Card Owned` → `Card Owned`). */
   readonly per?: string;
-  /** A family label's entity as written: `Copper` in `Copper Ore Gain`. */
+  /**
+   * A family label's entity: as the label writes it (`Copper` in `Copper Ore Gain`), or, for an
+   * `unnamed` label, the entity passed in (`basic_bomb` for a Basic Bomb card's `Bomb Recharge
+   * Bonus Chance`).
+   */
   readonly entity?: string;
 }
 
@@ -52,33 +57,48 @@ for (const { key, label, format, aliases } of statKeys) {
   }
 }
 
+/** The family of `scope` that `label` belongs to, with the entity the label names, if any. */
+function familyOf(
+  label: string,
+  scope: StatScope | undefined,
+): { readonly family: StatKeyFamily; readonly named?: string } | undefined {
+  const name = normalize(label);
+  for (const family of statKeyFamilies) {
+    if (family.scope !== scope) continue;
+    const suffix = normalize(family.suffix);
+    if (family.unnamed === true) {
+      if (name === suffix) return { family };
+    } else if (name.endsWith(` ${suffix}`)) {
+      const written = collapse(label);
+      return { family, named: written.slice(0, -(suffix.length + 1)) };
+    }
+  }
+  return undefined;
+}
+
 /**
  * The stat key `label` names (D30, D34): a scoped alias of `scope` (the data package the label
  * comes from, e.g. `archaeology` for its `Damage`), else a global label, else a family label of
- * `scope` (`Copper Ore Gain` in `cards` → `ore_gain`, entity `Copper`). Undefined when nothing
- * matches. No fuzzy matching: every label the data uses is in the registry.
+ * `scope` (`Copper Ore Gain` in `cards` → `ore_gain`, entity `Copper`). An `unnamed` family label
+ * names no entity and resolves only with the `entity` it is for, its card's (`Bomb Recharge
+ * Bonus Chance` on the Basic Bomb card: `basic_bomb`); `entity` is ignored for other labels.
+ * Undefined when nothing matches. No fuzzy matching: every label the data uses is in the registry.
  */
 export function resolveStat(
   label: string,
   scope?: StatScope,
+  entity?: string,
 ): ResolvedStat | undefined {
   const name = normalize(label);
   const found =
     (scope === undefined ? undefined : byLabel.get(`${scope}|${name}`)) ??
     byLabel.get(`|${name}`);
   if (found !== undefined) return found;
-  for (const { key, suffix, format, scope: own } of statKeyFamilies) {
-    const tail = ` ${normalize(suffix)}`;
-    if (own === scope && name.endsWith(tail) && name.length > tail.length) {
-      const written = collapse(label);
-      return {
-        key,
-        format,
-        entity: written.slice(0, written.length - tail.length),
-      };
-    }
-  }
-  return undefined;
+  const match = familyOf(label, scope);
+  const own = match?.named ?? entity;
+  return match === undefined || own === undefined
+    ? undefined
+    : { key: match.family.key, format: match.family.format, entity: own };
 }
 
 /**
@@ -112,8 +132,8 @@ function transformed(
  * filed under its stat key instead of its label, with the label's transform applied, so sources
  * from different packages and spellings add up in `statTotal(key, …)`. Undefined where `effectAt`
  * gives none, and for a line flagged `itemUpgrade`: its bonus is counted from `itemUpgrades`
- * (D34 (2)). Throws a RangeError for a label the registry doesn't resolve, and for a family label:
- * its stat is one per entity, so its key alone would add up different entities.
+ * (D34 (2)). Throws a RangeError for a label the registry doesn't resolve, and for a family label,
+ * named or `unnamed`: its stat is one per entity, so its key alone would add up different entities.
  */
 export function keyedSource(
   effect: StatEffect,
@@ -121,15 +141,18 @@ export function keyedSource(
   scope: StatScope,
 ): StatSource | undefined {
   if (effect.itemUpgrade === true) return undefined;
+  const perEntity = (key: string) =>
+    new RangeError(
+      `"${effect.stat}" is a per-entity stat (${key}): aggregate it with its entity`,
+    );
   const stat = resolveStat(effect.stat, scope);
   if (stat === undefined) {
+    // An unnamed family label resolves only with its entity.
+    const family = familyOf(effect.stat, scope)?.family;
+    if (family !== undefined) throw perEntity(family.key);
     throw new RangeError(`no stat key for "${effect.stat}" in ${scope}`);
   }
-  if (stat.entity !== undefined) {
-    throw new RangeError(
-      `"${effect.stat}" is a per-entity stat (${stat.key}): aggregate it with its entity`,
-    );
-  }
+  if (stat.entity !== undefined) throw perEntity(stat.key);
   const source = effectAt(effect, level);
   return source === undefined
     ? undefined
