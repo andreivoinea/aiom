@@ -414,6 +414,31 @@ describe('startSync and which docs are backed up', () => {
     expect(local.current()).toEqual(monday);
     expect(storage.map.get(REPLACED_KEY)).toBe(earlier);
   });
+
+  it('a write the server confirms after sync stopped counts as synced, so it is not backed up', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const local = localWith(monday, ME, storage);
+    const { stop } = start(cloud, local);
+    cloud.serverSends();
+    cloud.goOffline();
+    local.update((d) => withToolEnabled(d, 'mine', true));
+    await vi.runAllTimersAsync();
+    stop();
+    cloud.goOnline(false);
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(local.current());
+    expect(local.synced()).toBe(true);
+
+    const other = fakeCloud(tuesday);
+    startSync(other.adapter, 'uid-2', local, {
+      onStatus: () => undefined,
+      debounceMs: DEBOUNCE,
+    });
+    other.serverSends();
+    expect(local.current()).toEqual(tuesday);
+    expect(storage.map.get(REPLACED_KEY)).toBeUndefined();
+  });
 });
 
 describe('startSync with writes the server refuses', () => {

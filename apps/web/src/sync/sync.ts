@@ -15,7 +15,7 @@ export type SyncStatus =
 /** The part of the user store sync reads and writes. */
 export type SyncedStore = Pick<
   UserStore,
-  'current' | 'owner' | 'synced' | 'replace' | 'claim' | 'onUpdate'
+  'current' | 'owner' | 'synced' | 'replace' | 'claim' | 'confirm' | 'onUpdate'
 >;
 
 export interface SyncOptions {
@@ -80,6 +80,8 @@ export const startSync = (
     }).then(
       () => {
         writing -= 1;
+        // Even after `stop`: no snapshot may come to say the server has it.
+        local.confirm(uid, doc);
         // Not after a newer schema stopped sync: this ack is for an older write.
         if (writing === 0 && inStep) status('synced');
       },

@@ -47,6 +47,8 @@ export interface UserStore {
    * not be saved: the doc stays unclaimed, so a later sign-in can't upload it to another account.
    */
   readonly claim: (owner: string) => boolean;
+  /** The server has `doc`: marks it synced if it is still the doc and still `owner`'s. */
+  readonly confirm: (owner: string, doc: UserDoc) => void;
   /** Calls `listener` after every `update` that changed the doc. Returns an unsubscribe. */
   readonly onUpdate: (listener: () => void) => () => void;
 }
@@ -126,6 +128,10 @@ export const createUserStore = (
       if (!write(next)) return false;
       record = next;
       return true;
+    },
+    confirm: (owner, confirmed) => {
+      if (record.owner === owner && record.doc === confirmed && !record.synced)
+        save({ ...record, synced: true });
     },
     onUpdate: (listener) => {
       listeners.add(listener);
