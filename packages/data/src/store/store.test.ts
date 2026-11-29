@@ -161,6 +161,9 @@ describe('store values match the wiki', () => {
       baseMaxLevel: 10,
       gemCost: 200,
     });
+    expect(
+      byId(store.resourcePacks, 'mythic_gift_pack').contents,
+    ).toContainEqual({ resource: 'Gifts', amount: 20, maxAmount: 25 });
     expect(byId(store.gemPacks, 'huge_gem_pack')).toEqual({
       id: 'huge_gem_pack',
       gems: 5250,

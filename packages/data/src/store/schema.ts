@@ -160,12 +160,21 @@ export const FoundersBundle = Schema.Struct({
 });
 export type FoundersBundle = typeof FoundersBundle.Type;
 
+/** `maxAmount`: the high end where the page gives a range. */
+const PackAmount = Schema.Struct({
+  ...Amount.fields,
+  maxAmount: Schema.optionalKey(Positive),
+});
+
 export const ResourcePack = Schema.Struct({
   id: EntityId,
   /** `null`: free (Freebie Pack) or real money (Mythic Gift Pack). */
   price: Schema.NullOr(Amount),
-  /** Fixed contents; the Freebie Pack's gems are its base. */
-  contents: Schema.Array(Amount),
+  /**
+   * Contents; the Freebie Pack's gems are its base. Mythic Gift Pack: 20 Gifts without Founder,
+   * up to 25 by Founder tier (the per-tier amounts are not stated).
+   */
+  contents: Schema.Array(PackAmount),
 });
 export type ResourcePack = typeof ResourcePack.Type;
 

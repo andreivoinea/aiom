@@ -1488,7 +1488,7 @@ export const resourcePacks = [
     price: null,
     contents: [
       { resource: 'Relic Chests', amount: 120 },
-      { resource: 'Gifts', amount: 20 },
+      { resource: 'Gifts', amount: 20, maxAmount: 25 },
       { resource: 'Mythic Chests', amount: 1 },
     ],
   },
