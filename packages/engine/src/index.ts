@@ -58,3 +58,4 @@ export * from './construct/statues';
 
 // WP-D systems
 export * from './drones/drones';
+export * from './lootbugs/lootbugs';

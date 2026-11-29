@@ -34,3 +34,4 @@ export * from './construct';
 
 // WP-D systems
 export * from './drones';
+export * from './lootbugs';
