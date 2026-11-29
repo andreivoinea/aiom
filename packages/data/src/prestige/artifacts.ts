@@ -373,7 +373,7 @@ export const artifacts = [
     tier: 3,
     name: 'Obelisk Armor Reduction',
     baseMaxLevel: 10,
-    effects: [{ stat: 'Obelisk Armor Reduction', operation: 'add', gain: -2 }],
+    effects: [{ stat: 'Obelisk Armor Reduction', operation: 'add', gain: 2 }],
     cost: {
       maxLevel: 17,
       resources: [{ resource: 'Prestige Points', base: 200000 }],

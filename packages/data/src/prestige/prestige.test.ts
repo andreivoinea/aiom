@@ -51,6 +51,15 @@ describe('prestige data', () => {
     expect(byId.get('t3_pickaxe_damage')?.cost.resources[0]?.base).toBe(10_000);
   });
 
+  it('counts the armor reduction up, as the export does', () => {
+    // Prestige rev 29989 "-2%" armor; the example export (rev 26131) reports the reduction
+    // positive (`obelisk_armor_reduction: 0.12`).
+    const byId = new Map<string, Artifact>(artifacts.map((a) => [a.id, a]));
+    expect(byId.get('t3_obelisk_armor_reduction')?.effects).toEqual([
+      { stat: 'Obelisk Armor Reduction', operation: 'add', gain: 2 },
+    ]);
+  });
+
   it('lists the Auto-Prestige intervals (Prestige rev 29989)', () => {
     expect(autoPrestigeIntervals).toHaveLength(19);
     expect(autoPrestigeIntervals[0]).toBe(10);
