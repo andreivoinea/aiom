@@ -108,6 +108,10 @@ describe('ores', () => {
       'void_portal',
       'rainbow_ore',
     ]);
+    // Ores rev 32641 "Ore marks" and Stats/Ore rev 32127: a triple rock gives 3x ore.
+    expect(oreMarks.filter((m) => 'oreMultiplier' in m)).toMatchObject([
+      { id: 'triple_rock', oreMultiplier: 3 },
+    ]);
     // Stats/Ore rev 32127: Golden Ore Multiplier base 5x, Rainbow Floor Multiplier base 50x;
     // Stats/Ore-Unlisted rev 32986: Ores Per Screen base 10.
     const listings: readonly StatListing[] = oreStatListings;
