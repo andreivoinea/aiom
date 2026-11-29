@@ -160,9 +160,11 @@ export function Privacy() {
           and uses Google's cookies.
         </p>
         <p>
-          Signing out ends your sign-in session but keeps your tools, stats and
-          backups in this browser. To remove them, clear this site's data in
-          your browser settings.
+          Signing out first sends any change still waiting to be saved. AIOM
+          shows you as signed out only after Firebase has removed your sign-in
+          session from this browser. If that fails, AIOM says so and you can try
+          again. Your tools, stats and backups stay in this browser. To remove
+          them, clear this site's data in your browser settings.
         </p>
       </Part>
 
