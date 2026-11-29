@@ -68,13 +68,14 @@ export function cardTerms(
 
 /**
  * Chance (0–1) to get a pet's standard card when it reaches `newLevel`: 1/(12 − newLevel), so
- * certain at level 11 (Cards, Pet card odds). A pet held at its level cap keeps rolling at the
+ * 10% at level 2 and certain at level 11 (Cards, Pet card odds; Pets rev 32896). Level 1 is
+ * bought, not a level-up, so it has no roll. A pet held at its level cap keeps rolling at the
  * chance of the level above the cap.
  */
 export function petCardChance(newLevel: number): number {
-  if (!Number.isInteger(newLevel) || newLevel < 1 || newLevel > 11) {
+  if (!Number.isInteger(newLevel) || newLevel < 2 || newLevel > 11) {
     throw new RangeError(
-      `newLevel ${String(newLevel)} must be an integer from 1 to 11`,
+      `newLevel ${String(newLevel)} must be an integer from 2 to 11`,
     );
   }
   return 1 / (12 - newLevel);

@@ -159,4 +159,9 @@ describe('petCardChance', () => {
     expect(() => petCardChance(0)).toThrow(RangeError);
     expect(() => petCardChance(2.5)).toThrow(RangeError);
   });
+
+  it('has no roll at level 1, which is bought, not reached by a level-up', () => {
+    // Pets rev 32896, Card Bonuses: the chance starts at 10% when the pet reaches level 2.
+    expect(() => petCardChance(1)).toThrow(RangeError);
+  });
 });
