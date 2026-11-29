@@ -1,6 +1,6 @@
 import { skills } from '@aiom/data';
 import { effectiveStats, type LoadedProfile } from '../profile/profile';
-import { floorsPerHour, type StarGainInputs } from './star-gain';
+import { type StarGainStats, starGainFits } from './star-gain';
 
 /** Ctrl+F 'Stars' (follows a star) in the export's `skill_tree_nodes_array`. */
 const CTRL_F_INDEX = (() => {
@@ -32,18 +32,27 @@ export const starGainExcluded = [
 export type StarGainRead =
   /** Stat ids with no usable value: missing, or not a number ≥ 0. */
   | { readonly missing: readonly string[] }
+  /** Stat ids of the rates that scale the counts, when the gain is too large to count. */
+  | { readonly tooLarge: readonly string[] }
   | {
-      readonly inputs: StarGainInputs;
-      readonly floorsPerMinute: number;
-      readonly gameSpeed: number;
-      /** Where following came from: the export's skill tree, or Follow Stars Unlocked. */
+      /** Every input but the player's choices, `following` and `unlockedFloors`. */
+      readonly inputs: StarGainStats;
+      /** Whether Ctrl+F 'Stars' is unlocked, so the player can choose to follow the star. */
+      readonly followUnlocked: boolean;
+      /** Where `followUnlocked` came from: the export's skill tree, or Follow Stars Unlocked. */
       readonly followFrom: 'skill_tree_nodes_array' | 'follow_stars_unlocked';
     };
 
 /**
- * The player's `starGainEstimate` inputs, from export and manual stats. The player follows the
- * star offline when Ctrl+F 'Stars' is unlocked: the export's skill tree says so, or, without it,
- * Follow Stars Unlocked. Assumption: a player with Ctrl+F uses it before going offline.
+ * The player's `starGainEstimate` inputs, from export and manual stats, except the player's
+ * choices:
+ * - `following`: following must be turned on before going offline, and a wish keeps the full gain
+ *   without it (Offline). Ctrl+F 'Stars' only decides whether `follow` can be chosen: the export's
+ *   skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
+ * - `unlockedFloors`: the export doesn't say which of the star's floors are unlocked.
+ *
+ * Assumption `rates-as-given`: the export's Game Speed Multiplier and Star Spawn Rate are used as
+ * they are, whatever world penalty or running buff they include or leave out.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const stats = effectiveStats(loaded);
@@ -60,9 +69,9 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
     missing.push(id);
     return 0;
   };
-  const floorsPerMinute = number('floors_cleared_per_minute');
-  const gameSpeed = number('game_speed_multi');
-  const rates = {
+  const inputs = {
+    floorsPerMinute: number('floors_cleared_per_minute'),
+    gameSpeed: number('game_speed_multi'),
     starSpawnRate: number('star_spawn_rate'),
     doubleSpawnChance: number('star_double_spawn_chance'),
     tripleSpawnChance: number('star_triple_spawn_chance'),
@@ -76,19 +85,23 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const follow =
     node === undefined
       ? typeof unlocked === 'boolean'
-        ? { follows: unlocked, from: 'follow_stars_unlocked' as const }
+        ? { unlocked, from: 'follow_stars_unlocked' as const }
         : undefined
-      : { follows: node >= 1, from: 'skill_tree_nodes_array' as const };
+      : { unlocked: node >= 1, from: 'skill_tree_nodes_array' as const };
   if (follow === undefined) missing.push('follow_stars_unlocked');
   if (follow === undefined || missing.length > 0) return { missing };
+  if (!starGainFits(inputs)) {
+    return {
+      tooLarge: [
+        'game_speed_multi',
+        'star_spawn_rate',
+        'super_star_spawn_multi',
+      ],
+    };
+  }
   return {
-    inputs: {
-      ...rates,
-      floorsPerHour: floorsPerHour(floorsPerMinute, gameSpeed),
-      following: follow.follows ? 'follow' : 'none',
-    },
-    floorsPerMinute,
-    gameSpeed,
+    inputs,
+    followUnlocked: follow.unlocked,
     followFrom: follow.from,
   };
 }

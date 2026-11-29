@@ -46,7 +46,8 @@ describe('readStarGainInputs', () => {
     });
     expect(read(profile)).toEqual({
       inputs: {
-        floorsPerHour: 48 * 60 * 4.025447711999999,
+        floorsPerMinute: 48,
+        gameSpeed: 4.025447711999999,
         starSpawnRate: 12.138809760000001,
         doubleSpawnChance: 100,
         tripleSpawnChance: 46,
@@ -54,22 +55,22 @@ describe('readStarGainInputs', () => {
         superTripleChance: 20,
         superTenChance: 8.4,
         autoCatchChance: 100,
-        following: 'follow',
       },
-      floorsPerMinute: 48,
-      gameSpeed: 4.025447711999999,
+      followUnlocked: true,
       followFrom: 'skill_tree_nodes_array',
     });
   });
 
-  it('follows only with Ctrl+F in the skill tree, whatever the manual stat says', () => {
+  it('reads the Ctrl+F unlock only from the skill tree, whatever the manual stat says', () => {
     const noCtrlF = skillTree.map((level, i) => (i === 38 ? 0 : level));
     const profile = withManual(
       imported({ ...ownerExport.stats, skill_tree_nodes_array: noCtrlF }),
       { floors_cleared_per_minute: 48, follow_stars_unlocked: true },
     );
-    const result = read(profile);
-    expect('inputs' in result && result.inputs.following).toBe('none');
+    expect(read(profile)).toMatchObject({
+      followUnlocked: false,
+      followFrom: 'skill_tree_nodes_array',
+    });
   });
 
   it('falls back to Follow Stars Unlocked without a skill tree', () => {
@@ -84,7 +85,7 @@ describe('readStarGainInputs', () => {
       }),
     );
     expect(manual).toMatchObject({
-      inputs: { following: 'none' },
+      followUnlocked: false,
       followFrom: 'follow_stars_unlocked',
     });
   });
@@ -104,6 +105,28 @@ describe('readStarGainInputs', () => {
         'follow_stars_unlocked',
       ],
     });
+  });
+
+  it('says which rates to check when the gain is too large to count', () => {
+    const profile = withManual(
+      imported({ ...ownerExport.stats, game_speed_multi: 1e308 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toEqual({
+      tooLarge: [
+        'game_speed_multi',
+        'star_spawn_rate',
+        'super_star_spawn_multi',
+      ],
+    });
+  });
+
+  it('reads a stat at 0 as 0, not as missing', () => {
+    const profile = withManual(
+      imported({ ...ownerExport.stats, star_triple_spawn_chance: 0 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toMatchObject({ inputs: { tripleSpawnChance: 0 } });
   });
 
   it('treats a negative export value as missing', () => {

@@ -27,8 +27,8 @@ function check(name: string, value: number): void {
 
 /**
  * Floor clears per hour from clears per minute at 1x game speed: × 60 × `gameSpeed`.
- * Assumption (community knowledge; the wiki states no clear rate per game speed): the clear rate
- * scales linearly with Game Speed Multiplier.
+ * Assumption (`game-speed`; the wiki states no clear rate per game speed): the clear rate scales
+ * linearly with Game Speed Multiplier.
  */
 export function floorsPerHour(
   floorsPerMinute: number,
@@ -41,7 +41,8 @@ export function floorsPerHour(
 
 /**
  * Expected count per spawn when each outcome `[count, chance]` is rolled in order, the first hit
- * wins, and no hit gives 1. Chances are percentage points (D17), each capped at 100.
+ * wins, and no hit gives 1. Chances are percentage points (D17). Assumption (`chance-cap`): a
+ * chance above 100 counts as 100.
  */
 function expectedCount(
   outcomes: readonly (readonly [count: number, chance: number])[],
@@ -56,9 +57,12 @@ function expectedCount(
   return total + rest;
 }
 
-export interface StarGainInputs {
-  /** Clears per hour of the floor the star is on (`floorsPerHour`). */
-  readonly floorsPerHour: number;
+/** The player's stats a star gain estimate reads (`readStarGainInputs`). */
+export interface StarGainStats {
+  /** Floor clears per minute at 1x game speed on the star's floor (`floorsPerHour`). */
+  readonly floorsPerMinute: number;
+  /** Game Speed Multiplier (1 = base). */
+  readonly gameSpeed: number;
   /** Star Spawn Rate Multiplier (1 = base). */
   readonly starSpawnRate: number;
   /** Star Double / Triple Spawn Chance, percentage points. */
@@ -71,9 +75,43 @@ export interface StarGainInputs {
   readonly superTenChance: number;
   /** Star Auto Catch Chance, percentage points; more than 100 counts as 100 (D38). */
   readonly autoCatchChance: number;
-  /** How the star is kept while offline (`offlineStarGain`). */
-  readonly following: StarFollowing;
 }
+
+/** The player's stats and offline choices. */
+export interface StarGainInputs extends StarGainStats {
+  /** How the player keeps the star while offline (`offlineStarGain`). */
+  readonly following: StarFollowing;
+  /**
+   * How many of the star's 5 floors the player has unlocked, 0 to 5: following loses 1/5 of the
+   * offline gain for each floor not unlocked yet, wishing doesn't (Offline). Left out: all 5
+   * (assumption `all-floors-unlocked`).
+   */
+  readonly unlockedFloors?: number | undefined;
+}
+
+/**
+ * What a star gain estimate assumes where the wiki states nothing and no in-game check has settled
+ * it yet:
+ * - `game-speed`: floor clears scale linearly with Game Speed Multiplier (`floorsPerHour`).
+ * - `rates-as-given`: Game Speed Multiplier and Star Spawn Rate hold on the star's floor the whole
+ *   time. Read from an export as they are, they may leave out a World 3 or 4 game speed penalty
+ *   (Floors) or count buffs that were running at export time.
+ * - `all-floors-unlocked`: following, with `unlockedFloors` left out, all 5 of the star's floors
+ *   are unlocked.
+ * - `roll-order`: a triple spawn replaces a double, and a 10x Super Star spawn replaces a triple.
+ * - `chance-cap`: a double, triple, Super Star triple or 10x chance above 100% counts as 100%.
+ * - `spawn-chance-uncapped`: a spawn chance above 100% (1/50 × Star Spawn Rate, 1/100 × Super
+ *   Star Spawn Rate) isn't capped and gives more than one spawn per clear or per star spawn.
+ * - `super-stars-offline`: Super Stars take the stars' offline factors.
+ */
+export type StarGainAssumption =
+  | 'game-speed'
+  | 'rates-as-given'
+  | 'all-floors-unlocked'
+  | 'roll-order'
+  | 'chance-cap'
+  | 'spawn-chance-uncapped'
+  | 'super-stars-offline';
 
 /** Stars and Super Stars per hour. */
 export interface StarRates {
@@ -82,6 +120,8 @@ export interface StarRates {
 }
 
 export interface StarGainEstimate {
+  /** Floor clears per hour (`floorsPerHour`). */
+  readonly floorsPerHour: number;
   /** Chance a clear spawns the star: 1/50 × Star Spawn Rate. */
   readonly spawnChance: number;
   /** Star spawns per hour: floors per hour × `spawnChance`. */
@@ -96,7 +136,10 @@ export interface StarGainEstimate {
   readonly superStarsPerSpawn: number;
   /** Auto-catch as a share, at most 1. */
   readonly autoCatch: number;
-  /** Share of offline gain the following mode keeps: 1, or 1/5 when not following. */
+  /**
+   * Share of offline gain the following mode keeps: 1 when wishing, the unlocked share of the
+   * star's floors when following, 1/5 when neither.
+   */
   readonly followShare: number;
   /** The offline factor on star gain, 0.85. */
   readonly offlineFactor: number;
@@ -106,67 +149,125 @@ export interface StarGainEstimate {
   readonly online: StarRates;
   /** Gained with the game closed. */
   readonly offline: StarRates;
+  /** The assumptions that change these numbers, in `StarGainAssumption` order. */
+  readonly assumptions: readonly StarGainAssumption[];
 }
 
-/**
- * Stars and Super Stars per hour, online and offline, for one star whose floor the player clears
- * `floorsPerHour` times an hour. Counts are stars caught, before All Star Multiplier, Supernova,
- * Supergiant, Radiant and Novagiant, whose stacking is unknown.
- *
- * - Spawns: a clear spawns the star at 1/50 × Star Spawn Rate (Stargazing; Stats/Stars: the rate
- *   multiplies that chance).
- * - Stars per spawn: a spawn is 3 stars at the triple chance, else 2 at the double chance, else 1
- *   (Stats/Stars: two or three stars appear). Assumption: a triple replaces a double; the wiki
- *   states no order.
- * - Super Stars: each spawn, not each star, rolls 1/100 × Super Star Spawn Rate, so the double
- *   and triple chances add none (Stargazing). A Super Star spawn is 10 at the 10x chance, else 3
- *   at the triple chance, else 1 (Stats/Stars). Assumption: the same order as stars.
- * - Online: spawned × auto-catch.
- * - Offline: `offlineStarGain` of the spawned stars × 0.85 (Offline). Assumption: Super Stars
- *   take the same offline factors, as they spawn with their star and All Star Multiplier covers
- *   both (Stargazing).
- */
-export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
-  check('floorsPerHour', inputs.floorsPerHour);
-  check('starSpawnRate', inputs.starSpawnRate);
-  check('doubleSpawnChance', inputs.doubleSpawnChance);
-  check('tripleSpawnChance', inputs.tripleSpawnChance);
-  check('superStarSpawnRate', inputs.superStarSpawnRate);
-  check('superTripleChance', inputs.superTripleChance);
-  check('superTenChance', inputs.superTenChance);
-  check('autoCatchChance', inputs.autoCatchChance);
-  const spawnChance = STAR_CHANCE_PER_CLEAR * inputs.starSpawnRate;
-  const spawnsPerHour = inputs.floorsPerHour * spawnChance;
+/** The spawn steps of an estimate, which need only the stats. */
+function spawns(stats: StarGainStats) {
+  check('starSpawnRate', stats.starSpawnRate);
+  check('doubleSpawnChance', stats.doubleSpawnChance);
+  check('tripleSpawnChance', stats.tripleSpawnChance);
+  check('superStarSpawnRate', stats.superStarSpawnRate);
+  check('superTripleChance', stats.superTripleChance);
+  check('superTenChance', stats.superTenChance);
+  check('autoCatchChance', stats.autoCatchChance);
+  const floors = floorsPerHour(stats.floorsPerMinute, stats.gameSpeed);
+  const spawnChance = STAR_CHANCE_PER_CLEAR * stats.starSpawnRate;
+  const spawnsPerHour = floors * spawnChance;
   const starsPerSpawn = expectedCount([
-    [3, inputs.tripleSpawnChance],
-    [2, inputs.doubleSpawnChance],
+    [3, stats.tripleSpawnChance],
+    [2, stats.doubleSpawnChance],
   ]);
   const superSpawnChance =
-    SUPER_STAR_CHANCE_PER_SPAWN * inputs.superStarSpawnRate;
+    SUPER_STAR_CHANCE_PER_SPAWN * stats.superStarSpawnRate;
   const superSpawnsPerHour = spawnsPerHour * superSpawnChance;
   const superStarsPerSpawn = expectedCount([
-    [10, inputs.superTenChance],
-    [3, inputs.superTripleChance],
+    [10, stats.superTenChance],
+    [3, stats.superTripleChance],
   ]);
-  const spawned = {
-    stars: spawnsPerHour * starsPerSpawn,
-    superStars: superSpawnsPerHour * superStarsPerSpawn,
-  };
-  const autoCatch = Math.min(inputs.autoCatchChance, 100) / 100;
-  const offline = (count: number) =>
-    offlineStarGain(count, inputs.autoCatchChance, inputs.following) *
-    OFFLINE_STAR_FACTOR;
   return {
+    floorsPerHour: floors,
     spawnChance,
     spawnsPerHour,
     starsPerSpawn,
     superSpawnChance,
     superSpawnsPerHour,
     superStarsPerSpawn,
+    spawned: {
+      stars: spawnsPerHour * starsPerSpawn,
+      superStars: superSpawnsPerHour * superStarsPerSpawn,
+    },
+  };
+}
+
+const fits = ({ stars, superStars }: StarRates) =>
+  Number.isFinite(stars) && Number.isFinite(superStars);
+
+/**
+ * Whether `starGainEstimate` can count the gain of these stats: false when the rates are so large
+ * that the counts per hour pass the largest number, e.g. a Game Speed Multiplier of 1e308.
+ */
+export function starGainFits(stats: StarGainStats): boolean {
+  return fits(spawns(stats).spawned);
+}
+
+/**
+ * Stars and Super Stars per hour, online and offline, for one star whose floor the player clears
+ * `floorsPerMinute` times a minute at 1x game speed. Counts are at All Star Multiplier 1x, the
+ * offline ones with its ×0.85, and leave out Supernova, Supergiant, Radiant and Novagiant, whose
+ * stacking is unknown. `assumptions` lists what the numbers rest on beyond the wiki. Throws a
+ * RangeError for an input that isn't a finite number ≥ 0, or stats that don't `starGainFits`.
+ *
+ * - Floors: `floorsPerHour`. Assumption `game-speed`; the rates themselves: `rates-as-given`.
+ * - Spawns: a clear spawns the star at 1/50 × Star Spawn Rate (Stargazing; Stats/Stars: the rate
+ *   multiplies that chance). Assumption `spawn-chance-uncapped`.
+ * - Stars per spawn: a spawn is 3 stars at the triple chance, else 2 at the double chance, else 1
+ *   (Stats/Stars: two or three stars appear). Assumptions `roll-order`, `chance-cap`.
+ * - Super Stars: each spawn, not each star, rolls 1/100 × Super Star Spawn Rate, so the double
+ *   and triple chances add none (Stargazing). A Super Star spawn is 10 at the 10x chance, else 3
+ *   at the triple chance, else 1 (Stats/Stars). Assumptions `roll-order`, `chance-cap`.
+ * - Online: spawned × auto-catch.
+ * - Offline: `offlineStarGain` of the spawned stars at `unlockedFloors` × 0.85 (Offline).
+ *   Assumptions `all-floors-unlocked`, `super-stars-offline`.
+ */
+export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
+  const steps = spawns(inputs);
+  const { spawnChance, superSpawnChance, spawned } = steps;
+  if (!fits(spawned)) {
+    throw new RangeError(
+      'The star gain is too large to count; check starGainFits first',
+    );
+  }
+  const autoCatch = Math.min(inputs.autoCatchChance, 100) / 100;
+  const unlockedFloors = inputs.unlockedFloors ?? 5;
+  const offline = (count: number) =>
+    offlineStarGain(
+      count,
+      inputs.autoCatchChance,
+      inputs.following,
+      unlockedFloors,
+    ) * OFFLINE_STAR_FACTOR;
+  const both = (a: number, b: number) => a > 0 && b > 0;
+  const used: readonly (readonly [StarGainAssumption, boolean])[] = [
+    ['game-speed', inputs.gameSpeed !== 1],
+    ['rates-as-given', true],
+    [
+      'all-floors-unlocked',
+      inputs.following === 'follow' && inputs.unlockedFloors === undefined,
+    ],
+    [
+      'roll-order',
+      both(inputs.doubleSpawnChance, inputs.tripleSpawnChance) ||
+        both(inputs.superTripleChance, inputs.superTenChance),
+    ],
+    [
+      'chance-cap',
+      [
+        inputs.doubleSpawnChance,
+        inputs.tripleSpawnChance,
+        inputs.superTripleChance,
+        inputs.superTenChance,
+      ].some((chance) => chance > 100),
+    ],
+    ['spawn-chance-uncapped', spawnChance > 1 || superSpawnChance > 1],
+    ['super-stars-offline', spawned.superStars > 0],
+  ];
+  return {
+    ...steps,
     autoCatch,
-    followShare: offlineStarGain(1, 100, inputs.following),
+    followShare: offlineStarGain(1, 100, inputs.following, unlockedFloors),
     offlineFactor: OFFLINE_STAR_FACTOR,
-    spawned,
     online: {
       stars: spawned.stars * autoCatch,
       superStars: spawned.superStars * autoCatch,
@@ -175,6 +276,7 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
       stars: offline(spawned.stars),
       superStars: offline(spawned.superStars),
     },
+    assumptions: used.filter(([, applies]) => applies).map(([id]) => id),
   };
 }
 
