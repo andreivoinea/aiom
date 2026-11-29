@@ -1967,7 +1967,7 @@ export const tributes = [
     ],
     perEffects: [
       {
-        stat: 'Archaeology Fragment Gain',
+        stat: 'Fragment Gain',
         operator: '+',
         value: 0.25,
         unit: '%',
