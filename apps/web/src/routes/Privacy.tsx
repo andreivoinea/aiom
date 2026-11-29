@@ -274,11 +274,9 @@ export function Privacy() {
           to <Owner text="contact address" />.
         </p>
         <p>
-          You can also complain to a data protection authority: in Romania,{' '}
-          <a href="https://www.dataprotection.ro" class="text-link">
-            ANSPDCP
-          </a>
-          , or the authority where you live or work.
+          You can also complain to a data protection authority:{' '}
+          <Owner text="supervisory authority (country of establishment)" />, or
+          the authority where you live or work.
         </p>
       </Part>
 
