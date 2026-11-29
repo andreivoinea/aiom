@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   backupLocal,
+  canRead,
+  discardUnreadable,
   emptyRecord,
   type KeyValueStore,
   loadLocal,
@@ -8,9 +10,12 @@ import {
   type LocalRecord,
   openStorage,
   probeStorage,
+  readSaved,
   REPLACED_KEY,
   saveLocal,
+  saveOverUnreadable,
   saveSignedIn,
+  SIGNED_IN_KEY,
   STORAGE_KEY,
   UNREADABLE_KEY,
 } from './storage';
@@ -239,5 +244,114 @@ describe('loadLocal when an earlier copy is kept', () => {
       [UNREADABLE_KEY]: earlier,
     });
     expect(loadLocal(storage)).toEqual(empty);
+  });
+});
+
+describe('canRead', () => {
+  it('is true for a record or a bare doc, false for anything this version cannot read', () => {
+    expect(canRead(JSON.stringify(record))).toBe(true);
+    expect(canRead(JSON.stringify(doc))).toBe(true);
+    expect(canRead('{"schemaVersion":1,')).toBe(false);
+    expect(canRead(JSON.stringify({ ...doc, schemaVersion: 2 }))).toBe(false);
+  });
+});
+
+describe('readSaved', () => {
+  it("gives each of the user's keys as saved, null where nothing is", () => {
+    const storage = memoryStorage({
+      [STORAGE_KEY]: '{"schemaVersion":1,',
+      [REPLACED_KEY]: '[]',
+      [SIGNED_IN_KEY]: '1',
+    });
+    expect(readSaved(storage)).toEqual({
+      [STORAGE_KEY]: '{"schemaVersion":1,',
+      [UNREADABLE_KEY]: null,
+      [REPLACED_KEY]: '[]',
+    });
+  });
+
+  it('is all null without storage or when storage throws', () => {
+    const none = {
+      [STORAGE_KEY]: null,
+      [UNREADABLE_KEY]: null,
+      [REPLACED_KEY]: null,
+    };
+    expect(readSaved(undefined)).toEqual(none);
+    expect(readSaved(blockedStorage)).toEqual(none);
+  });
+});
+
+describe('saveOverUnreadable', () => {
+  const v2 = JSON.stringify({ ...doc, schemaVersion: 2 });
+
+  it('saves the record over the unreadable value it expects', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: v2 });
+    expect(saveOverUnreadable(storage, v2, record)).toBe(true);
+    expect(loadLocal(storage)).toEqual(record);
+  });
+
+  it('is false, and writes nothing, when the value changed or can be read', () => {
+    const v3 = JSON.stringify({ ...doc, schemaVersion: 3 });
+    const changed = memoryStorage({ [STORAGE_KEY]: v3 });
+    expect(saveOverUnreadable(changed, v2, record)).toBe(false);
+    expect(changed.map.get(STORAGE_KEY)).toBe(v3);
+
+    const readable = JSON.stringify(record);
+    const saved = memoryStorage({ [STORAGE_KEY]: readable });
+    expect(saveOverUnreadable(saved, readable, emptyRecord())).toBe(false);
+    expect(saved.map.get(STORAGE_KEY)).toBe(readable);
+  });
+
+  it('is false when the write fails', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: v2 });
+    const full = {
+      getItem: storage.getItem,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+    };
+    expect(saveOverUnreadable(full, v2, record)).toBe(false);
+    expect(storage.map.get(STORAGE_KEY)).toBe(v2);
+  });
+});
+
+describe('discardUnreadable', () => {
+  const copy = JSON.stringify({ ...doc, schemaVersion: 2 });
+  const removable = (entries: Record<string, string>) => {
+    const storage = memoryStorage(entries);
+    return {
+      ...storage,
+      removeItem: (key: string) => {
+        storage.map.delete(key);
+      },
+    };
+  };
+
+  it('removes the copy it expects, and nothing else', () => {
+    const storage = removable({
+      [STORAGE_KEY]: JSON.stringify(record),
+      [UNREADABLE_KEY]: copy,
+    });
+    expect(discardUnreadable(storage, copy)).toBe(true);
+    expect([...storage.map.keys()]).toEqual([STORAGE_KEY]);
+  });
+
+  it('is false, and removes nothing, when the copy changed', () => {
+    const other = JSON.stringify({ ...doc, schemaVersion: 3 });
+    const storage = removable({ [UNREADABLE_KEY]: other });
+    expect(discardUnreadable(storage, copy)).toBe(false);
+    expect(storage.map.get(UNREADABLE_KEY)).toBe(other);
+  });
+
+  it('is false when the removal throws', () => {
+    const storage = memoryStorage({ [UNREADABLE_KEY]: copy });
+    const blocked = {
+      getItem: storage.getItem,
+      removeItem: () => {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    };
+    expect(discardUnreadable(blocked, copy)).toBe(false);
+    expect(storage.map.get(UNREADABLE_KEY)).toBe(copy);
   });
 });

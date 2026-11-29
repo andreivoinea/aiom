@@ -13,11 +13,12 @@ export const PROBE_KEY = 'aiom.probe';
 
 /**
  * `undefined` when the browser blocks storage: opening it throws, or it is `null` (Firefox with
- * storage disabled). The app then keeps data in memory only.
+ * storage disabled). The app then keeps data in memory only. `S`, when a caller needs more of
+ * `Storage`, is given, not inferred: from an `open` that throws it would be `never`.
  */
-export const openStorage = (
-  open: () => KeyValueStore | null,
-): KeyValueStore | undefined => {
+export const openStorage = <S extends KeyValueStore = KeyValueStore>(
+  open: () => NoInfer<S> | null,
+): S | undefined => {
   try {
     return open() ?? undefined;
   } catch {
@@ -25,10 +26,13 @@ export const openStorage = (
   }
 };
 
-export const browserStorage = (): KeyValueStore | undefined =>
-  openStorage(() => window.localStorage);
+export const browserStorage = (): Storage | undefined =>
+  openStorage<Storage>(() => window.localStorage);
 
-const read = (storage: KeyValueStore, key: string): string | null => {
+const read = (
+  storage: Pick<Storage, 'getItem'>,
+  key: string,
+): string | null => {
   try {
     return storage.getItem(key);
   } catch {
@@ -92,6 +96,10 @@ const decodeRecord = (input: unknown): LocalRecord | undefined => {
   return doc === undefined ? undefined : { owner: null, synced: false, doc };
 };
 
+/** True when `raw`, a value saved under `STORAGE_KEY`, is a record this version reads. */
+export const canRead = (raw: string): boolean =>
+  decodeRecord(parseJson(raw)) !== undefined;
+
 /**
  * The saved record, or the empty one when none is saved. A saved value this version cannot read
  * is copied to `UNREADABLE_KEY` first. `undefined` when that copy fails, or when `UNREADABLE_KEY`
@@ -119,6 +127,36 @@ export const saveLocal = (
   record: LocalRecord,
 ): boolean =>
   storage !== undefined && write(storage, STORAGE_KEY, JSON.stringify(record));
+
+/**
+ * Saves `record` over the value under `STORAGE_KEY`, only while that is still `expected` and
+ * this version cannot read it. False otherwise, or when the write failed.
+ */
+export const saveOverUnreadable = (
+  storage: KeyValueStore,
+  expected: string,
+  record: LocalRecord,
+): boolean =>
+  read(storage, STORAGE_KEY) === expected &&
+  !canRead(expected) &&
+  saveLocal(storage, record);
+
+/**
+ * Removes the copy under `UNREADABLE_KEY`, only while it is still `expected`. False otherwise,
+ * or when the removal failed.
+ */
+export const discardUnreadable = (
+  storage: Pick<Storage, 'getItem' | 'removeItem'>,
+  expected: string,
+): boolean => {
+  if (read(storage, UNREADABLE_KEY) !== expected) return false;
+  try {
+    storage.removeItem(UNREADABLE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * The local docs sync replaced, newest first, so a later replacement never pushes out the only
@@ -192,6 +230,28 @@ export const backupLocal = (
     REPLACED_KEY,
     JSON.stringify([entry, ...kept].slice(0, MAX_BACKUPS)),
   );
+};
+
+/**
+ * The text saved for the user under each key, as it is; `null` when nothing is: the doc, the copy
+ * of an unreadable one, and the backups.
+ */
+export type SavedValues = Readonly<
+  Record<
+    typeof STORAGE_KEY | typeof UNREADABLE_KEY | typeof REPLACED_KEY,
+    string | null
+  >
+>;
+
+/** All `null` without storage, or when it throws. */
+export const readSaved = (storage: KeyValueStore | undefined): SavedValues => {
+  const value = (key: string) =>
+    storage === undefined ? null : read(storage, key);
+  return {
+    [STORAGE_KEY]: value(STORAGE_KEY),
+    [UNREADABLE_KEY]: value(UNREADABLE_KEY),
+    [REPLACED_KEY]: value(REPLACED_KEY),
+  };
 };
 
 /**
