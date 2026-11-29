@@ -99,8 +99,9 @@ describe('requirementMet', () => {
 
   it('decodes percent thresholds to percentage points', () => {
     // Drones rev 32997: the Elixir Drone's 100% Star Auto-Catch buff is replaced by another
-    // 3x Experience slot once 75% Auto-Catch is reached. User:Painezor/BuffTest rev 25278 gates
-    // the two with Stats / Star Auto-Catch < 75% and >= 75%.
+    // 3x Experience slot once 75% Auto-Catch is reached without buffs. User:Painezor/BuffTest
+    // rev 25278 gates the two with Stats / Star Auto-Catch < 75% and >= 75%. The caller passes
+    // unbuffed Auto-Catch, not the buffed value on screen.
     const autoCatch = (operator: string) =>
       decode({
         mode: 'AND',
@@ -116,16 +117,15 @@ describe('requirementMet', () => {
     const buff = autoCatch('<');
     const replacement = autoCatch('>=');
     expect(buff.criteria[0]?.criterion).toBe(75);
-    const at = (percent: number) => (id: string, menu?: string) =>
-      menu === 'Stats' && id === 'Star Auto-Catch' ? percent : 0;
-    expect([74.99, 75].map((p) => requirementMet(buff, at(p)))).toEqual([
-      true,
-      false,
-    ]);
-    expect([74.99, 75].map((p) => requirementMet(replacement, at(p)))).toEqual([
-      false,
-      true,
-    ]);
+    const unbuffedAutoCatch =
+      (percent: number) => (id: string, menu?: string) =>
+        menu === 'Stats' && id === 'Star Auto-Catch' ? percent : 0;
+    expect(
+      [74.99, 75].map((p) => requirementMet(buff, unbuffedAutoCatch(p))),
+    ).toEqual([true, false]);
+    expect(
+      [74.99, 75].map((p) => requirementMet(replacement, unbuffedAutoCatch(p))),
+    ).toEqual([false, true]);
   });
 
   it('treats no criteria as met', () => {
