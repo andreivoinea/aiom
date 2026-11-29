@@ -38,6 +38,13 @@ export const droneSuits = [
     jsonIndex: 0,
     unlock: { dronePoints: 100, obeliskLevel: 2 },
     equipped: [{ stat: 'Auto Fire Basic Bomb', operation: 'set', gain: 1 }],
+    upgradeSourceId: 'Bear DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Bear Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [
       {
         stat: 'Bomb Damage',
@@ -71,6 +78,13 @@ export const droneSuits = [
     jsonIndex: 1,
     unlock: { dronePoints: 250, obeliskLevel: 4 },
     equipped: [{ stat: 'Auto Fire Chain Bomb', operation: 'set', gain: 1 }],
+    upgradeSourceId: 'Chain DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Chain Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [
       { stat: 'Double Chain Size Chance', operation: 'add', gain: 4 },
     ],
@@ -99,6 +113,13 @@ export const droneSuits = [
     jsonIndex: 2,
     unlock: { dronePoints: 500, obeliskLevel: 6 },
     equipped: [{ stat: 'Ore Value Gained', operation: 'add', gain: 10 }],
+    upgradeSourceId: 'Midas DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Midas Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [{ stat: 'Ore Value Gained', operation: 'add', gain: 1 }],
     fuelled: [{ stat: 'Ore Value Gained', operation: 'add', gain: 120 }],
     perFuelGrade: [{ stat: 'Ore Value Gained', operation: 'add', gain: 18 }],
@@ -113,6 +134,13 @@ export const droneSuits = [
     equipped: [
       { stat: 'Frogger Autofire Interval', operation: 'add', gain: 30 },
     ],
+    upgradeSourceId: 'Frogger DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Frogger Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [
       { stat: 'Frogger Autofire Interval', operation: 'add', gain: -1.5 },
     ],
@@ -134,6 +162,17 @@ export const droneSuits = [
         gain: 0.1,
       },
     ],
+    upgradeSourceId: 'Veinseeker DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        {
+          criteriaId: 'Veinseeker Drone Equipped',
+          operator: '>=',
+          criterion: 1,
+        },
+      ],
+    },
     perUpgradeLevel: [
       {
         stat: 'Vein Spawn Rate',
@@ -167,6 +206,17 @@ export const droneSuits = [
     jsonIndex: 5,
     unlock: { dronePoints: 2500000, obeliskLevel: 23 },
     equipped: [{ stat: 'Star Triple Spawn Chance', operation: 'add', gain: 6 }],
+    upgradeSourceId: 'Starburst DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        {
+          criteriaId: 'Starburst Drone Equipped',
+          operator: '>=',
+          criterion: 1,
+        },
+      ],
+    },
     perUpgradeLevel: [
       { stat: 'Star Triple Spawn Chance', operation: 'add', gain: 1 },
     ],
@@ -196,6 +246,13 @@ export const droneSuits = [
     jsonIndex: 6,
     unlock: { dronePoints: 5000000, obeliskLevel: 23 },
     equipped: [{ stat: 'Elixir Buff Interval', operation: 'add', gain: 360 }],
+    upgradeSourceId: 'Elixir DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Elixir Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [
       { stat: 'Elixir Buff Interval', operation: 'add', gain: -15 },
     ],
@@ -210,6 +267,13 @@ export const droneSuits = [
     jsonIndex: 7,
     unlock: { dronePoints: 10000000, obeliskLevel: 23 },
     equipped: [{ stat: 'Void Portal Chance', operation: 'add', gain: 10 }],
+    upgradeSourceId: 'Void DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Void Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [
       { stat: 'Void Portal Chance', operation: 'add', gain: 2 },
     ],
@@ -229,6 +293,13 @@ export const droneSuits = [
       { stat: 'Angler Fishing Ticks', operation: 'add', gain: 2 },
       { stat: 'Angler Fishing Tick Interval', operation: 'add', gain: 1140 },
     ],
+    upgradeSourceId: 'Angler DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Angler Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [
       { stat: 'Angler Fishing Tick Interval', operation: 'add', gain: -40 },
     ],
@@ -250,6 +321,13 @@ export const droneSuits = [
     jsonIndex: 9,
     unlock: { dronePoints: 1.5e19, obeliskLevel: 64 },
     equipped: [{ stat: 'Galactic Floor Chance', operation: 'add', gain: 0.25 }],
+    upgradeSourceId: 'Prism DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Prism Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [
       { stat: 'Galactic Floor Chance', operation: 'add', gain: 0.25 },
     ],
@@ -293,6 +371,13 @@ export const droneSuits = [
         gain: 0.3,
       },
     ],
+    upgradeSourceId: 'Minotaur DroneUpgradeLevel',
+    upgradeRequirement: {
+      mode: 'AND',
+      criteria: [
+        { criteriaId: 'Minotaur Drone Equipped', operator: '>=', criterion: 1 },
+      ],
+    },
     perUpgradeLevel: [
       {
         stat: 'Pickaxe Damage',
@@ -646,6 +731,7 @@ export const elixirBuffs = [
     effects: [
       { stat: 'Game Speed Multiplier', operation: 'multiply', gain: 1 },
     ],
+    durationExcludesOwnEffect: true,
   },
   {
     id: '10x_bomb_recharge',
