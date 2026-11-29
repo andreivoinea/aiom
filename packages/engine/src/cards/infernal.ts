@@ -34,12 +34,16 @@ export function infernalCategoryMultiplier(
 }
 
 /**
- * An infernal card's bonus as a multiplier (Cards, Infernal Cards Multiplier): 1 + (bonus − 1) ×
- * multiplier, and bonus × multiplier for legendary fish cards. `bonus` is the card's polychrome
- * bonus as a multiplier (1.25 for 1.25x), or the base bonus of its own infernal line where it has
- * one (`CardInfernalEffects`). For an add line (`Bomb Recharge Speed +3.25%`, `Arch Flat Damage
- * +20`) pass 1 + value (a percent as value / 100) and subtract 1 from the result: the line's
- * value × multiplier, as Module:Cards scales it.
+ * An infernal card's bonus (Cards, Infernal Cards Multiplier): 1 + (bonus − 1) × multiplier, and
+ * bonus × multiplier for legendary fish cards. `bonus` is the card's polychrome bonus, or the base
+ * bonus of its own infernal line where it has one (`CardInfernalEffects`):
+ * - a multiplier line (`Ore Gain 4x`): pass the multiplier (1.25 for 1.25x), get one back;
+ * - an add line of any other category (`Bomb Recharge Speed +3.25%`, `Arch Flat Damage +20`):
+ *   pass 1 + value (a percent as value / 100) and subtract 1 from the result;
+ * - a legendary fish line, which always adds: pass the raw value and get the raw infernal value,
+ *   no 1 + value (Cthulhu `Divine Relics Cap +4` at 3x → +12).
+ *
+ * An add line thus gets value × multiplier, as Module:Cards scales the raw polychrome gain.
  */
 export function infernalCardBonus(
   category: CardCategory,

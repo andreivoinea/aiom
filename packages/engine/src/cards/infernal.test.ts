@@ -1,4 +1,4 @@
-import { infernalCardSets } from '@aiom/data';
+import { cards, infernalCardSets } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
 import { infernalCardBonus, infernalCategoryMultiplier } from './infernal';
 
@@ -30,5 +30,19 @@ describe('infernalCardBonus', () => {
     // Legendary fish: PolyBonus × InfernalBonus.
     expect(infernalCardBonus('legendary_fish', 1.25, 10)).toBeCloseTo(12.5, 12);
     expect(() => infernalCardBonus('ore', Number.NaN, 10)).toThrow(RangeError);
+  });
+
+  it('takes and gives a legendary fish line raw: Cthulhu +4 at 3x is +12', () => {
+    // Card Effects/Legendary Fish rev 26717: Cthulhu polychrome Divine Relics Cap +4. Cards rev
+    // 32773: PolyBonus × InfernalBonus; Module:Cards rev 32748 scales the raw polychrome gain.
+    const line = cards.find((c) => c.id === 'cthulhu_legendary_fish')
+      ?.effects[0];
+    expect(line).toMatchObject({
+      effect: { stat: 'Divine Relics Cap', operator: '+', unit: '' },
+      polychrome: 4,
+    });
+    expect(infernalCardBonus('legendary_fish', line?.polychrome ?? 0, 3)).toBe(
+      12,
+    );
   });
 });
