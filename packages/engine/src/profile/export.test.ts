@@ -1,6 +1,11 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { excelSerialToIso, parseExport, type ParsedExport } from './export';
+import {
+  excelSerialToIso,
+  MAX_EXPORT_LENGTH,
+  parseExport,
+  type ParsedExport,
+} from './export';
 
 const exportText = (stats: unknown, top: object = {}): string =>
   JSON.stringify({ version: 'v2.2.20', time: 45658.5, stats, ...top });
@@ -112,6 +117,16 @@ describe('parseExport', () => {
     expect(error._tag).toBe('ExportParseError');
     expect(error.message).toMatch(/not valid JSON/);
     expect(error.issues).toEqual([]);
+  });
+
+  it('rejects text too long to sync', () => {
+    const text = exportText({ pad: 'x'.repeat(MAX_EXPORT_LENGTH) });
+    expect(parseError(text).message).toMatch(/too long/);
+    const fits = exportText({ pad: '' });
+    const padded = exportText({
+      pad: 'x'.repeat(MAX_EXPORT_LENGTH - fits.length),
+    });
+    expect(parse(padded).text).toHaveLength(MAX_EXPORT_LENGTH);
   });
 
   it('rejects a missing or non-object stats field', () => {

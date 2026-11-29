@@ -115,6 +115,14 @@ const shapeError = (issues: readonly Issue[]) =>
 const NOT_JSON =
   'This is not valid JSON. Copy the export again (code EXPORTSTATS or the Stats menu button) and paste all of it.';
 
+/**
+ * Longest export text, in UTF-16 code units. Even at 3 UTF-8 bytes each it stays well under
+ * Firestore's 1 MiB document limit; a v2.2.20 export is about 15,000.
+ */
+export const MAX_EXPORT_LENGTH = 250_000;
+
+const TOO_LONG = `This is too long to be a stats export (more than ${String(MAX_EXPORT_LENGTH)} characters).`;
+
 const DUPLICATE = 'Key appears twice (keys are not case-sensitive)';
 
 /** Lowercases an object's keys. Keys that differ only by case are left out and returned. */
@@ -181,6 +189,11 @@ export const readExport = (
   Result.gen(function* () {
     // trim also removes a leading UTF-8 BOM (U+FEFF).
     const text = input.trim();
+    if (text.length > MAX_EXPORT_LENGTH) {
+      return yield* Result.fail(
+        new ExportParseError({ message: TOO_LONG, issues: [] }),
+      );
+    }
     const json = yield* Result.mapError(
       decodeJson(text),
       () => new ExportParseError({ message: NOT_JSON, issues: [] }),
