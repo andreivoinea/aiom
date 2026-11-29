@@ -293,7 +293,7 @@ export const cardCategoryTerms: readonly CardCategoryTerms[] = [
 
 /**
  * Cards whose own values replace their category's: pet and drone gilding, misc odds, pet and
- * drone infernal odds.
+ * drone infernal odds. `null`: unknown, the category's value does not apply.
  */
 export const cardTermsOverrides: readonly CardTermsOverride[] = [
   {
@@ -457,6 +457,13 @@ export const cardTermsOverrides: readonly CardTermsOverride[] = [
     gildingPrestigePoints: 4500000,
     gildingGems: 250000,
     infernalOdds: 987650,
+  },
+  {
+    card: 'pet_pet_misc',
+    gildingGold: null,
+    gildingPrestigePoints: null,
+    gildingGems: null,
+    infernalOdds: 1,
   },
   {
     card: 'super_star_misc',
@@ -737,5 +744,4 @@ export const cardTermsOverrides: readonly CardTermsOverride[] = [
     polychromeOdds: 2500,
     infernalOdds: 2500,
   },
-  { card: 'pet_pet_misc', infernalOdds: 1 },
 ];

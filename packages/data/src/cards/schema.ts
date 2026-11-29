@@ -100,11 +100,15 @@ export const CardCategoryTerms = Schema.Struct({
 });
 export type CardCategoryTerms = typeof CardCategoryTerms.Type;
 
-const amount = Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0)));
+const amount = Schema.optionalKey(
+  Schema.NullOr(Schema.Finite.check(Schema.isGreaterThan(0))),
+);
 
 /**
  * One card's own values, replacing its category's: pet and drone gilding, misc odds, pet and
  * drone infernal odds (Cards' `round(98765 × (5 + n ÷ 2))`, stored rounded as its table shows).
+ * `null`: the wiki gives this card no value and the category's does not apply (Pet Pet's
+ * gilding: Cards/Card Costs/Misc predates the card).
  */
 export const CardTermsOverride = Schema.Struct({
   card: EntityId,

@@ -86,13 +86,9 @@ describe('cardTerms', () => {
       polychromeOdds: 73_737,
       infernalOdds: 5e9,
     });
-    // Pet Pet: `???` standard and polychrome odds, a guaranteed infernal shard.
-    expect(termsOf('pet_pet_misc')).toEqual({
-      gildingGold: 25_000_000,
-      gildingPrestigePoints: 250_000,
-      gildingGems: 1500,
-      infernalOdds: 1,
-    });
+    // Pet Pet: `???` standard and polychrome odds, a guaranteed infernal shard; no gilding row
+    // (Cards/Card Costs/Misc rev 30896), so no gilding cost rather than the category's.
+    expect(termsOf('pet_pet_misc')).toEqual({ infernalOdds: 1 });
   });
 
   it('gives arch odds by tier and no infernal bomb tier', () => {

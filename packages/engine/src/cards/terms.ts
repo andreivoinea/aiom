@@ -41,8 +41,8 @@ function valueAt(
 
 /**
  * A card's gilding cost and drop odds (Module:Cards): its own override, else its category's
- * encoding at the card's `index`. A card without an index reads a single constant or `none`
- * segment only. Fish odds are not rounded: the wiki shows them rounded down (Stonescale Carp
+ * encoding at the card's `index`. An override's `null` leaves the key absent (unknown). A card
+ * without an index reads a single constant or `none` segment only. Fish odds are not rounded: the wiki shows them rounded down (Stonescale Carp
  * 1,477,459.9 → 1,477,459) as display only.
  */
 export function cardTerms(
@@ -60,7 +60,9 @@ export function cardTerms(
   }
   const terms: { -readonly [K in keyof CardTerms]: CardTerms[K] } = {};
   for (const key of KEYS) {
-    const value = override?.[key] ?? valueAt(category[key], card, key);
+    const own = override?.[key];
+    const value =
+      own === null ? undefined : (own ?? valueAt(category[key], card, key));
     if (value !== undefined) terms[key] = value;
   }
   return terms;

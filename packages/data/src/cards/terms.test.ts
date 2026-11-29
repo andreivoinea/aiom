@@ -59,3 +59,15 @@ it("prices pet gilding gems at 750 + 150·index, except Dino's stated 2300", () 
     expect(gems, c.id).toBe(c.id === 'dino_pet' ? 2300 : pattern);
   }
 });
+
+it('leaves Pet Pet gilding unknown rather than the misc category cost', () => {
+  // Cards/Card Costs/Misc rev 30896 has no Pet Pet row: its gilding is unknown, not the
+  // category's 25m / 250k / 1.5k. Its infernal shard is guaranteed (Cards rev 32773).
+  expect(cardTermsOverrides.find((o) => o.card === 'pet_pet_misc')).toEqual({
+    card: 'pet_pet_misc',
+    gildingGold: null,
+    gildingPrestigePoints: null,
+    gildingGems: null,
+    infernalOdds: 1,
+  });
+});
