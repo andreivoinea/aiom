@@ -1,6 +1,6 @@
 import {
   applyImport,
-  clearManualStat,
+  clearStoredValue,
   decodeProfile,
   type EffectiveStat,
   effectiveStats,
@@ -13,6 +13,7 @@ import {
   setManualStat,
   statDefinitions,
   type StatValue,
+  type StoredStatField,
 } from '@aiom/engine';
 import { Effect, Result } from 'effect';
 import type { UserStore } from './store';
@@ -42,6 +43,40 @@ export const statsOf = (
 ): Readonly<Record<string, EffectiveStat>> | undefined => {
   if (view.kind === 'invalid') return undefined;
   return effectiveStats(view.kind === 'loaded' ? view.loaded : noStats);
+};
+
+/** A saved manual value the engine does not use: wrong kind, out of range, or quarantined. */
+export interface UnusedManual {
+  /** The value as saved, as JSON text. */
+  readonly saved: string;
+  /** Why it is not used: the engine's messages. */
+  readonly reason: string;
+  /** Where it is saved, and under which key: pass both to `clearManual` to remove only it. */
+  readonly field: StoredStatField;
+  /** The stat id, or `<id>~<n>` for another quarantined text of that stat (`decodeProfile`). */
+  readonly key: string;
+}
+
+/** Saved manual values the engine does not use, by stat id. `clearManual` removes them. */
+export const unusedManual = (
+  view: ProfileView,
+): ReadonlyMap<string, readonly UnusedManual[]> => {
+  const unused = new Map<string, readonly UnusedManual[]>();
+  if (view.kind !== 'loaded') return unused;
+  const { stored, issues } = view.loaded;
+  const reasons = Map.groupBy(issues, ({ path }) => path);
+  const add = (key: string, saved: string, field: StoredStatField) => {
+    const found = reasons.get(`${field}.${key}`);
+    if (found === undefined) return;
+    const id = key.replace(/~\d+$/u, '');
+    const reason = found.map(({ message }) => message).join('; ');
+    unused.set(id, [...(unused.get(id) ?? []), { saved, reason, field, key }]);
+  };
+  for (const [key, value] of Object.entries(stored.manual))
+    add(key, JSON.stringify(value), 'manual');
+  for (const [key, text] of Object.entries(stored.quarantinedManual ?? {}))
+    add(key, text, 'quarantinedManual');
+  return unused;
 };
 
 /** A change to a profile: the changed profile, or why it was refused. */
@@ -111,11 +146,45 @@ export const setManual =
       (error) => error.message,
     );
 
-/** Removes a stored manual value: valid, shadowed, invalid or quarantined. */
+/**
+ * Removes one stored value of a stat: by default its manual value (valid, shadowed or invalid),
+ * or its quarantined text. The other one stays. `key`: the stat id, or an `UnusedManual`'s key.
+ */
 export const clearManual =
-  (id: string): ProfileEdit =>
+  (key: string, field: StoredStatField = 'manual'): ProfileEdit =>
   (profile, now) =>
-    Result.succeed(clearManualStat(profile, id, now));
+    Result.succeed(clearStoredValue(profile, field, key, now));
+
+export const MANUAL_CHANGED = 'changed elsewhere while you edited it';
+
+/** A stat's manual value in use, from `statsOf`; `undefined` when it has none. */
+export const manualValue = (
+  stat: EffectiveStat | undefined,
+): StatValue | undefined =>
+  stat?.source === 'manual' ? stat.value : undefined;
+
+/**
+ * `edit`, unless the stat's manual value in use is no longer `expected`, the one the user's edit
+ * started from (e.g. another device saved a newer one): then refused with `MANUAL_CHANGED`. An
+ * edit that would leave that newer value as it is succeeds without a change.
+ */
+export const ifManualIs =
+  (
+    id: string,
+    expected: StatValue | undefined,
+    edit: ProfileEdit,
+  ): ProfileEdit =>
+  (profile, now) => {
+    const inUse = (stored: Profile) =>
+      manualValue(effectiveStats(loadProfile(stored))[id]);
+    const current = inUse(profile);
+    if (current === expected) return edit(profile, now);
+    return Result.flatMap(edit(profile, now), (next) =>
+      inUse(next) === current
+        ? Result.succeed(profile)
+        : Result.fail(MANUAL_CHANGED),
+    );
+  };
 
 /** A pasted or loaded export, checked against the saved profile before it is applied. */
 export type ImportCheck =

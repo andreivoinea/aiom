@@ -21,6 +21,7 @@ export type { Issue } from './profile/issues';
 export {
   applyImport,
   clearManualStat,
+  clearStoredValue,
   decodeProfile,
   type EffectiveStat,
   effectiveStats,
@@ -33,6 +34,7 @@ export {
   setManualStat,
   StatValue,
   type StoredExport,
+  type StoredStatField,
 } from './profile/profile';
 // Re-exported so the web app reads the registry next to the profile API.
 export {

@@ -5,12 +5,16 @@ import {
   clearManual,
   editProfile,
   exportTime,
+  ifManualIs,
   importExport,
+  MANUAL_CHANGED,
+  manualValue,
   readProfile,
   SAVED_EXPORT_CHANGED,
   setManual,
   statsOf,
   UNREADABLE_PROFILE,
+  unusedManual,
   updateProfile,
   type ImportCheck,
   type ProfileView,
@@ -70,6 +74,151 @@ describe('readProfile', () => {
     expect(view.kind).toBe('invalid');
     expect(view.kind === 'invalid' && view.message).toContain('schemaVersion');
     expect(statsOf(view)).toBeUndefined();
+  });
+});
+
+describe('unusedManual', () => {
+  it('lists saved values the engine rejects, with the value and the reason', () => {
+    const view = readProfile(
+      profileWith({
+        manual: { player_level: 0, obelisk_level: 'abc', current_floor: 3 },
+        quarantinedManual: { pickaxe_damage: '{"a":1}' },
+      }),
+    );
+    expect(Object.fromEntries(unusedManual(view))).toEqual({
+      player_level: [
+        {
+          saved: '0',
+          reason: 'Expected at least 1, got 0',
+          field: 'manual',
+          key: 'player_level',
+        },
+      ],
+      obelisk_level: [
+        {
+          saved: '"abc"',
+          reason: 'Expected number, got "abc"',
+          field: 'manual',
+          key: 'obelisk_level',
+        },
+      ],
+      pickaxe_damage: [
+        {
+          saved: '{"a":1}',
+          reason: 'Kept as JSON text and not used: {"a":1}',
+          field: 'quarantinedManual',
+          key: 'pickaxe_damage',
+        },
+      ],
+    });
+  });
+
+  it('lists every unused value of a stat under its id, with the key that holds it', () => {
+    const view = readProfile(
+      profileWith({
+        manual: { player_level: 0 },
+        quarantinedManual: { player_level: '[7]', 'player_level~2': '[8]' },
+      }),
+    );
+    expect(
+      unusedManual(view)
+        .get('player_level')
+        ?.map(({ field, key }) => `${field}.${key}`),
+    ).toEqual([
+      'manual.player_level',
+      'quarantinedManual.player_level',
+      'quarantinedManual.player_level~2',
+    ]);
+  });
+
+  it('lists nothing for an empty or invalid profile', () => {
+    expect(unusedManual({ kind: 'empty' }).size).toBe(0);
+    expect(unusedManual(readProfile({ schemaVersion: 2 })).size).toBe(0);
+  });
+
+  it('lists nothing once the value is cleared', () => {
+    const doc = Result.getOrThrow(
+      editProfile(
+        docWith(profileWith({ manual: { player_level: 0 } })),
+        clearManual('player_level'),
+        now,
+      ),
+    );
+    expect(unusedManual(readProfile(doc.profile)).size).toBe(0);
+  });
+});
+
+describe('clearManual', () => {
+  it('removes only the value its field names', () => {
+    const doc = docWith(
+      profileWith({
+        manual: { player_level: 100 },
+        quarantinedManual: { player_level: '[7]' },
+      }),
+    );
+    const view = readProfile(doc.profile);
+    const unused = unusedManual(view).get('player_level');
+    expect(unused?.map(({ field }) => field)).toEqual(['quarantinedManual']);
+    const kept = Result.getOrThrow(
+      editProfile(doc, clearManual('player_level', 'quarantinedManual'), now),
+    );
+    expect(statsOf(readProfile(kept.profile))?.player_level).toEqual({
+      source: 'manual',
+      value: 100,
+    });
+    expect(unusedManual(readProfile(kept.profile)).size).toBe(0);
+    // The active value's Clear leaves the quarantined text for its own Clear.
+    const cleared = Result.getOrThrow(
+      editProfile(doc, clearManual('player_level'), now),
+    );
+    expect(
+      unusedManual(readProfile(cleared.profile)).get('player_level'),
+    ).toEqual(unused);
+  });
+});
+
+describe('ifManualIs', () => {
+  const doc = docWith(profileWith({ manual: { player_level: 150 } }));
+
+  it.each([
+    ['a set', setManual('player_level', 120)],
+    ['a clear', clearManual('player_level')],
+  ])('refuses %s that started from another value', (_, change) => {
+    expect(
+      editProfile(doc, ifManualIs('player_level', 100, change), now),
+    ).toEqual(Result.fail(MANUAL_CHANGED));
+    // Started from no value: one saved since is a change too.
+    expect(
+      editProfile(doc, ifManualIs('player_level', undefined, change), now),
+    ).toEqual(Result.fail(MANUAL_CHANGED));
+  });
+
+  it.each([
+    ['a set', setManual('player_level', 120), { player_level: 120 }],
+    ['a clear', clearManual('player_level'), {}],
+  ])(
+    'accepts %s that matches the value saved since, without a write',
+    (_, change, manual) => {
+      const saved = docWith(profileWith({ manual }));
+      expect(
+        Result.getOrThrow(
+          editProfile(saved, ifManualIs('player_level', 100, change), now),
+        ),
+      ).toBe(saved);
+    },
+  );
+
+  it('applies the edit while the value is the one it started from', () => {
+    const next = Result.getOrThrow(
+      editProfile(
+        doc,
+        ifManualIs('player_level', 150, setManual('player_level', 120)),
+        now,
+      ),
+    );
+    expect(manualValue(statsOf(readProfile(next.profile))?.player_level)).toBe(
+      120,
+    );
   });
 });
 

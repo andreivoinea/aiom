@@ -264,3 +264,140 @@ test('a key held on Apply import does not replace a newer export another device 
   await replace.click();
   await expect(importer(a)).toContainText('Current export: v2.2.21');
 });
+
+/** The manual-stats row whose label is exactly `label`, after filtering for it. */
+const statRow = async (page: Page, label: string) => {
+  const stats = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Manual stats' });
+  await stats.getByLabel('Filter stats').fill(label);
+  return stats
+    .getByRole('listitem')
+    .filter({ has: page.getByText(label, { exact: true }) });
+};
+
+test('a draft begun before another device saved the stat asks before replacing it', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await inputA.fill('100');
+  await inputA.press('Enter');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  // B types 120 and keeps the field focused; A saves 150 meanwhile.
+  const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await inputB.fill('120');
+  await inputA.fill('150');
+  await inputA.press('Enter');
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(inputB).toHaveValue('120');
+  await inputB.blur();
+  const conflict = rowB.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 150. Yours: 120.');
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(rowA).toContainText('150 (manual)');
+
+  await conflict
+    .getByRole('button', { name: 'Use mine for Player Level' })
+    .click();
+  await expect(rowA).toContainText('120 (manual)');
+  await expect(conflict).toHaveCount(0);
+});
+
+test('a key held on Clear does not erase a value another device saved meanwhile', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await inputA.fill('100');
+  await inputA.press('Enter');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  // B holds Space on Clear; A saves 150 meanwhile.
+  await rowB.getByRole('button', { name: 'Clear Player Level' }).focus();
+  await b.keyboard.down(' ');
+  await inputA.fill('150');
+  await inputA.press('Enter');
+  await expect(rowB).toContainText('150 (manual)');
+  await b.keyboard.up(' ');
+  await expect(rowB.getByRole('alert')).toContainText(
+    'Saved: 150. Yours: not set.',
+  );
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(rowA).toContainText('150 (manual)');
+});
+
+test('a yes/no pick begun before another device saved the stat asks before replacing it', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const label = 'Auto-Bomber Unlocked';
+  const rowA = await statRow(a, label);
+  const selectA = rowA.getByLabel(label, { exact: true });
+  await selectA.selectOption('Yes');
+  const rowB = await statRow(b, label);
+  await expect(rowB).toContainText('Yes (manual)');
+
+  // B opens its select, whose picker can stay open for as long as B takes; A picks No meanwhile.
+  const selectB = rowB.getByLabel(label, { exact: true });
+  await selectB.dispatchEvent('pointerdown');
+  await selectA.selectOption('No');
+  await expect(rowB).toContainText('No (manual)');
+  await selectB.selectOption('Not set');
+  await expect(rowB.getByRole('alert')).toContainText(
+    'Saved: No. Yours: not set.',
+  );
+  await expect(rowB).toContainText('No (manual)');
+  await expect(rowA).toContainText('No (manual)');
+});
+
+test('a conflict prompt replaces an inline error of an earlier draft', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await inputA.fill('100');
+  await inputA.press('Enter');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await inputB.fill('0');
+  await inputB.press('Enter');
+  await expect(rowB).toContainText('Expected at least 1, got 0');
+  // B types 120 and keeps the field focused; A saves 150 meanwhile.
+  await inputB.fill('120');
+  await inputA.fill('150');
+  await inputA.press('Enter');
+  await expect(rowB).toContainText('150 (manual)');
+  await inputB.blur();
+  await expect(rowB).toContainText('Saved: 150. Yours: 120.');
+  await expect(rowB).not.toContainText('Expected at least 1');
+  await expect(inputB).toHaveAttribute('aria-invalid', 'false');
+});
