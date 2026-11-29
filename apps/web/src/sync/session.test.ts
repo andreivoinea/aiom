@@ -123,6 +123,63 @@ describe('createSession', () => {
     expect(second.load).not.toHaveBeenCalled();
   });
 
+  it('signing out sends the edit waiting for the debounce, then shows signed out once Firebase cleared the session', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const app = open(cloud, storage);
+    app.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    app.user.update((doc) => ({ ...doc, enabledTools: ['edited'] }));
+    app.session.signOut();
+    expect(app.state()).toEqual({
+      kind: 'signing-out',
+      account: { uid: 'uid-1', name: 'Me', photoUrl: null },
+    });
+    expect(loadSignedIn(storage)).toBe(true);
+    expect(cloud.writes.map((doc) => doc.enabledTools)).toEqual([['edited']]);
+
+    await vi.runAllTimersAsync();
+    expect(app.state()).toEqual({ kind: 'signed-out' });
+    expect(loadSignedIn(storage)).toBe(false);
+  });
+
+  it('a failed sign-out never shows signed out: a reload restores the account, and a retry signs out', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const first = open(cloud, storage);
+    first.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    cloud.state.failSignOut = true;
+    first.session.signOut();
+    await vi.runAllTimersAsync();
+    const failed = first.state();
+    expect(failed).toMatchObject({
+      kind: 'signing-out',
+      account: { uid: 'uid-1' },
+    });
+    expect(failed.kind === 'signing-out' ? failed.error : undefined).toContain(
+      'Try again',
+    );
+    expect(loadSignedIn(storage)).toBe(true);
+
+    // The next person on this device reloads: the session Firebase kept comes back, and says so.
+    const second = open(cloud, storage);
+    expect(second.load).toHaveBeenCalledOnce();
+    await vi.runAllTimersAsync();
+    expect(second.state()).toMatchObject({
+      kind: 'signed-in',
+      account: { uid: 'uid-1' },
+    });
+
+    cloud.state.failSignOut = false;
+    first.session.signOut();
+    await vi.runAllTimersAsync();
+    expect(first.state()).toEqual({ kind: 'signed-out' });
+    expect(loadSignedIn(storage)).toBe(false);
+  });
+
   it('dispose stops listening to auth and stops sync', async () => {
     const cloud = fakeCloud(monday);
     const app = open(cloud, memoryStorage());

@@ -22,6 +22,13 @@ export type SyncState =
       readonly kind: 'signed-in';
       readonly account: Account;
       readonly status: SyncStatus;
+    }
+  /** Sync has stopped; Firebase has not yet removed the session saved in this browser. */
+  | {
+      readonly kind: 'signing-out';
+      readonly account: Account;
+      /** The last try failed: the session may still be saved, so the next sign-in could restore it. */
+      readonly error?: string;
     };
 
 export interface Sync {
@@ -33,7 +40,9 @@ export interface Sync {
 export const SyncContext = createContext<Sync>();
 
 export const accountOf = (state: SyncState): Account | undefined =>
-  state.kind === 'signed-in' ? state.account : undefined;
+  state.kind === 'signed-in' || state.kind === 'signing-out'
+    ? state.account
+    : undefined;
 
 export interface SessionOptions {
   readonly user: SyncedStore;
@@ -132,12 +141,33 @@ export const createSession = (options: SessionOptions): Session => {
         );
     },
     signOut: () => {
-      sync?.stop();
+      const account = accountOf(state());
+      if (cloud === undefined || account === undefined) return;
+      sync?.stop(); // Sends an edit still waiting for the debounce.
       sync = undefined;
-      // The doc keeps its owner: signing back in to the same account is last-write-wins.
-      saveSignedIn(storage, false);
-      setState({ kind: config === undefined ? 'off' : 'signed-out' });
-      void cloud?.then((adapter) => adapter.signOut()).catch(() => undefined);
+      setState({ kind: 'signing-out', account });
+      // Signed out only once Firebase removed the saved session: until then a reload or the next
+      // sign-in on this device restores this account. `aiom.signedIn` stays set so a reload shows it.
+      const signingOut = () => state().kind === 'signing-out';
+      void cloud
+        .then((adapter) => adapter.signOut())
+        .then(
+          () => {
+            if (!signingOut()) return; // The auth listener already said signed out (or in).
+            // The doc keeps its owner: signing back in to the same account is last-write-wins.
+            saveSignedIn(storage, false);
+            setState({ kind: 'signed-out' });
+          },
+          () => {
+            if (signingOut())
+              setState({
+                kind: 'signing-out',
+                account,
+                error:
+                  'Sign-out failed: this browser may still be signed in to this account. Try again.',
+              });
+          },
+        );
     },
     flush: () => {
       sync?.flush();
