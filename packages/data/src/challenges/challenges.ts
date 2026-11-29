@@ -939,7 +939,7 @@ export const challengeRewards = [
     maxLevel: 1,
     coinCost: 30,
     minChallenges: 20,
-    effects: [{ stat: 'Obelisk Armor Reduction', operation: 'add', gain: -12 }],
+    effects: [{ stat: 'Obelisk Armor Reduction', operation: 'add', gain: 12 }],
   },
   {
     id: 'regular_golden_vein_multi',

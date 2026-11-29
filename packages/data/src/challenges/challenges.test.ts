@@ -49,8 +49,9 @@ describe('challenges data', () => {
       maxLevel: 1,
       coinCost: 30,
       minChallenges: 20,
+      // A reduction counts up: the example export reports `obelisk_armor_reduction: 0.12`.
       effects: [
-        { stat: 'Obelisk Armor Reduction', operation: 'add', gain: -12 },
+        { stat: 'Obelisk Armor Reduction', operation: 'add', gain: 12 },
       ],
     });
     expect(reward.get('extreme_pickaxe_damage_per_obelisk_level')?.per).toBe(
