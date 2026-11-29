@@ -3,6 +3,7 @@ import {
   decodeUserDoc,
   emptyUserDoc,
   nextUpdatedAt,
+  sameContent,
   type UserDoc,
   withToolEnabled,
 } from './userDoc';
@@ -121,5 +122,27 @@ describe('withToolEnabled', () => {
   it('does not change the input', () => {
     withToolEnabled(doc, 'other', true);
     expect(doc.enabledTools).toEqual(['sample']);
+  });
+});
+
+describe('sameContent', () => {
+  it('ignores updatedAt and key order, nested too', () => {
+    const reordered: UserDoc = {
+      updatedAt: '2026-11-09T10:00:00.000Z',
+      profile: { manual: { player_level: 120 }, schemaVersion: 1 },
+      enabledTools: ['sample'],
+      schemaVersion: 1,
+    };
+    expect(sameContent(doc, reordered)).toBe(true);
+  });
+
+  it('sees a change deep in the profile, and in tool order', () => {
+    const deeper = {
+      ...doc,
+      profile: { schemaVersion: 1, manual: { player_level: 121 } },
+    };
+    expect(sameContent(doc, deeper)).toBe(false);
+    const tools = (enabledTools: string[]) => ({ ...doc, enabledTools });
+    expect(sameContent(tools(['a', 'b']), tools(['b', 'a']))).toBe(false);
   });
 });

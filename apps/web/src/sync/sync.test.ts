@@ -111,14 +111,18 @@ describe('startSync', () => {
     expect(cloud.stored()).toEqual(tuesday);
   });
 
-  it('keeps the remote doc on a tie', () => {
+  it('keeps the remote doc on a tie, and backs up the different local one', () => {
     const remote = { ...tuesday, enabledTools: ['remote'] };
     const cloud = fakeCloud(remote);
-    const local = localWith(tuesday);
+    const storage = memoryStorage();
+    const local = localWith(tuesday, ME, storage);
     start(cloud, local);
     cloud.serverSends();
     expect(local.current()).toEqual(remote);
     expect(cloud.writes).toEqual([]);
+    expect(stored(storage, REPLACED_KEY)).toMatchObject([
+      { owner: ME, reason: 'newer-remote', doc: tuesday },
+    ]);
   });
 
   it('uploads edits made offline once the server answers', async () => {

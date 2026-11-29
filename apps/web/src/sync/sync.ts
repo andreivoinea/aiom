@@ -1,5 +1,5 @@
 import type { UserStore } from '../user/store';
-import type { UserDoc } from '../user/userDoc';
+import { sameContent, type UserDoc } from '../user/userDoc';
 import type { RemoteSnapshot, SyncAdapter } from './adapter';
 import { decide } from './merge';
 
@@ -57,12 +57,12 @@ export const startSync = (
     timer = undefined;
   };
 
-  /** Replacing the local doc with `theirs` could lose edits that exist nowhere else. */
+  /** Replacing the local doc with `theirs` would lose data the server does not have. */
   const worthKeeping = (theirs: UserDoc) => {
     const mine = local.current();
+    // Synced: the server has it. Dated at the epoch: never edited.
     if (local.synced() || Date.parse(mine.updatedAt) === 0) return false;
-    // The same edit of this account's doc: our own write coming back.
-    return local.owner() !== uid || mine.updatedAt !== theirs.updatedAt;
+    return !sameContent(mine, theirs);
   };
 
   const push = () => {
