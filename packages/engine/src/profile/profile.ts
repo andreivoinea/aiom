@@ -85,8 +85,8 @@ export const emptyProfile = (now: Date): Profile => ({
 });
 
 /**
- * Replaces the stored export with `parsed`, including any newer fields of the old one, which
- * described the old export. Manual stats and other profile fields are kept.
+ * Stores `parsed` as the export: sets its `text` and `importedAt`. Fields of the stored export
+ * written by a newer AIOM version, manual stats and other profile fields are kept.
  */
 export const applyImport = (
   profile: Profile,
@@ -94,7 +94,11 @@ export const applyImport = (
   now: Date,
 ): Profile => ({
   ...profile,
-  export: { text: parsed.text, importedAt: now.toISOString() },
+  export: {
+    ...profile.export,
+    text: parsed.text,
+    importedAt: now.toISOString(),
+  },
   updatedAt: now.toISOString(),
 });
 

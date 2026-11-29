@@ -239,6 +239,20 @@ describe('decodeProfile', () => {
     expect(applyImport(edited, exportData({}), t2).theme).toBe('dark');
   });
 
+  it('keeps newer fields of the stored export through a re-import', () => {
+    const data = exportData({ obelisk_level: 71 });
+    const imported = applyImport(emptyProfile(t0), data, t0);
+    const saved = { ...imported, export: { ...imported.export, note: 'mine' } };
+    const loaded = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(saved))),
+    );
+    expect(applyImport(loaded.stored, data, t2).export).toEqual({
+      text: data.text,
+      importedAt: '2026-11-03T10:00:00.000Z',
+      note: 'mine',
+    });
+  });
+
   it('treats "__proto__" keys as plain data through import, save and load', () => {
     const text =
       '{"version":"v2.2.20","time":45658.5,"__proto__":{"polluted":true},' +
