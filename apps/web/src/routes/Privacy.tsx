@@ -262,14 +262,12 @@ export function Privacy() {
       <Part title="How long">
         <ul class={list}>
           <li>
-            Your cloud document: until it is deleted on your request. AIOM never
-            deletes it on its own.
+            Your cloud document and your sign-in account: until you ask for them
+            to be deleted. AIOM never deletes them on its own. Once your sign-in
+            account is deleted, Google removes it from its live and backup
+            systems within 180 days.
           </li>
-          <li>
-            Your sign-in account: until it is deleted. Google then removes it
-            from its live and backup systems within 180 days. Google keeps
-            sign-in IP addresses for a few weeks.
-          </li>
+          <li>Google keeps sign-in IP addresses for a few weeks.</li>
           <li>Firebase Hosting keeps IP addresses for a few months.</li>
           <li>Your browser: as listed under "What stays in your browser".</li>
         </ul>
