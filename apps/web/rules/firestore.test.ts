@@ -66,6 +66,19 @@ describe('users/{uid}', () => {
     await assertFails(doc.set(userDoc(NEWER)));
   });
 
+  it("refuses another user creating the owner's doc", async () => {
+    const doc = aliceDoc(env.authenticatedContext('bob'));
+    await assertFails(doc.set(userDoc(STORED)));
+  });
+
+  it('refuses listing the users collection, even to a signed-in owner', async () => {
+    await seed();
+    await assertFails(alice().firestore().collection('users').get());
+    await assertFails(
+      env.authenticatedContext('bob').firestore().collection('users').get(),
+    );
+  });
+
   it('keeps a signed-out visitor out', async () => {
     const doc = aliceDoc(env.unauthenticatedContext());
     await assertFails(doc.set(userDoc(STORED)));
