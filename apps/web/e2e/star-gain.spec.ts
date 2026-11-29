@@ -68,6 +68,11 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await expect(offline).toHaveText(/Offline\s*1\.18k\s*28\.5/);
   await gain.getByLabel('Follow', { exact: true }).check();
   await expect(offline).toHaveText(/Offline\s*5\.89k\s*142/);
+  const assumptions = main.getByRole('region', { name: 'Assumptions' });
+  await expect(assumptions).toContainText(
+    "Floor clears scale with your 4.03x Game Speed Multiplier. If they don't, divide every rate by 4.03.",
+  );
+  await expect(assumptions).toContainText("All 5 of the star's floors");
 
   const goal = main.getByRole('region', { name: 'Star goal' });
   await goal.getByLabel('Stars to gain').fill('5000');
@@ -78,6 +83,7 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   // Following with 3 of the star's 5 floors keeps 3/5 offline.
   await gain.getByLabel('Star floors unlocked').selectOption('3');
   await expect(offline).toHaveText(/Offline\s*3\.53k\s*85\.5/);
+  await expect(assumptions).not.toContainText("All 5 of the star's floors");
 
   await expect(
     main.getByRole('region', { name: 'Not included' }),

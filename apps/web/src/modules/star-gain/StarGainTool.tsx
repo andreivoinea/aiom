@@ -4,6 +4,9 @@ import {
   parseNumber,
   readStarGainInputs,
   type StarFollowing,
+  type StarGainAssumption,
+  type StarGainEstimate,
+  type StarGainStats,
   starGainEstimate,
   starGainExcluded,
   statDefinitions,
@@ -47,6 +50,27 @@ const followSource = {
   follow_stars_unlocked: `${label('follow_stars_unlocked')} on your user page`,
 } as const;
 const floorCounts: readonly number[] = [5, 4, 3, 2, 1];
+
+/** What each assumption means for the player, worded from their stats. */
+const assumptionText: Record<
+  StarGainAssumption,
+  (current: { inputs: StarGainStats; estimate: StarGainEstimate }) => string
+> = {
+  'game-speed': ({ inputs }) =>
+    `Floor clears scale with your ${formatAmount(inputs.gameSpeed)}x Game Speed Multiplier. If they don't, divide every rate by ${formatAmount(inputs.gameSpeed)}.`,
+  'rates-as-given': () =>
+    "Your Game Speed Multiplier and Star Spawn Rate hold on the star's floor the whole time. An export may leave out a World 3 or 4 game speed penalty, or count a buff that was running when you exported.",
+  'all-floors-unlocked': () =>
+    "All 5 of the star's floors are unlocked. Following loses a fifth of the offline gain for each one that isn't: set Star floors unlocked if you have fewer.",
+  'roll-order': () =>
+    'A triple spawn replaces a double, and a 10x Super Star spawn replaces a triple. If they add up instead, the numbers are too low.',
+  'chance-cap': () =>
+    'A double, triple or Super Star chance above 100% counts as 100%.',
+  'spawn-chance-uncapped': () =>
+    'A spawn chance above 100% gives more than one spawn per clear.',
+  'super-stars-offline': () =>
+    'Super Stars take the same offline factors as stars.',
+};
 
 /** Most hours one offline session gives, without and with Founder. */
 const offlineCap = {
@@ -249,6 +273,18 @@ export function StarGainTool() {
                 </Show>
               </section>
 
+              <section aria-label="Assumptions" class={card}>
+                <h2 class="font-medium">Assumptions</h2>
+                <p class={muted}>
+                  The wiki doesn't say these, so the numbers above assume them:
+                </p>
+                <ul class="list-disc space-y-0.5 pl-5 text-sm">
+                  <For each={current().estimate.assumptions}>
+                    {(id) => <li>{assumptionText[id](current())}</li>}
+                  </For>
+                </ul>
+              </section>
+
               <section aria-label="Star goal" class={card}>
                 <label class="block space-y-1">
                   <span class="block text-sm font-medium">Stars to gain</span>
@@ -352,10 +388,6 @@ export function StarGainTool() {
                   <li>
                     Other stars on your floor: offline without following, you
                     also gain the other stars that can spawn there.
-                  </li>
-                  <li>
-                    Game speed changes of your floor or world, if your Game
-                    Speed Multiplier leaves them out.
                   </li>
                 </ul>
               </section>
