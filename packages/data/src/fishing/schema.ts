@@ -86,7 +86,9 @@ export type FishingUpgrade = typeof FishingUpgrade.Type;
 
 /**
  * A notice token upgrade. `baseCap` rises with the stats in `capIncreaseStats`; its cost series
- * prices every level up to the highest cap. `perEffects` count once per `per`.
+ * prices every level up to the highest cap. `perEffects` count once per `per`. `unlock` is a
+ * level of the previous upgrade of its tier (Fishing, Notice Upgrades footnote); the first of
+ * each tier keeps the data page's gate.
  */
 export const NoticeUpgrade = Schema.Struct({
   id: EntityId,

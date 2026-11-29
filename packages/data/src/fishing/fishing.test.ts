@@ -174,6 +174,24 @@ describe('fishing spot checks', () => {
     ]);
   });
 
+  it('gates each notice upgrade on the previous one of its tier', () => {
+    // Notice Upgrades footnote: the unlock level is in the previous upgrade; the data page names
+    // the boat instead (D10). Rainbow Vein ← Golden Floor ≥ 3; Veinseeker ← 10x Contract ≥ 5.
+    const unlock = (sourceId: string) =>
+      noticeUpgrades.find((n) => n.sourceId === sourceId)?.unlock.criteria;
+    expect(unlock('NoticeReward1')).toEqual([
+      { criteriaId: 'NoticeReward0', operator: '>=', criterion: 3 },
+    ]);
+    expect(unlock('NoticeReward16')).toEqual([
+      { criteriaId: 'NoticeReward15', operator: '>=', criterion: 5 },
+    ]);
+    // The first upgrade of each tier has no previous one: no gate, and the Tier 2 Boat.
+    expect(unlock('NoticeReward0')).toEqual([]);
+    expect(unlock('NoticeReward15')).toEqual([
+      { criteriaId: 'FishUpgrade12', operator: '>=', criterion: 1 },
+    ]);
+  });
+
   it('reads tribute costs including the fish and the gems', () => {
     expect(tributes[0].cost).toEqual([
       { resource: 'Aries', amount: 50e6 },

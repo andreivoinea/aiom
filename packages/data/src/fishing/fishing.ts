@@ -1226,7 +1226,7 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [{ criteriaId: 'NoticeReward0', operator: '>=', criterion: 3 }],
     },
   },
   {
@@ -1243,7 +1243,7 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [{ criteriaId: 'NoticeReward1', operator: '>=', criterion: 3 }],
     },
   },
   {
@@ -1259,7 +1259,7 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [{ criteriaId: 'NoticeReward2', operator: '>=', criterion: 3 }],
     },
   },
   {
@@ -1275,7 +1275,7 @@ export const noticeUpgrades = [
     capIncreaseStats: [],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [{ criteriaId: 'NoticeReward3', operator: '>=', criterion: 3 }],
     },
   },
   {
@@ -1291,7 +1291,7 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 1 }],
+      criteria: [{ criteriaId: 'NoticeReward4', operator: '>=', criterion: 1 }],
     },
   },
   {
@@ -1307,7 +1307,7 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [{ criteriaId: 'NoticeReward5', operator: '>=', criterion: 3 }],
     },
   },
   {
@@ -1323,7 +1323,7 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [{ criteriaId: 'NoticeReward6', operator: '>=', criterion: 3 }],
     },
   },
   {
@@ -1344,7 +1344,7 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [{ criteriaId: 'NoticeReward7', operator: '>=', criterion: 3 }],
     },
   },
   {
@@ -1360,7 +1360,7 @@ export const noticeUpgrades = [
     capIncreaseStats: [],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [{ criteriaId: 'NoticeReward8', operator: '>=', criterion: 3 }],
     },
   },
   {
@@ -1376,7 +1376,7 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 1 }],
+      criteria: [{ criteriaId: 'NoticeReward9', operator: '>=', criterion: 1 }],
     },
   },
   {
@@ -1392,7 +1392,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [
+        { criteriaId: 'NoticeReward10', operator: '>=', criterion: 3 },
+      ],
     },
   },
   {
@@ -1408,7 +1410,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [
+        { criteriaId: 'NoticeReward11', operator: '>=', criterion: 3 },
+      ],
     },
   },
   {
@@ -1424,7 +1428,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap', 'Tier 1 Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 1 }],
+      criteria: [
+        { criteriaId: 'NoticeReward12', operator: '>=', criterion: 1 },
+      ],
     },
   },
   {
@@ -1445,7 +1451,9 @@ export const noticeUpgrades = [
     capIncreaseStats: [],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade2', operator: '>=', criterion: 3 }],
+      criteria: [
+        { criteriaId: 'NoticeReward13', operator: '>=', criterion: 3 },
+      ],
     },
   },
   {
@@ -1477,7 +1485,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
+      criteria: [
+        { criteriaId: 'NoticeReward15', operator: '>=', criterion: 5 },
+      ],
     },
   },
   {
@@ -1493,7 +1503,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
+      criteria: [
+        { criteriaId: 'NoticeReward16', operator: '>=', criterion: 5 },
+      ],
     },
   },
   {
@@ -1509,7 +1521,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
+      criteria: [
+        { criteriaId: 'NoticeReward17', operator: '>=', criterion: 5 },
+      ],
     },
   },
   {
@@ -1533,7 +1547,9 @@ export const noticeUpgrades = [
     capIncreaseStats: [],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
+      criteria: [
+        { criteriaId: 'NoticeReward18', operator: '>=', criterion: 5 },
+      ],
     },
   },
   {
@@ -1549,7 +1565,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 1 }],
+      criteria: [
+        { criteriaId: 'NoticeReward19', operator: '>=', criterion: 1 },
+      ],
     },
   },
   {
@@ -1565,7 +1583,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
+      criteria: [
+        { criteriaId: 'NoticeReward20', operator: '>=', criterion: 5 },
+      ],
     },
   },
   {
@@ -1586,7 +1606,9 @@ export const noticeUpgrades = [
     capIncreaseStats: ['Notice Upgrade Cap'],
     unlock: {
       mode: 'AND',
-      criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
+      criteria: [
+        { criteriaId: 'NoticeReward21', operator: '>=', criterion: 5 },
+      ],
     },
   },
 ] as const satisfies readonly NoticeUpgrade[];
