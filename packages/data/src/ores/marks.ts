@@ -8,6 +8,7 @@ export const oreMarks = [
   {
     id: 'triple_rock',
     name: 'Triple Rock',
+    oreMultiplier: 3,
     sources: [
       'Chests#List_of_relics',
       'Items#EyeOfNewt',

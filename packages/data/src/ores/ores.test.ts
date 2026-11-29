@@ -108,6 +108,10 @@ describe('ores', () => {
       'void_portal',
       'rainbow_ore',
     ]);
+    // Ores rev 32641 "Ore marks" and Stats/Ore rev 32127: a triple rock gives 3x ore.
+    expect(oreMarks.filter((m) => 'oreMultiplier' in m)).toMatchObject([
+      { id: 'triple_rock', oreMultiplier: 3 },
+    ]);
     // Stats/Ore rev 32127: Golden Ore Multiplier base 5x, Rainbow Floor Multiplier base 50x;
     // Stats/Ore-Unlisted rev 32986: Ores Per Screen base 10.
     const listings: readonly StatListing[] = oreStatListings;
@@ -117,5 +121,34 @@ describe('ores', () => {
     expect(base('Ores Per Screen')).toEqual({ value: 10, unit: '' });
     expect(oreStatListings).toHaveLength(19);
     expect(craftingStatListings).toHaveLength(10);
+  });
+
+  it('keeps the parenthesised source groups as written', () => {
+    // Stats/Ore rev 32127: Ore Sell Price Multiplier › Skill-Tree is
+    // (Easy Progressor + I Have Wares If You Have Coin)× Polychrome Power, and Golden Floor
+    // Multiplier › Pets is Penguin× (Leprechaun +? Penguin Quest).
+    const listings: readonly StatListing[] = oreStatListings;
+    const menu = (stat: string, name: string) =>
+      listings.find((l) => l.stat === stat)?.menus.find((m) => m.menu === name)
+        ?.sources;
+    expect(menu('Ore Sell Price Multiplier', 'Skill-Tree')).toEqual([
+      {
+        group: [
+          { refs: ['Skill-Tree#EasyProgressor'], stacking: 'add' },
+          { refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'] },
+        ],
+        stacking: 'multiply',
+      },
+      { refs: ['Skill-Tree#PolychromePower'] },
+    ]);
+    expect(menu('Golden Floor Multiplier', 'Pets')).toEqual([
+      { refs: ['Pets#tabber-Penguin_2'], stacking: 'multiply' },
+      {
+        group: [
+          { refs: ['Pets#tabber-Leprechaun_2'], stacking: 'unknown' },
+          { refs: ['Pets#tabber-tabber-Penguin_2'] },
+        ],
+      },
+    ]);
   });
 });
