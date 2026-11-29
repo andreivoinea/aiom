@@ -6,8 +6,11 @@ Framework-independent game logic. Runs in Node and the browser.
 
 Numbers are plain `number` (float64). Schemas are `effect/Schema`; decode data with
 `Schema.decodeUnknownSync(CostSpec)(json)`. The schemas are defined in `@aiom/data`
-(`src/schema/`) and re-exported here. The engine's `CostSpec` adds the check that every
-generated cost is finite and at least 0, so decode cost data with this one.
+(`src/schema/`) and re-exported here, except cost specs: `@aiom/data` exports `CostSpecShape`,
+which checks only the structure, and the engine's `CostSpec` adds the check that every generated
+cost is finite and at least 0. Decode cost data with the engine's `CostSpec`, in tests of data
+files too; those tests live in `packages/engine`, because `packages/data` must not import the
+engine. Both share the TS type `CostSpec`.
 
 | Module        | Exports                                                                   | Purpose                                                                                                                                                 |
 | ------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,3 +40,4 @@ from the one below. `cumulativeCost(spec, from, to)` sums levels `from + 1 … t
 resolve gain-list tiers into a `StatSource` themselves. Effects also take `times`, the wiki's
 `x` operator (`x1` at level 100 → ×100), which resolves to an ungrouped `multiply`. Its level
 is a count, so a count of 0 gives ×0; callers omit the effects of things the player does not own.
+A negative level or count gives no source.

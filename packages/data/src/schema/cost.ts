@@ -120,12 +120,16 @@ function checkSpec(spec: typeof CostSpecFields.Type): string | undefined {
 }
 
 /**
- * One upgrade's cost series: the data form of a `{{CostTable}}` call or a Module:Costs row.
- * Checks the structure only. `@aiom/engine`'s `CostSpec` adds the check that every generated
- * cost is finite and at least 0, which needs the series; this check aborts on failure, so that
- * one never builds a table for a spec that fails here.
+ * The structure of one upgrade's cost series: the data form of a `{{CostTable}}` call or a
+ * Module:Costs row. A spec that passes can still generate NaN or negative costs. The
+ * `@aiom/engine` `CostSpec` decoder adds the check that every generated cost is finite and at
+ * least 0, which needs the series, so validate cost data (and data files in tests) with that one.
+ * This check aborts on failure, so the engine never builds a table for a spec that fails here.
+ * Full validation (generated costs) is the engine's `CostSpec`; tests that run it on data files
+ * live in `packages/engine`, since this package must not import the engine.
  */
-export const CostSpec = CostSpecFields.check(
+export const CostSpecShape = CostSpecFields.check(
   Schema.makeFilter(checkSpec).abort(),
 );
-export type CostSpec = typeof CostSpec.Type;
+/** One upgrade's cost series, shared by `CostSpecShape` and the engine's `CostSpec` decoder. */
+export type CostSpec = typeof CostSpecShape.Type;
