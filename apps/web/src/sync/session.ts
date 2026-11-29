@@ -34,7 +34,10 @@ export type SyncState =
 export interface Sync {
   readonly state: () => SyncState;
   readonly signIn: () => void;
+  /** Ignored while signing out, or while a sign-in popup is open: it can still sign in. */
   readonly signOut: () => void;
+  /** A sign-in popup this tab opened is still open. */
+  readonly popupOpen: () => boolean;
 }
 
 export const SyncContext = createContext<Sync>();
@@ -75,8 +78,15 @@ export const createSession = (options: SessionOptions): Session => {
   let sync: SyncHandle | undefined;
   let stopAuth: (() => void) | undefined;
   let disposed = false;
-  /** The sign-in whose popup is open. A sign-out or a newer sign-in replaces it: its end is ignored. */
+  /** The newest sign-in. A newer one replaces it: an older popup's end is ignored. */
   let signingIn: symbol | undefined;
+  /** Sign-in popups still open. Sign-out waits for them: each can still sign in its account. */
+  let popups = 0;
+  const [popupOpen, setPopupOpen] = createSignal(false);
+  const countPopups = (change: 1 | -1) => {
+    popups += change;
+    setPopupOpen(popups > 0);
+  };
   /** Firebase is removing the saved session. Auth events wait for it; the latest is kept here. */
   let removing: { latest?: Account | null } | undefined;
 
@@ -130,13 +140,18 @@ export const createSession = (options: SessionOptions): Session => {
 
   return {
     state,
+    popupOpen,
     signIn: () => {
       if (config === undefined) return;
       const attempt = Symbol('sign-in');
       signingIn = attempt;
+      countPopups(1);
       setState({ kind: 'connecting' });
       connect(config)
         .then((adapter) => adapter.signIn())
+        .finally(() => {
+          countPopups(-1);
+        })
         .then(
           () => {
             if (signingIn !== attempt) return;
@@ -155,10 +170,10 @@ export const createSession = (options: SessionOptions): Session => {
       if (
         cloud === undefined ||
         account === undefined ||
-        removing !== undefined
+        removing !== undefined ||
+        popups > 0
       )
         return;
-      signingIn = undefined; // A popup closed later must not replace what sign-out shows.
       sync?.stop(); // Sends an edit still waiting for the debounce.
       sync = undefined;
       const removal: { latest?: Account | null } = {};

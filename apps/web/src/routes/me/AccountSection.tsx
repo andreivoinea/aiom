@@ -69,7 +69,8 @@ export function AccountSection() {
                   'border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800',
                 ]}
                 disabled={
-                  kind() === 'signing-out' && signOutError() === undefined
+                  sync.popupOpen() ||
+                  (kind() === 'signing-out' && signOutError() === undefined)
                 }
                 onClick={() => {
                   sync.signOut();

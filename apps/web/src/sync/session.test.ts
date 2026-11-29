@@ -180,40 +180,51 @@ describe('createSession', () => {
     expect(loadSignedIn(storage)).toBe(false);
   });
 
-  it('a sign-in popup that ends after a failed sign-out keeps the error and the retry', async () => {
-    const cloud = fakeCloud(monday);
+  it('sign-out does nothing while the sign-in popup is open, and the popup still signs in its account', async () => {
+    // The popup signs in to uid-2; another tab signs in to uid-1 meanwhile.
+    const cloud = fakeCloud(monday, {
+      uid: 'uid-2',
+      name: 'Popup',
+      photoUrl: null,
+    });
     const storage = memoryStorage();
     const popup = Promise.withResolvers<undefined>();
     const app = open(
-      { ...cloud, adapter: { ...cloud.adapter, signIn: () => popup.promise } },
+      {
+        ...cloud,
+        adapter: {
+          ...cloud.adapter,
+          // Like Firebase: the popup's account is saved and reported before the popup resolves.
+          signIn: () => popup.promise.then(() => cloud.adapter.signIn()),
+        },
+      },
       storage,
     );
     app.session.signIn();
     await vi.runAllTimersAsync();
-    cloud.anotherTabSignsIn();
+    cloud.anotherTabSignsIn({ uid: 'uid-1', name: 'Me', photoUrl: null });
     await vi.runAllTimersAsync();
     cloud.serverSends();
-    cloud.state.failSignOut = true;
     app.session.signOut();
     await vi.runAllTimersAsync();
-
-    popup.resolve(undefined); // The user closes the popup this tab opened.
-    await vi.runAllTimersAsync();
-    const failed = app.state();
-    expect(failed).toMatchObject({
-      kind: 'signing-out',
+    expect(app.state()).toMatchObject({
+      kind: 'signed-in',
       account: { uid: 'uid-1' },
+      status: 'synced',
     });
-    expect(failed.kind === 'signing-out' ? failed.error : undefined).toContain(
-      'Try again',
-    );
-    expect(loadSignedIn(storage)).toBe(true);
+    expect(app.session.popupOpen()).toBe(true);
 
-    cloud.state.failSignOut = false;
-    app.session.signOut();
+    popup.resolve(undefined);
     await vi.runAllTimersAsync();
-    expect(app.state()).toEqual({ kind: 'signed-out' });
-    expect(loadSignedIn(storage)).toBe(false);
+    cloud.serverSends();
+    expect(app.state()).toMatchObject({
+      kind: 'signed-in',
+      account: { uid: 'uid-2' },
+      status: 'synced',
+    });
+    expect(app.session.popupOpen()).toBe(false);
+    expect(cloud.watches()).toBe(2);
+    expect(loadSignedIn(storage)).toBe(true);
   });
 
   it('an account change during sign-out waits for Firebase, and a failed removal still shows its error', async () => {
