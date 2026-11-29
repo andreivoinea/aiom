@@ -282,12 +282,16 @@ export function StarGainTool() {
                     </For>
                   </tbody>
                 </table>
+                <p class={muted}>
+                  Stars and Super Stars caught per hour, before the multipliers
+                  under Not included.
+                </p>
                 <Show when={current().estimate.autoCatch < 1}>
                   <p class={muted}>
-                    Online counts auto-caught stars. Tapping the others gives up
-                    to {formatAmount(current().estimate.spawned.stars)} stars
+                    Online counts auto-caught stars. Catching every spawn gives
+                    up to {formatAmount(current().estimate.spawned.stars)} stars
                     and {formatAmount(current().estimate.spawned.superStars)}{' '}
-                    Super Stars an hour.
+                    Super Stars an hour in total.
                   </p>
                 </Show>
               </section>
@@ -403,10 +407,11 @@ export function StarGainTool() {
                     )}
                   </For>
                 </ul>
+                <p class={muted}>Also left out:</p>
                 <ul class={['list-disc space-y-0.5 pl-5', muted]}>
                   <li>
-                    Other stars on your floor: offline without following, you
-                    also gain the other stars that can spawn there.
+                    Other stars on your floor: offline with No follow, you also
+                    gain the other stars that can spawn there.
                   </li>
                 </ul>
               </section>
