@@ -1,6 +1,11 @@
 import { createMemo, createSignal, Show, useContext } from 'solid-js';
 import { accountOf, SyncContext } from '../../sync/session';
-import { problemsIn, recoveryFile, savedData } from '../../user/recovery';
+import {
+  problemsIn,
+  recoveryCase,
+  recoveryFile,
+  savedData,
+} from '../../user/recovery';
 import { browserStorage, readSaved } from '../../user/storage';
 import { UserContext } from '../../user/store';
 import { Section } from './Section';
@@ -34,8 +39,10 @@ export function RecoverySection() {
   const problems = createMemo(() =>
     problemsIn({ saved: saved(), doc: user.doc }),
   );
-  // The stats cannot change, or this tab cannot save. Otherwise only a set-aside copy is a problem.
-  const locked = () => problems().profile || user.saving() === 'kept';
+  const guidance = createMemo(() =>
+    recoveryCase({ saved: saved(), doc: user.doc }, user.saving()),
+  );
+  const locked = () => guidance() === 'locked';
   // This version cannot read the account's doc, so a sign-in after clearing brings nothing back.
   const accountUnreadable = () => {
     const state = sync.state();
@@ -55,16 +62,16 @@ export function RecoverySection() {
     );
   };
   return (
-    <Show when={problems().profile || problems().unreadable}>
+    <Show when={guidance() !== 'none'}>
       <Section title="Recover saved data">
         <p class={muted}>
           This version of AIOM cannot use some data saved here.
         </p>
-        {/* Nothing reads a set-aside copy back, so a reload helps only while something is locked. */}
+        {/* Nothing reads a set-aside copy back: a reload helps only while the data is still the saved doc. */}
         <Show when={locked()}>
           <p class={muted}>
-            Reload the page first: if a newer AIOM saved it, the update may read
-            it.
+            Reload the page before you change anything: if a newer AIOM saved
+            this data, the update may read it.
           </p>
         </Show>
         <Show when={user.saving() !== 'saved'}>

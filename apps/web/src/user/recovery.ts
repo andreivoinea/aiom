@@ -8,7 +8,7 @@ import {
   STORAGE_KEY,
   UNREADABLE_KEY,
 } from './storage';
-import type { UserStore } from './store';
+import type { SaveState, UserStore } from './store';
 import type { UserDoc } from './userDoc';
 
 /** What AIOM holds for the user at one moment: what a download contains. */
@@ -32,13 +32,36 @@ export interface Problems {
   readonly unreadable: boolean;
 }
 
-export const problemsIn = ({ saved, doc }: SavedData): Problems => {
+/** True while the doc saved under `STORAGE_KEY` is one this version cannot read. */
+const storedUnreadable = (saved: SavedValues): boolean => {
   const raw = saved[STORAGE_KEY];
-  return {
-    profile: readProfile(doc.profile).kind === 'invalid',
-    unreadable:
-      (raw !== null && !canRead(raw)) || saved[UNREADABLE_KEY] !== null,
-  };
+  return raw !== null && !canRead(raw);
+};
+
+export const problemsIn = ({ saved, doc }: SavedData): Problems => ({
+  profile: readProfile(doc.profile).kind === 'invalid',
+  unreadable: storedUnreadable(saved) || saved[UNREADABLE_KEY] !== null,
+});
+
+/**
+ * What the recovery section advises.
+ * - `locked`: the stats cannot change, this tab is `kept`, or the doc saved here is unreadable.
+ *   `loadLocal` copies an unreadable doc aside but leaves it saved until this version saves over
+ *   it, so a reload may still bring a newer AIOM that reads it. Starting over takes steps.
+ * - `copy`: only a copy set aside is left, and the doc saved since is readable: nothing reads the
+ *   copy back, so there is nothing to reload or clear.
+ * - `none`: nothing to recover.
+ */
+export type RecoveryCase = 'locked' | 'copy' | 'none';
+
+export const recoveryCase = (
+  data: SavedData,
+  saving: SaveState,
+): RecoveryCase => {
+  const problems = problemsIn(data);
+  if (problems.profile || saving === 'kept' || storedUnreadable(data.saved))
+    return 'locked';
+  return problems.unreadable ? 'copy' : 'none';
 };
 
 /** A download. `complete` is false when only the saved values are in it, not the doc. */

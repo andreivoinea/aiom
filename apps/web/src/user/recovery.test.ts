@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fromLossless } from './lossless';
-import { problemsIn, recoveryFile, savedData } from './recovery';
+import { problemsIn, recoveryCase, recoveryFile, savedData } from './recovery';
 import {
   readSaved,
   REPLACED_KEY,
@@ -62,6 +62,50 @@ describe('problemsIn', () => {
       problemsIn(data({ [STORAGE_KEY]: saved, [UNREADABLE_KEY]: v2 }))
         .unreadable,
     ).toBe(true);
+  });
+});
+
+describe('recoveryCase', () => {
+  const caseIn = (storage: ReturnType<typeof memoryStorage>) => {
+    const user = createUserStore(storage, now);
+    return {
+      user,
+      advice: () => recoveryCase(savedData(user, storage), user.saving()),
+    };
+  };
+
+  it('advises a reload while the unreadable doc is still saved, next to its copy', () => {
+    // An empty slot: the doc is copied aside and stays saved, and this tab starts empty.
+    const emptySlot = memoryStorage({ [STORAGE_KEY]: v3 });
+    const first = caseIn(emptySlot);
+    expect(emptySlot.map.get(UNREADABLE_KEY)).toBe(v3);
+    expect(first.user.saving()).toBe('saved');
+    expect(first.advice()).toBe('locked');
+    // The usual copy-only case: a later tab finds the copy already set aside.
+    const setAside = caseIn(
+      memoryStorage({ [STORAGE_KEY]: v3, [UNREADABLE_KEY]: v3 }),
+    );
+    expect(setAside.user.saving()).toBe('saved');
+    expect(setAside.advice()).toBe('locked');
+  });
+
+  it('advises nothing to reload once this version saved over the unreadable doc', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: v3 });
+    const { user, advice } = caseIn(storage);
+    user.update((current) => ({ ...current, enabledTools: ['sample'] }));
+    expect(user.saving()).toBe('saved');
+    expect(advice()).toBe('copy');
+  });
+
+  it('locks a kept tab, and stats this version cannot read', () => {
+    expect(
+      caseIn(
+        memoryStorage({ [STORAGE_KEY]: v3, [UNREADABLE_KEY]: v2 }),
+      ).advice(),
+    ).toBe('locked');
+    expect(caseIn(memoryStorage({ [STORAGE_KEY]: saved })).advice()).toBe(
+      'locked',
+    );
   });
 });
 
