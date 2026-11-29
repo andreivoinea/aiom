@@ -65,6 +65,21 @@ describe('obelisk data', () => {
     expect(at(74)).toEqual([]);
   });
 
+  it('gates the footnoted unlocks behind their World Monument (Obelisk rev 32644)', () => {
+    const unlocks: readonly ObeliskUnlock[] = obeliskUnlocks;
+    const gated = unlocks.flatMap((u) =>
+      u.monument === undefined ? [] : [[u.obelisk, u.name, u.monument.obelisk]],
+    );
+    expect(gated).toEqual([
+      [40, 'Bomb Damage', 42],
+      [40, 'Rainbow Floor Chance', 42],
+      [40, 'Golden Ore Chance', 42],
+      [40, 'Pickaxe & Bomb Omega Crit Chance', 42],
+      [62, 'Pickaxe & Bomb Damage', 64],
+      [63, 'Starfruit: All Star Multi', 64],
+    ]);
+  });
+
   it('rejects a reward with no amount', () => {
     expect(() =>
       Schema.decodeUnknownSync(ObeliskReward)({
