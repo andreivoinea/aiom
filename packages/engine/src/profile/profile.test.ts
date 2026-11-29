@@ -5,6 +5,7 @@ import { parseExport } from './export';
 import {
   applyImport,
   clearManualStat,
+  clearStoredValue,
   decodeProfile,
   effectiveStats,
   emptyProfile,
@@ -128,6 +129,40 @@ describe('clearManualStat', () => {
     expect(cleared.manual).toEqual({});
     expect(cleared.updatedAt).toBe('2026-11-03T10:00:00.000Z');
     expect(clearManualStat(cleared, 'player_level', t2)).toBe(cleared);
+  });
+});
+
+describe('clearStoredValue', () => {
+  const both: Profile = {
+    ...emptyProfile(t0),
+    manual: { player_level: 100 },
+    quarantinedManual: { player_level: '[7]' },
+  };
+
+  it('removes the quarantined text and keeps the manual value', () => {
+    const cleared = clearStoredValue(
+      both,
+      'quarantinedManual',
+      'player_level',
+      t2,
+    );
+    expect(cleared.manual).toEqual({ player_level: 100 });
+    expect(cleared.quarantinedManual).toEqual({});
+    expect(cleared.updatedAt).toBe('2026-11-03T10:00:00.000Z');
+  });
+
+  it('removes the manual value and keeps the quarantined text', () => {
+    const cleared = clearStoredValue(both, 'manual', 'player_level', t2);
+    expect(cleared.manual).toEqual({});
+    expect(cleared.quarantinedManual).toEqual({ player_level: '[7]' });
+  });
+
+  it('leaves a profile without that value as is', () => {
+    const manualOnly = set(emptyProfile(t0), 'player_level', 120);
+    expect(
+      clearStoredValue(manualOnly, 'quarantinedManual', 'player_level', t2),
+    ).toBe(manualOnly);
+    expect(clearStoredValue(both, 'manual', 'orion_cap', t2)).toBe(both);
   });
 });
 

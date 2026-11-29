@@ -223,6 +223,29 @@ export const clearManualStat = (
       }
     : profile;
 
+/** One stored value of a stat: its `manual` value or its `quarantinedManual` text. */
+export type StoredStatField = 'manual' | 'quarantinedManual';
+
+/**
+ * Removes one stored value of a stat and keeps the other, e.g. an unused quarantined text next
+ * to a valid manual value. A profile without that value is returned as is.
+ */
+export const clearStoredValue = (
+  profile: Profile,
+  field: StoredStatField,
+  id: string,
+  now: Date,
+): Profile => {
+  if (!Object.hasOwn(profile[field] ?? {}, id)) return profile;
+  return {
+    ...profile,
+    ...(field === 'manual'
+      ? { manual: omitKey(profile.manual, id) }
+      : withoutQuarantined(profile, id)),
+    updatedAt: now.toISOString(),
+  };
+};
+
 const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
   issues.length === 0
     ? [{ path: 'export.text', message }]
