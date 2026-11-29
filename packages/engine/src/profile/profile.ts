@@ -94,8 +94,9 @@ export interface LoadedProfile {
   /**
    * Stored values this version cannot use: `export.text` (the export no longer parses),
    * `manual.<id>` (wrong type or kind, or out of range) or `quarantinedManual.<id>`. They stay in
-   * `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it dropped or
-   * quarantined under another id.
+   * `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it quarantined
+   * under another id, `quarantinedManual.<id>` values it re-encoded as text, and `manual.<id>` or
+   * `quarantinedManual.<id>` values it dropped. Only the dropped ones are not in `stored`.
    */
   readonly issues: readonly Issue[];
 }
