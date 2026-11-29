@@ -10,3 +10,4 @@ export * from './core/stat';
 export * from './core/requirement';
 
 export * from './ores';
+export * from './upgrades';
