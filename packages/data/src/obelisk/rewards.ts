@@ -294,7 +294,7 @@ export const obeliskRewards = [
       {
         kind: 'stat',
         effect: {
-          stat: 'Drone Exp Gain Multiplier',
+          stat: 'Coal Drone Exp Multiplier',
           operation: 'multiply',
           gain: 0.15,
         },
@@ -502,7 +502,7 @@ export const obeliskRewards = [
       { kind: 'item', item: 'Gift', amount: 50 },
       {
         kind: 'stat',
-        effect: { stat: 'Drone Power', operation: 'multiply', gain: 0.05 },
+        effect: { stat: 'Drone Multiplier', operation: 'multiply', gain: 0.05 },
       },
     ],
   },
@@ -722,7 +722,11 @@ export const obeliskRewards = [
       { kind: 'item', item: 'Frogspawn', amount: 50 },
       {
         kind: 'stat',
-        effect: { stat: 'Spell Power', operation: 'multiply', gain: 0.05 },
+        effect: {
+          stat: 'Spell Power Multi',
+          operation: 'multiply',
+          gain: 0.05,
+        },
       },
     ],
   },

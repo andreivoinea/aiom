@@ -57,6 +57,19 @@ describe('obelisk data', () => {
     expect(obeliskRewards[74].gems).toBe(8_500_000);
   });
 
+  it('targets the stats the Stats pages list the rewards under', () => {
+    // Stats/Fishing rev 30616: OB50 is a Drone Power Multiplier source; Stats/Arcanist rev
+    // 30619: OB72 is a Spell Power Multi source.
+    expect(obeliskRewards[49].rewards[1]).toEqual({
+      kind: 'stat',
+      effect: { stat: 'Drone Multiplier', operation: 'multiply', gain: 0.05 },
+    });
+    expect(obeliskRewards[71].rewards[1]).toEqual({
+      kind: 'stat',
+      effect: { stat: 'Spell Power Multi', operation: 'multiply', gain: 0.05 },
+    });
+  });
+
   it('lists unlocks by Obelisk level (Obelisk rev 32644)', () => {
     const at = (obelisk: number) =>
       obeliskUnlocks.filter((u) => u.obelisk === obelisk).map((u) => u.name);
