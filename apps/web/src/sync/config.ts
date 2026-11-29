@@ -16,3 +16,8 @@ export const firebaseConfig = (
   if (!apiKey || !authDomain || !projectId || !appId) return undefined;
   return { apiKey, authDomain, projectId, appId };
 };
+
+/** Connect to the Firebase Local Emulator Suite instead of the real project (dev and tests). */
+export const usesEmulators = (
+  env: Partial<Record<keyof ImportMetaEnv, string>>,
+): boolean => env.VITE_FIREBASE_EMULATORS === 'true';

@@ -1,7 +1,7 @@
 import { onCleanup, useContext, type ParentProps } from 'solid-js';
 import { browserStorage } from '../user/storage';
 import { UserContext } from '../user/store';
-import { firebaseConfig } from './config';
+import { firebaseConfig, usesEmulators } from './config';
 import { createSession, SyncContext } from './session';
 
 const DEBOUNCE_MS = 500;
@@ -14,7 +14,7 @@ export function SyncProvider(props: ParentProps) {
     // A separate chunk: local-only users never download the Firebase SDK.
     load: (config) =>
       import('./firebase').then(({ createFirebaseAdapter }) =>
-        createFirebaseAdapter(config),
+        createFirebaseAdapter(config, usesEmulators(import.meta.env)),
       ),
     debounceMs: DEBOUNCE_MS,
   });

@@ -2,6 +2,7 @@
 // never download the Firebase SDK.
 import { FirebaseError, initializeApp } from 'firebase/app';
 import {
+  connectAuthEmulator,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -9,6 +10,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import {
+  connectFirestoreEmulator,
   doc,
   initializeFirestore,
   onSnapshot,
@@ -23,11 +25,19 @@ const cancelled = new Set([
   'auth/cancelled-popup-request',
 ]);
 
-export const createFirebaseAdapter = (config: FirebaseConfig): SyncAdapter => {
+export const createFirebaseAdapter = (
+  config: FirebaseConfig,
+  emulators: boolean,
+): SyncAdapter => {
   const app = initializeApp(config);
   const auth = getAuth(app);
   // Like JSON in localStorage: an undefined field is dropped instead of failing the write.
   const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+  if (emulators) {
+    // Where firebase.json starts them.
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099');
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  }
   const userDoc = (uid: string) => doc(db, 'users', uid);
 
   return {

@@ -42,6 +42,20 @@ pnpm e2e         # playwright smoke; builds and serves apps/web itself
 - pnpm 12: corepack >= 0.36 (`npm i -g corepack@latest`; 0.36 itself wants Node >= 22.22.2 or >= 24.15; Debian's 0.24 can't launch pnpm 12) or a standalone pnpm 12 (`npm i -g pnpm@12.23.0`).
 - TypeScript stays on 6.x: typescript-eslint does not support TypeScript 7 yet.
 
+## Firebase emulators
+
+Sign-in, sync and `firestore.rules` are tested against the Firebase Local Emulator Suite with the `demo-aiom` project: no Firebase account, no real project. Needs Java 21+. firebase-tools is not a dependency: `pnpm firebase <args>` runs the version pinned in `package.json` through `pnpm dlx`.
+
+```
+pnpm test:rules  # apps/web/rules: Firestore rules tests (Vitest) in the Firestore emulator
+pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2E_PORT as for e2e
+```
+
+- Run both before pushing changes to `apps/web/src/sync`, `apps/web/src/user` or `firestore.rules`. CI runs them in the `emulators` job.
+- Emulator ports are fixed in `firebase.json` (auth 9099, firestore 8080, websocket 9150): one emulator run per machine at a time.
+- The sign-in popup loads Google's `gapi` scripts, so `e2e:sync` needs internet.
+- By hand: `pnpm firebase emulators:start --only auth,firestore`, then `pnpm --filter @aiom/web dev --mode emulators` (`.env.emulators`). The popup lets you add fake accounts.
+
 ## Rules
 
 - Lint is god. Never disable a rule, never add `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, or `any`. Fix the root cause. If that is impossible, stop and report.

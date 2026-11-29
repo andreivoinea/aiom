@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firebaseConfig } from './config';
+import { firebaseConfig, usesEmulators } from './config';
 
 const env = {
   VITE_FIREBASE_API_KEY: 'key',
@@ -24,5 +24,19 @@ describe('firebaseConfig', () => {
 
   it('is local-only with no env vars', () => {
     expect(firebaseConfig({})).toBeUndefined();
+  });
+});
+
+describe('usesEmulators', () => {
+  it.each([
+    ['true', true],
+    ['false', false],
+    ['', false],
+  ])('is %j -> %s', (value, expected) => {
+    expect(usesEmulators({ VITE_FIREBASE_EMULATORS: value })).toBe(expected);
+  });
+
+  it('is off with no env vars', () => {
+    expect(usesEmulators({})).toBe(false);
   });
 });

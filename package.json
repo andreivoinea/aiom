@@ -13,7 +13,10 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
-    "e2e": "pnpm --filter @aiom/web e2e"
+    "e2e": "pnpm --filter @aiom/web e2e",
+    "firebase": "pnpm dlx firebase-tools@15.36.0",
+    "test:rules": "pnpm firebase emulators:exec --only firestore \"pnpm --filter @aiom/web test:rules\"",
+    "e2e:sync": "pnpm firebase emulators:exec --only auth,firestore \"pnpm --filter @aiom/web e2e:sync\""
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
