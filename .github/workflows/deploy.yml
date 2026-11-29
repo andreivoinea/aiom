@@ -11,9 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  # One deploy at a time; a newer release waits rather than cancelling a deploy halfway.
+  # One deploy at a time, and no run is cancelled (cancel-in-progress defaults to false). The
+  # default queue keeps one pending run and cancels it when another queues, so a stale re-run could
+  # replace a pending release; max keeps up to 100, FIFO. It can't be combined with
+  # cancel-in-progress: true.
   group: deploy-production
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   deploy:
