@@ -34,6 +34,8 @@ export function RecoverySection() {
   const problems = createMemo(() =>
     problemsIn({ saved: saved(), doc: user.doc }),
   );
+  // The stats cannot change, or this tab cannot save. Otherwise only a set-aside copy is a problem.
+  const locked = () => problems().profile || user.saving() === 'kept';
   // This version cannot read the account's doc, so a sign-in after clearing brings nothing back.
   const accountUnreadable = () => {
     const state = sync.state();
@@ -48,17 +50,23 @@ export function RecoverySection() {
     // A link click reports nothing: the browser may block the file, or the user cancel it.
     setMessage(
       file.complete
-        ? `Your browser is saving ${file.name}. Check that it is in your downloads before you clear this site's data.`
-        : `Your browser is saving ${file.name}, but without the data this tab uses: AIOM could not write it. Check that the file is in your downloads before you clear this site's data.`,
+        ? `Your browser is saving ${file.name}. Check that it is in your downloads.`
+        : `Your browser is saving ${file.name}, but without the data this tab uses: AIOM could not write it. Check that the file is in your downloads.`,
     );
   };
   return (
     <Show when={problems().profile || problems().unreadable}>
       <Section title="Recover saved data">
         <p class={muted}>
-          This version of AIOM cannot use some data saved here. Reload the page
-          first: if a newer AIOM saved it, the update may read it.
+          This version of AIOM cannot use some data saved here.
         </p>
+        {/* Nothing reads a set-aside copy back, so a reload helps only while something is locked. */}
+        <Show when={locked()}>
+          <p class={muted}>
+            Reload the page first: if a newer AIOM saved it, the update may read
+            it.
+          </p>
+        </Show>
         <Show when={user.saving() !== 'saved'}>
           <p class={muted}>
             This tab's changes are not saved in this browser, so a reload loses
@@ -88,34 +96,47 @@ export function RecoverySection() {
         <button type="button" class={button} onClick={save}>
           Download saved data
         </button>
-        <p class={muted}>To start over:</p>
-        {/* Another tab can still save, or hold changes only in memory: its download comes first. */}
-        <ol class="list-decimal space-y-1 pl-5 text-sm">
-          <li>
-            Download on the user page of every other AIOM tab where you changed
-            something.
-          </li>
-          <li>Close AIOM's other tabs.</li>
-          <li>
-            Download once more in this tab, and check that the file is in your
-            downloads.
-          </li>
-          <li>
-            Clear this site's data in your browser's settings, then reload this
-            page before you change anything: an open tab saves what it holds
-            again.
-          </li>
-        </ol>
-        <p class={muted}>
-          Clearing deletes everything AIOM saved in this browser, your tools and
-          backups too; the downloads hold them.
-        </p>
-        <Show when={accountOf(sync.state())}>
-          <p class={muted}>
-            {accountUnreadable()
-              ? "Your account's data was saved by a newer AIOM: clearing changes nothing in it, but only an updated AIOM can bring it back here."
-              : "You are signed in: clearing changes nothing in your account. When you sign in again, AIOM brings the account's copy back here as it is, so stats this version cannot read come back too."}
-          </p>
+        <Show
+          when={locked()}
+          fallback={
+            <p class={muted}>
+              Your current data is fine, and the download holds the set-aside
+              copy. Clearing this site's data would delete your current data
+              too, and AIOM cannot load the file back yet.
+            </p>
+          }
+        >
+          <>
+            <p class={muted}>To start over:</p>
+            {/* Another tab can still save, or hold changes only in memory: its download comes first. */}
+            <ol class="list-decimal space-y-1 pl-5 text-sm">
+              <li>
+                Download on the user page of every other AIOM tab where you
+                changed something.
+              </li>
+              <li>Close AIOM's other tabs.</li>
+              <li>
+                Download once more in this tab, and check that the file is in
+                your downloads.
+              </li>
+              <li>
+                Clear this site's data in your browser's settings, then reload
+                this page before you change anything: an open tab saves what it
+                holds again.
+              </li>
+            </ol>
+            <p class={muted}>
+              Clearing deletes everything AIOM saved in this browser, your tools
+              and backups too; the downloads hold them.
+            </p>
+            <Show when={accountOf(sync.state())}>
+              <p class={muted}>
+                {accountUnreadable()
+                  ? "Your account's data was saved by a newer AIOM: clearing changes nothing in it, but only an updated AIOM can bring it back here."
+                  : "You are signed in: clearing changes nothing in your account. When you sign in again, AIOM brings the account's copy back here as it is, so stats this version cannot read come back too."}
+              </p>
+            </Show>
+          </>
         </Show>
         {/* Always there: screen readers announce a live region's new text only once it is in the page. */}
         <p class={muted} role="status">
