@@ -32,7 +32,7 @@ import {
 import { Section } from './Section';
 
 const muted = 'text-sm text-slate-600 dark:text-slate-400';
-const field =
+const fieldClass =
   'w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-sm sm:w-48 dark:border-slate-700 dark:bg-slate-950';
 const clearButton =
   'rounded-md border border-slate-300 px-2 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
@@ -61,6 +61,8 @@ function StatRow(props: {
 }) {
   const user = useContext(UserContext);
   const id = createUniqueId();
+  let row: HTMLLIElement | undefined;
+  let field: HTMLInputElement | HTMLSelectElement | undefined;
   const [draft, setDraft] = createSignal<string>();
   const [error, setError] = createSignal<string>();
   const stored = () =>
@@ -100,10 +102,21 @@ function StatRow(props: {
     );
   };
   const clear = () => {
+    // Clearing never adds the stat to the export, so the row keeps or lacks its input.
+    const next = props.stat.source === 'export' ? row : field;
     edit(updateProfile(user, clearManual(props.definition.id)));
+    // The clicked button goes away: keep focus in this row.
+    next?.focus();
   };
   return (
-    <li class="space-y-1 py-2" hidden={props.hidden}>
+    <li
+      ref={(element) => {
+        row = element;
+      }}
+      tabindex="-1"
+      class="space-y-1 py-2"
+      hidden={props.hidden}
+    >
       <div class="flex flex-wrap items-baseline justify-between gap-x-3">
         <label for={id} class="text-sm font-medium">
           {props.definition.label}
@@ -124,6 +137,9 @@ function StatRow(props: {
             when={props.definition.kind === 'boolean'}
             fallback={
               <input
+                ref={(element) => {
+                  field = element;
+                }}
                 id={id}
                 type="text"
                 autocomplete="off"
@@ -136,17 +152,20 @@ function StatRow(props: {
                   commit(event.currentTarget.value);
                 }}
                 aria-invalid={error() === undefined ? 'false' : 'true'}
-                class={field}
+                class={fieldClass}
               />
             }
           >
             <select
+              ref={(element) => {
+                field = element;
+              }}
               id={id}
               value={stored()}
               onChange={(event) => {
                 commit(event.currentTarget.value);
               }}
-              class={field}
+              class={fieldClass}
             >
               <option value="">Not set</option>
               <option value="true">Yes</option>
@@ -230,7 +249,7 @@ export function ManualStatsSection() {
               onInput={(event) => {
                 setQuery(event.currentTarget.value);
               }}
-              class={[field, 'sm:w-72']}
+              class={[fieldClass, 'sm:w-72']}
             />
             <Show when={shown().size === 0}>
               <p class={muted}>No stat matches.</p>

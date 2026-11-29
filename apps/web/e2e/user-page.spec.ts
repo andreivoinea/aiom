@@ -171,3 +171,29 @@ test('a saved value the engine rejects shows as invalid and can be cleared', asy
     '— (missing)',
   );
 });
+
+test('Clear keeps focus in its row, also for a manual value the export hides', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  let row = await statRow(page, 'Obelisk Level');
+  const input = row.getByLabel('Obelisk Level', { exact: true });
+  await input.fill('5');
+  await input.press('Enter');
+  await row.getByRole('button', { name: 'Clear Obelisk Level' }).click();
+  await expect(row).toContainText('— (missing)');
+  await expect(input).toBeFocused();
+
+  await input.fill('5');
+  await input.press('Enter');
+  await expect(row).toContainText('5 (manual)');
+  await importExport(page);
+  row = await statRow(page, 'Obelisk Level');
+  await expect(row).toContainText(
+    'Your manual value 5 is not used: the export has this stat.',
+  );
+  await row.getByRole('button', { name: 'Clear manual Obelisk Level' }).click();
+  await expect(row).not.toContainText('is not used');
+  await expect(row).toContainText('12 (from export)');
+  await expect(row).toBeFocused();
+});
