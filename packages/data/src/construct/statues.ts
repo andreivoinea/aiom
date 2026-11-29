@@ -18,6 +18,20 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: null,
   },
+  {
+    page: 'Guides/Working With ExportStats/World3Statues',
+    revid: 26322,
+    permalink: 'https://shminer.miraheze.org/w/index.php?oldid=26322',
+    fetched: '2026-11-28',
+    gameVersion: null,
+  },
+  {
+    page: 'Guides/Working With ExportStats/World4Statues',
+    revid: 26323,
+    permalink: 'https://shminer.miraheze.org/w/index.php?oldid=26323',
+    fetched: '2026-11-28',
+    gameVersion: null,
+  },
 ] as const satisfies readonly WikiSource[];
 
 /**
