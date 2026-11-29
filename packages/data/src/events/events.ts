@@ -104,13 +104,7 @@ export const eventWaveRewards = [
     reward: { kind: 'resource', resource: 'Relic Chests', amount: 10 },
   },
   { wave: 38, reward: { kind: 'resource', resource: 'Gems', amount: 80 } },
-  {
-    wave: 40,
-    reward: {
-      kind: 'skin',
-      name: '{{CurrentEventImage|field=skinIcon}} Seasonal Miner + Lootbug Skin',
-    },
-  },
+  { wave: 40, reward: { kind: 'skin', name: 'Seasonal Miner + Lootbug Skin' } },
   { wave: 42, reward: { kind: 'resource', resource: 'Blue Cow', amount: 5 } },
   {
     wave: 44,
