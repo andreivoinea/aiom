@@ -550,7 +550,7 @@ export const contractUpgrades = [
     world: 4,
     name: 'Rainbow Vein Multiplier',
     baseMaxLevel: 5,
-    minObelisk: 62,
+    minObelisk: 64,
     effects: [
       {
         stat: 'Rainbow Vein Multiplier',

@@ -16,7 +16,11 @@ export const ContractUpgrade = Schema.Struct({
   name: Schema.NonEmptyString,
   /** Max level before the Contract Upgrade Cap increase. */
   baseMaxLevel: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-  /** Obelisk level the Contracts article lists ("OB Min"), when it lists one. */
+  /**
+   * Obelisk level from which it can be bought, when the Contracts article lists one ("OB Min"). W4
+   * Rainbow Vein Multiplier is 64, not the article's 62: Obelisk "Unlocks" puts it at the World 4
+   * Monument (OB64).
+   */
   minObelisk: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   ),

@@ -54,6 +54,11 @@ describe('contracts data', () => {
     expect(byId.get('w1_exp_gain')?.minObelisk).toBeUndefined();
   });
 
+  it('counts the World Monument gate in the Obelisk level (Obelisk rev 32644 Unlocks)', () => {
+    expect(byId.get('w3_golden_ore_chance')?.minObelisk).toBe(42);
+    expect(byId.get('w4_rainbow_vein_multiplier')?.minObelisk).toBe(64);
+  });
+
   it('fits the example export in page order (Guides/Working With ExportStats/example.json rev 26131)', () => {
     // v2.2.20 `contracts_array`: every level is within the cap at its page index, and the cap-24
     // W2 upgrades (11, 17, 19) and the cap-17 W1 ones (6, 8) sit at their caps.
