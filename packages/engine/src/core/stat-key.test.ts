@@ -214,6 +214,22 @@ describe('resolveStat', () => {
     );
   });
 
+  it('reads the Zeus idol caps as relic caps', () => {
+    // Archaeology rev 32882: "Legendary Vein and Star, Mythic Pet and Supernova Relic Caps +1".
+    const zeus = [
+      'Legendary Vein Cap',
+      'Legendary Star Cap',
+      'Mythic Pet Cap',
+      'Supernova Relic Cap',
+    ].map((label) => resolveStat(label, 'archaeology')?.key);
+    expect(zeus).toEqual([
+      'legendary_vein_relic_cap',
+      'legendary_star_relic_cap',
+      'mythic_pet_relic_cap',
+      'supernova_relic_cap',
+    ]);
+  });
+
   it('reads the ore modifier Rainbow multi as the rainbow floor multiplier', () => {
     // Stats/Ore rev 32127 lists the floors with Carnivorian, Cognite, MVPD-1988 and Rumium ore
     // under Rainbow Floor Multiplier, and none of them under Rainbow Ore Multiplier.
@@ -306,8 +322,9 @@ describe('keyedSource', () => {
       operation: 'add',
       gain: 1,
     });
-    expect(() => keyedSource(add('Mythic Pet Cap'), 1, 'archaeology')).toThrow(
-      RangeError,
+    // Zeus's Mythic Pet Cap is a relic cap in Archaeology only.
+    expect(() => keyedSource(add('Mythic Pet Cap'), 1, 'cards')).toThrow(
+      /no stat key/,
     );
     expect(() => keyedSource(add('Copper Ore Gain'), 1, 'cards')).toThrow(
       RangeError,

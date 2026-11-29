@@ -1073,6 +1073,16 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   lasagna_golden_ore_multi: ['Lasagna Golden Ore Multiplier', 'multiplier'],
   legendary_fish_chance: ['Legendary Fish Chance', 'chance'],
+  legendary_star_relic_cap: [
+    'Legendary Star Relic Cap',
+    'flat',
+    { label: 'Legendary Star Cap', scope: 'archaeology' },
+  ],
+  legendary_vein_relic_cap: [
+    'Legendary Vein Relic Cap',
+    'flat',
+    { label: 'Legendary Vein Cap', scope: 'archaeology' },
+  ],
   leprechaun_pet_cap: [
     'Leprechaun Pet Cap',
     'flat',
@@ -1215,6 +1225,11 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     { label: 'Mr Nibbles', scope: 'pets' },
   ],
   multi_rock_chance: ['Multi Rock Chance', 'chance', 'Triple Rock Chance'],
+  mythic_pet_relic_cap: [
+    'Mythic Pet Relic Cap',
+    'flat',
+    { label: 'Mythic Pet Cap', scope: 'archaeology' },
+  ],
   nagini_pet_cap: [
     'Nagini Pet Cap',
     'flat',
@@ -1753,11 +1768,4 @@ export const statKeyFamilies: readonly StatKeyFamily[] = [
  * Labels no source places yet, as `<scope>|<label>`: the coverage test expects exactly these to
  * stay unresolved. Each needs a source that names its stat before it gets a key.
  */
-export const statKeyUnknown: readonly string[] = [
-  // Zeus idol "+1"; no star, card or definition named Legendary
-  'archaeology|Legendary Star Cap',
-  // Zeus idol "+1"; no definition
-  'archaeology|Legendary Vein Cap',
-  // Zeus idol "+1"; a rarity, not a pet
-  'archaeology|Mythic Pet Cap',
-];
+export const statKeyUnknown: readonly string[] = [];
