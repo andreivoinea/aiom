@@ -117,8 +117,9 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 ## Releases
 
 - `production` holds stable releases. It is the only branch CI deploys (`.github/workflows/deploy.yml`: Hosting and Firestore rules to `aiom-544da`).
-- A release is a PR from `main` to `production`, merged with a merge commit. The overseer opens it; the owner merges it.
-- Rulesets enforce this. `production` changes only through a PR with merge method Merge, after the `ci` and `emulators` checks pass, and it can't be force-pushed or deleted (no bypass). Only Repository admin (the owner) may update it, and only by merging a PR.
+- A release is a PR from `main` to `production`, merged with a merge commit. The overseer opens it; the owner merges it and checks that it comes from `main`, because the rulesets don't check the source branch.
+- Nobody pushes to `production` directly, and it is never force-pushed.
+- Once the owner has set them up (guide in PR #43), two rulesets on `production` enforce: no deletion and no force push; changes only through a PR with merge method Merge whose `ci` and `emulators` checks from GitHub Actions passed, with no bypass; and only Repository admin (the owner) may update it, only by merging such a PR.
 - The deploy key is a secret of the `production` environment, which only the `production` branch can deploy to.
 - Local Firebase commands stay on `demo-aiom` (the `.firebaserc` default); `--project prod` is CI's.
 
