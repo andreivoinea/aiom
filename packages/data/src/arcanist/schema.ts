@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { WikiEffect } from '../schema/effect';
 import { Requirement } from '../schema/requirement';
 
@@ -117,5 +117,5 @@ export const FishTradeCost = Schema.Struct({
 export type FishTradeCost = typeof FishTradeCost.Type;
 
 /** A cost series keyed by the upgrade or spell it prices. */
-export const ArcanistCost = Schema.Struct({ for: Id, cost: CostSpec });
+export const ArcanistCost = Schema.Struct({ for: Id, cost: CostSpecShape });
 export type ArcanistCost = typeof ArcanistCost.Type;
