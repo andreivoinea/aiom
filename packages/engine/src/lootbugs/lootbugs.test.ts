@@ -63,6 +63,14 @@ describe('weighted buffs (Lootbugs rev 31651)', () => {
     ).toBe(26);
   });
 
+  it('keeps free Cherry Charges in the pool after Fishing unlocks, unlike the gem one', () => {
+    // Owner in-game, 2026-11-29: free Cherry Charges still drop with Fishing unlocked. The gem
+    // row's `20-0` drops to 0 then (Lootbugs rev 31651 footnote); the free row's isn't that.
+    expect(late('Unlocked', 'Fishing')).toBe(1);
+    expect(lootbugBuffWeight(buff('free_cherry_charges'), late)).toBe(20);
+    expect(lootbugBuffWeight(buff('gem_cherry_bomb'), late)).toBe(0);
+  });
+
   it('a late gem roll holds Archaeology Banked Seconds once: 8 of 140', () => {
     const chances = lootbugBuffChances(lootbugData.lootbugBuffs, 'gem', late);
     const arch = [...chances.keys()].filter((id) => id.includes('archaeology'));
