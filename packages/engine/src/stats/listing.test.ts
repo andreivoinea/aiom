@@ -1,0 +1,211 @@
+import type { Stacking, StatFormat } from '@aiom/data';
+import { describe, expect, it } from 'vitest';
+import {
+  evaluateListing,
+  type LineValue,
+  type ListingLine,
+  type ListingMenu,
+  type ListingTerm,
+} from './listing';
+
+const line = (
+  label: string,
+  values: LineValue[],
+  more: Partial<ListingLine> = {},
+): ListingLine => ({ label, values, ...more });
+const menu = (
+  name: string,
+  stacking: Stacking,
+  ...terms: ListingTerm[]
+): ListingMenu => ({ menu: name, stacking, terms });
+const value = (format: StatFormat, menus: ListingMenu[], base?: number) => {
+  const result = evaluateListing({
+    format,
+    menus,
+    ...(base === undefined ? {} : { base }),
+  });
+  return 'value' in result ? result.value : result.unresolved;
+};
+
+describe('evaluateListing (D32)', () => {
+  it('multiplies the menus of Bar Upgrade Cost: 0.85 × 0.40 = 0.34', () => {
+    // Stats/Crafting rev 30815: Challenges (marked +) at level 3, Contracts at level 12; the value
+    // of Guides/Working With ExportStats/example.json rev 26131.
+    expect(
+      value('percent', [
+        menu(
+          'Challenges',
+          'add',
+          line('Bar Upgrade Costs', [{ factor: 0.85 }]),
+        ),
+        menu(
+          'Contracts',
+          'multiply',
+          line('Upgrade Bar Cost', [{ factor: 0.4 }]),
+        ),
+      ]),
+    ).toBeCloseTo(0.34, 12);
+    // Without the Challenges reward the empty sum is skipped, not 0: Contracts alone.
+    expect(
+      value('percent', [
+        menu(
+          'Contracts',
+          'multiply',
+          line('Upgrade Bar Cost', [{ factor: 0.4 }]),
+        ),
+      ]),
+    ).toBe(0.4);
+  });
+
+  it('applies a line that multiplies everything after the menus: (10 + 1) × 1.20 = 13.2', () => {
+    // Stats/Lootbugs rev 30615, Banked Lootbug Cap: 10 from Items, Ophiuchus 1, the 8th Black Hole.
+    const stargazing = (more: Partial<ListingLine>) =>
+      menu(
+        'Stargazing',
+        'add',
+        line('Ophiuchus', [{ amount: 1 }]),
+        line('8th Black Hole', [{ factor: 1.2 }], more),
+      );
+    const items = menu(
+      'Items',
+      'add',
+      line('Lootbug Lantern', [{ amount: 10 }]),
+    );
+    expect(
+      value('flat', [items, stargazing({ everything: true })]),
+    ).toBeCloseTo(13.2, 12);
+    // Without the mark the factor stays in its menu (rule 1): 10 + 1 × 1.20.
+    expect(value('flat', [items, stargazing({})])).toBeCloseTo(11.2, 12);
+  });
+
+  it('adds the chances of a chance stat’s menus but multiplies a menu of factors', () => {
+    // Stats/Arcanist rev 30619: Disco Wizard Exchange Chance 0.10% + 0.05% per level (level 4).
+    expect(
+      value(
+        'chance',
+        [
+          menu(
+            'Arcanist',
+            'multiply',
+            line('Exchange Upgrade', [{ amount: 0.2 }]),
+          ),
+        ],
+        0.1,
+      ),
+    ).toBeCloseTo(0.3, 12);
+    // Stats/Bombs-Unlisted, Transmuter Applies Bomb of Plenty Chance, at the example export's
+    // levels (rev 26131): (Workshop 25 + Pets 2 × 12) × the Golden Transmuter's 2x = 98.
+    expect(
+      value('chance', [
+        menu(
+          'Workshop',
+          'add',
+          line('Transmuter gives BoP chance', [{ amount: 25 }]),
+        ),
+        menu('Pets', 'add', line('Leprechaun quest', [{ amount: 24 }])),
+        menu(
+          'Construct',
+          'multiply',
+          line('Golden Transmuter', [{ factor: 2 }]),
+        ),
+      ]),
+    ).toBe(98);
+  });
+
+  it('multiplies a line marked × although its value adds (rule 2)', () => {
+    // D32 (2), Stats/Pickaxe: a `× +N%` line multiplies its menu's sum: (100 + 20 × 1.10).
+    const upgrades = (stacking?: Stacking) =>
+      menu(
+        'Upgrades',
+        'add',
+        line('Pickaxe Radius', [{ amount: 20 }]),
+        line(
+          'Pickaxe Radius 2',
+          [{ amount: 10 }],
+          stacking ? { stacking } : {},
+        ),
+      );
+    expect(value('percent', [upgrades('multiply')], 100)).toBeCloseTo(122, 12);
+    expect(value('percent', [upgrades()], 100)).toBe(130);
+  });
+
+  it('turns a multiplying menu’s added bonuses into one factor, 1 + their sum', () => {
+    // Stats/Lootbugs rev 30615, Lootbug Loot Multiplier: Anyone Up Lootin' They Bugs +4% at
+    // level 3 (Skill-Tree ×) and the Lootbug Bonanza Bundle's 1.2x (Store ×): 1.12 × 1.2.
+    expect(
+      value('multiplier', [
+        menu('Skill-Tree', 'multiply', line('Lootin', [{ amount: 0.12 }])),
+        menu('Store', 'multiply', line('Bonanza', [{ factor: 1.2 }])),
+      ]),
+    ).toBeCloseTo(1.344, 12);
+  });
+
+  it('adds the bonuses of factors in one group first', () => {
+    // StatEffect (Stats page): 1.5 and 1.5 in one group give 2, in two groups 2.25.
+    const relics = (a: string, b: string) =>
+      menu(
+        'Relics',
+        'multiply',
+        line('Relic', [
+          { factor: 1.5, group: a },
+          { factor: 1.5, group: b },
+        ]),
+      );
+    expect(value('multiplier', [relics('Relics', 'Relics')])).toBe(2);
+    expect(value('multiplier', [relics('Relics', 'Other')])).toBe(2.25);
+  });
+
+  it('evaluates a group first and counts it by its own marker', () => {
+    // Stats/Bombs rev 30608, Bomb Damage › Upgrades: (Gold Coin + VR-Tin + Lapis)× Cocore×.
+    const percent = (label: string, amount: number) =>
+      line(label, [{ amount }], { stacking: 'add' });
+    const upgrades = menu(
+      'Upgrades',
+      'multiply',
+      {
+        group: [
+          percent('Gold Coin', 0.1),
+          percent('VR-Tin', 0.2),
+          percent('Lapis', 0.3),
+        ],
+        stacking: 'multiply',
+      },
+      line('Cocore', [{ factor: 1.5 }], { stacking: 'multiply' }),
+    );
+    expect(value('multiplier', [upgrades])).toBeCloseTo(1.6 * 1.5, 12);
+  });
+
+  it('takes a multiplier’s base as 1 and an empty stat as 0', () => {
+    expect(
+      value('multiplier', [
+        menu('Items', 'add', line('Item', [{ amount: 0.5 }])),
+      ]),
+    ).toBe(1.5);
+    expect(value('flat', [menu('Items', 'add')])).toBe(0);
+    expect(value('flat', [menu('Items', 'add')], 10)).toBe(10);
+  });
+
+  it('leaves a stat unresolved where a rule meets an unknown marker', () => {
+    expect(
+      value('flat', [menu('Items', 'unknown', line('Item', [{ amount: 1 }]))]),
+    ).toMatch(/Items menu is marked unknown/);
+    expect(
+      value('multiplier', [
+        menu(
+          'Items',
+          'add',
+          line('Item', [{ amount: 1 }], { stacking: 'unknown' }),
+        ),
+      ]),
+    ).toMatch(/Item is marked unknown/);
+    expect(
+      value('flat', [
+        menu(
+          'Items',
+          'multiply',
+          line('Item', [{ amount: 1 }], { stacking: 'multiply' }),
+        ),
+      ]),
+    ).toMatch(/flat amount cannot multiply/);
+  });
+});
