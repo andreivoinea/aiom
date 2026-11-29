@@ -428,7 +428,7 @@ export const archSkills = [
     sourceId: 'Intellect',
     baseCap: 25,
     effects: [
-      { stat: 'Experience Gain', operator: '+', value: 5, unit: '%' },
+      { stat: 'Archaeology Exp Gain', operator: '+', value: 5, unit: '%' },
       { stat: 'Exp Mod Chance', operator: '+', value: 0.3, unit: '%' },
       { stat: 'Armor Penetration', operator: '+', value: 3, unit: '%' },
     ],
@@ -865,7 +865,7 @@ export const archUpgrades = [
     ascension: 0,
     maxLevel: 15,
     effects: [
-      { stat: 'Archaelogy Exp Gain', operator: '+', value: 5, unit: '%' },
+      { stat: 'Archaeology Exp Gain', operator: '+', value: 5, unit: '%' },
       { stat: 'Maximum Stamina', operator: '+', value: 1, unit: '%' },
     ],
     unlock: {
@@ -1171,7 +1171,7 @@ export const archUpgrades = [
     ascension: 0,
     maxLevel: 1,
     effects: [
-      { stat: 'Exp Gain', operator: '', value: 2, unit: 'x' },
+      { stat: 'Archaeology Exp Gain', operator: '', value: 2, unit: 'x' },
       { stat: 'All Stat Point Caps', operator: '+', value: 5, unit: '' },
     ],
     unlock: {
@@ -2290,14 +2290,7 @@ export const archIdols = [
     rarity: 'Common',
     ascension: 1,
     baseCap: 3000,
-    effects: [
-      {
-        stat: 'Archaeology Fragment Gain',
-        operator: '+',
-        value: 0.01,
-        unit: '%',
-      },
-    ],
+    effects: [{ stat: 'Fragment Gain', operator: '+', value: 0.01, unit: '%' }],
     firstEffects: [
       {
         stat: 'Unlocks Infernal Misc Cards',

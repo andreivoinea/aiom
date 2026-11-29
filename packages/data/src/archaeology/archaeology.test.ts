@@ -162,6 +162,27 @@ describe('archaeology spot checks', () => {
     expect(archBlocks.find((b) => b.id === 't4_common')?.hp).toBe(6750);
   });
 
+  it('labels Archaeology XP apart from main-game Experience Gain', () => {
+    // D30. Intellect writes `Experience Gain +5%`, ArchUpgrade18's data page `Archaelogy`; the
+    // Archaeology upgrade menu calls the stat Archaeology Exp Gain. Athena's Apple line is
+    // main-game XP and keeps `Experience Gain` (see below).
+    const stats = (effects: readonly { stat: string }[] | undefined) =>
+      effects?.map((e) => e.stat);
+    expect(
+      stats(archSkills.find((s) => s.id === 'intellect')?.effects),
+    ).toContain('Archaeology Exp Gain');
+    for (const id of ['arch_upgrade_18', 'arch_upgrade_32']) {
+      expect(stats(archUpgrades.find((u) => u.id === id)?.effects)).toContain(
+        'Archaeology Exp Gain',
+      );
+    }
+    const arch = [...archSkills, ...archUpgrades].flatMap(
+      (e) => stats(e.effects) ?? [],
+    );
+    expect(arch).not.toContain('Experience Gain');
+    expect(arch).not.toContain('Exp Gain');
+  });
+
   it('reads idols with their item and gates', () => {
     expect(archIdols.find((i) => i.id === 'athena')).toMatchObject({
       jsonIndex: 0,
