@@ -155,6 +155,30 @@ describe('the example export’s levels', () => {
     expect(valueOf('bomb_trans_apply_bop_chance', stats)).toBe(98);
   });
 
+  it('factors All Stonks Multi into Ultra Stonks Multiplier: 25 × 1.15 × 1.10 = 31.625', () => {
+    // Stats/Chests rev 30618: the All Stonks Multi is factored into the displayed amount. The
+    // example's Divine All Stonks Multiplier reward (1.15x) and normal Statue of Combat (1.10x);
+    // its ultra_stonks_multi is 31.624999999999996.
+    const stats = state(
+      {
+        challenge_upgrades_array: {
+          [index(challengeRewards, 'divine_all_stonks_multiplier')]: 1,
+        },
+      },
+      { [exportKey('statue_of_combat')]: 1 },
+    );
+    expect(valueOf('ultra_stonks_multi', stats)).toBeCloseTo(
+      31.624999999999996,
+      12,
+    );
+    // Without a source of All Stonks Multi it is 1, so the base alone: 25.
+    const none = state(
+      { challenge_upgrades_array: {} },
+      { [exportKey('statue_of_combat')]: 0 },
+    );
+    expect(valueOf('ultra_stonks_multi', none)).toBe(25);
+  });
+
   it('gives the Duck a level cap of 10 + 4 + 1 + 4 + 1 = 20', () => {
     // Pets rev 32896 (D32): Construct 4 (Slaying 1, Feline 3), Challenges 1, Pisces 4, Dino skin 1,
     // all Pet Level Cap bonuses. The example's Duck is at level 20.
@@ -224,6 +248,21 @@ describe('unresolved stats', () => {
         'Construct: the listing has 2 Construct menus, whose lines need line links',
       ]),
     );
+  });
+
+  it('leaves a stat unresolved while a stat factored into it is', () => {
+    // Ultra Stonks Multiplier's own listing is its base 25 (Stats/Chests rev 30618), but without
+    // the challenge levels All Stonks Multi has no value.
+    const older = Schema.decodeUnknownSync(ExportStats)(
+      Object.fromEntries(
+        Object.entries(owner).filter(
+          ([field]) => field !== 'challenge_upgrades_array',
+        ),
+      ),
+    );
+    expect(valueOf('ultra_stonks_multi', older)).toEqual([
+      "all_stonks_multi: divine_all_stonks_multiplier: the player's state has no level for it",
+    ]);
   });
 
   it('needs a listing and every level the stat reads', () => {

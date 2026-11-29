@@ -42,6 +42,7 @@ import {
   type ListingEvaluation,
   type ListingLine,
   type LineValue,
+  type TermPart,
 } from './listing';
 import { sourceLines } from './sources';
 
@@ -94,6 +95,8 @@ function listingsIn(
 interface Listed {
   readonly listing: StatListing;
   readonly format: StatFormat;
+  /** The package it is in: its `factoredIn` names resolve there. */
+  readonly scope: StatScope;
 }
 
 interface DataIndex {
@@ -130,7 +133,7 @@ function dataIndex(): DataIndex {
           `stat listing "${listing.stat}" in ${scope} names ${stat === undefined ? 'no key' : `${stat.key} twice`}`,
         );
       }
-      listings.set(stat.key, { listing, format: stat.format });
+      listings.set(stat.key, { listing, format: stat.format, scope });
       // Its `stat` is the listing's name, not a source.
       counted(stat.key, -1);
     }
@@ -273,7 +276,9 @@ export type StatEvaluation = { readonly key: string } & (
  * members yet, or a system no source reads); when a menu gets a data line its listing doesn't
  * list (`unlisted`); when a source's menu is not in the listing; or when a menu with a source has
  * a group, a marked line or an `everything` line, whose sources need line links that the data
- * doesn't have yet.
+ * doesn't have yet. A stat the page says is factored into the displayed amount (`factoredIn`)
+ * multiplies it, as an `everything` part, and the stat is unresolved while that one is: Ultra
+ * Stonks Multiplier is 25 × All Stonks Multi (Stats/Chests rev 30618).
  */
 export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
   const { listings, lineCounts } = dataIndex();
@@ -281,7 +286,7 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
   if (listed === undefined) {
     return { key, unresolved: [`no Stats listing names ${key}`] };
   }
-  const { listing, format } = listed;
+  const { listing, format, scope: listedIn } = listed;
   const reasons: string[] = [];
   const claimed = new Map<StatScope, number>();
   /** Each menu's things (id → names) with a line for the key. */
@@ -354,6 +359,28 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
       reasons.push(`${menu}: its marked or grouped lines need line links`);
     }
   }
+  // Stats the page factors into the displayed amount multiply it, once each resolves.
+  const factoredIn: TermPart[] = [];
+  for (const name of listing.factoredIn ?? []) {
+    const factor = resolveStat(name, listedIn)?.key;
+    const nested = factor === undefined ? undefined : listings.get(factor);
+    if (factor === undefined || nested?.listing.factoredIn !== undefined) {
+      reasons.push(
+        `${name} is factored in, but ${factor === undefined ? 'names no key' : 'has factored-in stats itself'}`,
+      );
+      continue;
+    }
+    const evaluated = evaluateStat(factor, stats);
+    if ('unresolved' in evaluated) {
+      reasons.push(...evaluated.unresolved.map((r) => `${factor}: ${r}`));
+    } else {
+      factoredIn.push({
+        label: factor,
+        as: 'multiply',
+        value: evaluated.value,
+      });
+    }
+  }
   if (reasons.length > 0) return { key, unresolved: reasons };
   const result = evaluateListing({
     format,
@@ -364,7 +391,11 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
       terms: byMenu.get(menu) ?? [],
     })),
   });
-  return 'unresolved' in result
-    ? { key, unresolved: [result.unresolved] }
-    : { key, ...result };
+  if ('unresolved' in result) return { key, unresolved: [result.unresolved] };
+  return {
+    key,
+    ...result,
+    value: factoredIn.reduce((v, f) => v * f.value, result.value),
+    everything: [...result.everything, ...factoredIn],
+  };
 }
