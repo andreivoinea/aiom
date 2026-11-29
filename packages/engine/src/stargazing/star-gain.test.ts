@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import {
+  floorsPerHour,
+  hoursToGoal,
+  type StarGainInputs,
+  starGainEstimate,
+} from './star-gain';
+
+/** One star at base rates: no bonuses, every star auto-caught, followed offline. */
+const base: StarGainInputs = {
+  floorsPerHour: 5000,
+  starSpawnRate: 1,
+  doubleSpawnChance: 0,
+  tripleSpawnChance: 0,
+  superStarSpawnRate: 1,
+  superTripleChance: 0,
+  superTenChance: 0,
+  autoCatchChance: 100,
+  following: 'follow',
+};
+const estimate = (changes: Partial<StarGainInputs>) =>
+  starGainEstimate({ ...base, ...changes });
+
+describe('floorsPerHour', () => {
+  it('clears 2,880 floors an hour at the 48 per minute cap', () => {
+    // Floors rev 31647: bombs and drones clear at most 48 floors per minute.
+    expect(floorsPerHour(48, 1)).toBe(2880);
+  });
+
+  it('scales with game speed (assumption)', () => {
+    expect(floorsPerHour(48, 2.5)).toBe(2.5 * floorsPerHour(48, 1));
+    expect(floorsPerHour(48, 0)).toBe(0);
+  });
+
+  it('rejects impossible inputs', () => {
+    expect(() => floorsPerHour(-1, 1)).toThrow(RangeError);
+    expect(() => floorsPerHour(48, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('starGainEstimate', () => {
+  it('spawns a star on 1 in 50 clears and a Super Star on 1 in 100 spawns', () => {
+    // Stargazing rev 32700: base 1/50 per clear of the star's floor, then 1/100 per spawn.
+    const gain = estimate({});
+    expect(gain.spawnsPerHour).toBe(100);
+    expect(gain.superSpawnsPerHour).toBe(1);
+    expect(gain.spawned).toEqual({ stars: 100, superStars: 1 });
+  });
+
+  it('multiplies each spawn chance by its rate multiplier', () => {
+    // Stats/Stars rev 30612: each multiplies the chance a (Super) Star spawns. Stargazing rev
+    // 32700: Star Spawn Rate also raises Super Star spawns.
+    expect(estimate({ starSpawnRate: 2 }).spawned).toEqual({
+      stars: 200,
+      superStars: 2,
+    });
+    expect(estimate({ superStarSpawnRate: 3 }).spawned).toEqual({
+      stars: 100,
+      superStars: 3,
+    });
+  });
+
+  it('spawns two stars at a 100% double chance and three at a 100% triple chance', () => {
+    // Stats/Stars rev 30612: the double / triple chance is the chance for two / three stars.
+    expect(estimate({ doubleSpawnChance: 100 }).starsPerSpawn).toBe(2);
+    expect(estimate({ tripleSpawnChance: 100 }).starsPerSpawn).toBe(3);
+    expect(estimate({ doubleSpawnChance: 100 }).spawned.stars).toBe(200);
+  });
+
+  it('rolls Super Stars per spawn, so doubles and triples add none', () => {
+    // Stargazing rev 32700: Double Star Chance doesn't raise Super Star spawns.
+    const gain = estimate({ doubleSpawnChance: 100, tripleSpawnChance: 100 });
+    expect(gain.superSpawnsPerHour).toBe(1);
+    expect(gain.spawned.superStars).toBe(1);
+  });
+
+  it('lets a triple replace a double (assumption)', () => {
+    // A triple at t turns a spawn worth 1 + d into 3: (1 + d)(1 − t) + 3t.
+    expect(
+      estimate({ doubleSpawnChance: 50, tripleSpawnChance: 40 }).starsPerSpawn,
+    ).toBeCloseTo(1.5 * 0.6 + 3 * 0.4, 12);
+    expect(
+      estimate({ doubleSpawnChance: 100, tripleSpawnChance: 100 })
+        .starsPerSpawn,
+    ).toBe(3);
+    // More than certain is certain.
+    expect(estimate({ doubleSpawnChance: 150 }).starsPerSpawn).toBe(2);
+  });
+
+  it('spawns 3 or 10 Super Stars at their chances, a 10x replacing a triple (assumption)', () => {
+    // Stats/Stars rev 30612: three or ten Super Stars appear.
+    expect(estimate({ superTripleChance: 100 }).superStarsPerSpawn).toBe(3);
+    expect(estimate({ superTenChance: 100 }).superStarsPerSpawn).toBe(10);
+    expect(
+      estimate({ superTripleChance: 100, superTenChance: 50 })
+        .superStarsPerSpawn,
+    ).toBe(0.5 * 3 + 0.5 * 10);
+  });
+
+  it('catches spawned × auto-catch online, capped at 100%', () => {
+    expect(estimate({ autoCatchChance: 25 }).online).toEqual({
+      stars: 25,
+      superStars: 0.25,
+    });
+    // Owner in-game, 2026-11-29 (D38): auto-catch caps at 100%.
+    expect(estimate({ autoCatchChance: 104 }).online).toEqual({
+      stars: 100,
+      superStars: 1,
+    });
+    expect(estimate({ autoCatchChance: 104 }).autoCatch).toBe(1);
+  });
+
+  it('gains 0.85 × the caught stars offline when following, and 1/5 of that when not', () => {
+    // Offline rev 31039: All Star Multiplier ×0.85 offline; without following or wishing, 1/5 of
+    // that.
+    const follow = estimate({ autoCatchChance: 50 });
+    expect(follow.offline.stars).toBeCloseTo(50 * 0.85, 12);
+    expect(follow.offline.superStars).toBeCloseTo(0.5 * 0.85, 12);
+    expect(follow.offlineFactor).toBe(0.85);
+    expect(follow.followShare).toBe(1);
+    const none = estimate({ autoCatchChance: 50, following: 'none' });
+    expect(none.offline.stars).toBeCloseTo(50 * 0.85 * 0.2, 12);
+    expect(none.offline.superStars).toBeCloseTo(0.5 * 0.85 * 0.2, 12);
+    expect(none.followShare).toBe(0.2);
+    expect(estimate({ following: 'wish' }).offline.stars).toBeCloseTo(85, 12);
+    // Online gain doesn't depend on following.
+    expect(none.online).toEqual(follow.online);
+  });
+
+  it('combines the wiki rates at the 48 floors per minute cap', () => {
+    // Floors rev 31647 (48/min), Stargazing rev 32700 (1/50, 1/100), Offline rev 31039 (0.85,
+    // 1/5): 2,880 clears give 57.6 stars and 0.576 Super Stars an hour.
+    const gain = estimate({
+      floorsPerHour: floorsPerHour(48, 1),
+      autoCatchChance: 8,
+      following: 'none',
+    });
+    expect(gain.spawned.stars).toBeCloseTo(57.6, 12);
+    expect(gain.spawned.superStars).toBeCloseTo(0.576, 12);
+    expect(gain.online.stars).toBeCloseTo(57.6 * 0.08, 12);
+    expect(gain.offline.stars).toBeCloseTo(57.6 * 0.85 * 0.2 * 0.08, 12);
+  });
+
+  it('rejects impossible inputs', () => {
+    expect(() => estimate({ floorsPerHour: -1 })).toThrow(RangeError);
+    expect(() => estimate({ starSpawnRate: Number.NaN })).toThrow(RangeError);
+    expect(() => estimate({ tripleSpawnChance: -5 })).toThrow(RangeError);
+    expect(() => estimate({ autoCatchChance: Infinity })).toThrow(RangeError);
+  });
+});
+
+describe('hoursToGoal', () => {
+  it('divides the goal by the hourly gain', () => {
+    expect(hoursToGoal(1000, 50)).toBe(20);
+    expect(hoursToGoal(0, 0)).toBe(0);
+  });
+
+  it('gives no time when nothing is gained', () => {
+    expect(hoursToGoal(10, 0)).toBeUndefined();
+  });
+
+  it('rejects impossible inputs', () => {
+    expect(() => hoursToGoal(-1, 5)).toThrow(RangeError);
+    expect(() => hoursToGoal(5, Number.NaN)).toThrow(RangeError);
+  });
+});
