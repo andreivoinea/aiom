@@ -5,5 +5,6 @@ export {
   contractCapIncrease,
   contractPointsBase,
   contractsUnlockObelisk,
+  contractCostReductionMax,
   contractBarWorlds,
 } from './upgrades';

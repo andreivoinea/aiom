@@ -727,6 +727,9 @@ export const contractPointsBase = 10 as const satisfies number;
 /** Obelisk level that unlocks Contracts. */
 export const contractsUnlockObelisk = 12 as const satisfies number;
 
+/** Highest Contract Cost Reduction in percent; it leaves ~0.2% of the base bar requirement. */
+export const contractCostReductionMax = 50000 as const satisfies number;
+
 /** Completed contracts after which contracts ask for bars of `world`. */
 export const contractBarWorlds = [
   { world: 2, completed: 2500 },

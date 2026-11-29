@@ -101,6 +101,12 @@ describe('contract cost reduction (Stats/Contracts rev 30955, Contracts rev 3072
     expect(contractBarRequirementFactor(0)).toBe(1);
   });
 
+  it('stops at the 50,000 % maximum', () => {
+    expect(contractBarRequirementFactor(100_000)).toBe(
+      contractBarRequirementFactor(50_000),
+    );
+  });
+
   it('rejects a negative reduction', () => {
     expect(() => contractBarRequirementFactor(-1)).toThrow(RangeError);
   });
