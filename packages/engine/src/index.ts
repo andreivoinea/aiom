@@ -28,6 +28,7 @@ export {
 } from './profile/profile';
 // Re-exported so the web app reads the registry next to the profile API.
 export {
+  exportStatDefinitions,
   manualStatDefinitions,
   statCategories,
   statDefinitions,
