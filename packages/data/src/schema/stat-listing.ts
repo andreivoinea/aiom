@@ -29,17 +29,18 @@ import { Schema } from 'effect';
  *    (1); Tier 1 Pickaxe Radius is a percent stat the Stats page marks `×`, by (2); Disco Wizard's
  *    `+0.05%` per level adds by (3).
  * 2. Menus within the stat. The menus then combine by their own marker, else the default: an
- *    unmarked menu multiplies. The stat's `base` is an add term of this step. The registry format
- *    does not decide this step, except that a chance stat's menus add (Stats rev 32987: chances
- *    generally add even across menus): Disco Wizard Exchange Chance is 0.10% + 0.05% × level. A
- *    menu that holds only factors still multiplies: Transmuter Applies Bomb of Plenty Chance
+ *    unmarked menu multiplies. The stat's `base` is an add term of this step, and so is a line
+ *    that adds to a multiplier's base, whatever its menu (step 1's `+Nx`). The registry format
+ *    does not decide this step, except that a chance stat's menus of added chances add (Stats rev
+ *    32987: chances generally add even across menus): Disco Wizard Exchange Chance is 0.10% +
+ *    0.05% × level. A menu that holds only factors multiplies whatever its marker, since a product
+ *    of factors has no unit to add in: Transmuter Applies Bomb of Plenty Chance
  *    (Stats/Bombs-Unlisted) is (Workshop 25 + Pets 2 × 12) × Construct 2 = 98 in Guides/Working
  *    With ExportStats/example.json rev 26131.
- *    Bar Upgrade Cost (Stats/Crafting rev 30815): within each menu the −5-point-per-level
- *    reductions add into one factor, Challenges at level 3 → 0.85 and Contracts at level 12 →
- *    0.40, and the menus multiply: 0.85 × 0.40 = 0.34, the value in Guides/Working With
- *    ExportStats/example.json rev 26131. Challenges is marked `+` but is the only add term. The
- *    format alone (`#.##%`, which adds) would put all reductions on one base and give 0.25.
+ *    Bar Upgrade Cost (Stats/Crafting rev 30815, a multiplier): within each menu the
+ *    −5-point-per-level reductions add into one factor, Challenges at level 3 → 0.85 and Contracts
+ *    at level 12 → 0.40, and the menus multiply although Challenges is marked `+`: 1 × 0.85 × 0.40
+ *    = 0.34, the value in Guides/Working With ExportStats/example.json rev 26131.
  * 3. Stat-wide lines. A line the page says "multiplies everything" scales the whole stat after
  *    the menus combine, not its own menu's sum. Banked Lootbug Cap › Stargazing's 8th Black Hole
  *    (`1.20x`) with 10 from Items and 1 from Stargazing gives (10 + 1) × 1.20 = 13.2, not

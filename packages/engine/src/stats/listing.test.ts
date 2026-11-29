@@ -30,9 +30,9 @@ const value = (format: StatFormat, menus: ListingMenu[], base?: number) => {
 describe('evaluateListing (D32)', () => {
   it('multiplies the menus of Bar Upgrade Cost: 0.85 × 0.40 = 0.34', () => {
     // Stats/Crafting rev 30815: Challenges (marked +) at level 3, Contracts at level 12; the value
-    // of Guides/Working With ExportStats/example.json rev 26131.
+    // of Guides/Working With ExportStats/example.json rev 26131. A multiplier (the registry).
     expect(
-      value('percent', [
+      value('multiplier', [
         menu(
           'Challenges',
           'add',
@@ -47,7 +47,7 @@ describe('evaluateListing (D32)', () => {
     ).toBeCloseTo(0.34, 12);
     // Without the Challenges reward the empty sum is skipped, not 0: Contracts alone.
     expect(
-      value('percent', [
+      value('multiplier', [
         menu(
           'Contracts',
           'multiply',

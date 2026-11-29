@@ -210,16 +210,16 @@ const parts = (terms: readonly Term[]): TermPart[] =>
 
 /**
  * The stat a listing gives (D32, `StatListing`). Each menu folds its lines (`termsOf`, `fold`).
- * Then the menus combine by their marker: an `add` menu adds (Bar Upgrade Cost's Challenges 0.85,
- * the only add term, times Contracts); a `multiply` menu multiplies, as its sum plus 1
- * (`asFactor`, Module:StatSource's per-menu sum) when it has add terms. A chance stat's menus of
- * added chances add whatever their marker (Stats rev 32987), but its menus of factors only still
- * multiply (the Golden Transmuter's Construct ×2). The base is an add term; a multiplier without a
- * `Base` entry has base 1 (Module:StatSource). Lines added to the base (`toBase`) join it whatever
- * their menu. The result is the sum of the add terms (or 1 when there are none but factors, or 0
- * when there is nothing) times the menu factors, times the `everything` lines. Menus without
- * sources are left out. A line or menu marked `unknown` that a rule must read leaves the stat
- * unresolved.
+ * Then the menus combine by their marker: an `add` menu adds, a `multiply` menu multiplies, as its
+ * sum plus 1 (`asFactor`, Module:StatSource's per-menu sum) when it has add terms. A menu of
+ * factors only multiplies whatever its marker, since a product of factors has no unit to add in:
+ * Bar Cost Reduction's Challenges (marked +) 0.85 × Contracts 0.40 (Stats/Crafting rev 30815), the
+ * Golden Transmuter's Construct ×2. A chance stat's menus of added chances add whatever their
+ * marker (Stats rev 32987). The base is an add term; a multiplier without a `Base` entry has base
+ * 1 (Module:StatSource). Lines added to the base (`toBase`) join it whatever their menu. The
+ * result is the sum of the add terms (or 1 when there are none but factors, or 0 when there is
+ * nothing) times the menu factors, times the `everything` lines. Menus without sources are left
+ * out. A line or menu marked `unknown` that a rule must read leaves the stat unresolved.
  */
 export function evaluateListing(listing: ValuedListing): ListingEvaluation {
   const { format } = listing;
@@ -231,7 +231,7 @@ export function evaluateListing(listing: ValuedListing): ListingEvaluation {
       if (own.length === 0) continue;
       const { value, sum } = fold(own);
       if (stacking === 'unknown') fail(`the ${menu} menu is marked unknown`);
-      const adds = stacking === 'add' || (sum && format === 'chance');
+      const adds = sum && (stacking === 'add' || format === 'chance');
       menus.push({
         label: menu,
         as: adds ? 'add' : 'multiply',
