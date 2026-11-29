@@ -6,15 +6,23 @@ import { EntityId } from '../schema/id';
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
 
+const FORMULA_RESOURCE = 'Archaeology Banked Seconds';
+
 /**
- * A resource reward. `amount` is absent where another system's formula gives it: Archaeology
- * Banked Seconds is archaeology's lootbug seconds, which changes at Ascension 1 (D31).
+ * A resource reward. `amount` is absent only on Archaeology Banked Seconds: archaeology's lootbug
+ * seconds give it, and they change at Ascension 1 (D31). Every other reward states its amount.
  */
 const ResourceReward = Schema.Struct({
   kind: Schema.Literal('resource'),
   resource: Schema.NonEmptyString,
   amount: Schema.optionalKey(Positive),
-});
+}).check(
+  Schema.makeFilter((r) =>
+    r.amount === undefined && r.resource !== FORMULA_RESOURCE
+      ? `only ${FORMULA_RESOURCE} may leave out amount`
+      : undefined,
+  ),
+);
 
 /** A timed buff; its effects apply at level 1 for `duration` game seconds. */
 const BuffReward = Schema.Struct({
@@ -47,7 +55,10 @@ export const LootbugBuff = Schema.Struct({
 export type LootbugBuff = typeof LootbugBuff.Type;
 
 export const LootbugConstants = Schema.Struct({
-  /** Game seconds between spawns at a Lootbug Spawn Rate of 1. */
+  /**
+   * Game seconds between spawns at a Lootbug Spawn Rate of 1. Stats/Lootbugs gives the same
+   * 20 minutes as the Lootbug Spawn Rate Multiplier's Base.
+   */
   spawnIntervalSeconds: Positive,
 });
 export type LootbugConstants = typeof LootbugConstants.Type;

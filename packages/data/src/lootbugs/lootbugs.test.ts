@@ -7,6 +7,7 @@ import * as frogs from './lootfrogs';
 import {
   LootbugBuff,
   LootbugConstants,
+  LootbugReward,
   LootfrogConstants,
   LootfrogReward,
 } from './schema';
@@ -45,6 +46,16 @@ describe('lootbug and lootfrog data decodes', () => {
     decodes(LootfrogConstants, frogs.lootfrogConstants);
     decodes(Schema.Array(StatListing), bugStats.lootbugStatMenus);
     decodes(Schema.Array(StatListing), frogStats.lootfrogStatMenus);
+  });
+
+  it('lets only Archaeology Banked Seconds leave out amount', () => {
+    const decode = Schema.decodeUnknownSync(LootbugReward);
+    expect(() => decode({ kind: 'resource', resource: 'Item Chests' })).toThrow(
+      /only Archaeology Banked Seconds may leave out amount/,
+    );
+    expect(
+      decode({ kind: 'resource', resource: 'Archaeology Banked Seconds' }),
+    ).toEqual({ kind: 'resource', resource: 'Archaeology Banked Seconds' });
   });
 
   it('rejects a reward range that runs backwards', () => {
@@ -110,6 +121,27 @@ describe('lootbug and lootfrog values match the wiki', () => {
       },
     ]);
     expect(bugs.lootbugConstants.spawnIntervalSeconds).toBe(1200); // 20 game minutes
+  });
+
+  // Stats/Lootbugs rev 30615.
+  it('keeps the spawn interval out of the spawn rate multiplier base', () => {
+    const rate: StatListing | undefined = bugStats.lootbugStatMenus.find(
+      (e) => e.stat === 'Lootbug Spawn Rate Multiplier',
+    );
+    expect(rate).toBeDefined();
+    expect(rate?.base).toBeUndefined(); // the page's Base is the interval
+    expect(bugs.lootbugConstants.spawnIntervalSeconds).toBe(20 * 60);
+  });
+
+  it('leaves the unmarked 8th Black Hole line unresolved', () => {
+    const cap = bugStats.lootbugStatMenus.find(
+      (e) => e.stat === 'Banked Lootbug Cap',
+    );
+    const stargazing = cap?.menus.find((m) => m.menu === 'Stargazing');
+    expect(stargazing?.sources).toContainEqual({
+      name: '8th Black Hole bonus (Multiplies everything)',
+      stacking: 'unknown',
+    });
   });
 
   it('lootfrog loot weights total 978 and caps match', () => {
