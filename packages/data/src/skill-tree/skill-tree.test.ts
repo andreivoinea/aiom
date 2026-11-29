@@ -116,4 +116,13 @@ describe('skill tree', () => {
       skills.filter((s) => s.since !== undefined).map((s) => [s.id, s.since]),
     ).toEqual([['look_mom_no_hands', '2.2.50']]);
   });
+
+  it('keeps the online-only condition of the auto unlocks', () => {
+    // Skill-Tree rev 32714: spell auto-casting "only functions online"; Auto-Prestige "does not
+    // function offline".
+    expect(skills.filter((s) => s.onlineOnly).map((s) => s.id)).toEqual([
+      'take_it_back_now_yall',
+      'look_mom_no_hands',
+    ]);
+  });
 });

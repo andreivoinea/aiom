@@ -33,6 +33,8 @@ export const Skill = Schema.Struct({
   effects: Schema.Array(WikiEffect),
   /** What the skill unlocks, as the wiki writes it (`Unlock Gem Bomb`). */
   unlocks: Schema.optionalKey(Schema.NonEmptyString),
+  /** The unlock works only while the game runs, not offline (Auto-Prestige, spell auto-casting). */
+  onlineOnly: Schema.optionalKey(Schema.Literal(true)),
   /**
    * The most of the `per` quantity that counts (Block Bonker: Highest Stage 100; Pond Yield: 5000
    * Golden Frogs).

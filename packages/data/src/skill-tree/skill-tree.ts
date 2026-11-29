@@ -1649,6 +1649,7 @@ export const skills: readonly Skill[] = [
     },
     effects: [],
     unlocks: 'Unlock Auto Prestige',
+    onlineOnly: true,
   },
   {
     id: 'portal_schmortal',
@@ -1797,6 +1798,7 @@ export const skills: readonly Skill[] = [
     },
     effects: [],
     unlocks: 'Unlocks Spell Auto-Casting',
+    onlineOnly: true,
     since: '2.2.50',
   },
 ];
