@@ -93,9 +93,10 @@ export interface StarGainInputs extends StarGainStats {
  * What a star gain estimate assumes where the wiki states nothing and no in-game check has settled
  * it yet:
  * - `game-speed`: floor clears scale linearly with Game Speed Multiplier (`floorsPerHour`).
- * - `rates-as-given`: Game Speed Multiplier and Star Spawn Rate hold on the star's floor the whole
- *   time. Read from an export as they are, they may leave out a World 3 or 4 game speed penalty
- *   (Floors) or count buffs that were running at export time.
+ * - `rates-as-given`: every rate but the floor clears holds on the star's floor the whole time:
+ *   Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Rate, the double, triple, Super Star
+ *   triple and 10x chances, and auto-catch. Read from an export as they are, they may leave out a
+ *   World 3 or 4 game speed penalty (Floors) or count buffs that were running at export time.
  * - `all-floors-unlocked`: following, with `unlockedFloors` left out, all 5 of the star's floors
  *   are unlocked.
  * - `roll-order`: a triple spawn replaces a double, and a 10x Super Star spawn replaces a triple.
