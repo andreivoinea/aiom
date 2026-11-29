@@ -37,7 +37,6 @@ describe('petQuestRankXp', () => {
     expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 2)).toBe(1135);
     expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 3)).toBe(2040);
     expect(() => petQuestRankXp(25, 2, 0)).toThrow(RangeError);
-    expect(() => petQuestRankXp(25, 2, 1, 0)).toThrow(RangeError);
   });
 
   it('gives the XP from rank r to r + 1 as row r + 1, less the requirement reduction', () => {
@@ -50,5 +49,9 @@ describe('petQuestRankXp', () => {
     const dwarf = quest('dwarf');
     expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 4)).toBe(3675);
     expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 4, 0.96)).toBe(3525);
+  });
+
+  it('rejects a requirement multiplier of 0', () => {
+    expect(() => petQuestRankXp(25, 2, 1, 0)).toThrow(RangeError);
   });
 });
