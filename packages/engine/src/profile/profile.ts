@@ -324,13 +324,24 @@ const freeId = (
   }
 };
 
+/** Whether `id` or one of its `id~<n>` copies already holds `text`. */
+const isKept = (
+  taken: ReadonlyMap<string, string>,
+  id: string,
+  text: string,
+): boolean =>
+  [...taken].some(
+    ([key, kept]) =>
+      kept === text && (key === id || key.replace(/~\d+$/u, '') === id),
+  );
+
 /**
  * Moves saved manual values that are not a {@link ManualValue} to `quarantinedManual` as JSON
  * text: `manual` holds only those in every version, and text saves to Firestore and JSON. A
  * value JSON cannot hold exactly is dropped with an issue: saving it would change it anyway.
- * When the id is already quarantined with other text, both are kept: the new text under a free
- * `<id>~<n>`. A saved quarantined value that is not a string is turned into its JSON text, or
- * dropped likewise.
+ * Text the id or one of its copies already holds is kept once. When the id is quarantined with
+ * other text, both are kept: the new text under a free `<id>~<n>`. A saved quarantined value
+ * that is not a string is turned into its JSON text, or dropped likewise.
  */
 const sortManual = ({
   quarantinedManual: savedQuarantined,
@@ -358,8 +369,9 @@ const sortManual = ({
     if (isManualValue(value)) continue;
     const text = exactJson(value);
     if (text === undefined) issues.push(droppedIssue(`manual.${id}`, value));
+    else if (isKept(quarantined, id, text)) continue;
     else if (!quarantined.has(id)) quarantined.set(id, text);
-    else if (quarantined.get(id) !== text) {
+    else {
       const free = freeId(quarantined, saved.manual, id);
       quarantined.set(free, text);
       const message = `Kept as quarantinedManual.${free}: quarantinedManual.${id} holds another value`;

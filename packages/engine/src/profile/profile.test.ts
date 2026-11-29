@@ -489,6 +489,25 @@ describe('decodeProfile', () => {
     expect(cleared.quarantinedManual).toEqual({ orion_cap: '[7]' });
   });
 
+  it('does not copy a text that a numbered copy of the id already holds', () => {
+    const quarantinedManual = {
+      orion_cap: '[7]',
+      'orion_cap~2': '[8]',
+      player_level: '[1]',
+      'player_level~3': '[3]',
+    };
+    const loaded = Effect.runSync(
+      decodeProfile({
+        ...emptyProfile(t0),
+        manual: { orion_cap: [8], player_level: [3] },
+        quarantinedManual,
+      }),
+    );
+    expect(loaded.stored.manual).toEqual({});
+    expect(loaded.stored.quarantinedManual).toEqual(quarantinedManual);
+    expect(loaded.issues).toEqual(loadProfile(loaded.stored).issues);
+  });
+
   it('re-encodes a saved quarantined value that is not text and loads the rest', () => {
     const imported = applyImport(
       emptyProfile(t0),
