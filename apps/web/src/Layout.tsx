@@ -95,9 +95,12 @@ export function Layout(props: ParentProps) {
             ; values were extracted and restructured. Credit for strategies: the
             Idle Obelisk Miner Discord community.
           </p>
-          <p>
+          <p class="flex gap-4">
             <a href="/privacy" class="text-link">
               Privacy
+            </a>
+            <a href="/credits" class="text-link">
+              Credits
             </a>
           </p>
         </div>
