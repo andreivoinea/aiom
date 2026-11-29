@@ -203,9 +203,16 @@ export function Privacy() {
 
       <Part title="Who processes it">
         <p>
-          AIOM shares your data with no one except Google, which processes it
-          for AIOM through Firebase as a processor, together with Google's
-          subprocessors. See{' '}
+          AIOM shares your data with no one except Google. For the data AIOM
+          keeps in Firebase, your cloud document and your sign-in account,
+          Google acts for AIOM as a processor, together with its subprocessors,
+          under <Owner text="the Firebase and Google Cloud terms that apply" />.
+        </p>
+        <p>
+          Google handles its own service data, such as Firebase Hosting's
+          request logs, under its own terms, including to improve its services.
+          The Google sign-in window, the script from apis.google.com and your
+          profile photo are also covered by Google's own privacy policy. See{' '}
           <a href="https://policies.google.com/privacy" class="text-link">
             Google's privacy policy
           </a>{' '}
