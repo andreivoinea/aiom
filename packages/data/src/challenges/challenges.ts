@@ -742,7 +742,12 @@ export const challengeRewards = [
     coinCost: 10,
     minChallenges: 1,
     effects: [
-      { stat: 'Bar Upgrade Cost Reduction', operation: 'add', gain: -5 },
+      {
+        stat: 'Bar Upgrade Cost Reduction',
+        operation: 'multiply',
+        group: 'Challenges',
+        gain: -0.05,
+      },
     ],
   },
   {

@@ -66,6 +66,19 @@ describe('challenges data', () => {
     expect(reward.get('divine_draconic_hoard')?.unlocks).toBe('Draconic Hoard');
   });
 
+  it('multiplies the remaining bar upgrade cost (example export rev 26131)', () => {
+    // Slot 0 at level 3 is ×(1 - 0.05 × 3) = ×0.85 of the cost; with the Contract upgrade at
+    // level 12 (×0.4) the export reports `bar_upgrade_cost_reduction: 0.34`.
+    expect(reward.get('regular_bar_upgrade_costs')?.effects).toEqual([
+      {
+        stat: 'Bar Upgrade Cost Reduction',
+        operation: 'multiply',
+        group: 'Challenges',
+        gain: -0.05,
+      },
+    ]);
+  });
+
   it('rejects a reward that costs no coins', () => {
     expect(() =>
       Schema.decodeUnknownSync(ChallengeReward)({
