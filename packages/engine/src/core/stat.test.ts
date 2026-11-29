@@ -155,6 +155,13 @@ describe('effectAt', () => {
     expect(effectAt(effect('set', 1), 0)).toBeUndefined();
     expect(effectAt(effect('add', 2), 0)).toBeUndefined();
   });
+
+  it('produces no source at a negative level or count, times included', () => {
+    for (const operation of ['add', 'multiply', 'set', 'times'] as const) {
+      expect(effectAt(effect(operation, 1), -1)).toBeUndefined();
+    }
+    expect(effectAt(effect('times', 1), 0)?.value).toBe(0);
+  });
 });
 
 describe('stat schemas', () => {
