@@ -890,7 +890,9 @@ export const superStarUpgrades = [
     sourceId: 'SuperStarUpgrade20',
     name: 'Arcanist Mana Regen',
     baseCap: 20,
-    effects: [{ stat: 'Mana Regen', operator: '+', value: 1.25, unit: '%' }],
+    effects: [
+      { stat: 'Mana Regen Per Minute', operator: '+', value: 1.25, unit: '%' },
+    ],
     unlock: {
       mode: 'AND',
       criteria: [
