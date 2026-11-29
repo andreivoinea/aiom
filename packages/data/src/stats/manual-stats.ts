@@ -167,7 +167,7 @@ export const manualStatTable = {
         min: 0,
         max: 60,
         description:
-          'Floor clears per minute at 1x game speed: at most 60, or 48 with bombs or drones. The star gain estimator multiplies it by Game Speed Multiplier.',
+          'Floor clears per minute at 1x game speed. The wiki gives at most 60, or 48 with bombs or drones, without saying at which game speed. The star gain estimator assumes clears scale with Game Speed Multiplier and multiplies this by it.',
       },
     ],
   },
