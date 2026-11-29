@@ -1,7 +1,8 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { bars } from '../ores/ores';
-import { StatListing } from '../schema/stat-listing';
+import { craftingStatListings, oreStatListings } from '../ores/stats';
+import { StatListing, type StatListingTerm } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
 import { WorldUpgrade } from './schema';
 import { pickaxeStatListings, pickaxeStatListingsSources } from './stats';
@@ -71,6 +72,33 @@ describe('world upgrades', () => {
     const used = all.flatMap((u) => u.costResources ?? []);
     expect(used.filter((r) => !known.has(r))).toEqual([]);
     expect(pickaxeStatListings).toHaveLength(11);
+  });
+
+  it('resolves every Upgrades link in the stat listings to an upgrade', () => {
+    // Stats/Pickaxe rev 29802 links Upgrades_W1_UpgradePickaxe and Upgrades_W2_OmegaCritChance;
+    // Upgrades rev 30772's anchors are Upgrades_All_UpgradePickaxe and
+    // Upgrades_W2_PickaxeOmegaCritChance. The generator corrects both wiki typos.
+    const refsOf = (terms: readonly StatListingTerm[]): string[] =>
+      terms.flatMap((t) =>
+        t.group !== undefined ? refsOf(t.group) : (t.refs ?? []),
+      );
+    const listings: readonly StatListing[] = [
+      ...pickaxeStatListings,
+      ...oreStatListings,
+      ...craftingStatListings,
+    ];
+    const links = listings
+      .flatMap((l) => l.menus.flatMap((m) => refsOf(m.sources)))
+      .filter((r) => r.startsWith('Upgrades#'));
+    const anchors = new Set(all.map((u) => `Upgrades#${u.anchor}`));
+    expect(links.length).toBeGreaterThan(30);
+    expect(links.filter((r) => !anchors.has(r))).toEqual([]);
+    const damage = pickaxeStatListings
+      .find((l) => l.stat === 'Pickaxe Damage')
+      ?.menus.find((m) => m.menu === 'Upgrades');
+    expect(damage?.sources[0]).toEqual({
+      refs: ['Upgrades#Upgrades_All_UpgradePickaxe'],
+    });
   });
 
   it('reads a leading + on Stats/Pickaxe as a join, not as a multiplier', () => {

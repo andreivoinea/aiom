@@ -141,7 +141,7 @@ export const pickaxeStatListings = [
         menu: 'Upgrades',
         stacking: 'multiply',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_UpgradePickaxe'] },
+          { refs: ['Upgrades#Upgrades_All_UpgradePickaxe'] },
           { refs: ['Upgrades#Upgrades_W1_PickaxeDamage_1'] },
           { refs: ['Upgrades#Upgrades_W1_PickaxeDamage_2'] },
           { refs: ['Upgrades#Upgrades_W1_PickaxeDamage_3'] },
@@ -399,7 +399,7 @@ export const pickaxeStatListings = [
       {
         menu: 'Upgrades',
         stacking: 'multiply',
-        sources: [{ refs: ['Upgrades#Upgrades_W2_OmegaCritChance'] }],
+        sources: [{ refs: ['Upgrades#Upgrades_W2_PickaxeOmegaCritChance'] }],
       },
       {
         menu: 'Contracts',
