@@ -32,6 +32,7 @@ const doc: UserDoc = {
   updatedAt: '2026-11-01T10:00:00.000Z',
 };
 const saved = JSON.stringify({ owner: 'uid-1', synced: true, doc });
+const v1 = JSON.stringify({ ...doc, profile: null });
 const v2 = JSON.stringify({ ...doc, schemaVersion: 2 });
 const v3 = JSON.stringify({ ...doc, schemaVersion: 3 });
 const backups = JSON.stringify([]);
@@ -95,6 +96,25 @@ describe('recoveryCase', () => {
     user.update((current) => ({ ...current, enabledTools: ['sample'] }));
     expect(user.saving()).toBe('saved');
     expect(advice()).toBe('copy');
+  });
+
+  it('offers the download in a tab that cannot save, even when nothing is unreadable', () => {
+    const full = {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+    };
+    const failed = createUserStore(full, now);
+    expect(failed.saving()).toBe('failed');
+    expect(recoveryCase(savedData(failed, full), failed.saving())).toBe(
+      'unsaved',
+    );
+    const blocked = createUserStore(undefined, now);
+    expect(recoveryCase(savedData(blocked, undefined), blocked.saving())).toBe(
+      'unsaved',
+    );
+    expect(caseIn(memoryStorage({ [STORAGE_KEY]: v1 })).advice()).toBe('none');
   });
 
   it('locks a kept tab, and stats this version cannot read', () => {

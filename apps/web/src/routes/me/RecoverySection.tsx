@@ -43,6 +43,8 @@ export function RecoverySection() {
     recoveryCase({ saved: saved(), doc: user.doc }, user.saving()),
   );
   const locked = () => guidance() === 'locked';
+  // Without it, only this tab's changes are at risk: it cannot save them.
+  const unusable = () => problems().profile || problems().unreadable;
   // This version cannot read the account's doc, so a sign-in after clearing brings nothing back.
   const accountUnreadable = () => {
     const state = sync.state();
@@ -64,9 +66,11 @@ export function RecoverySection() {
   return (
     <Show when={guidance() !== 'none'}>
       <Section title="Recover saved data">
-        <p class={muted}>
-          This version of AIOM cannot use some data saved here.
-        </p>
+        <Show when={unusable()}>
+          <p class={muted}>
+            This version of AIOM cannot use some data saved here.
+          </p>
+        </Show>
         {/* Nothing reads a set-aside copy back: a reload helps only while the data is still the saved doc. */}
         <Show when={locked()}>
           <p class={muted}>
@@ -80,21 +84,23 @@ export function RecoverySection() {
             them: download first to keep them.
           </p>
         </Show>
-        <ul class="list-disc space-y-1 pl-5 text-sm">
-          <Show when={problems().profile}>
-            <li>
-              Your saved stats: the game export and manual stats. AIOM does not
-              change them, so you cannot import or enter stats.
-            </li>
-          </Show>
-          <Show when={problems().unreadable}>
-            <li>
-              {user.saving() === 'kept'
-                ? 'Data saved in this browser that AIOM cannot read. AIOM does not save over it, so your changes last only until this tab closes.'
-                : 'A copy of data AIOM could not read, set aside in this browser. Only one copy fits: if more such data turns up, AIOM stops saving here.'}
-            </li>
-          </Show>
-        </ul>
+        <Show when={unusable()}>
+          <ul class="list-disc space-y-1 pl-5 text-sm">
+            <Show when={problems().profile}>
+              <li>
+                Your saved stats: the game export and manual stats. AIOM does
+                not change them, so you cannot import or enter stats.
+              </li>
+            </Show>
+            <Show when={problems().unreadable}>
+              <li>
+                {user.saving() === 'kept'
+                  ? 'Data saved in this browser that AIOM cannot read. AIOM does not save over it, so your changes last only until this tab closes.'
+                  : 'A copy of data AIOM could not read, set aside in this browser. Only one copy fits: if more such data turns up, AIOM stops saving here.'}
+              </li>
+            </Show>
+          </ul>
+        </Show>
         <p class={muted}>
           The download holds everything AIOM saved in this browser, exactly as
           saved, your tools and AIOM's backups included, and the data this tab
@@ -106,11 +112,13 @@ export function RecoverySection() {
         <Show
           when={locked()}
           fallback={
-            <p class={muted}>
-              Your current data is fine, and the download holds the set-aside
-              copy. Clearing this site's data would delete your current data
-              too, and AIOM cannot load the file back yet.
-            </p>
+            <Show when={guidance() === 'copy'}>
+              <p class={muted}>
+                Your current data is fine, and the download holds the set-aside
+                copy. Clearing this site's data would delete your current data
+                too, and AIOM cannot load the file back yet.
+              </p>
+            </Show>
           }
         >
           <>

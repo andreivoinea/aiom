@@ -50,9 +50,10 @@ export const problemsIn = ({ saved, doc }: SavedData): Problems => ({
  *   it, so a reload may still bring a newer AIOM that reads it. Starting over takes steps.
  * - `copy`: only a copy set aside is left, and the doc saved since is readable: nothing reads the
  *   copy back, so there is nothing to reload or clear.
+ * - `unsaved`: this version uses everything, but this tab cannot save: a download keeps its changes.
  * - `none`: nothing to recover.
  */
-export type RecoveryCase = 'locked' | 'copy' | 'none';
+export type RecoveryCase = 'locked' | 'copy' | 'unsaved' | 'none';
 
 export const recoveryCase = (
   data: SavedData,
@@ -61,7 +62,8 @@ export const recoveryCase = (
   const problems = problemsIn(data);
   if (problems.profile || saving === 'kept' || storedUnreadable(data.saved))
     return 'locked';
-  return problems.unreadable ? 'copy' : 'none';
+  if (problems.unreadable) return 'copy';
+  return saving === 'saved' ? 'none' : 'unsaved';
 };
 
 /** A download. `complete` is false when only the saved values are in it, not the doc. */
