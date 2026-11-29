@@ -1,4 +1,5 @@
 import { createMemo, createSignal, Show, useContext } from 'solid-js';
+import { accountOf, SyncContext } from '../../sync/session';
 import { problemsIn, recoveryFile, savedData } from '../../user/recovery';
 import { browserStorage, readSaved } from '../../user/storage';
 import { UserContext } from '../../user/store';
@@ -26,6 +27,7 @@ const download = (name: string, text: string) => {
 /** Downloads the saved data when this version cannot use some of it. Nothing while it can. */
 export function RecoverySection() {
   const user = useContext(UserContext);
+  const sync = useContext(SyncContext);
   const storage = browserStorage();
   // Browser storage is not reactive: it is read again after each action here.
   const [saved, setSaved] = createSignal(readSaved(storage));
@@ -38,15 +40,17 @@ export function RecoverySection() {
     setSaved(data.saved);
     const file = recoveryFile(data, new Date());
     download(file.name, file.text);
-    setMessage(`Downloaded ${file.name}.`);
+    // A link click reports nothing: the browser may block the file, or the user cancel it.
+    setMessage(
+      `Your browser is saving ${file.name}. Check that it is in your downloads before you clear this site's data.`,
+    );
   };
   return (
     <Show when={problems().profile || problems().unreadable}>
       <Section title="Recover saved data">
         <p class={muted}>
-          This version of AIOM cannot use some data saved here. If it comes from
-          a newer AIOM, reload the page to update first: a newer version may
-          read it.
+          This version of AIOM cannot use some data saved here. Reload the page
+          first: if a newer AIOM saved it, the update may read it.
         </p>
         <ul class="list-disc space-y-1 pl-5 text-sm">
           <Show when={problems().profile}>
@@ -65,11 +69,26 @@ export function RecoverySection() {
         </ul>
         <p class={muted}>
           The download holds everything AIOM saved in this browser, exactly as
-          saved, backups included, and the data this tab uses.
+          saved, your tools and AIOM's backups included, and the data this tab
+          uses.
         </p>
         <button type="button" class={button} onClick={save}>
           Download saved data
         </button>
+        <p class={muted}>
+          To start over, download first and check that the file is in your
+          downloads. Then close AIOM's other tabs, clear this site's data in
+          your browser's settings, and reload this page before you change
+          anything: an open tab saves what it holds again. Clearing deletes
+          everything AIOM saved in this browser, your tools and backups too; the
+          download holds them.
+        </p>
+        <Show when={accountOf(sync.state())}>
+          <p class={muted}>
+            You are signed in: clearing changes nothing in your account, and
+            when you sign in again, AIOM brings the account's copy back here.
+          </p>
+        </Show>
         {/* Always there: screen readers announce a live region's new text only once it is in the page. */}
         <p class={muted} role="status">
           {message()}
