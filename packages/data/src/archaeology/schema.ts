@@ -1,9 +1,9 @@
 import { Schema } from 'effect';
 import { CostSpecShape } from '../schema/cost';
 import { WikiEffect } from '../schema/effect';
+import { EntityId } from '../schema/id';
 import { Requirement } from '../schema/requirement';
 
-const Id = Schema.String.check(Schema.isPattern(/^[a-z0-9]+(?:_[a-z0-9]+)*$/));
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
 const Percent = Schema.Finite.check(
@@ -42,7 +42,7 @@ export type FragmentRarity = typeof FragmentRarity.Type;
  * armor (`null`). `minStage` is the first stage it spawns on, from `minAscension` on.
  */
 export const ArchBlock = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   jsonIndex: Count,
   tier: Schema.Literals([1, 2, 3, 4]),
@@ -58,7 +58,7 @@ export type ArchBlock = typeof ArchBlock.Type;
 
 /** A stat-point skill: each point gives every effect once, up to `baseCap` points. */
 export const ArchSkill = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   baseCap: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   effects: Schema.NonEmptyArray(WikiEffect),
@@ -68,7 +68,7 @@ export type ArchSkill = typeof ArchSkill.Type;
 
 /** `hits`: attacks the ability lasts. `cooldown` in seconds. */
 export const ArchAbility = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   hits: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   cooldown: Positive,
@@ -82,7 +82,7 @@ export type ArchAbility = typeof ArchAbility.Type;
  * first level turns on. Its price per ascension is in `archUpgradeCosts`.
  */
 export const ArchUpgrade = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   ascension: ArchAscension,
   maxLevel: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
@@ -97,7 +97,7 @@ export type ArchUpgrade = typeof ArchUpgrade.Type;
  * one-time bonuses of the first idol. `unlock` gates crafting, `quest` gates the bonus.
  */
 export const ArchIdol = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   jsonIndex: Count,
   rarity: FragmentRarity,
@@ -122,7 +122,7 @@ export type IdolTokenWeight = typeof IdolTokenWeight.Type;
  * fragments (`x`), Speed adds attacks at double attack speed, Stamina adds stamina.
  */
 export const ArchMod = Schema.Struct({
-  id: Id,
+  id: EntityId,
   min: Positive,
   max: Positive,
   unit: Schema.Literals(['x', 'attacks', 'stamina']),
@@ -144,7 +144,7 @@ export type ArchAscensionCostFactors = typeof ArchAscensionCostFactors.Type;
 
 /** A cost series of one upgrade at one ascension (Archaeology/Costs). */
 export const ArchUpgradeCost = Schema.Struct({
-  upgrade: Id,
+  upgrade: EntityId,
   ascension: ArchAscension,
   cost: CostSpecShape,
 });
