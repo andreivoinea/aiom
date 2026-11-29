@@ -18,7 +18,16 @@ export function AccountSection() {
   };
   const status = () => {
     const state = sync.state();
-    return state.kind === 'signed-in' ? state.status : undefined;
+    return state.kind === 'signing-out'
+      ? 'Signing out…'
+      : syncStatusText(
+          state.kind === 'signed-in' ? state.status : 'connecting',
+          user.saving(),
+        );
+  };
+  const signOutError = () => {
+    const state = sync.state();
+    return state.kind === 'signing-out' ? state.error : undefined;
   };
   return (
     <Section title="Account">
@@ -35,9 +44,23 @@ export function AccountSection() {
             <div class="flex flex-wrap items-center gap-3">
               <div class="min-w-0 flex-1">
                 <p class="font-medium">{account().name ?? 'Signed in'}</p>
-                <p class={muted} role="status">
-                  {syncStatusText(status() ?? 'connecting', user.saving())}
-                </p>
+                <Show
+                  when={signOutError()}
+                  fallback={
+                    <p class={muted} role="status">
+                      {status()}
+                    </p>
+                  }
+                >
+                  {(message) => (
+                    <p
+                      class="text-sm text-red-700 dark:text-red-400"
+                      role="alert"
+                    >
+                      {message()}
+                    </p>
+                  )}
+                </Show>
               </div>
               <button
                 type="button"
@@ -45,6 +68,10 @@ export function AccountSection() {
                   button,
                   'border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800',
                 ]}
+                disabled={
+                  sync.popupOpen() ||
+                  (kind() === 'signing-out' && signOutError() === undefined)
+                }
                 onClick={() => {
                   sync.signOut();
                 }}

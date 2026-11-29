@@ -22,18 +22,30 @@ export type SyncState =
       readonly kind: 'signed-in';
       readonly account: Account;
       readonly status: SyncStatus;
+    }
+  /** Sync has stopped; Firebase has not yet removed the session saved in this browser. */
+  | {
+      readonly kind: 'signing-out';
+      readonly account: Account;
+      /** The last try failed: the session may still be saved, so the next sign-in could restore it. */
+      readonly error?: string;
     };
 
 export interface Sync {
   readonly state: () => SyncState;
   readonly signIn: () => void;
+  /** Ignored while signing out, or while a sign-in popup is open: it can still sign in. */
   readonly signOut: () => void;
+  /** A sign-in popup this tab opened is still open. */
+  readonly popupOpen: () => boolean;
 }
 
 export const SyncContext = createContext<Sync>();
 
 export const accountOf = (state: SyncState): Account | undefined =>
-  state.kind === 'signed-in' ? state.account : undefined;
+  state.kind === 'signed-in' || state.kind === 'signing-out'
+    ? state.account
+    : undefined;
 
 export interface SessionOptions {
   readonly user: SyncedStore;
@@ -66,15 +78,29 @@ export const createSession = (options: SessionOptions): Session => {
   let sync: SyncHandle | undefined;
   let stopAuth: (() => void) | undefined;
   let disposed = false;
-  let signingIn = false;
+  /** The newest sign-in. A newer one replaces it: an older popup's end is ignored. */
+  let signingIn: symbol | undefined;
+  /** Sign-in popups still open. Sign-out waits for them: each can still sign in its account. */
+  let popups = 0;
+  const [popupOpen, setPopupOpen] = createSignal(false);
+  const countPopups = (change: 1 | -1) => {
+    popups += change;
+    setPopupOpen(popups > 0);
+  };
+  /** Firebase is removing the saved session. Auth events wait for it; the latest is kept here. */
+  let removing: { latest?: Account | null } | undefined;
 
   const onAuthChange = (adapter: SyncAdapter) => (account: Account | null) => {
+    if (removing !== undefined) {
+      removing.latest = account;
+      return;
+    }
     sync?.stop();
     sync = undefined;
     if (account === null) {
       saveSignedIn(storage, false);
       // Keep a sign-in error on screen; this event can arrive after it.
-      if (!signingIn && state().kind !== 'signed-out')
+      if (signingIn === undefined && state().kind !== 'signed-out')
         setState({ kind: 'signed-out' });
       return;
     }
@@ -114,30 +140,68 @@ export const createSession = (options: SessionOptions): Session => {
 
   return {
     state,
+    popupOpen,
     signIn: () => {
       if (config === undefined) return;
-      signingIn = true;
+      const attempt = Symbol('sign-in');
+      signingIn = attempt;
+      countPopups(1);
       setState({ kind: 'connecting' });
       connect(config)
         .then((adapter) => adapter.signIn())
+        .finally(() => {
+          countPopups(-1);
+        })
         .then(
           () => {
-            signingIn = false;
+            if (signingIn !== attempt) return;
+            signingIn = undefined;
             if (state().kind !== 'signed-in') setState({ kind: 'signed-out' });
           },
           () => {
-            signingIn = false;
+            if (signingIn !== attempt) return;
+            signingIn = undefined;
             fail('Sign-in failed. Try again.');
           },
         );
     },
     signOut: () => {
-      sync?.stop();
+      const account = accountOf(state());
+      if (
+        cloud === undefined ||
+        account === undefined ||
+        removing !== undefined ||
+        popups > 0
+      )
+        return;
+      sync?.stop(); // Sends an edit still waiting for the debounce.
       sync = undefined;
-      // The doc keeps its owner: signing back in to the same account is last-write-wins.
-      saveSignedIn(storage, false);
-      setState({ kind: config === undefined ? 'off' : 'signed-out' });
-      void cloud?.then((adapter) => adapter.signOut()).catch(() => undefined);
+      const removal: { latest?: Account | null } = {};
+      removing = removal;
+      setState({ kind: 'signing-out', account });
+      // Signed out only once Firebase removed the saved session: until then a reload or the next
+      // sign-in on this device restores this account. `aiom.signedIn` stays set so a reload shows it.
+      // One chain: an adapter that throws before it returns a promise fails like a rejection.
+      void cloud
+        .then((adapter) => adapter.signOut().then(() => adapter))
+        .then(
+          (adapter) => {
+            removing = undefined;
+            // Firebase says null before this resolves; an account after that signed in elsewhere.
+            // On null the doc keeps its owner: signing back in to it is last-write-wins.
+            if (!disposed) onAuthChange(adapter)(removal.latest ?? null);
+          },
+          () => {
+            removing = undefined;
+            setState({
+              kind: 'signing-out',
+              // An account Firebase reported meanwhile is the one it may still have saved.
+              account: removal.latest ?? account,
+              error:
+                'Sign-out failed: sync has stopped, but this browser may still be signed in to this account. Try again.',
+            });
+          },
+        );
     },
     flush: () => {
       sync?.flush();
