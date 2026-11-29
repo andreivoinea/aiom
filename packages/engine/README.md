@@ -57,7 +57,8 @@ own dependency to do that (it is in our stack).
   A saved manual value that is a number, boolean or string stays in `manual`, invalid or not
   (`issues`: `manual.<id>`). Any other value moves to `quarantinedManual` as JSON text
   (`quarantinedManual.<id>`), because Firestore rejects nested arrays; it is kept through load,
-  edit and save and never used. Only a value JSON cannot store exactly (`Infinity`, `NaN`, also
+  edit and save and never used. If `quarantinedManual.<id>` already holds other text, both are
+  kept: the new one as `<id>~2` (`~3`, ...), with a `manual.<id>` issue. Only a value JSON cannot store exactly (`Infinity`, `NaN`, also
   inside an array) is dropped, with a `manual.<id>` issue saying so. Unknown manual ids are kept.
   One bad value never hides the others or the export. Fields written by a newer AIOM version are
   kept through load, edit and save. The `Profile` type leaves them out; they stay on the decoded

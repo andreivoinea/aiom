@@ -87,7 +87,8 @@ export interface LoadedProfile {
   /**
    * Stored values this version cannot use: `export.text` (the export no longer parses),
    * `manual.<id>` (wrong type or kind, or out of range) or `quarantinedManual.<id>`. They stay in
-   * `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it dropped.
+   * `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it dropped or
+   * quarantined under another id.
    */
   readonly issues: readonly Issue[];
 }
@@ -294,24 +295,39 @@ const exactJson = (value: unknown): string | undefined => {
   return Result.isSuccess(text) && lost.length === 0 ? text.success : undefined;
 };
 
+/** The first of `id~2`, `id~3`, ... that `taken` lacks. No stat id holds "~". */
+const freeId = (taken: ReadonlyMap<string, string>, id: string): string => {
+  for (let n = 2; ; n += 1) {
+    const candidate = `${id}~${String(n)}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+};
+
 /**
  * Moves saved manual values that are not a {@link ManualValue} to `quarantinedManual` as JSON
  * text, so the profile saves to Firestore (it rejects nested arrays) and JSON as-is. A value JSON
- * cannot hold exactly is dropped with an issue: saving it would change it anyway.
+ * cannot hold exactly is dropped with an issue: saving it would change it anyway. When the id is
+ * already quarantined with other text, both are kept: the new text under a free `<id>~<n>`.
  */
 const sortManual = (saved: typeof SavedProfile.Type) => {
   const entries = Object.entries(saved.manual);
-  const quarantined: [string, string][] = [];
-  const dropped: Issue[] = [];
+  // A Map keeps a "__proto__" id as plain data.
+  const quarantined = new Map(Object.entries(saved.quarantinedManual ?? {}));
+  const issues: Issue[] = [];
   for (const [id, value] of entries) {
     if (isManualValue(value)) continue;
     const text = exactJson(value);
-    if (text !== undefined) quarantined.push([id, text]);
-    else {
+    if (text === undefined) {
       const what =
         typeof value === 'number' ? String(value) : 'this value exactly';
       const message = `Dropped: JSON cannot store ${what}`;
-      dropped.push({ path: `manual.${id}`, message });
+      issues.push({ path: `manual.${id}`, message });
+    } else if (!quarantined.has(id)) quarantined.set(id, text);
+    else if (quarantined.get(id) !== text) {
+      const free = freeId(quarantined, id);
+      quarantined.set(free, text);
+      const message = `Kept as quarantinedManual.${free}: quarantinedManual.${id} holds another value`;
+      issues.push({ path: `manual.${id}`, message: capLength(message) });
     }
   }
   const profile: Profile = {
@@ -322,16 +338,11 @@ const sortManual = (saved: typeof SavedProfile.Type) => {
         isManualValue(entry[1]),
       ),
     ),
-    ...(quarantined.length === 0
+    ...(quarantined.size === 0
       ? {}
-      : {
-          quarantinedManual: {
-            ...saved.quarantinedManual,
-            ...Object.fromEntries(quarantined),
-          },
-        }),
+      : { quarantinedManual: Object.fromEntries(quarantined) }),
   };
-  return { profile, dropped };
+  return { profile, issues };
 };
 
 const decodeSaved = Schema.decodeUnknownEffect(SavedProfile);
@@ -352,9 +363,9 @@ export const decodeProfile = (
       });
     }),
     Effect.map((saved) => {
-      const { profile, dropped } = sortManual(saved);
+      const { profile, issues } = sortManual(saved);
       const loaded = loadProfile(profile);
-      return { ...loaded, issues: [...loaded.issues, ...dropped] };
+      return { ...loaded, issues: [...loaded.issues, ...issues] };
     }),
   );
 

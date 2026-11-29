@@ -438,6 +438,39 @@ describe('decodeProfile', () => {
     });
   });
 
+  it('keeps both values when a manual value collides with a quarantined one', () => {
+    const loaded = Effect.runSync(
+      decodeProfile({
+        ...emptyProfile(t0),
+        manual: { orion_cap: [9], player_level: [7] },
+        quarantinedManual: {
+          orion_cap: '[7]',
+          'orion_cap~2': '[8]',
+          player_level: '[7]',
+        },
+      }),
+    );
+    expect(loaded.stored.manual).toEqual({});
+    expect(loaded.stored.quarantinedManual).toEqual({
+      orion_cap: '[7]',
+      'orion_cap~2': '[8]',
+      'orion_cap~3': '[9]',
+      player_level: '[7]',
+    });
+    expect(loaded.issues.slice(4)).toEqual([
+      {
+        path: 'manual.orion_cap',
+        message:
+          'Kept as quarantinedManual.orion_cap~3: quarantinedManual.orion_cap holds another value',
+      },
+    ]);
+    const reloaded = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(loaded.stored))),
+    );
+    expect(reloaded.stored).toEqual(loaded.stored);
+    expect(reloaded.issues).toHaveLength(4);
+  });
+
   it('drops manual values JSON cannot store and says so', () => {
     const json =
       '{"schemaVersion":1,"updatedAt":"2026-11-01T10:00:00.000Z",' +
