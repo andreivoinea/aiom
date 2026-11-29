@@ -81,3 +81,38 @@ test('a file too big to be an export is refused before it is read', async ({
   );
   await expect(importer.getByLabel('Export text')).toHaveValue('');
 });
+
+test('a file read that a later paste overtook is dropped', async ({ page }) => {
+  // Reads wait for a `release-file-reads` event; `data-file-read` marks when the app has the result.
+  await page.addInitScript(() => {
+    const released = new Promise((resolve) => {
+      window.addEventListener('release-file-reads', resolve, { once: true });
+    });
+    File.prototype.text = async function (this: File) {
+      const content = await new Response(this).text();
+      await released;
+      setTimeout(() => {
+        document.documentElement.dataset.fileRead = 'done';
+      });
+      return content;
+    };
+  });
+  await page.goto('/me');
+  const importer = importSection(page);
+  await importer.getByLabel('Or pick a file').setInputFiles({
+    name: 'export.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(exportText),
+  });
+  const pasted = exportText.replace('v2.2.20', 'v2.2.21');
+  const input = importer.getByLabel('Export text');
+  await input.fill(pasted);
+  const summary = importer.getByRole('group', { name: 'Export summary' });
+  await expect(summary).toContainText('v2.2.21');
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('release-file-reads')),
+  );
+  await expect(page.locator('html')).toHaveAttribute('data-file-read', 'done');
+  await expect(input).toHaveValue(pasted);
+  await expect(summary).toContainText('v2.2.21');
+});

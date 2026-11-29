@@ -85,7 +85,10 @@ export function ImportSection() {
   const savedExport = createMemo(() => ({ text: ready()?.savedText }), {
     equals: (before, after) => before.text === after.text,
   });
+  // Counts changes to the text: a file read that a later paste or choice overtook is dropped.
+  let changes = 0;
   const show = (next: string, status?: string) => {
+    changes += 1;
     setText(next);
     setMessage(status);
   };
@@ -112,12 +115,17 @@ export function ImportSection() {
       show('', 'This file is too big to be a stats export.');
       return;
     }
+    changes += 1;
+    const read = changes;
+    const settle = (next: string, status?: string) => {
+      if (read === changes) show(next, status);
+    };
     file.text().then(
       (content) => {
-        show(content);
+        settle(content);
       },
       () => {
-        show('', 'Could not read that file.');
+        settle('', 'Could not read that file.');
       },
     );
   };
