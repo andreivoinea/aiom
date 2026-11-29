@@ -122,6 +122,28 @@ describe('effectAt', () => {
     ).toThrow();
   });
 
+  it('gives an owned times effect a factor of 0 at a count of 0', () => {
+    // Module:SkillTree rev 32018: an owned Completionist Gatekeeper is an `x1` leaf with the
+    // number of Legendary Fish found as its quantity. Module:StatSource rev 32016 `value` gives
+    // 1 × 0 = 0 with no fish, so the per-fish bonus is 0, not the identity 1.
+    const gatekeeper: StatEffect = {
+      stat: 'Completionist Gatekeeper',
+      operation: 'times',
+      gain: 1,
+    };
+    const total = (fish: number) => {
+      const factor = effectAt(gatekeeper, fish);
+      return statTotal('Completionist Gatekeeper', 1, factor ? [factor] : []);
+    };
+    expect(effectAt(gatekeeper, 0)).toEqual({
+      stat: 'Completionist Gatekeeper',
+      operation: 'multiply',
+      value: 0,
+    });
+    expect(total(0)).toBe(0);
+    expect(total(3)).toBe(3);
+  });
+
   it('rejects non-finite levels and keeps fractional ones', () => {
     for (const level of [NaN, Infinity, -Infinity]) {
       expect(() => effectAt(effect('add', 2), level)).toThrow(RangeError);

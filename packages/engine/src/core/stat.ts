@@ -62,9 +62,11 @@ export type StatEffect = typeof StatEffect.Type;
 
 /**
  * The source an effect produces at `level` (Module:StatSource `value`): add gain·level,
- * multiply 1 + gain·level, set gain, times an ungrouped multiply of gain·level. Level 0 means
- * not owned: no source. Fractional levels are fine (`per` scaling); a non-finite level throws a
- * RangeError.
+ * multiply 1 + gain·level, set gain, times an ungrouped multiply of gain·level. For add, multiply
+ * and set, level 0 means not owned: no source. The level of `times` is a count (legendary fish,
+ * Highest Stage), so it always gives a source and a count of 0 gives ×0; callers omit `times`
+ * effects of things the player does not own. Fractional levels are fine (`per` scaling); a
+ * non-finite level throws a RangeError.
  */
 export function effectAt(
   effect: StatEffect,
@@ -73,15 +75,16 @@ export function effectAt(
   if (!Number.isFinite(level)) {
     throw new RangeError(`level ${String(level)} must be finite`);
   }
-  if (level <= 0) return undefined;
   const { stat, gain } = effect;
+  if (effect.operation === 'times') {
+    return { stat, operation: 'multiply', value: gain * level };
+  }
+  if (level <= 0) return undefined;
   switch (effect.operation) {
     case 'add':
       return { stat, operation: 'add', value: gain * level };
     case 'set':
       return { stat, operation: 'set', value: gain };
-    case 'times':
-      return { stat, operation: 'multiply', value: gain * level };
     case 'multiply': {
       const { gain: bonus, ...fields } = effect;
       return { ...fields, value: 1 + bonus * level };
