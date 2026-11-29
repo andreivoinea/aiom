@@ -1,4 +1,4 @@
-import { droneCosts, droneData, droneGradeXp as gradeXp } from '@aiom/data';
+import { droneCosts, droneData, droneGradeXpTable } from '@aiom/data';
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { CostSpec, costAt, cumulativeCost } from '../core/cost';
@@ -75,7 +75,9 @@ describe('drone suit effects (Drones rev 32997)', () => {
 
 describe('drone formulas', () => {
   it('grade XP: grade 1 costs the base XP (Calculator:DroneGrade rev 27293)', () => {
-    expect(droneGradeXp(gradeXp.droneBaseGradeXp.bomb_bear, 0, 1)).toBe(2000);
+    expect(
+      droneGradeXp(droneGradeXpTable.droneBaseGradeXp.bomb_bear, 0, 1),
+    ).toBe(2000);
     expect(droneGradeXp(2000, 0, 3)).toBe(12000); // 2000 + 4000 + 6000
     expect(droneGradeXp(2000, 5, 3)).toBe(0);
     expect(() => droneGradeXp(2000, -1, 3)).toThrow(RangeError);
