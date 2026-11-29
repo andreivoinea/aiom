@@ -233,6 +233,8 @@ const lineNames = (terms: readonly StatListingTerm[]): Set<string>[] =>
  * names none of the menu's things (a section link such as `Construct#World_3_Bonuses`, a label such
  * as `Extreme Challenge Reward`) can stand for one thing the others leave over: without line links
  * the evaluator can tell how many, not which. Any left over beyond those are not in the listing.
+ * So a data line the wiki doesn't list still counts while such a listing line has no data line of
+ * its own (D44 (g)); line links are the fix.
  */
 export function unlisted(
   sources: readonly StatListingTerm[],
