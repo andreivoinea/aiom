@@ -1,4 +1,4 @@
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 import type { Relic, RelicConstants, RelicTierChance } from './schema';
 
 // Extracted from the Chests article (relic list and rerolling).

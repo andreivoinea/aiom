@@ -1,4 +1,4 @@
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 import type { Sticker } from './schema';
 
 // Extracted from the Stickers article (effect and unlock tables).

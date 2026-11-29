@@ -1,5 +1,5 @@
 import type { StatMenuEntry } from '../schema/stat-menu';
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{Stat}} source lists on Stats/Chests (descriptions left out).
 

@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { StatMenuEntry } from '../schema/stat-menu';
-import { WikiSource } from '../schema/wiki';
+import { WikiSource } from '../schema/source';
 import * as relicData from './relics';
 import { Relic, RelicConstants, RelicTierChance } from './schema';
 import * as chestStats from './stats';
