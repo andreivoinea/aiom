@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { EntityId } from '../schema/id';
 import { StatEffect } from '../schema/stat';
 
 /** An amount of one resource (gems, a bar, a vein, a star). */
@@ -34,7 +35,7 @@ const Bonuses = Schema.NonEmptyArray(StatueBonus);
 /** One Construct statue. Each state's bonuses replace the previous state's. */
 export const Statue = Schema.Struct({
   /** `statue_of_<name>`. */
-  id: Schema.String.check(Schema.isPattern(/^statue_of_[a-z]+$/)),
+  id: EntityId.check(Schema.isPattern(/^statue_of_/)),
   /** 1–27, the number in the statue's wiki image names. */
   number: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 27 })),
   world: Schema.Literals([1, 3, 4]),
