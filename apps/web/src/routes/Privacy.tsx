@@ -7,6 +7,7 @@ import {
   STORAGE_KEY,
   UNREADABLE_KEY,
 } from '../user/storage';
+import { CONTACT_EMAIL, CONTROLLER_NAME } from './privacyContact';
 
 const muted = 'text-sm text-slate-600 dark:text-slate-400';
 const list = 'list-disc space-y-1 pl-5';
@@ -46,9 +47,8 @@ export function Privacy() {
 
       <Part title="Who runs AIOM">
         <p>
-          <Owner text="controller name" /> runs AIOM and decides how your data
-          is used (the controller under the GDPR). Contact:{' '}
-          <Owner text="contact address" />.
+          {CONTROLLER_NAME} runs AIOM and decides how your data is used (the
+          controller under the GDPR). Contact: {CONTACT_EMAIL}.
         </p>
       </Part>
 
@@ -278,7 +278,7 @@ export function Privacy() {
         <p>
           Your user page shows your stats, and your export is the text you took
           from the game. For a copy of the data AIOM holds about you, write to{' '}
-          <Owner text="contact address" />. To show the account is yours:{' '}
+          {CONTACT_EMAIL}. To show the account is yours:{' '}
           <Owner text="how you show the account is yours" />. You get{' '}
           <Owner text="what a copy covers" /> as <Owner text="format" />,{' '}
           <Owner text="how it is sent" />, within <Owner text="time limit" />.
@@ -302,7 +302,7 @@ export function Privacy() {
         <p>
           Under the GDPR you can ask to see your data, correct it, delete it,
           restrict or object to its use, and get it in a portable format. Write
-          to <Owner text="contact address" />. Restricting or objecting:{' '}
+          to {CONTACT_EMAIL}. Restricting or objecting:{' '}
           <Owner text="how these requests are handled" />.
         </p>
         <p>
