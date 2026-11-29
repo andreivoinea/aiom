@@ -52,11 +52,22 @@ export function Privacy() {
         </p>
       </Part>
 
-      <Part title="If you don't sign in">
-        <p>
-          Your tools and stats stay in this browser. AIOM doesn't load Firebase
-          and sends them nowhere.
-        </p>
+      <Part title="When AIOM loads Firebase">
+        <ul class={list}>
+          <li>
+            If you never click "Sign in", AIOM doesn't load Firebase, and your
+            tools and stats stay in this browser.
+          </li>
+          <li>
+            When you click "Sign in", AIOM loads Firebase, which contacts
+            Google. This happens even if you close the sign-in window or sign-in
+            fails.
+          </li>
+          <li>
+            If you were signed in the last time you used AIOM in this browser,
+            AIOM loads Firebase when it starts, to restore your sign-in.
+          </li>
+        </ul>
       </Part>
 
       <Part title="What is stored in the cloud">
