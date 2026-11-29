@@ -416,7 +416,12 @@ export const items = [
     tier: 4,
     effects: [
       {
-        effect: { stat: 'Sushi Fishing Ticks', operation: 'add', gain: 1 },
+        effect: {
+          stat: 'Sushi Fishing Ticks',
+          operation: 'add',
+          gain: 1,
+          itemUpgrade: true,
+        },
         permanentCap: 10,
       },
     ],

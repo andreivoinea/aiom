@@ -19,6 +19,7 @@ engine. Both share the TS type `CostSpec`.
 | `cost`        | `CostSpec`, `costTable`, `costAt`, `cumulativeCost`, `maxAffordableLevel` | Upgrade cost series: exponential / linear / formula scaling, per-resource bases, cost / resource / scaling overrides, `startingLevelOffset`, `maxCost`. |
 | `piecewise`   | `parsePiecewise`, `piecewiseAt`, `Piecewise`                              | The wiki's `i:v`, `i:a:b`, `i:a:r:o`, `i:` index encoding (card costs and odds).                                                                        |
 | `stat`        | `StatEffect`, `StatSource`, `effectAt`, `statTotal`                       | Stat sources (add / multiply / set) and their total: `(base + Σ add) × Π groups (1 + Σ bonus) × Π ungrouped`, first `set` wins.                         |
+| `stat-key`    | `resolveStat`, `keyedSource`, `ResolvedStat`                              | Stat labels → `@aiom/data` registry keys: scoped aliases, then global ones, then per-entity families. `keyedSource` files a source by key.              |
 | `requirement` | `Requirement`, `requirementMet`                                           | Criteria keyed by menu + id (`=` `!=` `>` `>=` `<` `<=`, `75%` → 75) folded with `AND` / `OR` / `XOR`.                                                  |
 
 ### Cost rounding
@@ -41,6 +42,18 @@ resolve gain-list tiers into a `StatSource` themselves. Effects also take `times
 `x` operator (`x1` at level 100 → ×100), which resolves to an ungrouped `multiply`. Its level
 is a count, so a count of 0 gives ×0; callers omit the effects of things the player does not own.
 A negative level or count gives no source.
+
+Data keeps stat labels as the wiki writes them (D30). `resolveStat(label, scope)` maps one to its
+key in the `@aiom/data` registry, where `scope` is the data package it comes from: a scoped alias
+wins (`Damage` is `archaeology_damage` in `archaeology`, `event_attack_damage` in `events`), and
+an alias may carry a `per` suffix or a transform (`inverse`, `minutes`, `negate`, D34). A
+per-entity label resolves with its `entity`: `Copper Ore Gain` names it, and a card's bare
+`Bomb Recharge Bonus Chance` takes its card's as the third argument
+(`resolveStat(label, 'cards', card.entity)`). Aggregate by key: `keyedSource(effect, level, scope)`
+gives the source under its key, with the transform applied, skips lines flagged `itemUpgrade`
+(D34 (2)) and throws on a per-entity label. Bar Upgrade Cost: Challenges at level 3
+and Contracts at level 12 give `statTotal('bar_upgrade_cost_reduction', 1, …)` = 0.85 × 0.40 =
+0.34, the example export's value.
 
 ## Stats export importer and profile
 
