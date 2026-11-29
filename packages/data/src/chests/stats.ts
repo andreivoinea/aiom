@@ -54,7 +54,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Bonus Gems From Freebie Pack',
-    base: { value: 5 },
+    base: { value: 5, unit: '' },
     menus: [
       {
         menu: 'Store',
@@ -150,7 +150,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Banked Freebie Cap',
-    base: { value: 2 },
+    base: { value: 2, unit: '' },
     menus: [
       {
         menu: 'Store',
@@ -290,7 +290,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Stonks Freebie Multiplier',
-    base: { value: 1 },
+    base: { value: 1, unit: 'x' },
     menus: [
       {
         menu: 'Store',
@@ -357,7 +357,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Super Stonks Multiplier',
-    base: { value: 2 },
+    base: { value: 2, unit: 'x' },
     menus: [
       {
         menu: 'Store',
@@ -409,7 +409,11 @@ export const chestStatMenus = [
       },
     ],
   },
-  { stat: 'Ultra Stonks Multiplier', base: { value: 25 }, menus: [] },
+  {
+    stat: 'Ultra Stonks Multiplier',
+    base: { value: 25, unit: 'x' },
+    menus: [],
+  },
   {
     stat: 'All Stonks Multi',
     menus: [
