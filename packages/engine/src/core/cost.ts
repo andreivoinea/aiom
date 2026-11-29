@@ -1,21 +1,16 @@
-import {
-  CostRounding,
-  CostScaling,
-  CostSpec as StructuralCostSpec,
-} from '@aiom/data';
+import { CostRounding, CostScaling, CostSpecShape } from '@aiom/data';
 import { Schema } from 'effect';
 import { roundHalfUp } from './round';
 
 export { CostRounding, CostScaling };
 
 /**
- * One upgrade's cost series: `@aiom/data`'s `CostSpec` plus the check that every generated cost
- * is finite and at least 0. Decode cost data with this one.
+ * One upgrade's cost series: `@aiom/data`'s `CostSpecShape` plus the check that every generated
+ * cost is finite and at least 0. Decode cost data with this one. The type is `@aiom/data`'s
+ * `CostSpec`.
  */
-export const CostSpec = StructuralCostSpec.check(
-  Schema.makeFilter(checkAmounts),
-);
-export type CostSpec = typeof CostSpec.Type;
+export const CostSpec = CostSpecShape.check(Schema.makeFilter(checkAmounts));
+export type CostSpec = typeof CostSpecShape.Type;
 
 export interface CostAmount {
   readonly resource: string;
@@ -28,12 +23,12 @@ export interface CostRow {
   readonly costs: readonly CostAmount[];
 }
 
-function firstLevel(spec: StructuralCostSpec): number {
+function firstLevel(spec: CostSpec): number {
   return (spec.startingLevelOffset ?? 0) + 1;
 }
 
 /** Every generated cost must be a finite amount ≥ 0; a decreasing series is fine. */
-function checkAmounts(spec: StructuralCostSpec): string | undefined {
+function checkAmounts(spec: CostSpec): string | undefined {
   for (const { level, costs } of costTable(spec)) {
     const bad = costs.find((c) => !Number.isFinite(c.amount) || c.amount < 0);
     if (bad !== undefined) {
