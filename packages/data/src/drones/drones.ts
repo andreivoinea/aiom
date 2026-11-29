@@ -731,6 +731,7 @@ export const elixirBuffs = [
     effects: [
       { stat: 'Game Speed Multiplier', operation: 'multiply', gain: 1 },
     ],
+    durationExcludesOwnEffect: true,
   },
   {
     id: '10x_bomb_recharge',

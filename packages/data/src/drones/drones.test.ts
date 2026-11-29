@@ -155,6 +155,13 @@ describe('drone values match the wiki', () => {
     expect(byId(data.elixirBuffs, '2x_game_speed').duration).toBe(120);
   });
 
+  it('2x Game Speed does not speed up its own duration (footnote)', () => {
+    const own = data.elixirBuffs.filter(
+      (b) => 'durationExcludesOwnEffect' in b,
+    );
+    expect(ids(own)).toEqual(['2x_game_speed']);
+  });
+
   it('suit upgrades keep their source id and equip requirement (User:Painezor/Drones/data rev 29667)', () => {
     expect(byId(data.droneSuits, 'bomb_bear')).toMatchObject({
       upgradeSourceId: 'Bear DroneUpgradeLevel',

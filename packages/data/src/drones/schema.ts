@@ -85,6 +85,11 @@ export const ElixirBuff = Schema.Struct({
   duration: Seconds,
   realTime: Schema.Boolean,
   effects: Effects,
+  /**
+   * The buff's own game speed doesn't count toward its duration (2x Game Speed): count it down
+   * with the game speed from other sources only.
+   */
+  durationExcludesOwnEffect: Schema.optionalKey(Schema.Literal(true)),
   /** When the buff can be rolled. Absent: always. */
   requirement: Schema.optionalKey(Requirement),
   /** `elixirBuffs` id rolled instead while `requirement` is not met. */
