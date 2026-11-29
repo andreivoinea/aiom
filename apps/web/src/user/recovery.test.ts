@@ -101,4 +101,20 @@ describe('recoveryFile', () => {
     expect(read).toMatchObject({ doc: pulled });
     expect(read).toHaveProperty('doc.fromNewerApp', [-Infinity, -0]);
   });
+
+  it('still holds the saved values when the doc is nested too deep to write', () => {
+    const values = readSaved(memoryStorage({ [STORAGE_KEY]: v3 }));
+    let deep: unknown = [];
+    for (let level = 0; level < 100_000; level++) deep = [deep];
+    const file = recoveryFile(
+      { saved: values, doc: { ...doc, profile: deep } },
+      now(),
+    );
+    expect(file.complete).toBe(false);
+    expect(JSON.parse(file.text)).toEqual({
+      downloadedAt: '2026-11-02T10:00:00.000Z',
+      saved: values,
+    });
+    expect(recoveryFile({ saved: values, doc }, now()).complete).toBe(true);
+  });
 });

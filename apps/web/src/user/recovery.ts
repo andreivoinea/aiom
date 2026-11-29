@@ -41,22 +41,30 @@ export const problemsIn = ({ saved, doc }: SavedData): Problems => {
   };
 };
 
+/** A download. `complete` is false when only the saved values are in it, not the doc. */
+export interface RecoveryFile {
+  readonly name: string;
+  readonly text: string;
+  readonly complete: boolean;
+}
+
 /**
  * `data` as a file to download: the saved values exactly as saved, and the doc this tab uses.
  * Lossless (`toLossless`): a doc from Firestore can hold values JSON alone would change.
  */
-export const recoveryFile = (
-  data: SavedData,
-  at: Date,
-): { readonly name: string; readonly text: string } => ({
-  name: `aiom-saved-data-${at.toISOString().slice(0, 10)}.json`,
-  text: JSON.stringify(
-    toLossless({
-      downloadedAt: at.toISOString(),
-      doc: data.doc,
-      saved: data.saved,
-    }),
-    null,
-    2,
-  ),
-});
+export const recoveryFile = (data: SavedData, at: Date): RecoveryFile => {
+  const downloadedAt = at.toISOString();
+  const name = `aiom-saved-data-${downloadedAt.slice(0, 10)}.json`;
+  const write = (value: object) => JSON.stringify(toLossless(value), null, 2);
+  try {
+    const text = write({ downloadedAt, doc: data.doc, saved: data.saved });
+    return { name, text, complete: true };
+  } catch {
+    // E.g. a doc nested too deep for the stack (`RangeError`). The saved values are only strings.
+    return {
+      name,
+      text: write({ downloadedAt, saved: data.saved }),
+      complete: false,
+    };
+  }
+};

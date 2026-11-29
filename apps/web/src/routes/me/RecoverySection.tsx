@@ -47,7 +47,9 @@ export function RecoverySection() {
     download(file.name, file.text);
     // A link click reports nothing: the browser may block the file, or the user cancel it.
     setMessage(
-      `Your browser is saving ${file.name}. Check that it is in your downloads before you clear this site's data.`,
+      file.complete
+        ? `Your browser is saving ${file.name}. Check that it is in your downloads before you clear this site's data.`
+        : `Your browser is saving ${file.name}, but without the data this tab uses: AIOM could not write it. Check that the file is in your downloads before you clear this site's data.`,
     );
   };
   return (
