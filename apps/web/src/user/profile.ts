@@ -163,10 +163,16 @@ export const manualValue = (
 ): StatValue | undefined =>
   stat?.source === 'manual' ? stat.value : undefined;
 
+/** A stat's valid saved manual value, in use or hidden by the export; `undefined` without one. */
+export const savedManual = (
+  stat: EffectiveStat | undefined,
+): StatValue | undefined =>
+  stat?.source === 'export' ? stat.shadowed : manualValue(stat);
+
 /**
- * `edit`, unless the stat's manual value in use is no longer `expected`, the one the user's edit
- * started from (e.g. another device saved a newer one): then refused with `MANUAL_CHANGED`. An
- * edit that would leave that newer value as it is succeeds without a change.
+ * `edit`, unless the stat's saved manual value (`savedManual`) is no longer `expected`, the one
+ * the user's edit started from (e.g. another device saved a newer one): then refused with
+ * `MANUAL_CHANGED`. An edit that would leave that newer value as it is succeeds without a change.
  */
 export const ifManualIs =
   (
@@ -175,12 +181,12 @@ export const ifManualIs =
     edit: ProfileEdit,
   ): ProfileEdit =>
   (profile, now) => {
-    const inUse = (stored: Profile) =>
-      manualValue(effectiveStats(loadProfile(stored))[id]);
-    const current = inUse(profile);
+    const saved = (stored: Profile) =>
+      savedManual(effectiveStats(loadProfile(stored))[id]);
+    const current = saved(profile);
     if (current === expected) return edit(profile, now);
     return Result.flatMap(edit(profile, now), (next) =>
-      inUse(next) === current
+      saved(next) === current
         ? Result.succeed(profile)
         : Result.fail(MANUAL_CHANGED),
     );
