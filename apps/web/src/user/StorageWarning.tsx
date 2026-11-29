@@ -9,15 +9,10 @@ const warnings: Record<Exclude<SaveState, 'saved'>, string> = {
   kept: 'AIOM could not back up the data saved in this browser before replacing it, so it left that data untouched. Changes you make now last only until this tab closes. To save again, free up storage in this browser, then reload.',
 };
 
-/** Shown on every page while changes are not being saved. */
-export function StorageWarning() {
-  const user = useContext(UserContext);
-  const warning = () => {
-    const state = user.saving();
-    return state === 'saved' ? undefined : warnings[state];
-  };
+/** The banner on every page; nothing while `text` is undefined. */
+export function Warning(props: { readonly text: string | undefined }) {
   return (
-    <Show when={warning()}>
+    <Show when={props.text}>
       {(text) => (
         <p
           role="alert"
@@ -28,4 +23,14 @@ export function StorageWarning() {
       )}
     </Show>
   );
+}
+
+/** Shown on every page while changes are not being saved. */
+export function StorageWarning() {
+  const user = useContext(UserContext);
+  const warning = () => {
+    const state = user.saving();
+    return state === 'saved' ? undefined : warnings[state];
+  };
+  return <Warning text={warning()} />;
 }
