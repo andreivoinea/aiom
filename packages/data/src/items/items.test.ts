@@ -122,15 +122,24 @@ describe('item, sticker and offline values match the wiki', () => {
   });
 
   it('every sticker stat is named as on the Stats page that lists the sticker', () => {
-    const named = new Set(
-      [
-        ...stickerStats.stickerStatMenus,
-        ...chestStatMenus,
-        ...lootbugStatMenus,
-        ...lootfrogStatMenus,
-      ].map((e) => e.stat),
-    );
-    for (const { stat } of stickers.stickers) expect(named).toContain(stat);
+    const listings: readonly StatListing[] = [
+      ...stickerStats.stickerStatMenus,
+      ...chestStatMenus,
+      ...lootbugStatMenus,
+      ...lootfrogStatMenus,
+    ];
+    // The Stats pages name the sticker `<Name> Sticker`, except these two.
+    const sourceName = new Map([
+      ['lootbug', 'Banked Lootbug Sticker'],
+      ['golden_frog', 'Gold Frog Chance Sticker'],
+    ]);
+    for (const s of stickers.stickers) {
+      const entry = listings.find((e) => e.stat === s.stat);
+      const menu = entry?.menus.find((m) => m.menu === 'Stickers');
+      expect(menu?.sources, s.id).toContainEqual({
+        name: sourceName.get(s.id) ?? `${s.name} Sticker`,
+      });
+    }
   });
 
   it('offline', () => {
