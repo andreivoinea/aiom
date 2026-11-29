@@ -180,6 +180,23 @@ describe('parseExport', () => {
       expect(parseError(exportText({}, { time })).issues[0]?.path).toBe('time');
     }
   });
+
+  it('bounds time by its rounded millisecond', () => {
+    const lastMs = 2958465 + 86_399_999 / 86_400_000;
+    expect(excelSerialToIso(parse(exportText({}, { time: lastMs })).time)).toBe(
+      '9999-12-31T23:59:59.999Z',
+    );
+    // Rounds up to 10000-01-01T00:00:00.000Z.
+    expect(
+      parseError(exportText({}, { time: 2958465.999999999 })).issues,
+    ).toEqual([
+      {
+        path: 'time',
+        message:
+          'Expected a date from 1899-12-30 to 9999-12-31 as days since 1899-12-30, got 2958465.999999999',
+      },
+    ]);
+  });
 });
 
 describe('excelSerialToIso', () => {

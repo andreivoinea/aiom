@@ -50,11 +50,27 @@ export const ExportStats = Schema.StructWithRest(
 );
 export type ExportStats = typeof ExportStats.Type;
 
-/** Days since 1899-12-30 (spreadsheet date serial), limited to years 1899-9999. */
+const UNIX_EPOCH_SERIAL = 25_569; // 1970-01-01 in days since 1899-12-30
+const MS_PER_DAY = 86_400_000;
+const FIRST_MS = Date.UTC(1899, 11, 30);
+const LAST_MS = Date.UTC(9999, 11, 31, 23, 59, 59, 999);
+
+const serialToMs = (serial: number): number =>
+  Math.round((serial - UNIX_EPOCH_SERIAL) * MS_PER_DAY);
+
+/**
+ * Days since 1899-12-30 (spreadsheet date serial). The rounded millisecond must fall in years
+ * 1899-9999, so {@link excelSerialToIso} always gives a four-digit year.
+ */
 const SpreadsheetSerial = Schema.Finite.check(
-  Schema.isBetween(
-    { minimum: 0, maximum: 2_958_466, exclusiveMaximum: true },
-    { expected: 'a date as days since 1899-12-30' },
+  Schema.makeFilter(
+    (serial: number) => {
+      const ms = serialToMs(serial);
+      return ms >= FIRST_MS && ms <= LAST_MS;
+    },
+    {
+      expected: 'a date from 1899-12-30 to 9999-12-31 as days since 1899-12-30',
+    },
   ),
 );
 
@@ -153,12 +169,9 @@ export const unknownExportKeys = (data: ExportData): string[] => [
     .map((key) => `stats.${key}`),
 ];
 
-const UNIX_EPOCH_SERIAL = 25_569; // 1970-01-01 in days since 1899-12-30
-const MS_PER_DAY = 86_400_000;
-
 /**
  * Spreadsheet date serial (days since 1899-12-30) to an ISO timestamp, read as UTC; the export
  * does not say which time zone it uses.
  */
 export const excelSerialToIso = (serial: number): string =>
-  new Date(Math.round((serial - UNIX_EPOCH_SERIAL) * MS_PER_DAY)).toISOString();
+  new Date(serialToMs(serial)).toISOString();
