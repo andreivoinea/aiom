@@ -89,7 +89,10 @@ describe('createSession', () => {
     const first = open(cloud, storage);
     first.session.signIn();
     await vi.runAllTimersAsync();
-    expect(first.state()).toMatchObject({ kind: 'signed-in', status: 'error' });
+    expect(first.state()).toMatchObject({
+      kind: 'signed-in',
+      status: 'disconnected',
+    });
 
     cloud.state.failWatch = false;
     const second = open(cloud, storage);

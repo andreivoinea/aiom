@@ -550,6 +550,27 @@ describe('startSync with writes the server refuses', () => {
     expect(statuses.at(-1)).toBe('unreadable');
   });
 
+  it('a listener that dies stops writing and never shows synced again', async () => {
+    const { cloud, local, statuses } = inStep();
+    cloud.goOffline();
+    local.update((d) => withToolEnabled(d, 'in-flight', true));
+    await vi.runAllTimersAsync();
+    cloud.watchDies();
+    // The write in flight is refused: it must not restart syncing.
+    cloud.state.refuseAll = true;
+    cloud.goOnline(false);
+    await vi.runAllTimersAsync();
+    local.update((d) => withToolEnabled(d, 'unheard', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toHaveLength(1);
+    expect(statuses.at(-1)).toBe('disconnected');
+    expect(local.current().enabledTools).toEqual([
+      'monday',
+      'in-flight',
+      'unheard',
+    ]);
+  });
+
   it('edits queued offline reach the server in order once back online', async () => {
     const { cloud, local, statuses } = inStep();
     cloud.goOffline();

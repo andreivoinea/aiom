@@ -10,7 +10,9 @@ export type SyncStatus =
   | 'unreadable'
   | 'error'
   /** A save to this browser that must come first failed: nothing was replaced or uploaded. */
-  | 'paused';
+  | 'paused'
+  /** The listener died: this tab no longer hears the server, so nothing syncs until a reload. */
+  | 'disconnected';
 
 /** The part of the user store sync reads and writes. */
 export type SyncedStore = Pick<
@@ -42,6 +44,8 @@ export const startSync = (
   let inStep = false;
   /** A save `reconcile` needs first failed; the next edit or snapshot tries again. */
   let paused = false;
+  /** False once the listener died: nothing this session reports after that is current. */
+  let listening = true;
   let stopped = false;
   let writing = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -50,7 +54,7 @@ export const startSync = (
   /** `updatedAt` of a local doc the server refused. It is not sent again; a new edit is. */
   let refused: string | undefined;
   const status = (next: SyncStatus) => {
-    if (!stopped) options.onStatus(next);
+    if (!stopped && listening) options.onStatus(next);
   };
   const cancelTimer = () => {
     clearTimeout(timer);
@@ -103,7 +107,7 @@ export const startSync = (
   };
 
   const reconcile = (remote: RemoteSnapshot) => {
-    if (stopped) return;
+    if (stopped || !listening) return;
     const decision = decide(
       { doc: local.current(), owner: local.owner() },
       uid,
@@ -139,7 +143,11 @@ export const startSync = (
       reconcile(remote);
     },
     () => {
-      status('error');
+      // Firestore ends a listener after an error. Writing on would merge against an old snapshot.
+      inStep = false;
+      cancelTimer();
+      status('disconnected');
+      listening = false;
     },
   );
 

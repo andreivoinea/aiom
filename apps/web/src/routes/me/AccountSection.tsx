@@ -14,6 +14,8 @@ const statusText: Record<SyncStatus, string> = {
     'Sync failed. Your changes stay in this browser; your next change or a reload tries again.',
   paused:
     'Sync paused: AIOM must save to this browser first, and that failed, maybe because storage is full. Nothing was replaced or uploaded. Free up storage in this browser, then make any change to try again.',
+  disconnected:
+    'Not receiving updates from your other devices. Your changes stay in this browser; reload the page to reconnect.',
 };
 
 const button =

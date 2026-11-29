@@ -22,6 +22,7 @@ const allowed = (previous: ServerDoc | undefined, next: ServerDoc) =>
 export const fakeCloud = (initial?: ServerDoc, account = ME) => {
   let server = initial;
   let listener: ((remote: RemoteSnapshot) => void) | undefined;
+  let onWatchError: ((error: unknown) => void) | undefined;
   let signedIn: Account | null = null;
   const authListeners = new Set<(account: Account | null) => void>();
   let watches = 0;
@@ -93,6 +94,7 @@ export const fakeCloud = (initial?: ServerDoc, account = ME) => {
         return () => undefined;
       }
       listener = onRemote;
+      onWatchError = onError;
       return () => {
         if (listener === onRemote) listener = undefined;
       };
@@ -127,6 +129,11 @@ export const fakeCloud = (initial?: ServerDoc, account = ME) => {
     anotherDeviceWrites: (doc: ServerDoc) => {
       server = doc;
       send();
+    },
+    /** Firestore ends the listener after an error, e.g. permission-denied. */
+    watchDies: () => {
+      listener = undefined;
+      onWatchError?.(new Error('permission-denied'));
     },
     goOffline: () => {
       state.online = false;
