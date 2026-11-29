@@ -7,7 +7,7 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "lint": "eslint --max-warnings=0 . && prettier --check .",
+    "lint": "NODE_OPTIONS=--max-old-space-size=12288 eslint --max-warnings=0 . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
