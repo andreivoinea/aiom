@@ -5,10 +5,11 @@ import { WikiSource } from '../schema/source';
 import {
   bombFiringModes,
   bombMultiplierCap,
+  bombRechargeWeights,
   bombs,
   bombsSources,
 } from './bombs';
-import { Bomb, BombFiringMode } from './schema';
+import { Bomb, BombFiringMode, BombRechargeWeights } from './schema';
 import { bombStatListings, bombStatListingsSources } from './stats';
 
 const bomb = (sourceId: string): Bomb => {
@@ -73,6 +74,25 @@ describe('bombs', () => {
       intervalSeconds: 1.25,
     });
     expect(bombStatListings).toHaveLength(27);
+  });
+
+  it('keeps the recharge weights and cherry charges', () => {
+    // Bombs rev 32863: Battery and D20 recharges weigh each other bomb 1 and themselves 0, the
+    // Founders Bomb 0.3 while the 2x Game Speed buff has over 7 days left, and redirect to the
+    // first 5 bombs; a Cherry Bomb gives 1 charge, or 3 with Cherry Charge 3x Chance.
+    expect(
+      Schema.decodeUnknownSync(BombRechargeWeights)(bombRechargeWeights),
+    ).toEqual({
+      otherBomb: 1,
+      self: 0,
+      foundersBomb: 0.3,
+      foundersBuffDays: 7,
+      redirectToFirst: 5,
+    });
+    expect(bomb('Cherry Bomb').mechanics).toEqual([
+      { id: 'charges', value: 1, unit: '' },
+      { id: 'charges_on_3x_chance', value: 3, unit: '' },
+    ]);
   });
 
   it('keeps the World 1-2 bomb damage upgrades in one group', () => {

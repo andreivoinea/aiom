@@ -1,6 +1,6 @@
 // Generated from the local wiki dump by tools/wp-b1 (outside the repo); edit the generator, not this file.
 import { wikiSource } from '../schema/source';
-import type { Bomb, BombFiringMode } from './schema';
+import type { Bomb, BombFiringMode, BombRechargeWeights } from './schema';
 
 /**
  * Ids, export indices, damage multipliers and effect lines: User:Painezor/Bombs/Data. Cooldowns,
@@ -149,6 +149,10 @@ export const bombs = [
     baseCooldownSeconds: 330,
     baseDamageMultiplier: 5,
     unlock: 'Workshop',
+    mechanics: [
+      { id: 'charges', value: 1, unit: '' },
+      { id: 'charges_on_3x_chance', value: 3, unit: '' },
+    ],
   },
   {
     id: 'battery_bomb',
@@ -221,6 +225,15 @@ export type BombId = (typeof bombs)[number]['id'];
 
 /** Every bomb multiplier is capped at this many times (Bombs, Infinity Bomb note). */
 export const bombMultiplierCap = 99999;
+
+/** How Battery and D20 Bomb recharges pick the bombs they charge (Bombs, Battery Bomb note). */
+export const bombRechargeWeights = {
+  otherBomb: 1,
+  self: 0,
+  foundersBomb: 0.3,
+  foundersBuffDays: 7,
+  redirectToFirst: 5,
+} as const satisfies BombRechargeWeights;
 
 export const bombFiringModes = [
   { id: 'fire_slow', name: 'Fire Slow', intervalSeconds: 1.25 },

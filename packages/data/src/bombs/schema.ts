@@ -38,6 +38,21 @@ export const Bomb = Schema.Struct({
 });
 export type Bomb = typeof Bomb.Type;
 
+/**
+ * Battery and D20 Bomb recharges go to bombs by weight: `otherBomb` for each other unlocked bomb,
+ * `self` for the recharging bomb, and `foundersBomb` for the Founders Bomb while the 2x Game Speed
+ * buff has more than `foundersBuffDays` days left. Charges for a missing MEGABOMB or Transmuter
+ * Bomb go to the first `redirectToFirst` bombs.
+ */
+export const BombRechargeWeights = Schema.Struct({
+  otherBomb: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+  self: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+  foundersBomb: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+  foundersBuffDays: Positive,
+  redirectToFirst: Schema.Int.check(Schema.isGreaterThan(0)),
+});
+export type BombRechargeWeights = typeof BombRechargeWeights.Type;
+
 export const BombFiringMode = Schema.Struct({
   id: EntityId,
   name: Schema.NonEmptyString,
