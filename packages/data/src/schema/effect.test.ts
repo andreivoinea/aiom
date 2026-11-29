@@ -24,3 +24,16 @@ it('rejects an operator, unit or value outside the grammar', () => {
   expect(() => decode({ ...line, value: Number.NaN })).toThrow();
   expect(() => decode({ ...line, per: '' })).toThrow();
 });
+
+it('keeps the per divisor and rejects one that does not match the suffix', () => {
+  // Module:StatSource rev 32016 `parse`: `per_amt` is the leading number of the per suffix.
+  const base = { stat: 'Pickaxe Damage', operator: '+', value: 1, unit: '%' };
+  const line = { ...base, per: '250 Relics Opened', perAmount: 250 };
+  expect(decode(line)).toEqual(line);
+  expect(() => decode({ ...base, per: '250 Relics Opened' })).toThrow(/250/);
+  expect(() => decode({ ...line, perAmount: 25 })).toThrow(/250/);
+  expect(() => decode({ ...base, perAmount: 250 })).toThrow(
+    /needs a per suffix/,
+  );
+  expect(() => decode({ ...base, per: 'Apple', perAmount: 1 })).toThrow(/none/);
+});
