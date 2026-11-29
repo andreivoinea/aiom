@@ -1,3 +1,4 @@
+import type { SaveState } from '../user/store';
 import type { SyncState } from './session';
 import type { SyncStatus } from './sync';
 
@@ -16,6 +17,22 @@ export const statusText: Record<SyncStatus, string> = {
 };
 
 /**
+ * `paused` in a session that saves nothing (storage blocked, or #7's `kept`): the backup a pull
+ * needs can never be written, so retries never replace anything.
+ */
+const pausedWithoutStorage =
+  "Sync paused: AIOM is not saving in this browser, so it cannot back up what is here before your account's data replaces it. Sync stays paused in this tab: your account's data does not show here, and changes made here do not reach it.";
+
+/** The text for `status`, given whether this session saves to the browser. */
+export const syncStatusText = (
+  status: SyncStatus,
+  saving: SaveState,
+): string =>
+  status === 'paused' && (saving === 'blocked' || saving === 'kept')
+    ? pausedWithoutStorage
+    : statusText[status];
+
+/**
  * Statuses that also warn on every page: sync stays stopped until the user acts. Not `error`:
  * the next change retries.
  */
@@ -26,7 +43,10 @@ const warnEverywhere: ReadonlySet<SyncStatus> = new Set([
 ]);
 
 /** The warning for the banner on every page, if any. */
-export const syncWarning = (state: SyncState): string | undefined =>
+export const syncWarning = (
+  state: SyncState,
+  saving: SaveState = 'saved',
+): string | undefined =>
   state.kind === 'signed-in' && warnEverywhere.has(state.status)
-    ? statusText[state.status]
+    ? syncStatusText(state.status, saving)
     : undefined;

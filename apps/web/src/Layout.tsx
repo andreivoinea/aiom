@@ -75,7 +75,7 @@ export function Layout(props: ParentProps) {
       </header>
       <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         <StorageWarning />
-        <Warning text={syncWarning(sync.state())} />
+        <Warning text={syncWarning(sync.state(), user.saving())} />
         {props.children}
       </main>
     </div>
