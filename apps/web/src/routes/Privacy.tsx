@@ -278,7 +278,8 @@ export function Privacy() {
         <p>
           Your user page shows your stats, and your export is the text you took
           from the game. For a copy of the data AIOM holds about you, write to{' '}
-          <Owner text="contact address" />. You get{' '}
+          <Owner text="contact address" />. To show the account is yours:{' '}
+          <Owner text="how you show the account is yours" />. You get{' '}
           <Owner text="what a copy covers" /> as <Owner text="format" />,{' '}
           <Owner text="how it is sent" />, within <Owner text="time limit" />.
         </p>
