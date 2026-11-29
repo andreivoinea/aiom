@@ -128,3 +128,28 @@ export const trackPress = (): Press => {
     },
   };
 };
+
+/**
+ * Until `signal` aborts (`element` goes away), forgets the pointer hold on `press` when no click on
+ * `element` follows: the pointer is released off it, or cancelled.
+ */
+export const watchRelease = (
+  element: EventTarget,
+  press: Press,
+  signal: AbortSignal,
+) => {
+  document.addEventListener(
+    'pointerup',
+    (event) => {
+      if (!event.composedPath().includes(element)) press.abandon('pointer');
+    },
+    { signal },
+  );
+  document.addEventListener(
+    'pointercancel',
+    () => {
+      press.abandon('pointer');
+    },
+    { signal },
+  );
+};

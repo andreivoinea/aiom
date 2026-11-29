@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   checkImport,
   importExport,
@@ -16,6 +16,7 @@ import {
   settleConflict,
   type StatChange,
   trackPress,
+  watchRelease,
 } from './statSave';
 
 const id = 'player_level';
@@ -145,5 +146,35 @@ describe('trackPress', () => {
     press.start(150, 'key');
     press.abandon('key');
     expect(press.end(200)).toBe(200);
+  });
+});
+
+describe('watchRelease', () => {
+  // Node has no DOM: a bare EventTarget stands in for the document.
+  beforeEach(() => {
+    vi.stubGlobal('document', new EventTarget());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const clear = new EventTarget();
+  /** Pointer `pointerId`'s `type` event, over `clear` when `over` is set. */
+  const pointer = (type: string, pointerId: number, over = false) =>
+    Object.assign(new Event(type), {
+      pointerId,
+      composedPath: () => (over ? [clear] : []),
+    });
+
+  it('stops listening when Clear goes away', () => {
+    const abandon = vi.fn();
+    const mounted = new AbortController();
+    watchRelease(clear, { ...trackPress(), abandon }, mounted.signal);
+    document.dispatchEvent(pointer('pointercancel', 1));
+    expect(abandon).toHaveBeenCalledTimes(1);
+    // A synced import removes Clear during a press; its release comes later.
+    mounted.abort();
+    document.dispatchEvent(pointer('pointerup', 1));
+    document.dispatchEvent(pointer('pointercancel', 1));
+    expect(abandon).toHaveBeenCalledTimes(1);
   });
 });

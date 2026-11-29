@@ -10,6 +10,7 @@ import {
   createSignal,
   createUniqueId,
   For,
+  onCleanup,
   Show,
   useContext,
 } from 'solid-js';
@@ -40,6 +41,7 @@ import {
   settleConflict,
   type StatChange,
   trackPress,
+  watchRelease,
 } from './statSave';
 import { Section } from './Section';
 
@@ -60,29 +62,6 @@ const valueText = (value: StatValue | undefined) =>
   value === undefined ? 'not set' : formatStat(value);
 const changeText = (change: StatChange) =>
   valueText(change.kind === 'set' ? change.value : undefined);
-
-/** Calls `away` when the pointer pressing `element` is released off it or cancelled: no click. */
-const whenReleasedAway = (element: Element, away: () => void) => {
-  const released = new AbortController();
-  const options = { signal: released.signal };
-  document.addEventListener(
-    'pointerup',
-    (event) => {
-      released.abort();
-      if (!(event.target instanceof Node && element.contains(event.target)))
-        away();
-    },
-    options,
-  );
-  document.addEventListener(
-    'pointercancel',
-    () => {
-      released.abort();
-      away();
-    },
-    options,
-  );
-};
 
 /** A held Enter clicks again on each repeat: a prompt that asks again needs a new press. */
 const ignoreRepeat = (event: KeyboardEvent) => {
@@ -191,6 +170,42 @@ function StatRow(props: {
     // The prompt goes away: keep focus in this row. A prompt that asks again keeps it.
     if (result.kind !== 'conflict') field?.focus();
   };
+  /** Clear, while the value is manual. Its listeners and press go with it: no click can follow. */
+  const ClearButton = () => {
+    const mounted = new AbortController();
+    onCleanup(() => {
+      mounted.abort();
+      clearPress.abandon();
+    });
+    return (
+      <button
+        ref={(button) => {
+          watchRelease(button, clearPress, mounted.signal);
+        }}
+        type="button"
+        class={clearButton}
+        aria-label={`Clear ${props.definition.label}`}
+        onPointerDown={(event) => {
+          startPress(clearPress, event);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === ' ' || event.key === 'Enter')
+            startPress(clearPress, event);
+        }}
+        onBlur={() => {
+          // A mouse still down on Clear clicks it when released over it.
+          leave(clearPress, 'key');
+        }}
+        onClick={() => {
+          save({ kind: 'clear' }, clearPress.end(inUse()));
+          // The clicked button goes away: keep focus in this row.
+          field?.focus();
+        }}
+      >
+        Clear
+      </button>
+    );
+  };
   /** Clears the unused value a note names. */
   const clear = ({ key, field: saved }: UnusedManual) => {
     // Clearing never adds the stat to the export, so the row keeps or lacks its input.
@@ -280,32 +295,7 @@ function StatRow(props: {
             </select>
           </Show>
           <Show when={props.stat.source === 'manual'}>
-            <button
-              type="button"
-              class={clearButton}
-              aria-label={`Clear ${props.definition.label}`}
-              onPointerDown={(event) => {
-                startPress(clearPress, event);
-                whenReleasedAway(event.currentTarget, () => {
-                  clearPress.abandon('pointer');
-                });
-              }}
-              onKeyDown={(event) => {
-                if (event.key === ' ' || event.key === 'Enter')
-                  startPress(clearPress, event);
-              }}
-              onBlur={() => {
-                // A mouse still down on Clear clicks it when released over it.
-                leave(clearPress, 'key');
-              }}
-              onClick={() => {
-                save({ kind: 'clear' }, clearPress.end(inUse()));
-                // The clicked button goes away: keep focus in this row.
-                field?.focus();
-              }}
-            >
-              Clear
-            </button>
+            <ClearButton />
           </Show>
         </div>
       </Show>
