@@ -12,15 +12,19 @@ export const oreStatListings = [
   {
     stat: 'Triple Rock Chance',
     menus: [
-      { menu: 'Items', marker: '+', sources: [{ refs: ['Items#EyeOfNewt'] }] },
+      {
+        menu: 'Items',
+        stacking: 'add',
+        sources: [{ refs: ['Items#EyeOfNewt'] }],
+      },
       {
         menu: 'Relics',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Chests#RareRelic_TripleRockChance'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W1_TripleRockChance'] }],
       },
     ],
@@ -30,43 +34,69 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Prestige',
+        stacking: 'multiply',
         sources: [{ refs: ['Prestige#Artifacts_T1_OreSellPriceMultiplier'] }],
       },
       {
         menu: 'Relics',
+        stacking: 'multiply',
         sources: [{ refs: ['Chests#CommonRelic_OreSellPrice'] }],
       },
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Store#BallerSkinBundle'], marker: 'x' },
+          { refs: ['Store#BallerSkinBundle'], stacking: 'multiply' },
           { refs: ['Store#Gem Upgrades'] },
         ],
       },
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Skill-Tree#EasyProgressor'], marker: '+' },
-          { refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'], marker: 'x' },
+          { refs: ['Skill-Tree#EasyProgressor'], stacking: 'add' },
+          {
+            refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'],
+            stacking: 'multiply',
+          },
           { refs: ['Skill-Tree#PolychromePower'] },
         ],
       },
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [{ refs: ['Challenges#RegularReward_OreSellPrice'] }],
       },
-      { menu: 'Cards', sources: [{ refs: ['Cards#CardEffects_Misc_Julk'] }] },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Penguin_2'] }] },
-      { menu: 'Construct', sources: [{ refs: ['Construct#Salutem'] }] },
+      {
+        menu: 'Cards',
+        stacking: 'multiply',
+        sources: [{ refs: ['Cards#CardEffects_Misc_Julk'] }],
+      },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Penguin_2'] }],
+      },
+      {
+        menu: 'Construct',
+        stacking: 'multiply',
+        sources: [{ refs: ['Construct#Salutem'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W1_OreSellPrice'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W2_OreSellPrice'] }],
       },
-      { menu: 'Skins', sources: [{ refs: ['Skins#SkinReward5'] }] },
+      {
+        menu: 'Skins',
+        stacking: 'multiply',
+        sources: [{ refs: ['Skins#SkinReward5'] }],
+      },
     ],
   },
   {
@@ -74,12 +104,14 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Drones',
+        stacking: 'multiply',
         sources: [
           { refs: ['Drones#ElixirDroneBuffs_2xOre', 'Lootbugs#Buffs'] },
         ],
       },
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [
           { refs: ['Store#Perks', 'Store#Perk Bundles'] },
           { refs: ['Store#CraftmasterBundle'] },
@@ -87,52 +119,60 @@ export const oreStatListings = [
           { refs: ['Store#Founder Supply Drop'] },
         ],
       },
-      { menu: 'Misc', sources: [{ refs: ['Offline#Offline_Penalties'] }] },
+      {
+        menu: 'Misc',
+        stacking: 'multiply',
+        sources: [{ refs: ['Offline#Offline_Penalties'] }],
+      },
     ],
   },
   {
     stat: 'Golden Ore Chance',
     menus: [
-      { menu: 'Items', marker: '+', sources: [{ refs: ['Items#Lasagna'] }] },
+      {
+        menu: 'Items',
+        stacking: 'add',
+        sources: [{ refs: ['Items#Lasagna'] }],
+      },
       {
         menu: 'Store',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Store#GoldenOreBundle'] }],
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skill-Tree#IBuriedItHere'] }],
       },
       {
         menu: 'Challenges',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Challenges#tabber-Divine_2'] }],
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Nagini_2'] }],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Construct#Zuiqiang'], marker: '+' },
+          { refs: ['Construct#Zuiqiang'], stacking: 'add' },
           { refs: ['Construct#Kripp'] },
         ],
       },
       {
         menu: 'Stargazing',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Stargazing#Orion'], marker: '+' },
+          { refs: ['Stargazing#Orion'], stacking: 'add' },
           { refs: ['Stargazing#GoldenOreChance_SSUpgrade'] },
         ],
       },
       {
         menu: 'Contracts',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Contracts#Upgrades_W3_GoldenOreChance'] }],
       },
     ],
@@ -143,44 +183,73 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Items',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Items#Lasagna'], marker: 'x' },
+          { refs: ['Items#Lasagna'], stacking: 'multiply' },
           { refs: ['Items#GoldFlakeSteak'] },
         ],
       },
-      { menu: 'Store', sources: [{ refs: ['Store#GoldenOreBundle'] }] },
+      {
+        menu: 'Store',
+        stacking: 'multiply',
+        sources: [{ refs: ['Store#GoldenOreBundle'] }],
+      },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
           { refs: ['Cards#CardEffects_Misc_GoldenOre'] },
           { refs: ['Cards#CardEffects_Pets_Penguin'] },
         ],
       },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Nagini_2'] }] },
-      { menu: 'Construct', sources: [{ refs: ['Construct#Zuiqiang'] }] },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Nagini_2'] }],
+      },
+      {
+        menu: 'Construct',
+        stacking: 'multiply',
+        sources: [{ refs: ['Construct#Zuiqiang'] }],
+      },
       {
         menu: 'Stargazing',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Stargazing#Hercules'], marker: 'x' },
+          { refs: ['Stargazing#Hercules'], stacking: 'multiply' },
           { refs: ['Stargazing#GoldenOreMultiplier_SSUpgrade'] },
         ],
       },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#Upgrades_T2_LasagnaGoldenOreMulti'] }],
       },
-      { menu: 'Arcanist', sources: [{ refs: ['Arcanist#DraconicHoard'] }] },
+      {
+        menu: 'Arcanist',
+        stacking: 'multiply',
+        sources: [{ refs: ['Arcanist#DraconicHoard'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W3_GoldenOreMulti'] }],
       },
-      { menu: 'Misc', sources: [{ refs: ['Ores#Carpetite'] }] },
+      {
+        menu: 'Misc',
+        stacking: 'multiply',
+        sources: [{ refs: ['Ores#Carpetite'] }],
+      },
     ],
   },
   {
     stat: 'Rainbow Ore Chance',
     menus: [
-      { menu: 'Arcanist', sources: [{ refs: ['Arcanist#RainbowRoad'] }] },
+      {
+        menu: 'Arcanist',
+        stacking: 'multiply',
+        sources: [{ refs: ['Arcanist#RainbowRoad'] }],
+      },
     ],
   },
   {
@@ -189,13 +258,19 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [{ refs: ['Challenges#DivineReward_RainbowOreMulti'] }],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [{ refs: ['Cards#CardEffects_Misc_RainbowOre'] }],
       },
-      { menu: 'Arcanist', sources: [{ refs: ['Arcanist#RainbowRoad'] }] },
+      {
+        menu: 'Arcanist',
+        stacking: 'multiply',
+        sources: [{ refs: ['Arcanist#RainbowRoad'] }],
+      },
     ],
   },
   {
@@ -203,11 +278,12 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Relics',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Chests#MythicRelic_GoldenFloorChance'] }],
       },
       {
         menu: 'Misc',
+        stacking: 'multiply',
         sources: [
           { refs: ['Ores#Cyrogem'] },
           { refs: ['Ores#Impactium'] },
@@ -227,36 +303,52 @@ export const oreStatListings = [
     stat: 'Golden Floor Multiplier',
     base: { value: 5, unit: 'x' },
     menus: [
-      { menu: 'Drones', sources: [{ refs: ['Drones#Drone Buffs'] }] },
+      {
+        menu: 'Drones',
+        stacking: 'multiply',
+        sources: [{ refs: ['Drones#Drone Buffs'] }],
+      },
       {
         menu: 'Items',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Items#EyeOfNewt', 'Archaeology#Iris'], marker: 'x' },
+          {
+            refs: ['Items#EyeOfNewt', 'Archaeology#Iris'],
+            stacking: 'multiply',
+          },
           { refs: ['Items#YummyPizza'] },
         ],
       },
       {
         menu: 'Relics',
+        stacking: 'multiply',
         sources: [{ refs: ['Chests#EpicRelic_GoldenFloorMulti'] }],
       },
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [{ refs: ['Store#ProgressionBoosterBundle'] }],
       },
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Skill-Tree#PerfectGold'], marker: 'x' },
-          { refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'], marker: 'x' },
+          { refs: ['Skill-Tree#PerfectGold'], stacking: 'multiply' },
+          {
+            refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'],
+            stacking: 'multiply',
+          },
           { refs: ['Skill-Tree#LeprechaunsLegacy'] },
         ],
       },
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [{ refs: ['Challenges#ExtremeReward_GoldenFloorMultiplier'] }],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
           { refs: ['Cards#CardEffects_Misc_World1'] },
           { refs: ['Cards#CardEffects_Misc_Floor73'] },
@@ -266,24 +358,36 @@ export const oreStatListings = [
       },
       {
         menu: 'Pets',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Pets#tabber-Penguin_2'], marker: 'x' },
+          { refs: ['Pets#tabber-Penguin_2'], stacking: 'multiply' },
           { refs: ['Pets#tabber-Leprechaun_2'] },
           { refs: ['Pets#tabber-tabber-Penguin_2'] },
         ],
       },
-      { menu: 'Construct', sources: [{ refs: ['Construct#Caulwik'] }] },
-      { menu: 'Stargazing', sources: [{ refs: ['Stargazing#Gemini'] }] },
+      {
+        menu: 'Construct',
+        stacking: 'multiply',
+        sources: [{ refs: ['Construct#Caulwik'] }],
+      },
+      {
+        menu: 'Stargazing',
+        stacking: 'multiply',
+        sources: [{ refs: ['Stargazing#Gemini'] }],
+      },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#Upgrades_T1_GoldenFloorMultiplier'] }],
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W3_GoldenFloorMulti'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#tabber-World_2_Upgrades'] }],
       },
     ],
@@ -293,17 +397,17 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Items',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Items#RainbowLollipop'] }],
       },
       {
         menu: 'Relics',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Chests#DivineRelic_RainbowFloorChance'] }],
       },
       {
         menu: 'Store',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Store#PetTrainerBundle'] },
           { refs: ['Store#FounderT9'] },
@@ -311,7 +415,7 @@ export const oreStatListings = [
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Skill-Tree#OpticalPhenomenon'] },
           { refs: ['Skill-Tree#ImRunningOutOfCreativeNames'] },
@@ -319,53 +423,64 @@ export const oreStatListings = [
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Pets#tabber-Penguin_2'], marker: '+' },
-          { refs: ['Pets#tabber-Leprechaun_2'], marker: '+' },
+          { refs: ['Pets#tabber-Penguin_2'], stacking: 'add' },
+          { refs: ['Pets#tabber-Leprechaun_2'], stacking: 'add' },
           { refs: ['Pets#tabber-Leprechaun_2'] },
         ],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Construct#SalutenPlatinized'], marker: '+' },
+          { refs: ['Construct#SalutenPlatinized'], stacking: 'add' },
           { refs: ['Construct#Celio'] },
           { refs: ['Construct#Zuiqiang'] },
         ],
       },
       {
         menu: 'Fishing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Fishing#Upgrades_T1_RainbowFloorChance'] }],
       },
       {
         menu: 'Contracts',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Contracts#Upgrades_W3_RainbowFloorChance'] }],
       },
-      { menu: 'Floors', marker: '+', sources: [{ refs: ['Floors#WQ2'] }] },
+      { menu: 'Floors', stacking: 'add', sources: [{ refs: ['Floors#WQ2'] }] },
     ],
   },
   {
     stat: 'Rainbow Floor Multiplier',
     base: { value: 50, unit: 'x' },
     menus: [
-      { menu: 'Items', sources: [{ refs: ['Items#RainbowLollipop'] }] },
+      {
+        menu: 'Items',
+        stacking: 'multiply',
+        sources: [{ refs: ['Items#RainbowLollipop'] }],
+      },
       {
         menu: 'Relics',
+        stacking: 'multiply',
         sources: [{ refs: ['Chests#DivineRelic_RainbowFloorMulti'] }],
       },
-      { menu: 'Store', sources: [{ refs: ['Store#HalfWayBundle'] }] },
+      {
+        menu: 'Store',
+        stacking: 'multiply',
+        sources: [{ refs: ['Store#HalfWayBundle'] }],
+      },
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [
           { refs: ['Challenges#ExtremeReward_RainbowFloorMultiplier'] },
         ],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
           { refs: ['Cards#CardEffects_Misc_World2'] },
           { refs: ['Cards#CardEffects_Misc_Lute'] },
@@ -373,18 +488,29 @@ export const oreStatListings = [
           { refs: ['Cards#CardEffects_LegFish_RainbowTrout'] },
         ],
       },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Dino_2'] }] },
-      { menu: 'Stargazing', sources: [{ refs: ['Stargazing#Pisces'] }] },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Dino_2'] }],
+      },
+      {
+        menu: 'Stargazing',
+        stacking: 'multiply',
+        sources: [{ refs: ['Stargazing#Pisces'] }],
+      },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#tabber-Rainbow_Trout'] }],
       },
       {
         menu: 'Arcanist',
+        stacking: 'multiply',
         sources: [{ refs: ['Arcanist#ExchangeUpgrade_RainbowFloorMulti'] }],
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
           { refs: ['Upgrades#Upgrades_W2_RainbowFloorMulti'] },
           { refs: ['Upgrades#Upgrades_W4_RainbowFloorMulti'] },
@@ -392,10 +518,12 @@ export const oreStatListings = [
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W2_RainbowFloorMulti'] }],
       },
       {
         menu: 'Misc',
+        stacking: 'multiply',
         sources: [
           { refs: ['Ores#Carnivorian'] },
           { refs: ['Ores#Cognite'] },
@@ -410,7 +538,7 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Drones',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Drones#prismDrone'] },
           { refs: ['Drones#Drone_Suit_Upgrades'] },
@@ -418,17 +546,17 @@ export const oreStatListings = [
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skill-Tree#IBuriedItHere'] }],
       },
       {
         menu: 'Challenges',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Challenges#ExtremeReward_GalacticRainbowChance'] }],
       },
       {
         menu: 'Cards',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Cards#CardEffects_Pets_Nagini'] },
           { refs: ['Cards#CardEffects_Pets_Leprechaun'] },
@@ -436,58 +564,82 @@ export const oreStatListings = [
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Butterfly_2'] }],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Construct#Julk'], marker: '+' },
+          { refs: ['Construct#Julk'], stacking: 'add' },
           { refs: ['Construct#Kripp'] },
         ],
       },
       {
         menu: 'Stargazing',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Stargazing#Draco'], marker: '+' },
-          { refs: ['Stargazing#GalacticFloorChance_SSUpgrade'], marker: '+' },
+          { refs: ['Stargazing#Draco'], stacking: 'add' },
+          {
+            refs: ['Stargazing#GalacticFloorChance_SSUpgrade'],
+            stacking: 'add',
+          },
           { refs: ['Stargazing#BH5'] },
         ],
       },
       {
         menu: 'Archaeology',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Archaeology#Sisyphus'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Upgrades#Upgrades_W3_GalacticRainbowChance'], marker: '+' },
+          {
+            refs: ['Upgrades#Upgrades_W3_GalacticRainbowChance'],
+            stacking: 'add',
+          },
           { refs: ['Upgrades#Upgrades_W4_GalacticRainbowChance'] },
         ],
       },
-      { menu: 'Floors', marker: '+', sources: [{ refs: ['Floors#WQ13'] }] },
+      { menu: 'Floors', stacking: 'add', sources: [{ refs: ['Floors#WQ13'] }] },
     ],
   },
   {
     stat: 'Galactic Rainbow Floor Multiplier',
     base: { value: 10, unit: 'x' },
     menus: [
-      { menu: 'Cards', sources: [{ refs: ['Cards#CardEffects_Misc_World3'] }] },
+      {
+        menu: 'Cards',
+        stacking: 'multiply',
+        sources: [{ refs: ['Cards#CardEffects_Misc_World3'] }],
+      },
       {
         menu: 'Pets',
+        stacking: 'multiply',
         sources: [{ refs: ['Pets#tabber-Leprechaun_Quest_Skin'] }],
       },
-      { menu: 'Stargazing', sources: [{ refs: ['Stargazing#Draco'] }] },
-      { menu: 'Fishing', sources: [{ refs: ['Fishing#tabber-Megalodon'] }] },
+      {
+        menu: 'Stargazing',
+        stacking: 'multiply',
+        sources: [{ refs: ['Stargazing#Draco'] }],
+      },
+      {
+        menu: 'Fishing',
+        stacking: 'multiply',
+        sources: [{ refs: ['Fishing#tabber-Megalodon'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W4_GalacticFloorMulti'] }],
       },
-      { menu: 'Floors', sources: [{ refs: ['Floors#WQ27'] }] },
+      {
+        menu: 'Floors',
+        stacking: 'multiply',
+        sources: [{ refs: ['Floors#WQ27'] }],
+      },
     ],
   },
   {
@@ -495,21 +647,22 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Drones',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Drones#Drone_Suit_Buffs'] }],
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skill-Tree#MessWithTheBull'] }],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [{ refs: ['Cards#CardEffects_Drones_PrismDrone'] }],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Construct#LuteGilded'] },
           { refs: ['Construct#Kripp'] },
@@ -517,6 +670,7 @@ export const oreStatListings = [
       },
       {
         menu: 'Arcanist',
+        stacking: 'multiply',
         sources: [
           { refs: ['Arcanist#Prismism'] },
           { refs: ['Arcanist#ExchangeUpgrade_PrismaticFloorChance'] },
@@ -524,77 +678,138 @@ export const oreStatListings = [
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W4_PrismaticFloorChance'] }],
       },
-      { menu: 'Floors', marker: '+', sources: [{ refs: ['Floors#WQ8'] }] },
-      { menu: 'Misc', sources: [{ refs: ['Ores#Frogstone'] }] },
+      { menu: 'Floors', stacking: 'add', sources: [{ refs: ['Floors#WQ8'] }] },
+      {
+        menu: 'Misc',
+        stacking: 'multiply',
+        sources: [{ refs: ['Ores#Frogstone'] }],
+      },
     ],
   },
   {
     stat: 'Prismatic Galactic Floor Multi',
     base: { value: 1, unit: 'x' },
     menus: [
-      { menu: 'Drones', sources: [{ refs: ['Drones#Drone_Suit_Buffs'] }] },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Butterfly_2'] }] },
-      { menu: 'Construct', sources: [{ refs: ['Construct#Berty'] }] },
-      { menu: 'Archaeology', sources: [{ refs: ['Archaeology#Mnemosyne'] }] },
+      {
+        menu: 'Drones',
+        stacking: 'multiply',
+        sources: [{ refs: ['Drones#Drone_Suit_Buffs'] }],
+      },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Butterfly_2'] }],
+      },
+      {
+        menu: 'Construct',
+        stacking: 'multiply',
+        sources: [{ refs: ['Construct#Berty'] }],
+      },
+      {
+        menu: 'Archaeology',
+        stacking: 'multiply',
+        sources: [{ refs: ['Archaeology#Mnemosyne'] }],
+      },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W4_PrismaticFloorMulti'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W4_PrismaticFloorMulti'] }],
       },
     ],
   },
   {
     stat: 'Pizzas Eaten',
-    menus: [{ menu: 'Items', sources: [{ refs: ['Items#YummyPizza'] }] }],
+    menus: [
+      {
+        menu: 'Items',
+        stacking: 'multiply',
+        sources: [{ refs: ['Items#YummyPizza'] }],
+      },
+    ],
   },
   {
     stat: 'Steaks Eaten',
-    menus: [{ menu: 'Items', sources: [{ refs: ['Items#GoldFlakeSteak'] }] }],
+    menus: [
+      {
+        menu: 'Items',
+        stacking: 'multiply',
+        sources: [{ refs: ['Items#GoldFlakeSteak'] }],
+      },
+    ],
   },
   {
     stat: 'All Floor Multis (Gold, Rainbow, Galactic, Prismatic)',
     menus: [
-      { menu: 'Items', sources: [{ refs: ['Items#YummyPizza'] }] },
+      {
+        menu: 'Items',
+        stacking: 'multiply',
+        sources: [{ refs: ['Items#YummyPizza'] }],
+      },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
           { refs: ['Cards#CardEffects_Misc_World4'] },
           { refs: ['Cards#CardEffects_Misc_YummyPizza'] },
           { refs: ['Cards#CardEffects_Pets_Nagini'] },
         ],
       },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Nagini_2'] }] },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Nagini_2'] }],
+      },
       {
         menu: 'Construct',
+        stacking: 'multiply',
         sources: [
           { refs: ['Construct#Praed'] },
           { refs: ['Construct#Lute'] },
           { refs: ['Construct#LoopGilded'] },
         ],
       },
-      { menu: 'Stargazing', sources: [{ refs: ['Stargazing#Eridanus'] }] },
+      {
+        menu: 'Stargazing',
+        stacking: 'multiply',
+        sources: [{ refs: ['Stargazing#Eridanus'] }],
+      },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Fishing#Upgrades_T1_AllFloorMultiplier'], marker: 'x' },
+          {
+            refs: ['Fishing#Upgrades_T1_AllFloorMultiplier'],
+            stacking: 'multiply',
+          },
           { refs: ['Fishing#tabber-Rainbow_Trout'] },
         ],
       },
       {
         menu: 'Arcanist',
+        stacking: 'multiply',
         sources: [
           { refs: ['Arcanist#BombsBlessing'] },
           { refs: ['Arcanist#ExchangeUpgrade_AllFloorMulti'] },
         ],
       },
-      { menu: 'Floors', sources: [{ refs: ['Floors#WQ17'] }] },
-      { menu: 'Skins', sources: [{ refs: ['Skins#SkinReward17'] }] },
+      {
+        menu: 'Floors',
+        stacking: 'multiply',
+        sources: [{ refs: ['Floors#WQ17'] }],
+      },
+      {
+        menu: 'Skins',
+        stacking: 'multiply',
+        sources: [{ refs: ['Skins#SkinReward17'] }],
+      },
     ],
   },
   {
@@ -603,7 +818,7 @@ export const oreStatListings = [
     menus: [
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skill-Tree#MoreOreMoreProblems'] }],
       },
     ],
@@ -621,7 +836,7 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Prestige',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Prestige#Artifacts_T1_FreeCraftChance'] }],
       },
     ],
@@ -631,24 +846,24 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Skill-Tree',
-        marker: '+',
-        sources: [{ refs: ['Skill-Tree#OreEfficiency'], marker: '+' }],
+        stacking: 'add',
+        sources: [{ refs: ['Skill-Tree#OreEfficiency'], stacking: 'add' }],
       },
       {
         menu: 'Challenges',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Challenges#RegularReward_DoubleCraftChance'] }],
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Axolotl_2'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_DoubleCraftChance'], marker: '+' },
+          { refs: ['Upgrades#Upgrades_W1_DoubleCraftChance'], stacking: 'add' },
         ],
       },
     ],
@@ -658,21 +873,22 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Prestige',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Prestige#Artifacts_T1_TripleCraftChance'] }],
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skill-Tree#HeftyHammers'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W1_TripleCraftChance'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W1_TripleCraftChance'] }],
       },
     ],
@@ -682,7 +898,7 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Relics',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Chests#LegendaryRelic_5xCraftChance'] }],
       },
     ],
@@ -692,16 +908,16 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Store',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Store#CraftmasterBundle'], marker: '+' },
-          { refs: ['Store#Founders Bundle'], marker: '+' },
+          { refs: ['Store#CraftmasterBundle'], stacking: 'add' },
+          { refs: ['Store#Founders Bundle'], stacking: 'add' },
           { refs: ['Store#FounderT3'] },
         ],
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Skill-Tree#Skills'] },
           { refs: ['Skill-Tree#ImRunningOutOfCreativeNames'] },
@@ -709,16 +925,17 @@ export const craftingStatListings = [
       },
       {
         menu: 'Fishing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Fishing#Upgrades_T1_10xCraftChance'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W3_10xCraftChance'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W1_10xCraftChance'] }],
       },
     ],
@@ -728,7 +945,7 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Relics',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Chests#MythicRelic_20xCraftChance'] }],
       },
     ],
@@ -738,27 +955,27 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Store',
-        marker: '+',
-        sources: [{ refs: ['Store#CraftmasterBundle'], marker: '+' }],
+        stacking: 'add',
+        sources: [{ refs: ['Store#CraftmasterBundle'], stacking: 'add' }],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Construct#Julk'] }],
       },
       {
         menu: 'Stargazing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Stargazing#Orion'] }],
       },
       {
         menu: 'Fishing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Fishing#Upgrades_T2_100xCraftChance'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W3_100xCraftChance'] }],
       },
     ],
@@ -768,14 +985,17 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Prestige',
+        stacking: 'multiply',
         sources: [{ refs: ['Prestige#Artifacts_T4_BarOutputMultiplier'] }],
       },
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [{ refs: ['Store#Perks', 'Store#Perk_Bundles'] }],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
           { refs: ['Cards#CardEffects_Pets_Axolotl'] },
           { refs: ['Cards#CardEffects_LegFish_Laviathan'] },
@@ -783,11 +1003,24 @@ export const craftingStatListings = [
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [{ refs: ['Upgrades#Upgrades_W2_BarOutputMultiplier'] }],
       },
-      { menu: 'Obelisk', sources: [{ refs: ['Obelisk#OBReward21'] }] },
-      { menu: 'Floors', sources: [{ refs: ['Floors#WQ28'] }] },
-      { menu: 'Misc', sources: [{ refs: ['Offline#Offline_Penalties'] }] },
+      {
+        menu: 'Obelisk',
+        stacking: 'multiply',
+        sources: [{ refs: ['Obelisk#OBReward21'] }],
+      },
+      {
+        menu: 'Floors',
+        stacking: 'multiply',
+        sources: [{ refs: ['Floors#WQ28'] }],
+      },
+      {
+        menu: 'Misc',
+        stacking: 'multiply',
+        sources: [{ refs: ['Offline#Offline_Penalties'] }],
+      },
     ],
   },
   {
@@ -795,11 +1028,12 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Challenges',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Challenges#RegularReward_BarUpgradeCosts'] }],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W1_UpgradeBarCost'] }],
       },
     ],
@@ -809,30 +1043,30 @@ export const craftingStatListings = [
     menus: [
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Skill-Tree#MoreOreMoreProblems'], marker: '+' },
+          { refs: ['Skill-Tree#MoreOreMoreProblems'], stacking: 'add' },
           { refs: ['Skill-Tree#ImRunningOutOfCreativeNames'] },
         ],
       },
       {
         menu: 'Challenges',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Challenges#RegularReward_BarCraftCosts'] }],
       },
       {
         menu: 'Cards',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Cards#CardEffects_Pets_Axolotl'] }],
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Axolotl_2'] }],
       },
       {
         menu: 'Stargazing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Stargazing#Aquarius'] }],
       },
     ],
