@@ -1,0 +1,132 @@
+import { Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { StatMenuEntry } from '../schema/stat-menu';
+import { WikiSource } from '../schema/wiki';
+import * as itemData from './items';
+import * as offline from './offline';
+import {
+  GoldenItem,
+  Item,
+  ItemUpgrade,
+  OfflineConstants,
+  OfflineMultiplier,
+  Sticker,
+} from './schema';
+import * as stickerStats from './stats-stickers';
+import * as stickers from './stickers';
+
+const decodes = (schema: Schema.ConstraintDecoder<unknown>, value: unknown) => {
+  expect(() => Schema.decodeUnknownSync(schema)(value)).not.toThrow();
+};
+
+function byId<T extends { readonly id: string }>(
+  rows: readonly T[],
+  id: string,
+): T {
+  const row = rows.find((r) => r.id === id);
+  if (row === undefined) throw new Error(`no row ${id}`);
+  return row;
+}
+
+describe('item, sticker and offline data decodes', () => {
+  it('sources', () => {
+    for (const s of [
+      itemData.source,
+      stickers.source,
+      offline.source,
+      stickerStats.source,
+    ]) {
+      expect(Schema.decodeUnknownSync(WikiSource)(s)).toEqual(s);
+    }
+  });
+
+  it('tables', () => {
+    decodes(Schema.Array(Item), itemData.items);
+    decodes(Schema.Array(GoldenItem), itemData.goldenItems);
+    decodes(Schema.Array(ItemUpgrade), itemData.itemUpgrades);
+    decodes(Schema.Array(Sticker), stickers.stickers);
+    decodes(Schema.Array(OfflineMultiplier), offline.offlineMultipliers);
+    decodes(OfflineConstants, offline.offlineConstants);
+    decodes(Schema.Array(StatMenuEntry), stickerStats.stickerStatMenus);
+  });
+
+  it('references existing items and unique ids', () => {
+    const ids = itemData.items.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const ref of [
+      ...itemData.goldenItems.map((g) => g.item),
+      ...itemData.itemUpgrades.map((u) => u.item),
+    ]) {
+      expect(ids).toContain(ref);
+    }
+  });
+});
+
+// Items rev 32059, Stickers rev 31650, Offline rev 31039.
+describe('item, sticker and offline values match the wiki', () => {
+  it('tiers hold 14, 7, 4 and 4 items', () => {
+    const count = (tier: number) =>
+      itemData.items.filter((i) => i.tier === tier).length;
+    expect([1, 2, 3, 4].map(count)).toEqual([14, 7, 4, 4]);
+  });
+
+  it('item rows', () => {
+    expect(byId(itemData.items, 'apple')).toMatchObject({
+      effects: [
+        { effect: { stat: 'Pickaxe Crit Chance', operation: 'add', gain: 10 } },
+      ],
+      duration: 90,
+      chestChance: 16,
+    });
+    expect(byId(itemData.items, 'hamburger').effects[0]).toEqual({
+      effect: { stat: 'Pickaxe Damage', operation: 'multiply', gain: 2 },
+      maxGain: 7.64,
+    }); // 3.00-8.64x
+    expect(byId(itemData.items, 'sushi').grants).toEqual([
+      { resource: 'Fishing Ticks', amount: 90, maxAmount: 179 },
+    ]);
+    expect(byId(itemData.items, 'lootbug_lantern').effects[1]).toMatchObject({
+      permanentCap: 25,
+    });
+    expect(byId(itemData.items, 'charge_magnet').duration).toBeNull();
+  });
+
+  it('golden items', () => {
+    expect(byId(itemData.goldenItems, 'golden_yummy_pizza')).toMatchObject({
+      item: 'yummy_pizza',
+      unlockMenu: 'Floors',
+    });
+  });
+
+  it('stickers', () => {
+    expect(stickers.stickers).toHaveLength(12);
+    expect(byId(stickers.stickers, 'gem')).toMatchObject({
+      stat: '10x Gems from Gifts Chance',
+      perSticker: 0.5,
+      max: 75,
+    });
+    expect(byId(stickers.stickers, 'sushi').unlock?.criteria).toEqual([
+      {
+        criteriaMenu: 'Obelisk',
+        criteriaId: 'Level',
+        operator: '>=',
+        criterion: 37,
+      },
+    ]);
+  });
+
+  it('offline', () => {
+    expect(offline.offlineMultipliers).toEqual([
+      { system: 'Ore Income', multiplier: 0.92 },
+      { system: 'Bar Output', multiplier: 0.92 },
+      { system: 'All Star Multiplier', multiplier: 0.85 },
+      { system: 'Vein Income', multiplier: 0.85 },
+    ]);
+    expect(offline.offlineConstants).toMatchObject({
+      maxHours: 12,
+      maxHoursFounder: 24,
+      itemChestsPerHour: 0.3,
+      relicChestsPerHour: 0.1,
+    });
+  });
+});
