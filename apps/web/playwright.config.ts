@@ -6,8 +6,12 @@ const port = Number(process.env.E2E_PORT ?? '4173');
 // process, and Chromium's first popup sign-in hung because that iframe's script never loaded.
 const baseURL = `http://127.0.0.1:${String(port)}`;
 
-/** The specs in `testDir`, against the app as `build` builds it. */
-export const e2eConfig = (testDir: string, build: string) =>
+/** The specs in `testDir`, against the app as `build` builds it; `env` overrides the shell's. */
+export const e2eConfig = (
+  testDir: string,
+  build: string,
+  env: Record<string, string> = {},
+) =>
   defineConfig({
     testDir,
     forbidOnly: Boolean(process.env.CI),
@@ -18,6 +22,7 @@ export const e2eConfig = (testDir: string, build: string) =>
       url: baseURL,
       // Never test a server this run did not start; a busy port fails via --strictPort.
       reuseExistingServer: false,
+      env,
     },
   });
 
