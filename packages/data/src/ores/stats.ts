@@ -304,6 +304,7 @@ export const oreStatListings: readonly StatListing[] = [
   {
     stat: 'Golden Floor Multiplier',
     base: { value: 5, unit: 'x' },
+    factoredIn: ['All Floor Multi'],
     menus: [
       {
         menu: 'Drones',
@@ -461,6 +462,7 @@ export const oreStatListings: readonly StatListing[] = [
   {
     stat: 'Rainbow Floor Multiplier',
     base: { value: 50, unit: 'x' },
+    factoredIn: ['All Floor Multi'],
     menus: [
       {
         menu: 'Items',
@@ -615,6 +617,7 @@ export const oreStatListings: readonly StatListing[] = [
   {
     stat: 'Galactic Rainbow Floor Multiplier',
     base: { value: 10, unit: 'x' },
+    factoredIn: ['All Floor Multi'],
     menus: [
       {
         menu: 'Cards',
@@ -698,6 +701,7 @@ export const oreStatListings: readonly StatListing[] = [
   {
     stat: 'Prismatic Galactic Floor Multi',
     base: { value: 1, unit: 'x' },
+    factoredIn: ['All Floor Multi'],
     menus: [
       {
         menu: 'Drones',

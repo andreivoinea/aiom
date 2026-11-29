@@ -131,6 +131,12 @@ export const StatListing = Schema.Struct({
       unit: Schema.optionalKey(Schema.Literals(['', 'x', '%'])),
     }),
   ),
+  /**
+   * Stats the page says are factored into the displayed amount, as it names them: All Stonks
+   * Multi on the Stonks multipliers (Stats/Chests rev 30618), All Floor Multi on the floor
+   * multipliers (Stats/Ore rev 32127). The stat is the listing's value times each of theirs.
+   */
+  factoredIn: Schema.optionalKey(Schema.NonEmptyArray(Schema.NonEmptyString)),
   menus: Schema.Array(StatListingMenu),
 });
 export type StatListing = typeof StatListing.Type;
