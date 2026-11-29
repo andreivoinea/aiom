@@ -6,22 +6,19 @@ import { Schema } from 'effect';
 // base/add/mul/post/set. Gain-list tiers must be resolved into a StatSource by the caller
 // (bypassing effectAt); `post` is not supported.
 
-/**
- * - `add`: added to the stat's base.
- * - `multiply`: multiplies the total. Multipliers sharing a `group` (a game menu) add their
- *   bonuses first: 1.5 and 1.5 in one group give 2, in two groups 2.25 (Stats page).
- * - `set`: replaces the result.
- */
-export const StatOperation = Schema.Literals(['add', 'multiply', 'set']);
-export type StatOperation = typeof StatOperation.Type;
-
 const stat = Schema.NonEmptyString;
 /** `group` is read only by `multiply`, so other operations reject it instead of ignoring it. */
 const noGroup = Schema.optionalKey(Schema.Never);
 /** Ungrouped multipliers each multiply on their own. */
 const group = Schema.optionalKey(Schema.NonEmptyString);
 
-/** One contribution to a stat, already resolved: an amount, a factor, or the set value. */
+/**
+ * One contribution to a stat, already resolved:
+ * - `add`: added to the stat's base.
+ * - `multiply`: multiplies the total. Multipliers sharing a `group` (a game menu) add their
+ *   bonuses first: 1.5 and 1.5 in one group give 2, in two groups 2.25 (Stats page).
+ * - `set`: replaces the result.
+ */
 export const StatSource = Schema.Union([
   Schema.Struct({
     stat,
