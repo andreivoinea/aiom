@@ -811,7 +811,7 @@ export const bombStatListings = [
       {
         menu: 'Workshop',
         stacking: 'multiply',
-        sources: [{ refs: ['Workshop#Upgrades_W1_ChainBombAmount'] }],
+        sources: [{ refs: ['Workshop#Upgrades_W1_MegaBombDamage'] }],
       },
     ],
   },

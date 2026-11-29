@@ -17,6 +17,12 @@ const bomb = (sourceId: string): Bomb => {
   if (found === undefined) throw new Error(`no bomb ${sourceId}`);
   return found;
 };
+const listing = (stat: string): StatListing => {
+  const listings: readonly StatListing[] = bombStatListings;
+  const found = listings.find((l) => l.stat === stat);
+  if (found === undefined) throw new Error(`no listing ${stat}`);
+  return found;
+};
 
 describe('bombs', () => {
   it('decodes every table and source', () => {
@@ -110,5 +116,20 @@ describe('bombs', () => {
       stacking: 'multiply',
     });
     expect(upgrades?.slice(1).every((s) => !('group' in s))).toBe(true);
+  });
+
+  it('corrects the Megabomb Damage link to its Workshop upgrade', () => {
+    // Stats/Bombs-Unlisted rev 31416 links World 1: Megabomb Damage to the Chain Bomb Amount
+    // anchor; Workshop rev 31670 has it at Upgrades_W1_MegaBombDamage (D29).
+    expect(listing('Megabomb Damage').menus).toEqual([
+      {
+        menu: 'Workshop',
+        stacking: 'multiply',
+        sources: [{ refs: ['Workshop#Upgrades_W1_MegaBombDamage'] }],
+      },
+    ]);
+    expect(listing('Chain Bomb Amount').menus[0]?.sources).toEqual([
+      { refs: ['Workshop#Upgrades_W1_ChainBombAmount'] },
+    ]);
   });
 });
