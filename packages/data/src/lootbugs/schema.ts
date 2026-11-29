@@ -39,6 +39,8 @@ export const LootbugBuff = Schema.Struct({
   gemCost: Schema.optionalKey(Positive),
   weight: Count,
   weightChanges: Schema.optionalKey(Schema.Array(WeightChange)),
+  /** A later weight the page gives (`20-0`) without saying when it applies. */
+  laterWeight: Schema.optionalKey(Count),
   /** When the buff is in the pool. Absent: always. */
   requirement: Schema.optionalKey(Requirement),
 });

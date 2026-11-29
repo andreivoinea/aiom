@@ -76,6 +76,10 @@ describe('lootbug and lootfrog values match the wiki', () => {
       reward: { kind: 'resource', resource: 'Gems', amount: 2 },
       weight: 30,
     });
+    expect(byId(bugs.lootbugBuffs, 'free_cherry_charges')).toMatchObject({
+      weight: 20,
+      laterWeight: 0, // `20-0`, no condition stated
+    });
     expect(byId(bugs.lootbugBuffs, 'gem_fishing_ticks')).toMatchObject({
       reward: { amount: 12 },
       gemCost: 35,

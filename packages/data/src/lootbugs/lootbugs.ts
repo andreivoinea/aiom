@@ -47,6 +47,7 @@ export const lootbugBuffs = [
     name: 'Cherry Charges',
     reward: { kind: 'resource', resource: 'Cherry Bomb Charges', amount: 10 },
     weight: 20,
+    laterWeight: 0,
     requirement: {
       mode: 'AND',
       criteria: [
