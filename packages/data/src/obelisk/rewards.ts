@@ -3,7 +3,7 @@
 import type { WikiSource } from '../schema/source';
 import type { ObeliskReward } from './schema';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Obelisk',
     revid: 32644,
@@ -11,10 +11,10 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: '2.2.23',
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /** One row per Obelisk level: gems plus two rewards (Obelisk "Obelisk Rewards"). */
-export const obeliskRewards = [
+export const obeliskRewards: readonly ObeliskReward[] = [
   {
     obelisk: 1,
     gems: 100,
@@ -764,4 +764,4 @@ export const obeliskRewards = [
       },
     ],
   },
-] as const satisfies readonly ObeliskReward[];
+];

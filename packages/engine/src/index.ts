@@ -7,6 +7,7 @@ export * from './core/round';
 export * from './core/cost';
 export * from './core/piecewise';
 export * from './core/stat';
+export * from './core/stat-key';
 export * from './core/requirement';
 
 export {
@@ -75,3 +76,5 @@ export * from './cards';
 export * from './pets';
 
 export * from './skill-tree';
+
+export * from './stats';

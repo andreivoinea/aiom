@@ -7,7 +7,7 @@ export const pickaxeStatListingsSources = [
 ] as const;
 
 /** Stats/Pickaxe: 11 stats. */
-export const pickaxeStatListings = [
+export const pickaxeStatListings: readonly StatListing[] = [
   {
     stat: 'Pickaxe Damage',
     menus: [
@@ -440,4 +440,4 @@ export const pickaxeStatListings = [
     base: { value: 3, unit: 'x' },
     menus: [],
   },
-] as const satisfies readonly StatListing[];
+];

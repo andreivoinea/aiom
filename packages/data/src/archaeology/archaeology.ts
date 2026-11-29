@@ -23,7 +23,7 @@ export const archaeologyDataSource = wikiSource(
 );
 
 /** Block types, by `jsonIndex` order of the data page. */
-export const archBlocks = [
+export const archBlocks: readonly ArchBlock[] = [
   {
     id: 't1_dirt',
     sourceId: 'T1Dirt',
@@ -388,9 +388,9 @@ export const archBlocks = [
     xp: 540,
     fragments: 0.08,
   },
-] as const satisfies readonly ArchBlock[];
+];
 
-export const archSkills = [
+export const archSkills: readonly ArchSkill[] = [
   {
     id: 'strength',
     sourceId: 'Strength',
@@ -468,9 +468,9 @@ export const archSkills = [
     ],
     unlockAscension: 2,
   },
-] as const satisfies readonly ArchSkill[];
+];
 
-export const archAbilities = [
+export const archAbilities: readonly ArchAbility[] = [
   {
     id: 'enrage',
     sourceId: 'Enrage',
@@ -500,9 +500,9 @@ export const archAbilities = [
     ],
     onCastEffects: [],
   },
-] as const satisfies readonly ArchAbility[];
+];
 
-export const archUpgrades = [
+export const archUpgrades: readonly ArchUpgrade[] = [
   {
     id: 'arch_upgrade_0',
     sourceId: 'ArchUpgrade0',
@@ -1563,9 +1563,9 @@ export const archUpgrades = [
       ],
     },
   },
-] as const satisfies readonly ArchUpgrade[];
+];
 
-export const archIdols = [
+export const archIdols: readonly ArchIdol[] = [
   {
     id: 'athena',
     sourceId: 'Athena',
@@ -1580,6 +1580,7 @@ export const archIdols = [
         value: 1,
         unit: '%',
         per: 'Apple',
+        itemUpgrade: true,
       },
       {
         stat: 'Super Star Chance',
@@ -1587,6 +1588,7 @@ export const archIdols = [
         value: 0.05,
         unit: '%',
         per: 'Primal Meat',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -1618,6 +1620,7 @@ export const archIdols = [
         value: 0.1,
         unit: '%',
         per: 'Rock Cake',
+        itemUpgrade: true,
       },
       {
         stat: 'Bomb Ultra Crit Chance',
@@ -1625,6 +1628,7 @@ export const archIdols = [
         value: 0.1,
         unit: '%',
         per: 'Rock Cake',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -1657,6 +1661,7 @@ export const archIdols = [
         value: 2,
         unit: '%',
         per: 'Strawberries',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -1687,6 +1692,7 @@ export const archIdols = [
         value: 0.4,
         unit: '%',
         per: 'Bread',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -1810,6 +1816,7 @@ export const archIdols = [
         value: 0.25,
         unit: '%',
         per: 'Eye of Newt',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -1888,6 +1895,7 @@ export const archIdols = [
         value: 0.25,
         unit: '',
         per: 'Pike',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -1920,6 +1928,7 @@ export const archIdols = [
         value: 0.1,
         unit: '%',
         per: 'Ice Cream',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -1982,6 +1991,7 @@ export const archIdols = [
         value: 0.1,
         unit: '%',
         per: 'Banana Coffee',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -2147,6 +2157,7 @@ export const archIdols = [
         value: 1.002,
         unit: 'x',
         per: 'Rainbow Lollipop',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [],
@@ -2360,6 +2371,7 @@ export const archIdols = [
         value: 0.015,
         unit: '%',
         per: 'Drone Juice',
+        itemUpgrade: true,
       },
     ],
     firstEffects: [
@@ -2732,45 +2744,45 @@ export const archIdols = [
       ],
     },
   },
-] as const satisfies readonly ArchIdol[];
+];
 
-export const idolTokenWeights = [
+export const idolTokenWeights: readonly IdolTokenWeight[] = [
   { rarity: 'Common', percent: 29 },
   { rarity: 'Rare', percent: 23 },
   { rarity: 'Epic', percent: 18 },
   { rarity: 'Legendary', percent: 14 },
   { rarity: 'Mythic', percent: 9 },
   { rarity: 'Divine', percent: 7 },
-] as const satisfies readonly IdolTokenWeight[];
+];
 
-export const archMods = [
+export const archMods: readonly ArchMod[] = [
   { id: 'exp_mod', min: 3, max: 5, unit: 'x' },
   { id: 'loot_mod', min: 2, max: 5, unit: 'x' },
   { id: 'speed_mod', min: 10, max: 110, unit: 'attacks' },
   { id: 'stamina_mod', min: 3, max: 10, unit: 'stamina' },
-] as const satisfies readonly ArchMod[];
+];
 
 /** Upgrade prices at each ascension relative to Ascension 0; idols are not affected. */
-export const archAscensionCostFactors = {
+export const archAscensionCostFactors: ArchAscensionCostFactors = {
   gems: [1, 25, 50],
   fragments: [1, 5, 10],
   gemMaxCostAtAscension0: 1000,
-} as const satisfies ArchAscensionCostFactors;
+};
 
 /** Caps on the Glimmering Geoduck fragment bonus, by ascension. */
-export const geoduckFragmentCaps = [
+export const geoduckFragmentCaps: readonly GeoduckFragmentCap[] = [
   { ascension: 1, percent: 50, mythicChests: 200 },
   { ascension: 2, percent: 75, mythicChests: 300 },
-] as const satisfies readonly GeoduckFragmentCap[];
+];
 
 /** Opening the Archaeology menu. */
-export const archUnlock = {
+export const archUnlock: Requirement = {
   mode: 'AND',
   criteria: [{ criteriaId: 'Obelisk Level', operator: '>=', criterion: 30 }],
-} as const satisfies Requirement;
+};
 
 /** Ascending to 1 and to 2. */
-export const archAscensionUnlocks = [
+export const archAscensionUnlocks: readonly [Requirement, Requirement] = [
   {
     mode: 'AND',
     criteria: [
@@ -2796,4 +2808,4 @@ export const archAscensionUnlocks = [
       },
     ],
   },
-] as const satisfies readonly [Requirement, Requirement];
+];

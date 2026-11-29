@@ -37,7 +37,7 @@ describe('workshop data', () => {
       workshopUpgrades.map((u) => u.jsonIndex).toSorted((a, b) => a - b),
     ).toEqual(Array.from({ length: 37 }, (_, i) => i));
     // Guides/Working With ExportStats: W3 Bomb Damage is game 18 but json 21.
-    expect(workshopUpgrades[18].id).toBe('w3_bomb_damage');
+    expect(workshopUpgrades[18]?.id).toBe('w3_bomb_damage');
     expect(byId.get('w3_bomb_damage')?.jsonIndex).toBe(21);
     expect(byId.get('w4_veinseeker_drone_grade_cap')?.jsonIndex).toBe(31);
   });

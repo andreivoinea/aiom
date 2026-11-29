@@ -33,6 +33,17 @@ describe('skill tree', () => {
     expect(skill('this_is_gonna_take_a_while').jsonIndex).toBe(41);
   });
 
+  it('prices Arsenal above All-Round Bomber and Easy Progressor above Wait My Crits', () => {
+    // Owner in-game, 2026-11-29 (D38), from memory; Skill-Tree rev 32714 costs 3 and 2 each.
+    const base = (id: string) => skill(id).cost.resources[0].base;
+    expect(base('arsenal_advancement')).toBeGreaterThan(
+      base('all_round_bomber'),
+    );
+    expect(base('easy_progressor')).toBeGreaterThan(
+      base('wait_my_crits_can_crit'),
+    );
+  });
+
   it('takes costs, obelisk levels and values from the article', () => {
     // Skill-Tree rev 32714: All-Round Bomber costs 2 (the data pages say 3).
     expect(skill('all_round_bomber').cost.resources).toEqual([

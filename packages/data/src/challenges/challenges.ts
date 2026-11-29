@@ -3,7 +3,7 @@
 import type { WikiSource } from '../schema/source';
 import type { Challenge, ChallengeReward } from './schema';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Challenges',
     revid: 32089,
@@ -18,13 +18,13 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: null,
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /**
  * The 100 challenges: Regular 1–49, Extreme 1–26, Divine 1–25, numbered 1–100 overall
  * (`statsNumber`, as the Stats page counts them). Hints are left out.
  */
-export const challenges = [
+export const challenges: readonly Challenge[] = [
   {
     id: 'regular_1',
     tier: 'regular',
@@ -725,13 +725,13 @@ export const challenges = [
     statsNumber: 100,
     task: 'Break 67 Ultra Shiny Necrotic Essence Blocks',
   },
-] as const satisfies readonly Challenge[];
+];
 
 /**
  * The 52 challenge rewards in `challenge_upgrades_array` order (Regular 0–17, Extreme 18–26,
  * Divine 27–51). Each level costs `coinCost` coins of the tier.
  */
-export const challengeRewards = [
+export const challengeRewards: readonly ChallengeReward[] = [
   {
     id: 'regular_bar_upgrade_costs',
     sourceId: 'Regular:Bar Upgrade Costs',
@@ -1491,7 +1491,7 @@ export const challengeRewards = [
     minChallenges: 25,
     effects: [{ stat: 'All Shiny Essence Loot', operation: 'add', gain: 2 }],
   },
-] as const satisfies readonly ChallengeReward[];
+];
 
 /** Coins a completed challenge awards, in its tier's coin. */
 export const challengeCoinsPerCompletion = 10 as const satisfies number;

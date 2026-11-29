@@ -251,7 +251,7 @@ describe('archaeology spot checks', () => {
       toStage: null,
       percent: { dirt: 13.5, divine: 6.67 },
     });
-    expect(blockSpawnChances[0].percent).toEqual({
+    expect(blockSpawnChances[0]?.percent).toEqual({
       dirt: 28.57,
       common: 14.29,
     });

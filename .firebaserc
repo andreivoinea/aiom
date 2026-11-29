@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-aiom"
+    "default": "demo-aiom",
+    "prod": "aiom-544da"
   }
 }

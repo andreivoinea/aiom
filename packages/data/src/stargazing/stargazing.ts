@@ -18,7 +18,7 @@ export const stargazingDataSource = wikiSource(
   null,
 );
 
-export const stars = [
+export const stars: readonly Star[] = [
   {
     id: 'aries',
     sourceId: 'Aries',
@@ -320,9 +320,9 @@ export const stars = [
       { stat: 'Arcanist Spell Power', operator: '+', value: 0.25, unit: '%' },
     ],
   },
-] as const satisfies readonly Star[];
+];
 
-export const stargazingUpgrades = [
+export const stargazingUpgrades: readonly StargazingUpgrade[] = [
   {
     id: 'stargazing_upgrade_0',
     sourceId: 'StargazingUpgrade0',
@@ -557,9 +557,9 @@ export const stargazingUpgrades = [
       ],
     },
   },
-] as const satisfies readonly StargazingUpgrade[];
+];
 
-export const superStarUpgrades = [
+export const superStarUpgrades: readonly StargazingUpgrade[] = [
   {
     id: 'super_star_upgrade_0',
     sourceId: 'SuperStarUpgrade0',
@@ -918,9 +918,9 @@ export const superStarUpgrades = [
       ],
     },
   },
-] as const satisfies readonly StargazingUpgrade[];
+];
 
-export const blackHoleBonuses = [
+export const blackHoleBonuses: readonly BlackHoleBonus[] = [
   {
     id: 'black_hole_1',
     sourceId: 'BlackHole1',
@@ -1252,16 +1252,16 @@ export const blackHoleBonuses = [
     veinCost: { min: 2.57758717385021e19, max: 3.4873238234444e19 },
     starCost: { min: 1.03103486953997e17, max: 1.39492952937761e17 },
   },
-] as const satisfies readonly BlackHoleBonus[];
+];
 
-export const blackHoleCostPools = {
+export const blackHoleCostPools: BlackHoleCostPools = {
   vein: { first: 'Stone Vein', last: 'Neon Vein' },
   earlyStar: { first: 'Aries', last: 'Pisces' },
   lateStar: { first: 'Ophiuchus', last: 'Cetus' },
-} as const satisfies BlackHoleCostPools;
+};
 
 /** Star levels from 2 (level 1 is the unlock) up to the highest cap. */
-export const starCosts = [
+export const starCosts: readonly StargazingCost[] = [
   {
     for: 'aries',
     cost: {
@@ -1596,9 +1596,9 @@ export const starCosts = [
       rounding: 'floor',
     },
   },
-] as const satisfies readonly StargazingCost[];
+];
 
-export const stargazingUpgradeCosts = [
+export const stargazingUpgradeCosts: readonly StargazingCost[] = [
   {
     for: 'stargazing_upgrade_0',
     cost: {
@@ -2135,9 +2135,9 @@ export const stargazingUpgradeCosts = [
       rounding: 'floor',
     },
   },
-] as const satisfies readonly StargazingCost[];
+];
 
-export const superStarUpgradeCosts = [
+export const superStarUpgradeCosts: readonly StargazingCost[] = [
   {
     for: 'super_star_upgrade_0',
     cost: {
@@ -2372,10 +2372,10 @@ export const superStarUpgradeCosts = [
       rounding: 'round',
     },
   },
-] as const satisfies readonly StargazingCost[];
+];
 
 /** Gems to discover the n-th star (data page; the article states the same figures). */
-export const starDiscoveryCost = {
+export const starDiscoveryCost: CostSpec = {
   maxLevel: 23,
   resources: [
     {
@@ -2396,4 +2396,4 @@ export const starDiscoveryCost = {
     ],
   },
   rounding: 'round',
-} as const satisfies CostSpec;
+};

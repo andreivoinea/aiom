@@ -112,6 +112,32 @@ describe('contract cost reduction (Stats/Contracts rev 30955, Contracts rev 3072
   });
 });
 
+describe('contract effects', () => {
+  it('Pickaxe Crit Damage gives ×1.40 at level 5', () => {
+    // Owner in-game, 2026-11-29 (D38): +8% per level.
+    const critDamage = contractUpgrades.find(
+      (u) => u.id === 'w1_pickaxe_crit_damage',
+    );
+    const sources = (critDamage?.effects ?? []).flatMap(
+      (e) => effectAt(e, 5) ?? [],
+    );
+    expect(sources).toHaveLength(1);
+    expect(statTotal('Pickaxe Crit Damage', 1, sources)).toBeCloseTo(1.4, 12);
+  });
+
+  it('Pickaxe Crit Damage multiplies its base: 2 becomes 2.80 at level 5', () => {
+    // Owner in-game, 2026-11-29 (D38): +8% per level is a factor, ×1.40 at level 5. On a base of 1
+    // adding +0.40 looks the same; on 2 it would give 2.40.
+    const critDamage = contractUpgrades.find(
+      (u) => u.id === 'w1_pickaxe_crit_damage',
+    );
+    const sources = (critDamage?.effects ?? []).flatMap(
+      (e) => effectAt(e, 5) ?? [],
+    );
+    expect(statTotal('Pickaxe Crit Damage', 2, sources)).toBeCloseTo(2.8, 12);
+  });
+});
+
 describe('contract bar upgrade cost', () => {
   it('multiplies the remaining bar cost (example export rev 26131)', () => {
     // Slot 7 (Upgrade Bar Cost) at level 12 leaves ×0.4; with the Challenge reward at level 3

@@ -9,7 +9,7 @@ export const oresSources = [
 ] as const;
 
 /** Every ore in game (`jsonIndex`) order. */
-export const ores = [
+export const ores: readonly Ore[] = [
   {
     id: 'tin',
     sourceId: 'Tin',
@@ -916,9 +916,7 @@ export const ores = [
       effect: { stat: 'Freebie rate', operator: '', value: 0.4, unit: 'x' },
     },
   },
-] as const satisfies readonly Ore[];
-
-export type OreId = (typeof ores)[number]['id'];
+];
 
 /** One bar per ore, crafted from it (Craft). */
 export const bars: readonly Bar[] = ores.map((ore) => ({

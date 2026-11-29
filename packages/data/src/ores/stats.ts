@@ -8,7 +8,7 @@ export const oreStatListingsSources = [
 ] as const;
 
 /** Stats/Ore, Stats/Ore-Unlisted: 19 stats. */
-export const oreStatListings = [
+export const oreStatListings: readonly StatListing[] = [
   {
     stat: 'Triple Rock Chance',
     menus: [
@@ -304,6 +304,7 @@ export const oreStatListings = [
   {
     stat: 'Golden Floor Multiplier',
     base: { value: 5, unit: 'x' },
+    factoredIn: ['All Floor Multi'],
     menus: [
       {
         menu: 'Drones',
@@ -461,6 +462,7 @@ export const oreStatListings = [
   {
     stat: 'Rainbow Floor Multiplier',
     base: { value: 50, unit: 'x' },
+    factoredIn: ['All Floor Multi'],
     menus: [
       {
         menu: 'Items',
@@ -615,6 +617,7 @@ export const oreStatListings = [
   {
     stat: 'Galactic Rainbow Floor Multiplier',
     base: { value: 10, unit: 'x' },
+    factoredIn: ['All Floor Multi'],
     menus: [
       {
         menu: 'Cards',
@@ -698,6 +701,7 @@ export const oreStatListings = [
   {
     stat: 'Prismatic Galactic Floor Multi',
     base: { value: 1, unit: 'x' },
+    factoredIn: ['All Floor Multi'],
     menus: [
       {
         menu: 'Drones',
@@ -829,14 +833,14 @@ export const oreStatListings = [
       },
     ],
   },
-] as const satisfies readonly StatListing[];
+];
 
 export const craftingStatListingsSources = [
   wikiSource('Stats/Crafting', 30815, null),
 ] as const;
 
 /** Stats/Crafting: 10 stats. */
-export const craftingStatListings = [
+export const craftingStatListings: readonly StatListing[] = [
   {
     stat: 'Free Craft Chance',
     menus: [
@@ -1077,4 +1081,4 @@ export const craftingStatListings = [
       },
     ],
   },
-] as const satisfies readonly StatListing[];
+];

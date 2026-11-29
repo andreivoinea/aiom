@@ -23,7 +23,7 @@ export const spellPotencyCostsSource = wikiSource(
   null,
 );
 
-export const essenceUpgradeCosts = [
+export const essenceUpgradeCosts: readonly ArcanistCost[] = [
   {
     for: 'essence_upgrade_0',
     cost: {
@@ -337,9 +337,9 @@ export const essenceUpgradeCosts = [
       rounding: 'round',
     },
   },
-] as const satisfies readonly ArcanistCost[];
+];
 
-export const exchangeUpgradeCosts = [
+export const exchangeUpgradeCosts: readonly ArcanistCost[] = [
   {
     for: 'exchange_upgrade_0',
     cost: {
@@ -673,9 +673,9 @@ export const exchangeUpgradeCosts = [
       rounding: 'round',
     },
   },
-] as const satisfies readonly ArcanistCost[];
+];
 
-export const altarUpgradeCosts = [
+export const altarUpgradeCosts: readonly ArcanistCost[] = [
   {
     for: 'ash_capacity',
     cost: {
@@ -811,10 +811,10 @@ export const altarUpgradeCosts = [
       rounding: 'round',
     },
   },
-] as const satisfies readonly ArcanistCost[];
+];
 
 /** Price of each potency rank, by spell. */
-export const spellPotencyCosts = [
+export const spellPotencyCosts: readonly ArcanistCost[] = [
   {
     for: 'runic_surge',
     cost: {
@@ -932,4 +932,4 @@ export const spellPotencyCosts = [
       rounding: 'round',
     },
   },
-] as const satisfies readonly ArcanistCost[];
+];

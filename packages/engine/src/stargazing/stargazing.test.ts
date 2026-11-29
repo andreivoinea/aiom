@@ -40,7 +40,8 @@ describe('stargazing cost data', () => {
 
   it('starts star levels at 2 and keeps the stated overrides', () => {
     // Stargazing rev 32700: Gemini from 150 at ×1.25, level 29 costs 352b.
-    const gemini = starCosts[2].cost;
+    const gemini = starCosts[2]?.cost;
+    if (gemini === undefined) throw new Error('no star costs');
     expect(amount(gemini, 2)).toBe(150);
     expect(amount(gemini, 29)).toBe(352e9);
     expect(() => costAt(gemini, 1)).toThrow(RangeError);
@@ -64,6 +65,13 @@ describe('offlineStarGain', () => {
     expect(offlineStarGain(100, 50, 'follow')).toBe(50);
     expect(offlineStarGain(100, 50, 'follow', 4)).toBe(40);
     expect(offlineStarGain(100, 50, 'none')).toBe(10);
+  });
+
+  it('caps auto-catch at 100%', () => {
+    // Owner in-game, 2026-11-29 (D38): auto-catch caps at 100%, more does nothing. The v2.2.61
+    // export has star_auto_catch_chance 104.
+    expect(offlineStarGain(100, 104, 'wish')).toBe(100);
+    expect(offlineStarGain(100, 104, 'follow', 4)).toBe(80);
   });
 
   it('rejects impossible inputs', () => {

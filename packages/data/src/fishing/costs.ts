@@ -21,7 +21,7 @@ export const noticeUpgradeCostsSource = wikiSource(
   null,
 );
 
-export const fishingUpgradeCosts = [
+export const fishingUpgradeCosts: readonly FishingCost[] = [
   {
     for: 'fish_upgrade_0',
     cost: {
@@ -750,9 +750,9 @@ export const fishingUpgradeCosts = [
       rounding: 'floor',
     },
   },
-] as const satisfies readonly FishingCost[];
+];
 
-export const enhancementCosts = [
+export const enhancementCosts: readonly FishingCost[] = [
   {
     for: 'enhance_0',
     cost: {
@@ -889,10 +889,10 @@ export const enhancementCosts = [
       rounding: 'floor',
     },
   },
-] as const satisfies readonly FishingCost[];
+];
 
 /** Every level up to the highest cap. */
-export const noticeUpgradeCosts = [
+export const noticeUpgradeCosts: readonly FishingCost[] = [
   {
     for: 'notice_reward_0',
     cost: {
@@ -1100,4 +1100,4 @@ export const noticeUpgradeCosts = [
       rounding: 'floor',
     },
   },
-] as const satisfies readonly FishingCost[];
+];

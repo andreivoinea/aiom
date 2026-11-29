@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { itemUpgrade } from './item-upgrade';
 
 const stat = Schema.NonEmptyString;
 /** `group` is read only by `multiply`, so other operations reject it instead of ignoring it. */
@@ -41,12 +42,14 @@ export const StatEffect = Schema.Union([
     operation: Schema.Literals(['add', 'set', 'times']),
     group: noGroup,
     gain: Schema.Finite,
+    itemUpgrade,
   }),
   Schema.Struct({
     stat,
     operation: Schema.Literal('multiply'),
     group,
     gain: Schema.Finite,
+    itemUpgrade,
   }),
 ]);
 export type StatEffect = typeof StatEffect.Type;

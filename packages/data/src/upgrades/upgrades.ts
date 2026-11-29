@@ -5,7 +5,7 @@ import type { WorldUpgrade } from './schema';
 export const worldUpgradesSource = wikiSource('Upgrades', 30772, '2.2.23');
 
 /** Upgrade Pickaxe, then the World 1-4 tabs in page order. */
-export const worldUpgrades = [
+export const worldUpgrades: readonly WorldUpgrade[] = [
   {
     id: 'all_upgrade_pickaxe',
     anchor: 'Upgrades_All_UpgradePickaxe',
@@ -1312,6 +1312,4 @@ export const worldUpgrades = [
     },
     costResources: ['Neopolium Bar', 'Gold Coin'],
   },
-] as const satisfies readonly WorldUpgrade[];
-
-export type WorldUpgradeId = (typeof worldUpgrades)[number]['id'];
+];

@@ -6750,7 +6750,13 @@ export const cards: readonly Card[] = [
     index: 14,
     effects: [
       {
-        effect: { stat: 'Sushi Ticks', operator: '+', value: 5, unit: '' },
+        effect: {
+          stat: 'Sushi Ticks',
+          operator: '+',
+          value: 5,
+          unit: '',
+          itemUpgrade: true,
+        },
         gilded: 10,
         polychrome: 20,
       },

@@ -7,8 +7,9 @@ const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
 
 /**
  * One item effect at level 1. Where the wiki gives a range, `effect.gain` is its low end and
- * `maxGain` its high end (raised by `itemUpgrades`). A `permanentCap` marks a permanent effect
- * that stacks per item used up to that total gain.
+ * `maxGain` its high end (raised by `itemUpgrades`); a stale range is left out (Rainbow Lollipop's,
+ * see `items`). A `permanentCap` marks a permanent effect that stacks per item used up to that
+ * total gain.
  */
 export const ItemEffect = Schema.Struct({
   effect: StatEffect,
@@ -69,7 +70,9 @@ export type GoldenItem = typeof GoldenItem.Type;
 
 /**
  * An upgrade that adds to an item's effect: `gain` per level (one value) or per tier (several,
- * e.g. a card's tiers), in `unit` (`%`, `x` or plain), up to `cap` in total.
+ * e.g. a card's tiers), in `unit` (`%`, `x` or plain), up to `cap` in total. The Aphrodite Idol's
+ * `Rainbow Lollipop Effect` multiplies instead: the lollipop's shown effects (+3%, 3.00x) times
+ * 1 + the bonus (engine `itemEffectTimesUpgrade`).
  */
 export const ItemUpgrade = Schema.Struct({
   /** `items` id. */

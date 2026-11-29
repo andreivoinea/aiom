@@ -52,7 +52,9 @@ describe('arcanist cost data', () => {
 
   it('switches resources where the wiki overrides them', () => {
     // Arcanist/Essence Upgrade Costs rev 27164 and Arcanist/Exchange Upgrade Costs rev 26548.
-    expect(costAt(essenceUpgradeCosts[0].cost, 2)).toEqual([
+    const mines = essenceUpgradeCosts[0]?.cost;
+    if (mines === undefined) throw new Error('no essence upgrade costs');
+    expect(costAt(mines, 2)).toEqual([
       { resource: 'Brine Rune', amount: 5000 },
     ]);
     expect(costAt(exchange('exchange_upgrade_0'), 3)).toEqual([

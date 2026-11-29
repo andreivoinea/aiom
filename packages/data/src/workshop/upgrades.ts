@@ -3,7 +3,7 @@
 import type { WikiSource } from '../schema/source';
 import type { WorkshopUpgrade } from './schema';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Workshop',
     revid: 31670,
@@ -32,13 +32,13 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: null,
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /**
  * The 37 Workshop upgrades in game order (Workshop rev 31670), with `workshop_array` indices from
  * User:Painezor/Workshop and costs from Workshop/Costs.
  */
-export const workshopUpgrades = [
+export const workshopUpgrades: readonly WorkshopUpgrade[] = [
   {
     id: 'w1_bomb_of_plenty_unlocked',
     jsonIndex: 0,
@@ -488,7 +488,14 @@ export const workshopUpgrades = [
     name: 'Hamburger Bonus',
     minObelisk: 45,
     baseMaxLevel: 25,
-    effects: [{ stat: 'Hamburger Bonus', operation: 'add', gain: 0.12 }],
+    effects: [
+      {
+        stat: 'Hamburger Bonus',
+        operation: 'add',
+        gain: 0.12,
+        itemUpgrade: true,
+      },
+    ],
     cost: {
       maxLevel: 47,
       resources: [
@@ -526,7 +533,14 @@ export const workshopUpgrades = [
     name: 'Sushi Fishing Ticks',
     minObelisk: 55,
     baseMaxLevel: 20,
-    effects: [{ stat: 'Sushi Fishing Ticks', operation: 'add', gain: 1 }],
+    effects: [
+      {
+        stat: 'Sushi Fishing Ticks',
+        operation: 'add',
+        gain: 1,
+        itemUpgrade: true,
+      },
+    ],
     cost: {
       maxLevel: 42,
       resources: [
@@ -592,6 +606,7 @@ export const workshopUpgrades = [
         operation: 'multiply',
         group: 'Workshop',
         gain: 0.005,
+        itemUpgrade: true,
       },
     ],
     cost: {
@@ -802,7 +817,7 @@ export const workshopUpgrades = [
       rounding: 'floor',
     },
   },
-] as const satisfies readonly WorkshopUpgrade[];
+];
 
 /**
  * Workshop Upgrade Cap increase the wiki assumes when it renders cost tables

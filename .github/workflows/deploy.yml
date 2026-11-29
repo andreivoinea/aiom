@@ -1,0 +1,82 @@
+name: Deploy
+
+# Releases only: a merged PR from main into production (AGENTS.md, Releases). The production
+# ruleset requires that PR's ci and emulators checks, so this workflow builds and deploys without
+# re-running lint and tests.
+on:
+  push:
+    branches: [production]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deploy at a time, and no run is cancelled (cancel-in-progress defaults to false). The
+  # default queue keeps one pending run and cancels it when another queues, so a stale re-run could
+  # replace a pending release; max keeps up to 100, FIFO. It can't be combined with
+  # cancel-in-progress: true.
+  group: deploy-production
+  queue: max
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # FIREBASE_SERVICE_ACCOUNT is a secret of this environment, which only the production branch
+    # can deploy to, so workflows on other branches never see the key.
+    environment: production
+    env:
+      # Public Firebase web config (repository variables), baked into the build by Vite.
+      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Pinned to a commit: this job holds the production key (actions/* stay on tags).
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
+
+      # Any empty value builds a local-only app without sign-in (src/sync/config.ts).
+      - name: Check deploy config
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          missing=0
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID \
+            VITE_FIREBASE_APP_ID FIREBASE_SERVICE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty. VITE_FIREBASE_* are repository variables; FIREBASE_SERVICE_ACCOUNT is a secret of the production environment."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - run: pnpm build
+
+      # The deploy runs with the production key, so its whole dependency tree comes from a lockfile
+      # (pnpm dlx would resolve it fresh each time). Its own project, outside the workspace.
+      - run: pnpm --dir tools/firebase install --frozen-lockfile --ignore-workspace --ignore-scripts
+
+      - name: Deploy Hosting and Firestore rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          # A re-run keeps its original commit: never deploy it over a newer release.
+          tip=$(git ls-remote --exit-code origin refs/heads/production)
+          tip=${tip%%[[:space:]]*}
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::notice::Skipped: this run is for $GITHUB_SHA, but production is now at $tip."
+            exit 0
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          tools/firebase/node_modules/.bin/firebase deploy --only hosting,firestore:rules \
+            --project prod --non-interactive

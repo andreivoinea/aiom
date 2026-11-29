@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 
 /** A synthetic export; time 46000.5 is 2025-12-09 12:00. */
@@ -374,4 +375,26 @@ test('a second quarantined copy of a stat shows in its row with its own Clear', 
   const reloaded = await statRow(page, 'Player Level');
   await expect(reloaded).toContainText('Your manual value [7] is not used');
   await expect(reloaded).not.toContainText('[8]');
+});
+
+const recoverySection = (page: Page) =>
+  page.getByRole('main').getByRole('region', { name: 'Recover saved data' });
+
+test('stats this version cannot read are downloaded', async ({ page }) => {
+  const profile = { schemaVersion: 2, manual: { player_level: 9 } };
+  await seedProfile(page, profile);
+  const recovery = recoverySection(page);
+  await expect(recovery).toContainText('Your saved stats');
+
+  const raw = await page.evaluate(() => localStorage.getItem('aiom.user'));
+  const downloading = page.waitForEvent('download');
+  await recovery.getByRole('button', { name: 'Download saved data' }).click();
+  const file = await downloading;
+  const content: unknown = JSON.parse(
+    await readFile(await file.path(), 'utf8'),
+  );
+  expect(content).toMatchObject({
+    doc: { profile },
+    saved: { 'aiom.user': raw },
+  });
 });

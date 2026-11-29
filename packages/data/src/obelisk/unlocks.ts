@@ -3,7 +3,7 @@
 import type { WikiSource } from '../schema/source';
 import type { ObeliskUnlock } from './schema';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Obelisk',
     revid: 32644,
@@ -11,14 +11,14 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: '2.2.23',
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /**
  * What each Obelisk level unlocks, one entry per name (Obelisk "Unlocks"). Entries with `monument`
  * also need that World Monument, so they are available from its Obelisk level, not the row's (the
  * table's footnotes).
  */
-export const obeliskUnlocks = [
+export const obeliskUnlocks: readonly ObeliskUnlock[] = [
   { obelisk: 1, kind: 'menu', name: 'Workshop' },
   { obelisk: 1, kind: 'drone', name: 'Triple Damage Chance' },
   { obelisk: 2, kind: 'menu', name: 'Drones' },
@@ -190,4 +190,4 @@ export const obeliskUnlocks = [
   { obelisk: 73, kind: 'workshop', name: 'Unlock Spell: Rainbow Road' },
   { obelisk: 73, kind: 'workshop', name: 'Spell Level Up Chance' },
   { obelisk: 73, kind: 'contract', name: 'All Portal Multi' },
-] as const satisfies readonly ObeliskUnlock[];
+];

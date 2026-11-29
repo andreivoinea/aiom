@@ -9,7 +9,7 @@ export const zonesSources = [
   wikiSource('Floors', 31647, '2.2.23'),
 ] as const;
 
-export const zones = [
+export const zones: readonly Zone[] = [
   {
     id: 'stone',
     sourceId: 'Stone Zone',
@@ -178,11 +178,9 @@ export const zones = [
     minFloor: 127,
     maxFloor: 132,
   },
-] as const satisfies readonly Zone[];
+];
 
-export type ZoneId = (typeof zones)[number]['id'];
-
-export const veins = [
+export const veins: readonly Vein[] = [
   {
     id: 'stone_vein',
     zone: 'stone',
@@ -330,12 +328,10 @@ export const veins = [
     jsonIndex: 20,
     spawnRarity: 100,
   },
-] as const satisfies readonly Vein[];
-
-export type VeinId = (typeof veins)[number]['id'];
+];
 
 /** Golden and Gleaming roll on every vein; Rainbow only on a Golden one (Veins). */
-export const veinLayers = [
+export const veinLayers: readonly MultiplierLayer[] = [
   {
     id: 'golden',
     baseMultiplier: 5,
@@ -355,4 +351,4 @@ export const veinLayers = [
     chanceStat: 'Gleaming Vein Chance',
     multiplierStat: 'Gleaming Vein Multiplier',
   },
-] as const satisfies readonly MultiplierLayer[];
+];

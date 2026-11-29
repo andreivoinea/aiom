@@ -133,14 +133,14 @@ describe('lootbug and lootfrog values match the wiki', () => {
     expect(bugs.lootbugConstants.spawnIntervalSeconds).toBe(20 * 60);
   });
 
-  it('leaves the unmarked 8th Black Hole line unresolved', () => {
+  it('marks the unmarked 8th Black Hole line as multiplying everything', () => {
     const cap = bugStats.lootbugStatMenus.find(
       (e) => e.stat === 'Banked Lootbug Cap',
     );
     const stargazing = cap?.menus.find((m) => m.menu === 'Stargazing');
     expect(stargazing?.sources).toContainEqual({
       name: '8th Black Hole bonus (Multiplies everything)',
-      stacking: 'unknown',
+      everything: true,
     });
   });
 

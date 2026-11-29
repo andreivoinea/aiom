@@ -7,7 +7,7 @@ export const veinStatListingsSources = [
 ] as const;
 
 /** Stats/Veins: 8 stats. */
-export const veinStatListings = [
+export const veinStatListings: readonly StatListing[] = [
   {
     stat: 'Vein Spawn Rate Multiplier',
     menus: [
@@ -342,4 +342,4 @@ export const veinStatListings = [
       },
     ],
   },
-] as const satisfies readonly StatListing[];
+];
