@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { WikiEffect } from '../schema/effect';
 import { Piecewise } from '../schema/piecewise';
 import { Requirement } from '../schema/requirement';
@@ -145,5 +145,5 @@ export const NoticeFishWeights = Schema.Struct({
 export type NoticeFishWeights = typeof NoticeFishWeights.Type;
 
 /** A cost series keyed by the upgrade it prices. */
-export const FishingCost = Schema.Struct({ for: Id, cost: CostSpec });
+export const FishingCost = Schema.Struct({ for: Id, cost: CostSpecShape });
 export type FishingCost = typeof FishingCost.Type;
