@@ -55,7 +55,7 @@ export function Privacy() {
       <Part title="Signing in is optional">
         <p>
           Without signing in, your tools and stats stay in this browser only and
-          nothing syncs. Minimum age to sign in: <Owner text="minimum age" />.
+          nothing syncs.
         </p>
         <ul class={list}>
           <li>
