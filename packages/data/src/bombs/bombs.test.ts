@@ -1,0 +1,77 @@
+import { Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { StatListing } from '../schema/stat-listing';
+import { WikiSource } from '../schema/source';
+import {
+  bombFiringModes,
+  bombMultiplierCap,
+  bombs,
+  bombsSources,
+} from './bombs';
+import { Bomb, BombFiringMode } from './schema';
+import { bombStatListings, bombStatListingsSources } from './stats';
+
+const bomb = (sourceId: string): Bomb => {
+  const found = bombs.find((b) => b.sourceId === sourceId);
+  if (found === undefined) throw new Error(`no bomb ${sourceId}`);
+  return found;
+};
+
+describe('bombs', () => {
+  it('decodes every table and source', () => {
+    Schema.decodeUnknownSync(Schema.Array(Bomb))(bombs);
+    Schema.decodeUnknownSync(Schema.Array(BombFiringMode))(bombFiringModes);
+    Schema.decodeUnknownSync(Schema.Array(StatListing))(bombStatListings);
+    Schema.decodeUnknownSync(Schema.Array(WikiSource))([
+      ...bombsSources,
+      ...bombStatListingsSources,
+    ]);
+  });
+
+  it('lists the 13 bombs in export order with their base cooldowns', () => {
+    // Bombs rev 32863 "Base Bomb Cooldown": Basic 30 s … Veinmorpher 570 s.
+    expect(bombs.map((b) => b.jsonIndex)).toEqual(bombs.map((_, i) => i));
+    expect(bombs.map((b) => b.baseCooldownSeconds)).toEqual([
+      30, 60, 110, 120, 120, 160, 250, 315, 330, 345, 400, 540, 570,
+    ]);
+    expect(bomb('MEGABOMB')).toMatchObject({
+      id: 'megabomb',
+      baseDamageMultiplier: 25,
+      unlock: 'Store',
+    });
+    expect(bomb('Basic Bomb').unlock).toBe('default');
+  });
+
+  it('keeps the stated effects, mechanics and golden versions', () => {
+    // Bombs rev 32863: +0.04x gem bomb damage per gem owned, base gem chance 3%; D20 5% chance
+    // to refill 20+ charges; golden Veinmorpher from Black Hole Level 16; multipliers cap 99999x.
+    expect(bomb('Gem Bomb').perEffects).toEqual([
+      {
+        stat: 'Gem Bomb Damage Multiplier',
+        operator: '+',
+        value: 0.04,
+        unit: 'x',
+        per: 'Gems Owned',
+      },
+    ]);
+    expect(bomb('Gem Bomb').baseEffects).toEqual([
+      { stat: 'Gem Bomb Gem Chance', operator: '', value: 3, unit: '%' },
+    ]);
+    expect(bomb('D20 Bomb').mechanics).toEqual([
+      { id: 'refill_chance', value: 5, unit: '%' },
+      { id: 'charges_refilled', value: 20, unit: '' },
+    ]);
+    expect(bomb('Veinmorpher Bomb').golden?.unlockedBy).toBe(
+      'Black Hole Level 16',
+    );
+    const all: readonly Bomb[] = bombs;
+    expect(all.filter((b) => b.golden !== undefined)).toHaveLength(5);
+    expect(bombMultiplierCap).toBe(99999);
+    expect(bombFiringModes[0]).toEqual({
+      id: 'fire_slow',
+      name: 'Fire Slow',
+      intervalSeconds: 1.25,
+    });
+    expect(bombStatListings).toHaveLength(27);
+  });
+});
