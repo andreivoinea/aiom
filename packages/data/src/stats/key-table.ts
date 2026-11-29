@@ -1199,11 +1199,8 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Flat Maximum Stamina',
     'Maximum Stamina',
   ],
-  megabomb_damage_multi: [
-    'Megabomb Damage',
-    'multiplier',
-    'Megabomb Damage Mark',
-  ],
+  megabomb_damage_mark_multi: ['Megabomb Damage Mark', 'multiplier'],
+  megabomb_damage_multi: ['Megabomb Damage', 'multiplier'],
   midas_drone_grade_cap: [
     'Midas Drone Grade Cap',
     'flat',

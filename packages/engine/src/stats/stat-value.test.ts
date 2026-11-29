@@ -65,6 +65,15 @@ describe("the owner's v2.2.52 export", () => {
     expect(valueOf(key, owner)).toBeCloseTo(owner[key] ?? NaN, 12);
   });
 
+  it('counts only World 1: Megabomb Damage toward Megabomb Damage: 1 + 5 × 21 = 106', () => {
+    // Stats/Bombs-Unlisted rev 31416 lists World 1 only; Stats/Bombs rev 30608 lists World 2:
+    // Megabomb Damage Mark (the owner's at 14) under Additional Bomb Multiplier.
+    expect(evaluateStat('megabomb_damage_multi', owner)).toMatchObject({
+      value: 106,
+      toBase: [{ label: 'w1_mega_bomb_damage', as: 'add', value: 105 }],
+    });
+  });
+
   it('breaks Workshop Upgrade Cap Increase down by menu', () => {
     const result = evaluateStat('bomb_workshop_cap_increase', owner);
     expect(result).toMatchObject({
