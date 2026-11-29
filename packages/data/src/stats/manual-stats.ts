@@ -11,6 +11,9 @@ import type { StatTable } from './definitions';
  * Ids below are ours, except the Arcanist ids marked "wiki json_name": those copy the export key
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
  *
+ * Permalinks (https://shminer.miraheze.org/w/index.php?oldid=<rev>): 32012, 26131, 29989, 8823,
+ * 8826, 32882.
+ *
  * Not covered yet (need entity lists from @aiom/data first): per-card levels, archaeology
  * skills/upgrades, arcanist upgrades/altars/spells.
  */

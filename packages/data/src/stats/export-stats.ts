@@ -10,6 +10,8 @@ import type { StatTable } from './definitions';
  * - "User:Painezor/Stats" rev 32012: in-game stat names and categories.
  * - "Guides/Working With ExportStats/World{1,3,4}Statues" revs 26314, 26322, 26323: statue names.
  * Labels are in-game names; descriptions are ours.
+ * Permalinks (https://shminer.miraheze.org/w/index.php?oldid=<rev>): 32685, 26131, 32012, 26314,
+ * 26322, 26323.
  */
 
 const int = { kind: 'integer' } as const;
