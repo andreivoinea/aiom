@@ -100,10 +100,21 @@ function firstLevel(spec: typeof CostSpecFields.Type): number {
   return (spec.startingLevelOffset ?? 0) + 1;
 }
 
+/**
+ * Most levels one spec may price. Decoding builds the whole table to check its amounts, so an
+ * absurd `maxLevel` fails decoding instead of exhausting memory. The largest span in the wiki's
+ * 563 `{{CostTable}}` calls is 255.
+ */
+const MAX_PRICED_LEVELS = 10_000;
+
 function checkSpec(spec: typeof CostSpecFields.Type): string | undefined {
   const first = firstLevel(spec);
   if (first > spec.maxLevel) {
     return 'maxLevel must be above startingLevelOffset';
+  }
+  const priced = spec.maxLevel - first + 1;
+  if (priced > MAX_PRICED_LEVELS) {
+    return `levels ${String(first)}..${String(spec.maxLevel)} are ${String(priced)} priced levels; at most ${String(MAX_PRICED_LEVELS)} are allowed`;
   }
   if (spec.rounding === 'round-each-step' && spec.scaling.type === 'formula') {
     return 'round-each-step needs exponential or linear scaling';
@@ -257,14 +268,19 @@ export function cumulativeCost(
 }
 
 /**
- * Relative slack when comparing a cost total with a budget. Compounding a raw series leaves float
- * noise (Events "2x Gifts" level 2 is 6 × 1.35 = 8.100000000000001 h). 1e-12 is far above that
- * noise (about 1e-16 per step, so below 1e-13 after 255 levels) and below anything a 3-digit
- * display can show.
+ * Relative slack when comparing a `raw` cost total with a budget. Compounding a raw series leaves
+ * float noise (Events "2x Gifts" level 2 is 6 × 1.35 = 8.100000000000001 h). 1e-12 is far above
+ * that noise (about 1e-16 per step, so below 1e-13 after 255 levels) and below anything a 3-digit
+ * display can show. Rounded totals are sums of whole amounts and are compared exactly.
  */
 const BUDGET_TOLERANCE = 1e-12;
 
-function exceeds(spent: number, budget: number): boolean {
+function exceeds(
+  rounding: CostRounding,
+  spent: number,
+  budget: number,
+): boolean {
+  if (rounding !== 'raw') return spent > budget;
   return (
     spent - budget >
     BUDGET_TOLERANCE * Math.max(Math.abs(spent), Math.abs(budget))
@@ -273,8 +289,9 @@ function exceeds(spent: number, budget: number): boolean {
 
 /**
  * Highest level reachable from `fromLevel` without any resource total exceeding the budget
- * (within `BUDGET_TOLERANCE`). A resource missing from the budget counts as 0. Returns
- * `fromLevel` if nothing is affordable. Throws a RangeError for a non-finite budget entry.
+ * (exactly for rounded specs, within `BUDGET_TOLERANCE` for `raw`). A resource missing from the
+ * budget counts as 0. Returns `fromLevel` if nothing is affordable. Throws a RangeError for a
+ * non-finite budget entry.
  */
 export function maxAffordableLevel(
   spec: CostSpec,
@@ -298,7 +315,11 @@ export function maxAffordableLevel(
     addCosts(spent, row.costs);
     if (
       row.costs.some((c) =>
-        exceeds(spent.get(c.resource) ?? 0, available.get(c.resource) ?? 0),
+        exceeds(
+          spec.rounding,
+          spent.get(c.resource) ?? 0,
+          available.get(c.resource) ?? 0,
+        ),
       )
     ) {
       break;

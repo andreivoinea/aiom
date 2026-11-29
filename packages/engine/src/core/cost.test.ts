@@ -395,6 +395,45 @@ describe('budgets and ranges', () => {
     ).toBe(1);
   });
 
+  it('allows raw totals about 1e-12 of relative slack, no more', () => {
+    const single = decode({
+      maxLevel: 1,
+      resources: [{ resource: 'Gems', base: 1e15 }],
+      scaling: { type: 'exponential', scaling: 1 },
+      rounding: 'raw',
+    });
+    expect(maxAffordableLevel(single, 0, { Gems: 1e15 - 100 })).toBe(1); // 1e-13 short
+    expect(maxAffordableLevel(single, 0, { Gems: 1e15 - 10_000 })).toBe(0); // 1e-11 short
+  });
+
+  it('compares rounded totals exactly, even where the raw tolerance would forgive', () => {
+    // Workshop/Costs rev 27521: World 3 "Bomb Damage", {{GetWorkshopCap|20}} = 42 levels, 1.3,
+    // exponential, base 75b each of Omeletite / Resinite / Impactium Bar, default floor. Level 42
+    // costs 3,521,589,318,824,187 of each (Module:CostTable rev 30599); 1e-12 of that is ~3,500.
+    const bombDamage = decode({
+      maxLevel: 42,
+      resources: ['Omeletite Bar', 'Resinite Bar', 'Impactium Bar'].map(
+        (resource) => ({ resource, base: 75_000_000_000 }),
+      ),
+      scaling: { type: 'exponential', scaling: 1.3 },
+      rounding: 'floor',
+    });
+    const price = 3_521_589_318_824_187;
+    expect(costAt(bombDamage, 42).map((c) => c.amount)).toEqual([
+      price,
+      price,
+      price,
+    ]);
+    const budget = (omeletite: number) => ({
+      'Omeletite Bar': omeletite,
+      'Resinite Bar': price,
+      'Impactium Bar': price,
+    });
+    expect(maxAffordableLevel(bombDamage, 41, budget(price))).toBe(42);
+    expect(maxAffordableLevel(bombDamage, 41, budget(price - 1000))).toBe(41);
+    expect(maxAffordableLevel(bombDamage, 41, budget(price - 1))).toBe(41);
+  });
+
   it('rejects non-finite budget entries', () => {
     const budget = {
       'Topaz Bar': 1e9,
@@ -467,6 +506,28 @@ describe('CostSpec decoding', () => {
       scaling: { type: 'linear', scaling: -5 },
     });
     expect(costTable(toZero).map((r) => r.costs[0]?.amount)).toEqual([5, 0]);
+  });
+
+  it('bounds the priced span at 10,000 levels before building the table', () => {
+    const constant = {
+      ...valid,
+      resources: [{ resource: 'Gems', base: 1 }],
+      scaling: { type: 'exponential', scaling: 1 },
+    };
+    expect(costTable(decode({ ...constant, maxLevel: 10_000 }))).toHaveLength(
+      10_000,
+    );
+    expect(
+      decode({ ...constant, maxLevel: 10_001, startingLevelOffset: 1 })
+        .maxLevel,
+    ).toBe(10_001);
+    expect(() => decode({ ...constant, maxLevel: 10_001 })).toThrow(
+      /at most 10000/,
+    );
+    // Without the bound this materializes 1e9 rows and runs out of memory.
+    expect(() => decode({ ...constant, maxLevel: 1_000_000_000 })).toThrow(
+      /at most 10000/,
+    );
   });
 
   it.each([
