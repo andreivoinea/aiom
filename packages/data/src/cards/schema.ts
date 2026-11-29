@@ -68,3 +68,49 @@ export const Card = Schema.Struct({
   effects: Schema.NonEmptyArray(CardEffect),
 });
 export type Card = typeof Card.Type;
+
+/** What unlocks an infernal card set, by the id the defining package gives it. */
+export const InfernalUnlock = Schema.Struct({
+  kind: Schema.Literals([
+    'tribute',
+    'idol',
+    'coal_upgrade',
+    'pet_skin',
+    'skill',
+  ]),
+  id: EntityId,
+});
+export type InfernalUnlock = typeof InfernalUnlock.Type;
+
+const Bonus = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
+
+/**
+ * A category's infernal card set (Cards, Infernal Card Set Unlocks). Each infernal card of the set
+ * adds `setBonus` and each infernal card of any set `allBonus` to the category's infernal
+ * multiplier (engine `infernalCategoryMultiplier`).
+ */
+export const InfernalCardSet = Schema.Struct({
+  category: CardCategory,
+  setBonus: Bonus,
+  allBonus: Bonus,
+  /** Game version that added the set, as the article writes it (`2.1`). */
+  versionAdded: Schema.String.check(Schema.isPattern(/^\d+\.\d+(?:\.\d+)?$/)),
+  unlockedBy: Schema.NonEmptyArray(InfernalUnlock),
+});
+export type InfernalCardSet = typeof InfernalCardSet.Type;
+
+/**
+ * A card whose infernal tier has lines of its own (pets, drones, arch blocks) instead of a
+ * stronger polychrome line. Each line holds the base bonus the category multiplier scales.
+ */
+export const CardInfernalEffects = Schema.Struct({
+  card: EntityId,
+  effects: Schema.NonEmptyArray(
+    Schema.Struct({
+      effect: WikiEffect,
+      /** As on `CardEffect`: the data page's `op=mul` on a `%` line. */
+      stacking: Schema.optionalKey(Stacking),
+    }),
+  ),
+});
+export type CardInfernalEffects = typeof CardInfernalEffects.Type;
