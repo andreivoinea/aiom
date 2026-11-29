@@ -52,9 +52,12 @@ const KnownProfile = Schema.Struct({
    * fail the whole profile; `decodeProfile` then sorts them. Unknown ids are kept.
    */
   manual: Schema.Record(Schema.String, Schema.Unknown),
-  /** Saved manual values that were not a {@link ManualValue}, as JSON text by id. Not used. */
+  /**
+   * Saved manual values that were not a {@link ManualValue}, as JSON text by id. Not used.
+   * Decoded as opaque like `manual`; `decodeProfile` turns a non-string back into text.
+   */
   quarantinedManual: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String),
+    Schema.Record(Schema.String, Schema.Unknown),
   ),
   updatedAt: IsoTimestamp,
 });
@@ -73,9 +76,13 @@ const isManualValue = Schema.is(ManualValue);
  * Everything AIOM stores for one player: strings, finite numbers, booleans and maps only, so it
  * saves to Firestore or JSON (localStorage) as-is and loads back the same.
  */
-export type Profile = Omit<typeof KnownProfile.Type, 'export' | 'manual'> & {
+export type Profile = Omit<
+  typeof KnownProfile.Type,
+  'export' | 'manual' | 'quarantinedManual'
+> & {
   readonly export?: StoredExport;
   readonly manual: Readonly<Record<string, typeof ManualValue.Type>>;
+  readonly quarantinedManual?: Readonly<Record<string, string>>;
 };
 
 /** A stored profile plus what this version derives from it. */
@@ -295,6 +302,11 @@ const exactJson = (value: unknown): string | undefined => {
   return Result.isSuccess(text) && lost.length === 0 ? text.success : undefined;
 };
 
+const droppedIssue = (path: string, value: unknown): Issue => {
+  const what = typeof value === 'number' ? String(value) : 'this value exactly';
+  return { path, message: `Dropped: JSON cannot store ${what}` };
+};
+
 /** The first of `id~2`, `id~3`, ... that `taken` lacks. No stat id holds "~". */
 const freeId = (taken: ReadonlyMap<string, string>, id: string): string => {
   for (let n = 2; ; n += 1) {
@@ -307,22 +319,36 @@ const freeId = (taken: ReadonlyMap<string, string>, id: string): string => {
  * Moves saved manual values that are not a {@link ManualValue} to `quarantinedManual` as JSON
  * text, so the profile saves to Firestore (it rejects nested arrays) and JSON as-is. A value JSON
  * cannot hold exactly is dropped with an issue: saving it would change it anyway. When the id is
- * already quarantined with other text, both are kept: the new text under a free `<id>~<n>`.
+ * already quarantined with other text, both are kept: the new text under a free `<id>~<n>`. A
+ * saved quarantined value that is not a string is turned into its JSON text, or dropped likewise.
  */
-const sortManual = (saved: typeof SavedProfile.Type) => {
+const sortManual = ({
+  quarantinedManual: savedQuarantined,
+  ...saved
+}: typeof SavedProfile.Type) => {
   const entries = Object.entries(saved.manual);
   // A Map keeps a "__proto__" id as plain data.
-  const quarantined = new Map(Object.entries(saved.quarantinedManual ?? {}));
+  const quarantined = new Map<string, string>();
   const issues: Issue[] = [];
+  for (const [id, value] of Object.entries(savedQuarantined ?? {})) {
+    const path = `quarantinedManual.${id}`;
+    if (typeof value === 'string') {
+      quarantined.set(id, value);
+      continue;
+    }
+    const text = exactJson(value);
+    if (text === undefined) issues.push(droppedIssue(path, value));
+    else {
+      quarantined.set(id, text);
+      const message = 'Expected a string; kept as its JSON text';
+      issues.push({ path, message });
+    }
+  }
   for (const [id, value] of entries) {
     if (isManualValue(value)) continue;
     const text = exactJson(value);
-    if (text === undefined) {
-      const what =
-        typeof value === 'number' ? String(value) : 'this value exactly';
-      const message = `Dropped: JSON cannot store ${what}`;
-      issues.push({ path: `manual.${id}`, message });
-    } else if (!quarantined.has(id)) quarantined.set(id, text);
+    if (text === undefined) issues.push(droppedIssue(`manual.${id}`, value));
+    else if (!quarantined.has(id)) quarantined.set(id, text);
     else if (quarantined.get(id) !== text) {
       const free = freeId(quarantined, id);
       quarantined.set(free, text);
@@ -338,7 +364,7 @@ const sortManual = (saved: typeof SavedProfile.Type) => {
         isManualValue(entry[1]),
       ),
     ),
-    ...(quarantined.size === 0
+    ...(savedQuarantined === undefined && quarantined.size === 0
       ? {}
       : { quarantinedManual: Object.fromEntries(quarantined) }),
   };

@@ -471,6 +471,40 @@ describe('decodeProfile', () => {
     expect(reloaded.issues).toHaveLength(4);
   });
 
+  it('re-encodes a saved quarantined value that is not text and loads the rest', () => {
+    const imported = applyImport(
+      emptyProfile(t0),
+      exportData({ obelisk_level: 71 }),
+      t0,
+    );
+    const loaded = Effect.runSync(
+      decodeProfile({
+        ...imported,
+        manual: { bomb_damage: 7 },
+        quarantinedManual: { orion_cap: [7], player_level: Number.NaN, a: '1' },
+      }),
+    );
+    expect(loaded.stored.quarantinedManual).toEqual({
+      orion_cap: '[7]',
+      a: '1',
+    });
+    expect(loaded.issues.slice(2)).toEqual([
+      {
+        path: 'quarantinedManual.orion_cap',
+        message: 'Expected a string; kept as its JSON text',
+      },
+      {
+        path: 'quarantinedManual.player_level',
+        message: 'Dropped: JSON cannot store NaN',
+      },
+    ]);
+    expect(loaded.export?.stats).toEqual({ obelisk_level: 71 });
+    expect(effectiveStats(loaded)).toMatchObject({
+      obelisk_level: { source: 'export', value: 71 },
+      bomb_damage: { source: 'manual', value: 7 },
+    });
+  });
+
   it('drops manual values JSON cannot store and says so', () => {
     const json =
       '{"schemaVersion":1,"updatedAt":"2026-11-01T10:00:00.000Z",' +
