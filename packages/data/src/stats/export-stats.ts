@@ -332,8 +332,9 @@ export const exportStatTable = {
 } as const satisfies StatTable;
 
 /*
- * Array export fields: every element is a number. Lengths are those of the v2.2.20 example; newer
- * game versions may append entries. Dock order (fishing): 0 Lake, 1 Desert, 2 Tundra, 3 Ocean,
+ * Array export fields: every element is a number. Lengths are those of the v2.2.20 example, except
+ * where the owner's v2.2.52 export is longer (skill tree: 70); newer game versions may append
+ * entries, and lengths are documentation only (not enforced). Dock order (fishing): 0 Lake, 1 Desert, 2 Tundra, 3 Ocean,
  * 4 Nuclear, 5 Abyss, 6 Cave, 7 Volcano, 8 Sky, 9 Solaris, 10 Galaxy.
  */
 export const exportArrayLengths = {
@@ -343,8 +344,8 @@ export const exportArrayLengths = {
   workshop_array: 37,
   /** Contract upgrade levels. */
   contracts_array: 34,
-  /** Skill node levels. Index order is not the in-game order (wiki: SkillTreeMap). */
-  skill_tree_nodes_array: 69,
+  /** Skill node levels. Index order is not the in-game order (wiki: SkillTreeMap, nodes 0-69). */
+  skill_tree_nodes_array: 70,
   /** Relic levels. Export order differs from the in-game order. */
   relics_array: 31,
   /** Gem store upgrade levels. */
