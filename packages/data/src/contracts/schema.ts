@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { StatEffect } from '../schema/stat';
 
 /** One Contract upgrade. Effects are per level; levels cost Contract Points. */
@@ -18,6 +18,6 @@ export const ContractUpgrade = Schema.Struct({
   /** The effects scale with this count too (Module:StatSource `per`). */
   per: Schema.optionalKey(Schema.Literal('Contract Complete')),
   /** Contracts cost table; its `maxLevel` is the wiki's rendered cap, see `contractCapIncrease`. */
-  cost: CostSpec,
+  cost: CostSpecShape,
 });
 export type ContractUpgrade = typeof ContractUpgrade.Type;
