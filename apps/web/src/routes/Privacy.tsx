@@ -183,28 +183,29 @@ export function Privacy() {
       <Part title="Why">
         <ul class={list}>
           <li>
-            Sync: your cloud document and your sign-in account, to sync your
-            tools and stats across your devices. Legal basis:{' '}
-            <Owner text="legal basis for sync, e.g. Art. 6(1)(b) GDPR" />.
+            Sync and sign-in: your cloud document and your sign-in account, to
+            sync your tools and stats across your devices. Legal basis:
+            providing the service you sign up for (Art. 6(1)(b) GDPR).
           </li>
           <li>
-            Sign-in and security: Firebase Authentication uses your IP address
-            and browser details (user agent) to keep sign-in secure and prevent
-            abuse. Legal basis: <Owner text="legal basis for sign-in IP logs" />
-            .
+            Sign-in security: Firebase Authentication uses your IP address and
+            browser details (user agent) to keep sign-in secure and prevent
+            abuse.
           </li>
           <li>
             Serving this site: Firebase Hosting receives the IP address of every
             visitor, signed in or not. Google uses it to detect abuse and to
-            give site owners detailed usage analysis. Legal basis:{' '}
-            <Owner text="legal basis for Hosting IP logs" />.
+            give site owners detailed usage analysis.
           </li>
           <li>
             Firebase telemetry: the usage record above, which Firebase sends to
-            Google with its requests. Legal basis:{' '}
-            <Owner text="legal basis for Firebase telemetry" />.
+            Google with its requests.
           </li>
         </ul>
+        <p>
+          Legal basis for the IP addresses and the usage record:{' '}
+          <Owner text="legal basis for the IP logs and the usage record" />.
+        </p>
         <p>
           AIOM's own code has no analytics, ads or tracking, and AIOM doesn't
           sell your data. AIOM makes no automated decisions about you and does
