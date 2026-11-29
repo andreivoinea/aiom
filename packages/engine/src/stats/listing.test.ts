@@ -346,6 +346,25 @@ describe('evaluateListing (D32)', () => {
     expect(value('multiplier', [relics('Relics', 'Other')])).toBe(2.25);
   });
 
+  it('adds the bonuses of everything factors in one group first', () => {
+    // As within a menu: two ×1.5 factors of one group are ×2, so base 10 gives 20, not 22.5.
+    const stargazing = (a: string, b: string) =>
+      menu(
+        'Stargazing',
+        'add',
+        line(
+          'Black Hole',
+          [
+            { factor: 1.5, group: a },
+            { factor: 1.5, group: b },
+          ],
+          { everything: true },
+        ),
+      );
+    expect(value('flat', [stargazing('Relics', 'Relics')], 10)).toBe(20);
+    expect(value('flat', [stargazing('Relics', 'Other')], 10)).toBe(22.5);
+  });
+
   it('evaluates a group first and counts it by its own marker', () => {
     // Stats/Bombs rev 30608, Bomb Damage › Upgrades: (Gold Coin + VR-Tin + Lapis)× Cocore×.
     const percent = (label: string, amount: number) =>
