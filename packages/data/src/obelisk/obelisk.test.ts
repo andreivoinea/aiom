@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { WikiSource } from '../schema/source';
 import { obeliskBaseArmor, obeliskBaseHealth } from './base-stats';
 import { obeliskRewards, sources } from './rewards';
@@ -19,7 +19,7 @@ describe('obelisk data', () => {
       Schema.decodeUnknownSync(Schema.Array(ObeliskUnlock))(obeliskUnlocks),
     ).not.toThrow();
     for (const spec of [obeliskBaseArmor, obeliskBaseHealth]) {
-      expect(() => Schema.decodeUnknownSync(CostSpec)(spec)).not.toThrow();
+      expect(() => Schema.decodeUnknownSync(CostSpecShape)(spec)).not.toThrow();
     }
   });
 
