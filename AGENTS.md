@@ -55,12 +55,15 @@ pnpm e2e         # playwright smoke; builds and serves apps/web itself
 
 ## Game data
 
-- Every data file in `packages/data` records its source: wiki page title + revision id + fetch date.
-- Wiki content is CC BY-NC-SA 4.0. Do not copy prose. Extract numbers, tables, and formulas only. Licensing of the data folder is pending the owner's decision; until then keep the raw wiki dump out of git.
+- Every data file in `packages/data` records its source: wiki page title, revision id, permalink (`https://shminer.miraheze.org/w/index.php?oldid=<revid>`) and fetch date.
+- Everything in `packages/data` (data and its schema code) is CC BY-NC-SA 4.0, the wiki's license (see `packages/data/LICENSE`). Code outside `packages/data` is MIT. The project is non-commercial.
+- Interim rule until the owner decides L2 (decision log): wiki-derived tables and value lists go in `packages/data`, never in `engine` or `web`. Engine formulas are our own implementations of game mechanics; don't port wiki Lua line by line. Engine tests may use a few wiki-stated values as expectations (cite page + revid), never a full table.
+- Interim rule until the owner decides L3 (decision log): no Discord material (spreadsheets, tools, posts, files) goes into the repo. Strategies and ideas learned there get credit, not copying.
+- The web app shows a site-wide footer credit line: Idle Obelisk Miner Wiki contributors with a link to the wiki, a link to CC BY-NC-SA 4.0, a note that values were extracted and restructured, and credit to the IOM Discord community for strategies.
+- Do not copy prose. Extract numbers, tables, and formulas only, restructured into typed data. Never commit the raw wiki dump.
 - A formula is a pure function with typed inputs and a unit test that reproduces a value stated on the wiki.
 - Unknown or ambiguous values: leave them out and list them in the PR body. Never invent numbers.
 - Local wiki dump (outside git): `/home/t3agent/aiom-wiki/` — `raw/` (wikitext, `raw/index.json` maps titles to files), `inventory.md|json` (every table/formula), `player-stats.md` (export format), `work-packages.md`. Read it; never copy files or prose into the repo.
-- Wiki-derived bulk tables stay on local branches (not pushed) until the owner settles licensing. Code, formulas as functions, and a few wiki-stated test values are fine to push.
 
 ## Commits: Conventional Commits 1.0.0
 
