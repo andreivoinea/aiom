@@ -4,6 +4,7 @@ import {
   hoursToGoal,
   type StarGainInputs,
   starGainEstimate,
+  starGainFits,
 } from './star-gain';
 
 /** One star at base rates: no bonuses, every star auto-caught, followed offline. */
@@ -207,6 +208,19 @@ describe('starGainEstimate', () => {
     expect(() => estimate({ starSpawnRate: Number.NaN })).toThrow(RangeError);
     expect(() => estimate({ tripleSpawnChance: -5 })).toThrow(RangeError);
     expect(() => estimate({ autoCatchChance: Infinity })).toThrow(RangeError);
+  });
+});
+
+describe('starGainFits', () => {
+  it('rejects rates whose counts pass the largest number', () => {
+    expect(starGainFits(base)).toBe(true);
+    // 5,000 clears × 1e308 overflow; at a Super Star Spawn Rate of 0 the count is Infinity × 0.
+    expect(starGainFits({ ...base, gameSpeed: 1e308 })).toBe(false);
+    expect(
+      starGainFits({ ...base, gameSpeed: 1e308, superStarSpawnRate: 0 }),
+    ).toBe(false);
+    expect(starGainFits({ ...base, starSpawnRate: 1e307 })).toBe(false);
+    expect(() => estimate({ gameSpeed: 1e308 })).toThrow(RangeError);
   });
 });
 

@@ -107,6 +107,20 @@ describe('readStarGainInputs', () => {
     });
   });
 
+  it('says which rates to check when the gain is too large to count', () => {
+    const profile = withManual(
+      imported({ ...ownerExport.stats, game_speed_multi: 1e308 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toEqual({
+      tooLarge: [
+        'game_speed_multi',
+        'star_spawn_rate',
+        'super_star_spawn_multi',
+      ],
+    });
+  });
+
   it('treats a negative export value as missing', () => {
     const profile = withManual(
       imported({ ...ownerExport.stats, star_spawn_rate: -1 }),

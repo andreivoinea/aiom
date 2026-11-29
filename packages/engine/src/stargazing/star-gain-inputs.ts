@@ -1,6 +1,6 @@
 import { skills } from '@aiom/data';
 import { effectiveStats, type LoadedProfile } from '../profile/profile';
-import type { StarGainStats } from './star-gain';
+import { type StarGainStats, starGainFits } from './star-gain';
 
 /** Ctrl+F 'Stars' (follows a star) in the export's `skill_tree_nodes_array`. */
 const CTRL_F_INDEX = (() => {
@@ -32,6 +32,8 @@ export const starGainExcluded = [
 export type StarGainRead =
   /** Stat ids with no usable value: missing, or not a number ≥ 0. */
   | { readonly missing: readonly string[] }
+  /** Stat ids of the rates that scale the counts, when the gain is too large to count. */
+  | { readonly tooLarge: readonly string[] }
   | {
       /** Every input but the player's choices, `following` and `unlockedFloors`. */
       readonly inputs: StarGainStats;
@@ -86,6 +88,15 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
       : { unlocked: node >= 1, from: 'skill_tree_nodes_array' as const };
   if (follow === undefined) missing.push('follow_stars_unlocked');
   if (follow === undefined || missing.length > 0) return { missing };
+  if (!starGainFits(inputs)) {
+    return {
+      tooLarge: [
+        'game_speed_multi',
+        'star_spawn_rate',
+        'super_star_spawn_multi',
+      ],
+    };
+  }
   return {
     inputs,
     followUnlocked: follow.unlocked,
