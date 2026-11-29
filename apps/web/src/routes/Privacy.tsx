@@ -52,12 +52,13 @@ export function Privacy() {
         </p>
       </Part>
 
-      <Part title="When AIOM loads Firebase">
+      <Part title="Signing in is optional">
+        <p>
+          Without signing in, your tools and stats stay in this browser only and
+          nothing syncs. Minimum age to sign in: <Owner text="minimum age" />.
+        </p>
         <ul class={list}>
-          <li>
-            If you never click "Sign in", AIOM doesn't load Firebase, and your
-            tools and stats stay in this browser.
-          </li>
+          <li>If you never click "Sign in", AIOM doesn't load Firebase.</li>
           <li>
             When you click "Sign in", AIOM loads Firebase, which contacts
             Google. This happens even if you close the sign-in window or sign-in
@@ -168,29 +169,31 @@ export function Privacy() {
         <ul class={list}>
           <li>
             Sync: your cloud document and your sign-in account, to sync your
-            tools and stats across your devices.
+            tools and stats across your devices. Legal basis:{' '}
+            <Owner text="legal basis for sync, e.g. Art. 6(1)(b) GDPR" />.
           </li>
           <li>
             Sign-in and security: Firebase Authentication uses your IP address
             and browser details (user agent) to keep sign-in secure and prevent
-            abuse.
+            abuse. Legal basis: <Owner text="legal basis for sign-in IP logs" />
+            .
           </li>
           <li>
             Serving this site: Firebase Hosting receives the IP address of every
             visitor, signed in or not. Google uses it to detect abuse and to
-            give site owners detailed usage analysis.
+            give site owners detailed usage analysis. Legal basis:{' '}
+            <Owner text="legal basis for Hosting IP logs" />.
           </li>
           <li>
             Firebase telemetry: the usage record above, which Firebase sends to
-            Google with its requests.
+            Google with its requests. Legal basis:{' '}
+            <Owner text="legal basis for Firebase telemetry" />.
           </li>
         </ul>
         <p>
-          Legal basis: <Owner text="legal basis, e.g. Art. 6(1)(b) GDPR" />.
-        </p>
-        <p>
           AIOM's own code has no analytics, ads or tracking, and AIOM doesn't
-          sell your data.
+          sell your data. AIOM makes no automated decisions about you and does
+          no profiling.
         </p>
       </Part>
 
@@ -226,6 +229,11 @@ export function Privacy() {
           </li>
           <li>Firebase Hosting: Google's global network.</li>
         </ul>
+        <p>
+          Transfers outside the EU rely on{' '}
+          <Owner text="transfer mechanism (DPF adequacy decision and/or SCCs)" />
+          .
+        </p>
       </Part>
 
       <Part title="How long">
@@ -271,7 +279,8 @@ export function Privacy() {
         <p>
           Under the GDPR you can ask to see your data, correct it, delete it,
           restrict or object to its use, and get it in a portable format. Write
-          to <Owner text="contact address" />.
+          to <Owner text="contact address" />. Restricting or objecting:{' '}
+          <Owner text="how these requests are handled" />.
         </p>
         <p>
           You can also complain to a data protection authority:{' '}
