@@ -395,6 +395,34 @@ describe('budgets and ranges', () => {
     ).toBe(1);
   });
 
+  it('compares rounded totals exactly, even where the raw tolerance would forgive', () => {
+    // Workshop/Costs rev 27521: World 3 "Bomb Damage", {{GetWorkshopCap|20}} = 42 levels, 1.3,
+    // exponential, base 75b each of Omeletite / Resinite / Impactium Bar, default floor. Level 42
+    // costs 3,521,589,318,824,187 of each (Module:CostTable rev 30599); 1e-12 of that is ~3,500.
+    const bombDamage = decode({
+      maxLevel: 42,
+      resources: ['Omeletite Bar', 'Resinite Bar', 'Impactium Bar'].map(
+        (resource) => ({ resource, base: 75_000_000_000 }),
+      ),
+      scaling: { type: 'exponential', scaling: 1.3 },
+      rounding: 'floor',
+    });
+    const price = 3_521_589_318_824_187;
+    expect(costAt(bombDamage, 42).map((c) => c.amount)).toEqual([
+      price,
+      price,
+      price,
+    ]);
+    const budget = (omeletite: number) => ({
+      'Omeletite Bar': omeletite,
+      'Resinite Bar': price,
+      'Impactium Bar': price,
+    });
+    expect(maxAffordableLevel(bombDamage, 41, budget(price))).toBe(42);
+    expect(maxAffordableLevel(bombDamage, 41, budget(price - 1000))).toBe(41);
+    expect(maxAffordableLevel(bombDamage, 41, budget(price - 1))).toBe(41);
+  });
+
   it('rejects non-finite budget entries', () => {
     const budget = {
       'Topaz Bar': 1e9,
