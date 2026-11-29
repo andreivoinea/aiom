@@ -34,9 +34,9 @@ export function AccountSection() {
       <Switch>
         <Match when={kind() === 'off'}>
           <p class={muted}>
-            {user.persistent
+            {user.saving() === 'saved'
               ? 'Local only: your data is saved in this browser.'
-              : 'Local only: this browser blocks storage, so changes are lost when the tab closes.'}
+              : 'Local only: your data is not being saved right now.'}
           </p>
         </Match>
         <Match when={accountOf(sync.state())}>

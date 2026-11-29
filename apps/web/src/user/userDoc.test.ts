@@ -42,6 +42,14 @@ describe('decodeUserDoc', () => {
     ['enabledTools as an object', { ...doc, enabledTools: { sample: true } }],
     ['a date without time', { ...doc, updatedAt: '2026-11-01' }],
     ['an impossible date', { ...doc, updatedAt: '2026-13-01T10:00:00.000Z' }],
+    [
+      'a day past the end of the month',
+      { ...doc, updatedAt: '2026-02-30T10:00:00.000Z' },
+    ],
+    [
+      '24:00, which Date.parse rolls over',
+      { ...doc, updatedAt: '2026-11-01T24:00:00.000Z' },
+    ],
     ['a missing updatedAt', without('updatedAt')],
   ])('rejects %s', (_, input) => {
     expect(decodeUserDoc(input)).toBeUndefined();

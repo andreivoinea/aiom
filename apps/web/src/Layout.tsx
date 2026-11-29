@@ -1,6 +1,7 @@
 import { createMemo, For, Show, useContext, type ParentProps } from 'solid-js';
 import { enabledTools } from './modules/registry';
 import { accountOf, SyncContext } from './sync/SyncProvider';
+import { StorageWarning } from './user/StorageWarning';
 import { UserContext } from './user/store';
 
 const navLink =
@@ -72,6 +73,7 @@ export function Layout(props: ParentProps) {
         </div>
       </header>
       <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+        <StorageWarning />
         {props.children}
       </main>
     </div>

@@ -3,6 +3,8 @@ import {
   type KeyValueStore,
   loadSyncedUid,
   loadUserDoc,
+  openStorage,
+  probeStorage,
   saveSyncedUid,
   saveUserDoc,
   STORAGE_KEY,
@@ -38,6 +40,32 @@ const doc: UserDoc = {
   addedByNewerVersion: [1, 2],
 };
 
+describe('openStorage', () => {
+  it('gives the storage it opened', () => {
+    const storage = memoryStorage();
+    expect(openStorage(() => storage)).toBe(storage);
+  });
+
+  it('is undefined when the browser gives null instead of storage', () => {
+    expect(openStorage(() => null)).toBeUndefined();
+  });
+
+  it('is undefined when opening storage throws', () => {
+    expect(
+      openStorage(() => {
+        throw new DOMException('denied', 'SecurityError');
+      }),
+    ).toBeUndefined();
+  });
+});
+
+describe('probeStorage', () => {
+  it('is true when a write works and false when it throws', () => {
+    expect(probeStorage(memoryStorage())).toBe(true);
+    expect(probeStorage(blockedStorage)).toBe(false);
+  });
+});
+
 describe('loadUserDoc', () => {
   it('starts empty when nothing is saved', () => {
     expect(loadUserDoc(memoryStorage())).toEqual(emptyUserDoc());
@@ -68,6 +96,21 @@ describe('loadUserDoc', () => {
   });
 });
 
+describe('loadUserDoc when the copy fails', () => {
+  it('leaves unreadable data in place and says so', () => {
+    const raw = JSON.stringify({ ...doc, schemaVersion: 2 });
+    const storage = memoryStorage({ [STORAGE_KEY]: raw });
+    const full = {
+      getItem: storage.getItem,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+    };
+    expect(loadUserDoc(full)).toBeUndefined();
+    expect([...storage.map]).toEqual([[STORAGE_KEY, raw]]);
+  });
+});
+
 describe('saveUserDoc', () => {
   it('writes JSON under the storage key', () => {
     const storage = memoryStorage();
@@ -80,6 +123,14 @@ describe('saveUserDoc', () => {
       saveUserDoc(blockedStorage, doc);
       saveUserDoc(undefined, doc);
     }).not.toThrow();
+  });
+});
+
+describe('saveUserDoc result', () => {
+  it('is true only when the doc was written', () => {
+    expect(saveUserDoc(memoryStorage(), doc)).toBe(true);
+    expect(saveUserDoc(blockedStorage, doc)).toBe(false);
+    expect(saveUserDoc(undefined, doc)).toBe(false);
   });
 });
 
