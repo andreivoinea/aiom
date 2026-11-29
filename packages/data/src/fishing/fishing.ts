@@ -1600,6 +1600,7 @@ export const noticeUpgrades: readonly NoticeUpgrade[] = [
         operator: '+',
         value: 0.15,
         unit: 'x',
+        itemUpgrade: true,
       },
     ],
     perEffects: [],

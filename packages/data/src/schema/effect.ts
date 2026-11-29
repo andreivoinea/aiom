@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { itemUpgrade } from './item-upgrade';
 
 /** The leading number of a ` per <thing>` suffix, as Module:StatSource `parse` reads `per_amt`. */
 function leadingAmount(per: string): number | undefined {
@@ -35,6 +36,7 @@ export const WikiEffect = Schema.Struct({
    * (`+1% per 250 Relics Opened` → 250, the line counts quantity / 250 times). Absent means 1.
    */
   perAmount: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
+  itemUpgrade,
 }).check(
   Schema.makeFilter((line) => {
     if (line.per === undefined) {
