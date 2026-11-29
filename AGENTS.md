@@ -55,13 +55,15 @@ pnpm e2e         # playwright smoke; builds and serves apps/web itself
 
 ## Game data
 
-- Every data file in `packages/data` records its source: wiki page title + revision id + fetch date.
-- `packages/data` is CC BY-NC-SA 4.0 (the wiki's license; see `packages/data/LICENSE`); all other code is MIT. The project is non-commercial. Credit goes to the wiki contributors and the IOM Discord community.
+- Every data file in `packages/data` records its source: wiki page title, revision id, permalink (`https://shminer.miraheze.org/w/index.php?oldid=<revid>`) and fetch date.
+- Everything in `packages/data` (data and its schema code) is CC BY-NC-SA 4.0, the wiki's license (see `packages/data/LICENSE`). Code outside `packages/data` is MIT. The project is non-commercial.
+- Wiki-derived tables and value lists go in `packages/data`, never in `engine` or `web`. Engine formulas are our own implementations of game mechanics: don't port wiki Lua line by line, and use wiki values only as test expectations.
+- Discord material (spreadsheets, tools, posts) goes in only with its author's permission, recorded in the PR body with the author and terms. Strategies and ideas learned there get credit, not copying.
+- Any page that shows wiki-derived data must show the credit line (wiki contributors, CC BY-NC-SA 4.0 link, IOM Discord community).
 - Do not copy prose. Extract numbers, tables, and formulas only, restructured into typed data. Never commit the raw wiki dump.
 - A formula is a pure function with typed inputs and a unit test that reproduces a value stated on the wiki.
 - Unknown or ambiguous values: leave them out and list them in the PR body. Never invent numbers.
 - Local wiki dump (outside git): `/home/t3agent/aiom-wiki/` — `raw/` (wikitext, `raw/index.json` maps titles to files), `inventory.md|json` (every table/formula), `player-stats.md` (export format), `work-packages.md`. Read it; never copy files or prose into the repo.
-- Wiki-derived bulk tables stay on local branches (not pushed) until the owner settles licensing. Code, formulas as functions, and a few wiki-stated test values are fine to push.
 
 ## Commits: Conventional Commits 1.0.0
 
