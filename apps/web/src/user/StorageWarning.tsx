@@ -1,0 +1,36 @@
+import { Show, useContext } from 'solid-js';
+import { type SaveState, UserContext } from './store';
+
+const warnings: Record<Exclude<SaveState, 'saved'>, string> = {
+  blocked:
+    'This browser blocks storage, so your changes are lost when the tab closes.',
+  failed:
+    'Saving in this browser failed, maybe because its storage is full. Changes since then are lost when the tab closes.',
+  kept: "AIOM could not back up the data saved in this browser before replacing it, so it left that data untouched. Changes you make now last only until this tab closes. AIOM keeps backups in this browser, so its own data can fill the storage. Clearing this site's data deletes everything AIOM saved here, backups included.",
+};
+
+/** The banner on every page; nothing while `text` is undefined. */
+export function Warning(props: { readonly text: string | undefined }) {
+  return (
+    <Show when={props.text}>
+      {(text) => (
+        <p
+          role="alert"
+          class="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+        >
+          {text()}
+        </p>
+      )}
+    </Show>
+  );
+}
+
+/** Shown on every page while changes are not being saved. */
+export function StorageWarning() {
+  const user = useContext(UserContext);
+  const warning = () => {
+    const state = user.saving();
+    return state === 'saved' ? undefined : warnings[state];
+  };
+  return <Warning text={warning()} />;
+}
