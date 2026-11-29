@@ -1,10 +1,10 @@
 import { Schema } from 'effect';
 import { CostSpecShape } from '../schema/cost';
 import { WikiEffect } from '../schema/effect';
+import { EntityId } from '../schema/id';
 import { Piecewise } from '../schema/piecewise';
 import { Requirement } from '../schema/requirement';
 
-const Id = Schema.String.check(Schema.isPattern(/^[a-z0-9]+(?:_[a-z0-9]+)*$/));
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const Level = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
@@ -26,7 +26,7 @@ export type ResourceAmount = typeof ResourceAmount.Type;
  * value (tribute, skill and enhancement). `unlock` is the boat level that opens it.
  */
 export const Dock = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   tier: Tier,
   number: Level,
@@ -38,22 +38,22 @@ export type Dock = typeof Dock.Type;
 
 /** A fish; `power` is its power rating, the dock power that gives a 100% catch chance. */
 export const Fish = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   jsonIndex: Count,
-  dock: Id,
+  dock: EntityId,
   power: Positive,
 });
 export type Fish = typeof Fish.Type;
 
 /** A dock's legendary fish. `catchable` gates rolling for it; `tributes` are in rank order. */
 export const LegendaryFish = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   jsonIndex: Count,
-  dock: Id,
+  dock: EntityId,
   catchable: Requirement,
-  tributes: Schema.NonEmptyArray(Id),
+  tributes: Schema.NonEmptyArray(EntityId),
 });
 export type LegendaryFish = typeof LegendaryFish.Type;
 
@@ -74,7 +74,7 @@ export type LevelValues = typeof LevelValues.Type;
  * and have no effect.
  */
 export const FishingUpgrade = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   name: Schema.NonEmptyString,
   tier: Tier,
@@ -90,7 +90,7 @@ export type FishingUpgrade = typeof FishingUpgrade.Type;
  * prices every level up to the highest cap. `perEffects` count once per `per`.
  */
 export const NoticeUpgrade = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   name: Schema.NonEmptyString,
   tier: Tier,
@@ -104,9 +104,9 @@ export type NoticeUpgrade = typeof NoticeUpgrade.Type;
 
 /** A one-time tribute to a legendary fish; rank 2 needs rank 1. */
 export const Tribute = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
-  legendaryFish: Id,
+  legendaryFish: EntityId,
   rank: Schema.Literals([1, 2]),
   effects: Schema.Array(WikiEffect),
   perEffects: Schema.Array(WikiEffect),
@@ -120,7 +120,7 @@ export type Tribute = typeof Tribute.Type;
  * tokens paid and tier 2 items given.
  */
 export const NoticeDifficulty = Schema.Struct({
-  id: Id,
+  id: EntityId,
   sourceId: Schema.NonEmptyString,
   name: Schema.NonEmptyString,
   baseCost: Positive,
@@ -140,10 +140,13 @@ export type NoticeCapIncrease = typeof NoticeCapIncrease.Type;
  */
 export const NoticeFishWeights = Schema.Struct({
   fromNotices: Count,
-  percent: Schema.Record(Id, Percent),
+  percent: Schema.Record(EntityId, Percent),
 });
 export type NoticeFishWeights = typeof NoticeFishWeights.Type;
 
 /** A cost series keyed by the upgrade it prices. */
-export const FishingCost = Schema.Struct({ for: Id, cost: CostSpecShape });
+export const FishingCost = Schema.Struct({
+  for: EntityId,
+  cost: CostSpecShape,
+});
 export type FishingCost = typeof FishingCost.Type;
