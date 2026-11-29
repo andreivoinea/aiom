@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { StatListing } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
 import * as costs from './costs';
@@ -66,7 +66,7 @@ describe('drone data decodes', () => {
       ...Object.values(costs.coalUpgradeCosts),
     ];
     expect(all).toHaveLength(35);
-    for (const spec of all) decodes(CostSpec, spec);
+    for (const spec of all) decodes(CostSpecShape, spec);
   });
 });
 
