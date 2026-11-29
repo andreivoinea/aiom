@@ -903,7 +903,7 @@ export const statues = [
           effect: {
             stat: '100x Freebie Gifts Chance',
             operation: 'add',
-            gain: 0.00285714,
+            gain: 0.002857142857142857,
           },
         },
       ],

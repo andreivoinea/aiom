@@ -79,6 +79,14 @@ describe('construct data', () => {
     ]);
   });
 
+  it('keeps "1/35k" chances exact, in percentage points', () => {
+    const soprano = statues.find((s) => s.name === 'Statue of Soprano');
+    const gifts = soprano?.bonuses.gilded.find(
+      (b) => 'effect' in b && b.effect.stat === '100x Freebie Gifts Chance',
+    );
+    expect(gifts && 'effect' in gifts && gifts.effect.gain).toBe(100 / 35_000);
+  });
+
   it('has 9 cost rows per world and state (World 4: normal, gilded)', () => {
     expect(statueCosts).toHaveLength(72);
     expect(statueCosts[0].costs).toEqual([
