@@ -59,8 +59,21 @@ export default defineConfig(
     settings: {
       'import-x/resolver-next': [
         createNodeResolver({
-          extensions: ['.ts', '.tsx', '.js', '.json'],
-          extensionAlias: { '.js': ['.ts', '.tsx', '.js'] },
+          extensions: [
+            '.ts',
+            '.tsx',
+            '.mts',
+            '.cts',
+            '.js',
+            '.mjs',
+            '.cjs',
+            '.json',
+          ],
+          extensionAlias: {
+            '.js': ['.ts', '.tsx', '.js'],
+            '.mjs': ['.mts', '.mjs'],
+            '.cjs': ['.cts', '.cjs'],
+          },
         }),
       ],
     },
