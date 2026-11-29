@@ -278,55 +278,8 @@ export const droneSuitUpgradeCosts = {
   },
 } satisfies Record<string, CostSpec>;
 
-/** Generator levels 2–40 (level 1 is owned), paid in Fuel. */
-export const generatorLevelCosts = {
-  maxLevel: 40,
-  startingLevelOffset: 1,
-  resources: [
-    {
-      resource: 'Fuel',
-      base: 1,
-      costOverrides: [
-        { level: 3, cost: 2 },
-        { level: 4, cost: 4 },
-        { level: 5, cost: 6 },
-        { level: 6, cost: 9 },
-        { level: 7, cost: 12 },
-        { level: 8, cost: 17 },
-        { level: 9, cost: 24 },
-        { level: 10, cost: 33 },
-        { level: 13, cost: 97 },
-        { level: 14, cost: 141 },
-        { level: 16, cost: 305 },
-        { level: 17, cost: 452 },
-        { level: 18, cost: 672 },
-        { level: 19, cost: 1002 },
-        { level: 20, cost: 1495 },
-        { level: 21, cost: 2235 },
-        { level: 22, cost: 3345 },
-        { level: 23, cost: 5008 },
-        { level: 24, cost: 7503 },
-        { level: 25, cost: 11200 },
-        { level: 26, cost: 16900 },
-      ],
-    },
-  ],
-  scaling: {
-    type: 'exponential',
-    scaling: 1,
-    scalingOverrides: [
-      { level: 10, scaling: 1.43 },
-      { level: 12, scaling: 1.47 },
-      { level: 16, scaling: 1.486 },
-      { level: 17, scaling: 1.495 },
-      { level: 18, scaling: 1.4995 },
-      { level: 25, scaling: 1.5 },
-      { level: 27, scaling: 1.498 },
-      { level: 30, scaling: 1.5 },
-    ],
-  },
-  rounding: 'floor',
-} satisfies CostSpec;
+// Generator levels are not stored: the Drones/Costs table differs from the Drones formula at
+// level 12 and from level 25 on (see engine generatorLevelCost).
 
 /** Coal upgrades, keyed by `coalUpgrades` id. Paid in Coal. */
 export const coalUpgradeCosts = {

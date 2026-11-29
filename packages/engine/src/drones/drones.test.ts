@@ -31,7 +31,6 @@ describe('drone cost specs (Drones/Costs rev 32835)', () => {
     for (const spec of [
       ...Object.values(droneUpgradeCosts),
       ...Object.values(droneSuitUpgradeCosts),
-      droneCosts.generatorLevelCosts,
       ...Object.values(coalUpgradeCosts),
     ]) {
       expect(() => decode(spec)).not.toThrow();
@@ -49,10 +48,6 @@ describe('drone cost specs (Drones/Costs rev 32835)', () => {
     expect([1, 2, 3, 4, 7].map((l) => amount(cap, l))).toEqual([
       20000, 40000, 37500, 50000, 87500,
     ]);
-    const generator = decode(droneCosts.generatorLevelCosts);
-    expect(amount(generator, 2)).toBe(1);
-    expect(amount(generator, 11)).toBe(47); // 33 × 1.43, floored
-    expect(amount(generator, 26)).toBe(16900);
   });
 });
 
@@ -114,5 +109,11 @@ describe('drone formulas', () => {
     expect(generatorLevelCost(9)).toBe(33); // level 10
     expect(generatorLevelCost(23)).toBe(7503); // level 24
     expect(() => generatorLevelCost(0)).toThrow(RangeError);
+  });
+
+  it('generator level cost keeps the formula where the Drones/Costs table differs', () => {
+    expect(generatorLevelCost(11)).toBe(67); // level 12; the table shows 69
+    expect(generatorLevelCost(24)).toBe(11245); // level 25; the table shows 11,200
+    expect(generatorLevelCost(33)).toBe(431471); // level 34; the table shows 431,398
   });
 });
