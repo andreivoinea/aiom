@@ -6,7 +6,7 @@ const warnings: Record<Exclude<SaveState, 'saved'>, string> = {
     'This browser blocks storage, so your changes are lost when the tab closes.',
   failed:
     'Saving in this browser failed, maybe because its storage is full. Changes since then are lost when the tab closes.',
-  kept: 'AIOM could not back up the data saved in this browser before replacing it, so it left that data untouched. Until you reload, changes are not saved in this browser.',
+  kept: 'AIOM could not back up the data saved in this browser before replacing it, so it left that data untouched. Changes you make now last only until this tab closes. To save again, free up storage in this browser, then reload.',
 };
 
 /** Shown on every page while changes are not being saved. */
