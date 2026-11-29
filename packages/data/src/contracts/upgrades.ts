@@ -626,6 +626,12 @@ export const contractUpgrades = [
         group: 'Contracts',
         gain: 0.01,
       },
+      {
+        stat: 'Super Star Radiant Multiplier',
+        operation: 'multiply',
+        group: 'Contracts',
+        gain: 0.01,
+      },
     ],
     cost: {
       maxLevel: 19,

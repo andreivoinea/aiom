@@ -54,6 +54,12 @@ describe('contracts data', () => {
     expect(byId.get('w1_exp_gain')?.minObelisk).toBeUndefined();
   });
 
+  it('applies All Radiant Multis to both radiant multipliers', () => {
+    expect(
+      byId.get('w4_all_radiant_multis')?.effects.map((e) => e.stat),
+    ).toEqual(['Star Radiant Multiplier', 'Super Star Radiant Multiplier']);
+  });
+
   it('rejects an upgrade without effects', () => {
     const [first] = contractUpgrades;
     expect(() =>
