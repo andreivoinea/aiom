@@ -218,7 +218,15 @@ export function Privacy() {
           AIOM shares your data with no one except Google. For the data AIOM
           keeps in Firebase, your cloud document and your sign-in account,
           Google acts for AIOM as a processor, together with its subprocessors,
-          under <Owner text="the Firebase and Google Cloud terms that apply" />.
+          under the{' '}
+          <a
+            href="https://cloud.google.com/terms/data-processing-addendum"
+            class="text-link"
+          >
+            Cloud Data Processing Addendum
+          </a>
+          , part of the Google Cloud terms that cover Cloud Firestore and
+          Firebase Authentication.
         </p>
         <p>
           Google handles its own service data, such as Firebase Hosting's
@@ -247,14 +255,21 @@ export function Privacy() {
           </li>
           <li>
             Your sign-in account: Firebase Authentication runs only in the
-            United States. Google states that it complies with the EU-U.S. Data
-            Privacy Framework.
+            United States.
           </li>
           <li>Firebase Hosting: Google's global network.</li>
         </ul>
         <p>
-          Transfers outside the EU rely on{' '}
-          <Owner text="transfer mechanism (DPF adequacy decision and/or SCCs)" />
+          Google LLC is certified under the EU-U.S. Data Privacy Framework and
+          its Swiss and UK counterparts, which Google relies on for transfers to
+          the United States. Where no such framework can be used, Google's data
+          processing terms apply standard contractual clauses. See{' '}
+          <a
+            href="https://firebase.google.com/support/privacy"
+            class="text-link"
+          >
+            Privacy and Security in Firebase
+          </a>
           .
         </p>
       </Part>
