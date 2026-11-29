@@ -31,7 +31,10 @@ import { Schema } from 'effect';
  * 2. Menus within the stat. The menus then combine by their own marker, else the default: an
  *    unmarked menu multiplies. The stat's `base` is an add term of this step. The registry format
  *    does not decide this step, except that a chance stat's menus add (Stats rev 32987: chances
- *    generally add even across menus): Disco Wizard Exchange Chance is 0.10% + 0.05% × level.
+ *    generally add even across menus): Disco Wizard Exchange Chance is 0.10% + 0.05% × level. A
+ *    menu that holds only factors still multiplies: Transmuter Applies Bomb of Plenty Chance
+ *    (Stats/Bombs-Unlisted) is (Workshop 25 + Pets 2 × 12) × Construct 2 = 98 in Guides/Working
+ *    With ExportStats/example.json rev 26131.
  *    Bar Upgrade Cost (Stats/Crafting rev 30815): within each menu the −5-point-per-level
  *    reductions add into one factor, Challenges at level 3 → 0.85 and Contracts at level 12 →
  *    0.40, and the menus multiply: 0.85 × 0.40 = 0.34, the value in Guides/Working With
@@ -40,10 +43,11 @@ import { Schema } from 'effect';
  * 3. Stat-wide lines. A line the page says "multiplies everything" scales the whole stat after
  *    the menus combine, not its own menu's sum. Banked Lootbug Cap › Stargazing's 8th Black Hole
  *    (`1.20x`) with 10 from Items and 1 from Stargazing gives (10 + 1) × 1.20 = 13.2, not
- *    10 + 1 × 1.20 = 11.2. The schema has no field for this scope: data marks such lines
- *    `unknown` until the integration step applies them. WP-F keeps the list: the 8th Black Hole,
- *    Drone Cloner on Fishing Drone Capacity (Stats/Fishing rev 30616), and Comfort and Rodentia on
- *    Pickaxe Damage, which multiply as separate factors despite (4).
+ *    10 + 1 × 1.20 = 11.2. Data marks such a line `everything`. Others the wiki names: the Drone
+ *    Cloner on Fishing Drone Capacity (Stats/Fishing rev 30616, not extracted yet), and Comfort
+ *    and Rodentia on Pickaxe Damage, which multiply as separate factors despite (4). The Golden
+ *    Transmuter's ×2 needs no mark: its Construct menu is marked ×, so step 2 already multiplies
+ *    the other menus by it (Stats/Bombs-Unlisted).
  */
 export const Stacking = Schema.Literals(['add', 'multiply', 'unknown']);
 export type Stacking = typeof Stacking.Type;
@@ -54,11 +58,14 @@ const notGroup = Schema.optionalKey(Schema.Never);
 /**
  * One source line, named by its visible label (`name`), by the `Page#anchor` links it cites
  * (`refs`), or both. `stacking` is the marker written after the line, where it has one.
+ * `everything`: the page says the line multiplies everything, so it scales the whole stat (step 3
+ * above), not its menu.
  */
 const StatListingSource = Schema.Struct({
   name: Schema.optionalKey(Schema.NonEmptyString),
   refs: Schema.optionalKey(Schema.NonEmptyArray(Schema.NonEmptyString)),
   stacking: Schema.optionalKey(Stacking),
+  everything: Schema.optionalKey(Schema.Literal(true)),
   group: notGroup,
 }).check(
   Schema.makeFilter((source) =>

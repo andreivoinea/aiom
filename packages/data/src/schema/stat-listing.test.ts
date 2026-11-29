@@ -155,6 +155,26 @@ it('decodes an ungrouped chain of add and multiply markers', () => {
   expect(decode(listing)).toEqual(listing);
 });
 
+it('marks a line that multiplies everything', () => {
+  // Stats/Lootbugs rev 30615, Banked Lootbug Cap › Stargazing: 8th Black Hole bonus.
+  const listing = {
+    stat: 'Banked Lootbug Cap',
+    menus: [
+      {
+        menu: 'Stargazing',
+        stacking: 'add',
+        sources: [{ refs: ['Stargazing#BH8'], everything: true }],
+      },
+    ],
+  };
+  expect(decode(listing)).toEqual(listing);
+  const line = (everything: unknown) => ({
+    ...listing,
+    menus: [{ ...listing.menus[0], sources: [{ name: 'BH8', everything }] }],
+  });
+  expect(() => decode(line(false))).toThrow();
+});
+
 it('keeps a percentage base', () => {
   // Stats/Arcanist rev 30619: Disco Wizard Exchange Chance base 0.10%.
   const listing = {

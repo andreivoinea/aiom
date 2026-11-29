@@ -4,9 +4,9 @@ import type { WikiSource } from '../schema/source';
 // Extracted from the {{Stat}} source lists on Stats/Lootbugs (descriptions left out).
 // Lootbug Spawn Rate Multiplier: the page's Base is the spawn interval (20 game minutes), stored as
 // `lootbugConstants.spawnIntervalSeconds`, so the entry has no base.
-// Banked Lootbug Cap › Stargazing: the unmarked 8th Black Hole line is `unknown` because the page
-// says it multiplies everything: its 1.20x (Stargazing BH8) applies to the whole stat after the
-// menus combine ((10 + 1) × 1.20, not 10 + 1 × 1.20), per D32's stat-level rule in
+// Banked Lootbug Cap › Stargazing: the page says the unmarked 8th Black Hole line multiplies
+// everything, so it is marked `everything`: its 1.20x (Stargazing BH8) applies to the whole stat
+// after the menus combine ((10 + 1) × 1.20, not 10 + 1 × 1.20), per D32's stat-level rule in
 // `schema/stat-listing.ts` — not by rule (1) inside its menu.
 
 export const source = {
@@ -140,7 +140,7 @@ export const lootbugStatMenus = [
           },
           {
             name: '8th Black Hole bonus (Multiplies everything)',
-            stacking: 'unknown',
+            everything: true,
           },
         ],
       },
