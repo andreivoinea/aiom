@@ -33,4 +33,5 @@ from the one below. `cumulativeCost(spec, from, to)` sums levels `from + 1 … t
 `stat` follows the Module:StatSource code (rev 32016), not the work-in-progress model in its
 /doc and the Module:Cards / Module:Fishing callers (per-level gain lists, a `post` op). Callers
 resolve gain-list tiers into a `StatSource` themselves. Effects also take `times`, the wiki's
-`x` operator (`x1` at level 100 → ×100), which resolves to an ungrouped `multiply`.
+`x` operator (`x1` at level 100 → ×100), which resolves to an ungrouped `multiply`. Its level
+is a count, so a count of 0 gives ×0; callers omit the effects of things the player does not own.
