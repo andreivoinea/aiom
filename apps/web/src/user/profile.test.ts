@@ -1,0 +1,282 @@
+import { Result } from 'effect';
+import { describe, expect, it } from 'vitest';
+import {
+  checkImport,
+  clearManual,
+  editProfile,
+  exportTime,
+  importExport,
+  readProfile,
+  SAVED_EXPORT_CHANGED,
+  setManual,
+  statsOf,
+  UNREADABLE_PROFILE,
+  updateProfile,
+  type ImportCheck,
+  type ProfileView,
+} from './profile';
+import { emptyUserDoc, type UserDoc } from './userDoc';
+
+/** A synthetic export: `time` in days since 1899-12-30 (46000 = 2025-12-09). */
+const exportText = (time: number, stats: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    version: 'v2.2.20',
+    time,
+    stats: { obelisk_level: 12, pickaxe_damage: 1500, ...stats },
+  });
+
+const now = new Date('2026-11-29T12:00:00.000Z');
+const docWith = (profile: unknown): UserDoc => ({
+  ...emptyUserDoc(),
+  profile,
+});
+const profileWith = (fields: Record<string, unknown>) => ({
+  schemaVersion: 1,
+  manual: {},
+  updatedAt: '2026-11-01T10:00:00.000Z',
+  ...fields,
+});
+const savedExport = (text: string) => ({
+  export: { text, importedAt: '2026-11-01T10:00:00.000Z' },
+});
+
+const ready = (check: ImportCheck) => {
+  if (check.kind !== 'ready') throw new Error(`not ready: ${check.message}`);
+  return check;
+};
+const imported = (time: number): UserDoc => {
+  const parsed = ready(checkImport(exportText(time), { kind: 'empty' })).parsed;
+  return Result.getOrThrow(
+    editProfile(emptyUserDoc(), importExport(parsed, undefined), now),
+  );
+};
+
+describe('readProfile', () => {
+  it('reads a null profile as empty', () => {
+    expect(readProfile(null)).toEqual({ kind: 'empty' });
+  });
+
+  it('reads a saved profile', () => {
+    const view = readProfile(profileWith({ manual: { player_level: 120 } }));
+    expect(view.kind).toBe('loaded');
+    expect(statsOf(view)?.player_level).toEqual({
+      source: 'manual',
+      value: 120,
+    });
+  });
+
+  it('reports a profile it cannot decode', () => {
+    const view = readProfile(profileWith({ schemaVersion: 2 }));
+    expect(view.kind).toBe('invalid');
+    expect(view.kind === 'invalid' && view.message).toContain('schemaVersion');
+    expect(statsOf(view)).toBeUndefined();
+  });
+});
+
+describe('editProfile', () => {
+  it('creates the profile on the first edit', () => {
+    const doc = Result.getOrThrow(
+      editProfile(emptyUserDoc(), setManual('player_level', 250), now),
+    );
+    expect(doc.profile).toEqual({
+      schemaVersion: 1,
+      manual: { player_level: 250 },
+      updatedAt: now.toISOString(),
+    });
+  });
+
+  it('never writes over a profile it cannot decode', () => {
+    const doc = docWith(profileWith({ schemaVersion: 2, manual: { a: 1 } }));
+    const result = editProfile(doc, setManual('player_level', 250), now);
+    expect(result).toEqual(Result.fail(UNREADABLE_PROFILE));
+    const parsed = ready(checkImport(exportText(46000), { kind: 'empty' }));
+    expect(
+      Result.isFailure(
+        editProfile(doc, importExport(parsed.parsed, undefined), now),
+      ),
+    ).toBe(true);
+  });
+
+  it('refuses a manual value out of range and changes nothing', () => {
+    const result = editProfile(
+      emptyUserDoc(),
+      setManual('player_level', 0),
+      now,
+    );
+    expect(Result.isFailure(result)).toBe(true);
+    expect(Result.isFailure(result) && result.failure).toContain(
+      'Player Level',
+    );
+  });
+
+  it('refuses a manual value for a stat the export has', () => {
+    const result = editProfile(
+      imported(46000),
+      setManual('obelisk_level', 20),
+      now,
+    );
+    expect(Result.isFailure(result) && result.failure).toContain(
+      'comes from the stats export',
+    );
+  });
+
+  it('returns the doc itself when clearing a value that is not set', () => {
+    const doc = imported(46000);
+    expect(editProfile(doc, clearManual('player_level'), now)).toEqual(
+      Result.succeed(doc),
+    );
+    expect(Result.getOrThrow(editProfile(doc, clearManual('x'), now))).toBe(
+      doc,
+    );
+  });
+
+  it('keeps manual values when importing an export', () => {
+    const doc = Result.getOrThrow(
+      editProfile(imported(46000), setManual('player_level', 250), now),
+    );
+    const parsed = ready(
+      checkImport(exportText(46001), readProfile(doc.profile)),
+    );
+    const next = Result.getOrThrow(
+      editProfile(doc, importExport(parsed.parsed, parsed.savedText), now),
+    );
+    const stats = statsOf(readProfile(next.profile));
+    expect(stats?.player_level).toEqual({ source: 'manual', value: 250 });
+    expect(stats?.pickaxe_damage).toEqual({ source: 'export', value: 1500 });
+  });
+});
+
+describe('importExport', () => {
+  it('refuses when the saved export is not the one the check compared with', () => {
+    // The summary was made against export 46000; another device then saved 46002.
+    const checked = ready(
+      checkImport(exportText(46001), readProfile(imported(46000).profile)),
+    );
+    const doc = imported(46002);
+    const edit = importExport(checked.parsed, checked.savedText);
+    expect(editProfile(doc, edit, now)).toEqual(
+      Result.fail(SAVED_EXPORT_CHANGED),
+    );
+    // Checked again against the saved export, it applies (after confirming: 46002 is newer).
+    const again = ready(
+      checkImport(exportText(46001), readProfile(doc.profile)),
+    );
+    expect(again.confirm).toBe('older');
+    const next = editProfile(
+      doc,
+      importExport(again.parsed, again.savedText),
+      now,
+    );
+    expect(Result.isSuccess(next)).toBe(true);
+  });
+
+  it('refuses when an export was saved after a check against no export', () => {
+    const checked = ready(checkImport(exportText(46001), { kind: 'empty' }));
+    expect(checked.savedText).toBeUndefined();
+    expect(
+      editProfile(
+        imported(46000),
+        importExport(checked.parsed, checked.savedText),
+        now,
+      ),
+    ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
+  });
+});
+
+describe('updateProfile', () => {
+  const fakeStore = (doc: UserDoc) => {
+    const state = { doc };
+    return {
+      state,
+      update: (change: (current: UserDoc) => UserDoc) => {
+        state.doc = change(state.doc);
+      },
+    };
+  };
+
+  it('saves an edit and reports nothing', () => {
+    const store = fakeStore(emptyUserDoc());
+    expect(
+      updateProfile(store, setManual('player_level', 250), now),
+    ).toBeUndefined();
+    expect(statsOf(readProfile(store.state.doc.profile))?.player_level).toEqual(
+      { source: 'manual', value: 250 },
+    );
+  });
+
+  it('returns the reason for a refused edit and leaves the doc as is', () => {
+    const doc = emptyUserDoc();
+    const store = fakeStore(doc);
+    expect(updateProfile(store, setManual('player_level', 1.5), now)).toMatch(
+      /Player Level/,
+    );
+    expect(store.state.doc).toBe(doc);
+  });
+});
+
+describe('checkImport', () => {
+  const empty: ProfileView = { kind: 'empty' };
+
+  it('reports text that is not JSON', () => {
+    const check = checkImport('{"version":', empty);
+    expect(check.kind).toBe('error');
+    expect(check.kind === 'error' && check.message).toContain('not valid JSON');
+  });
+
+  it('reports JSON that is not an export', () => {
+    const check = checkImport('{"stats": {}}', empty);
+    expect(check.kind === 'error' && check.message).toContain(
+      'not a valid stats export',
+    );
+  });
+
+  it('summarises an export: version, time, stats read, warnings, unknown keys', () => {
+    const text = JSON.stringify({
+      version: 'v2.2.21',
+      time: 46000.5,
+      extra: true,
+      stats: {
+        obelisk_level: 1.5,
+        pickaxe_damage: 1500,
+        bomb_capacity: 3,
+        brand_new_stat: 1,
+        pet_array: [1, 2],
+      },
+    });
+    const check = ready(checkImport(text, empty));
+    expect(check.parsed.version).toBe('v2.2.21');
+    expect(exportTime(check.parsed.exportedAt)).toBe('2025-12-09 12:00');
+    // obelisk_level is not an integer: a warning, not read. pet_array is not a stat.
+    expect(check.statsRead).toBe(2);
+    expect(check.parsed.warnings.map((w) => w.path)).toEqual([
+      'stats.obelisk_level',
+    ]);
+    expect(check.parsed.unknownKeys).toEqual(['extra', 'stats.brand_new_stat']);
+    expect(check.confirm).toBeUndefined();
+  });
+
+  it('asks to confirm when the saved export is newer', () => {
+    const view = readProfile(imported(46000).profile);
+    expect(ready(checkImport(exportText(45999.9), view)).confirm).toBe('older');
+  });
+
+  it.each([
+    ['newer', 46000.1],
+    ['equally old', 46000],
+  ])('applies an %s export without asking', (_, time) => {
+    const view = readProfile(imported(46000).profile);
+    expect(ready(checkImport(exportText(time), view)).confirm).toBeUndefined();
+  });
+
+  it('asks to confirm when the saved export cannot be read to compare', () => {
+    const view = readProfile(profileWith(savedExport('not json')));
+    expect(ready(checkImport(exportText(46000), view)).confirm).toBe(
+      'unreadable',
+    );
+  });
+
+  it('applies without asking when the profile has no export yet', () => {
+    const view = readProfile(profileWith({ manual: { player_level: 3 } }));
+    expect(ready(checkImport(exportText(1), view)).confirm).toBeUndefined();
+  });
+});

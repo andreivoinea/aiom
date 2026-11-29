@@ -75,9 +75,26 @@ export function Layout(props: ParentProps) {
       </header>
       <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         <StorageWarning />
-        <Warning text={syncWarning(sync.state())} />
+        <Warning text={syncWarning(sync.state(), user.saving())} />
         {props.children}
       </main>
+      <footer class="border-t border-slate-200 dark:border-slate-800">
+        <p class="mx-auto w-full max-w-5xl px-4 py-4 text-xs text-slate-600 dark:text-slate-400">
+          Game data by the{' '}
+          <a href="https://shminer.miraheze.org" class="text-link">
+            Idle Obelisk Miner Wiki
+          </a>{' '}
+          contributors, licensed under{' '}
+          <a
+            href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+            class="text-link"
+          >
+            CC BY-NC-SA 4.0
+          </a>
+          ; values were extracted and restructured. Credit for strategies: the
+          Idle Obelisk Miner Discord community.
+        </p>
+      </footer>
     </div>
   );
 }

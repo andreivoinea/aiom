@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SyncState } from './session';
-import { statusText, syncWarning } from './status';
+import { statusText, syncStatusText, syncWarning } from './status';
 import type { SyncStatus } from './sync';
 
 const signedIn = (status: SyncStatus): SyncState => ({
@@ -30,5 +30,30 @@ describe('syncWarning', () => {
 
   it('shows no banner for error: the next change retries', () => {
     expect(syncWarning(signedIn('error'))).toBeUndefined();
+  });
+});
+
+describe('syncStatusText', () => {
+  it.each(['blocked', 'kept'] as const)(
+    'does not promise a backup or a retry when paused while %s',
+    (saving) => {
+      const text = syncStatusText('paused', saving);
+      expect(text).not.toBe(statusText.paused);
+      expect(text).not.toMatch(/kept as a backup|retries/);
+      expect(syncWarning(signedIn('paused'), saving)).toBe(text);
+    },
+  );
+
+  it.each(['saved', 'failed'] as const)(
+    'keeps the retry text when paused while %s: storage may work again',
+    (saving) => {
+      expect(syncStatusText('paused', saving)).toBe(statusText.paused);
+    },
+  );
+
+  it('changes no other status', () => {
+    expect(syncStatusText('disconnected', 'blocked')).toBe(
+      statusText.disconnected,
+    );
   });
 });

@@ -13,6 +13,7 @@ export {
   ExportParseError,
   ExportStats,
   excelSerialToIso,
+  MAX_EXPORT_LENGTH,
   parseExport,
   type ParsedExport,
 } from './profile/export';

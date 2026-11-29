@@ -1,6 +1,6 @@
 import { Match, Show, Switch, useContext } from 'solid-js';
 import { accountOf, SyncContext } from '../../sync/session';
-import { statusText } from '../../sync/status';
+import { syncStatusText } from '../../sync/status';
 import { UserContext } from '../../user/store';
 import { Section } from './Section';
 
@@ -36,7 +36,7 @@ export function AccountSection() {
               <div class="min-w-0 flex-1">
                 <p class="font-medium">{account().name ?? 'Signed in'}</p>
                 <p class={muted} role="status">
-                  {statusText[status() ?? 'connecting']}
+                  {syncStatusText(status() ?? 'connecting', user.saving())}
                 </p>
               </div>
               <button

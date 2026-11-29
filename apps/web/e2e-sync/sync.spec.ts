@@ -217,3 +217,50 @@ test('signing in to a second, empty account does not bring the first account dat
   expect((await serverDoc(request, BOB))?.enabledTools ?? []).toEqual([]);
   expect((await serverDoc(request, ALICE))?.enabledTools).toEqual(['sample']);
 });
+
+/** A synthetic export; `time` in days since 1899-12-30 (46000 = 2025-12-09). */
+const exportOf = (version: string, time: number) =>
+  JSON.stringify({ version, time, stats: { obelisk_level: 12 } });
+
+const importer = (page: Page) =>
+  page.getByRole('main').getByRole('region', { name: 'Import game export' });
+const summaryOf = (page: Page) =>
+  importer(page).getByRole('group', { name: 'Export summary' });
+
+/** On the user page: pastes `text` and applies it. */
+const importText = async (page: Page, text: string) => {
+  await importer(page).getByLabel('Export text').fill(text);
+  await summaryOf(page).getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer(page).getByRole('status')).toContainText('Imported');
+};
+
+test('a key held on Apply import does not replace a newer export another device saved meanwhile', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  await importText(a, exportOf('v2.2.20', 46000));
+  await expect(importer(b)).toContainText('Current export: v2.2.20');
+
+  // B checks a newer export and holds Space on Apply import.
+  await importer(b).getByLabel('Export text').fill(exportOf('v2.2.21', 46001));
+  await summaryOf(b).getByRole('button', { name: 'Apply import' }).focus();
+  await b.keyboard.down(' ');
+  // A saves an even newer one: B's summary now asks before replacing it.
+  await importText(a, exportOf('v2.2.22', 46002));
+  const replace = summaryOf(b).getByRole('button', {
+    name: 'Replace saved export',
+  });
+  await expect(replace).toBeVisible();
+  await b.keyboard.up(' ');
+  await expect(importer(b)).toContainText('Current export: v2.2.22');
+  await expect(replace).toBeVisible();
+
+  // A new press confirms it.
+  await replace.click();
+  await expect(importer(a)).toContainText('Current export: v2.2.21');
+});
