@@ -14,15 +14,17 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Prestige',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Prestige#Artifacts_T1_BombDamage'], marker: 'x' },
-          { refs: ['Prestige#Artifacts_T2_BombDamage'], marker: 'x' },
-          { refs: ['Prestige#Artifacts_T3_BombDamage'], marker: 'x' },
+          { refs: ['Prestige#Artifacts_T1_BombDamage'], stacking: 'multiply' },
+          { refs: ['Prestige#Artifacts_T2_BombDamage'], stacking: 'multiply' },
+          { refs: ['Prestige#Artifacts_T3_BombDamage'], stacking: 'multiply' },
           { refs: ['Prestige#Artifacts_T4_BombDamagePerStatueOwned'] },
         ],
       },
       {
         menu: 'Drones',
+        stacking: 'multiply',
         sources: [
           { refs: ['Drones#Drone_Suit_Upgrades'] },
           { refs: ['Drones#minotaurDrone'] },
@@ -31,86 +33,106 @@ export const bombStatListings = [
       },
       {
         menu: 'Items',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Items#ChaosTotem'], marker: 'x' },
+          { refs: ['Items#ChaosTotem'], stacking: 'multiply' },
           { refs: ['Items#Hamburger'] },
         ],
       },
-      { menu: 'Relics', sources: [{ refs: ['Chests#RareRelic_BombDamage'] }] },
+      {
+        menu: 'Relics',
+        stacking: 'multiply',
+        sources: [{ refs: ['Chests#RareRelic_BombDamage'] }],
+      },
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Store#Perks', 'Store#Perk_Bundles'], marker: 'x' },
-          { refs: ['Store#Founders Bundle'], marker: 'x' },
+          { refs: ['Store#Perks', 'Store#Perk_Bundles'], stacking: 'multiply' },
+          { refs: ['Store#Founders Bundle'], stacking: 'multiply' },
           { refs: ['Store#Gem Upgrades'] },
         ],
       },
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Workshop#Upgrades_W2_BombDamage'], marker: 'x' },
-          { refs: ['Workshop#Upgrades_W3_BombDamage'], marker: 'x' },
+          { refs: ['Workshop#Upgrades_W2_BombDamage'], stacking: 'multiply' },
+          { refs: ['Workshop#Upgrades_W3_BombDamage'], stacking: 'multiply' },
           { refs: ['Workshop#Upgrades_W4_PickaxeAndBombDamage'] },
         ],
       },
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Skill-Tree#BiggerBlasts'], marker: '+' },
-          { refs: ['Skill-Tree#ArsenalAdvancement'], marker: '+' },
-          { refs: ['Skill-Tree#AllRoundBomber'], marker: '+' },
+          { refs: ['Skill-Tree#BiggerBlasts'], stacking: 'add' },
+          { refs: ['Skill-Tree#ArsenalAdvancement'], stacking: 'add' },
+          { refs: ['Skill-Tree#AllRoundBomber'], stacking: 'add' },
           { refs: ['Skill-Tree#FlamboyantBombs'] },
         ],
       },
       {
         menu: 'Cards',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Cards#CardEffects_LegFish_RadioactiveSlug'], marker: 'x' },
+          {
+            refs: ['Cards#CardEffects_LegFish_RadioactiveSlug'],
+            stacking: 'multiply',
+          },
           { refs: ['Cards#CardEffects_Misc_Bone'] },
           { refs: ['Cards#CardEffects_Drones_BearDrone'] },
         ],
       },
       {
         menu: 'Construct',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Construct#Tor'], marker: 'x' },
-          { refs: ['Construct#Guard'], marker: 'x' },
-          { refs: ['Construct#Lute'], marker: 'x' },
+          { refs: ['Construct#Tor'], stacking: 'multiply' },
+          { refs: ['Construct#Guard'], stacking: 'multiply' },
+          { refs: ['Construct#Lute'], stacking: 'multiply' },
         ],
       },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#Upgrades_T1_PickaxeAndBombDamage'] }],
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_BombDamage_1'], marker: '+' },
-          { refs: ['Upgrades#Upgrades_W1_BombDamage_2'], marker: '+' },
-          { refs: ['Upgrades#Upgrades_W2_BombDamage_1'], marker: 'x' },
-          { refs: ['Upgrades#Upgrades_W2_BombDamage_2'], marker: 'x' },
-          { refs: ['Upgrades#Upgrades_W3_BombDamage'], marker: 'x' },
-          { refs: ['Upgrades#Upgrades_W3_PickaxeAndBombDamage'], marker: 'x' },
-          { refs: ['Upgrades#Upgrades_W4_BombDamage'], marker: 'x' },
+          { refs: ['Upgrades#Upgrades_W1_BombDamage_1'], stacking: 'add' },
+          { refs: ['Upgrades#Upgrades_W1_BombDamage_2'], stacking: 'add' },
+          { refs: ['Upgrades#Upgrades_W2_BombDamage_1'], stacking: 'multiply' },
+          { refs: ['Upgrades#Upgrades_W2_BombDamage_2'], stacking: 'multiply' },
+          { refs: ['Upgrades#Upgrades_W3_BombDamage'], stacking: 'multiply' },
+          {
+            refs: ['Upgrades#Upgrades_W3_PickaxeAndBombDamage'],
+            stacking: 'multiply',
+          },
+          { refs: ['Upgrades#Upgrades_W4_BombDamage'], stacking: 'multiply' },
           {
             refs: ['Upgrades#Upgrades_W4_PickaxeAndBombDamage_1'],
-            marker: 'x',
+            stacking: 'multiply',
           },
           { refs: ['Upgrades#Upgrades_W4_PickaxeAndBombDamage_2'] },
         ],
       },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [
           {
             refs: ['Contracts#Upgrades_W2_BombDamagePerContractComplete'],
-            marker: 'x',
+            stacking: 'multiply',
           },
           { refs: ['Contracts#Upgrades_W3_PickaxeAndBombDamage'] },
         ],
       },
       {
         menu: 'Misc',
+        stacking: 'multiply',
         sources: [
           { refs: ['Ores#Glacialite'] },
           { refs: ['Ores#Sandcasium'] },
@@ -124,12 +146,12 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Relics',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Chests#CommonRelic_BombCritChance'] }],
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skill-Tree#AllRoundBomber'] }],
       },
     ],
@@ -139,24 +161,29 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Relics',
+        stacking: 'multiply',
         sources: [{ refs: ['Chests#CommonRelic_BombCritDamage'] }],
       },
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [{ refs: ['Skill-Tree#DemolitionExpert'] }],
       },
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [{ refs: ['Challenges#RegularReward_BombCritDamage'] }],
       },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#tabber-Radioactive_Slug'] }],
       },
       {
         menu: 'Upgrades',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_BombCritDamage_1'], marker: '+' },
+          { refs: ['Upgrades#Upgrades_W1_BombCritDamage_1'], stacking: 'add' },
           { refs: ['Upgrades#Upgrades_W1_BombCritDamage_2'] },
         ],
       },
@@ -167,58 +194,86 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Drones',
+        stacking: 'multiply',
         sources: [
           { refs: ['Drones#Elixir Drone Buffs', 'Lootbugs#Gem_Buffs'] },
           { refs: ['Drones#Drone_Suit_Buffs'] },
         ],
       },
-      { menu: 'Items', sources: [{ refs: ['Items#ChaosTotem'] }] },
+      {
+        menu: 'Items',
+        stacking: 'multiply',
+        sources: [{ refs: ['Items#ChaosTotem'] }],
+      },
       {
         menu: 'Relics',
+        stacking: 'multiply',
         sources: [{ refs: ['Chests#EpicRelic_BombRechargeSpeed'] }],
       },
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Store#ThreeQuarterBundle'], marker: 'x' },
-          { refs: ['Store#ProgressionBoosterBundle'], marker: 'x' },
+          { refs: ['Store#ThreeQuarterBundle'], stacking: 'multiply' },
+          { refs: ['Store#ProgressionBoosterBundle'], stacking: 'multiply' },
           { refs: ['Store#BomberExtraordinaireBundle'] },
           { refs: ['Store#Founders_Bundle'] },
         ],
       },
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [{ refs: ['Workshop#Upgrades_W4_BombRechargeRate'] }],
       },
       {
         menu: 'Skill-Tree',
+        stacking: 'multiply',
         sources: [
-          { refs: ['Skill-Tree#AllRoundBomber'], marker: 'x' },
+          { refs: ['Skill-Tree#AllRoundBomber'], stacking: 'multiply' },
           { refs: ['Skill-Tree#LeprechaunsLegacy'] },
         ],
       },
-      { menu: 'Cards', sources: [{ refs: ['Cards#CardEffects_Pets_Crab'] }] },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Crab'] }] },
-      { menu: 'Stargazing', sources: [{ refs: ['Stargazing#Virgo'] }] },
+      {
+        menu: 'Cards',
+        stacking: 'multiply',
+        sources: [{ refs: ['Cards#CardEffects_Pets_Crab'] }],
+      },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Crab'] }],
+      },
+      {
+        menu: 'Stargazing',
+        stacking: 'multiply',
+        sources: [{ refs: ['Stargazing#Virgo'] }],
+      },
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#Upgrades_T1_BombRechargeRate'] }],
       },
       {
         menu: 'Arcanist',
+        stacking: 'multiply',
         sources: [
           { refs: ['Arcanist#BombsBlessing'] },
           { refs: ['Arcanist#ExchangeUpgrade_BombRechargeSpeed'] },
         ],
       },
-      { menu: 'Upgrades', sources: [{ refs: ['Upgrades#World_1_Upgrades'] }] },
+      {
+        menu: 'Upgrades',
+        stacking: 'multiply',
+        sources: [{ refs: ['Upgrades#World_1_Upgrades'] }],
+      },
       {
         menu: 'Contracts',
+        stacking: 'multiply',
         sources: [{ refs: ['Contracts#Upgrades_W1_BombRechargeRate'] }],
       },
       {
         menu: 'Obelisk',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Obelisk#OBReward35'] },
           { refs: ['Obelisk#OBReward68'] },
@@ -226,12 +281,14 @@ export const bombStatListings = [
       },
       {
         menu: 'Lootbugs',
+        stacking: 'multiply',
         sources: [
           { refs: ['Lootbugs#Gem_Buffs', 'Drones#Elixir Drone Buffs'] },
         ],
       },
       {
         menu: 'Misc',
+        stacking: 'multiply',
         sources: [
           { refs: ['Ores#Infernite'] },
           { refs: ['Ores#Arcusite'] },
@@ -246,15 +303,15 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Skill-Tree#ArsenalAdvancement'], marker: '+' },
+          { refs: ['Skill-Tree#ArsenalAdvancement'], stacking: 'add' },
           { refs: ['Skill-Tree#DemolitionExpert'] },
         ],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W1_FreeBombChance'] }],
       },
     ],
@@ -264,44 +321,44 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Bombs',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Bombs#tabber-Battery_Bomb'] }],
       },
       {
         menu: 'Prestige',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Prestige#Artifacts_T3_BombCapacity'] }],
       },
       {
         menu: 'Relics',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Chests#EpicRelic_BombCapacity'] }],
       },
       {
         menu: 'Store',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Store#Founders Bundle'], marker: '+' },
+          { refs: ['Store#Founders Bundle'], stacking: 'add' },
           { refs: ['Store#Gem Upgrades'] },
         ],
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Skill-Tree#ArsenalAdvancement'], marker: '+' },
-          { refs: ['Skill-Tree#Chronokeeper'], marker: '+' },
+          { refs: ['Skill-Tree#ArsenalAdvancement'], stacking: 'add' },
+          { refs: ['Skill-Tree#Chronokeeper'], stacking: 'add' },
           { refs: ['Skill-Tree#FlamboyantBombs'] },
         ],
       },
       {
         menu: 'Challenges',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Challenges#RegularReward_BombCapacity'] }],
       },
       {
         menu: 'Obelisk',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Obelisk#OBReward7'] },
           { refs: ['Obelisk#OBReward17'] },
@@ -314,12 +371,12 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Relics',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Chests#MythicRelic_AllBombMultipliers'] }],
       },
       {
         menu: 'Workshop',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Workshop#Upgrades_W1_BasicAndChainDamage'] },
           { refs: ['Workshop#Upgrades_W1_InfinityScaling'] },
@@ -333,26 +390,26 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Prestige',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Prestige#Artifacts_T3_BombSuperCritChance'] }],
       },
       {
         menu: 'Items',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Items#RockCake', 'Archaeology#Cassandra'] }],
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skill-Tree#DemolitionExpert'] }],
       },
       {
         menu: 'Challenges',
-        marker: '+',
+        stacking: 'add',
         sources: [
           {
             refs: ['Challenges#RegularReward_BombSuperCritAndUltraCritChance'],
-            marker: '+',
+            stacking: 'add',
           },
           { refs: ['Challenges#RegularReward_PickaxeandBombSuperCritChance'] },
         ],
@@ -364,6 +421,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#tabber-Radioactive_Slug'] }],
       },
     ],
@@ -373,33 +431,33 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Items',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Items#RockCake', 'Archaeology#Cassandra'] }],
       },
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skill-Tree#FlamboyantBombs'] }],
       },
       {
         menu: 'Challenges',
-        marker: '+',
+        stacking: 'add',
         sources: [
           {
             refs: ['Challenges#RegularReward_BombSuperCritAndUltraCritChance'],
-            marker: '+',
+            stacking: 'add',
           },
           { refs: ['Challenges#ExtremeReward_BombUltraCritChance'] },
         ],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Construct#TorPlatinized'] }],
       },
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Upgrades#Upgrades_W1_BombUltraCritChance'] },
           { refs: ['Upgrades#Upgrades_W2_BombUltraCritChance'] },
@@ -407,7 +465,7 @@ export const bombStatListings = [
       },
       {
         menu: 'Contracts',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Contracts#Upgrades_W2_PickaxeAndBombUltraCritChance'] },
         ],
@@ -419,6 +477,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#tabber-Radioactive_Slug'] }],
       },
     ],
@@ -428,12 +487,12 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Upgrades',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W3_BombOmegaCritChance'] }],
       },
       {
         menu: 'Contracts',
-        marker: '+',
+        stacking: 'add',
         sources: [
           { refs: ['Contracts#Upgrades_W3_PickaxeAndBombOmegaCritChance'] },
         ],
@@ -445,6 +504,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Fishing',
+        stacking: 'multiply',
         sources: [{ refs: ['Fishing#tabber-Radioactive_Slug'] }],
       },
     ],
@@ -454,7 +514,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Workshop',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Workshop#Upgrades_W1_ChanceFor3xCharges'] }],
       },
     ],
@@ -462,7 +522,11 @@ export const bombStatListings = [
   {
     stat: 'Bomb Capacity Gained From Battery',
     menus: [
-      { menu: 'Bombs', sources: [{ refs: ['Bombs#tabber-Battery_Bomb'] }] },
+      {
+        menu: 'Bombs',
+        stacking: 'multiply',
+        sources: [{ refs: ['Bombs#tabber-Battery_Bomb'] }],
+      },
     ],
   },
   {
@@ -470,13 +534,27 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [{ refs: ['Store#BomberExtraordinaireBundle'] }],
       },
-      { menu: 'Cards', sources: [{ refs: ['Cards#CardEffects_Pets_Crab'] }] },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Crab'] }] },
-      { menu: 'Construct', sources: [{ refs: ['Construct#FrozenAra'] }] },
+      {
+        menu: 'Cards',
+        stacking: 'multiply',
+        sources: [{ refs: ['Cards#CardEffects_Pets_Crab'] }],
+      },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Crab'] }],
+      },
+      {
+        menu: 'Construct',
+        stacking: 'multiply',
+        sources: [{ refs: ['Construct#FrozenAra'] }],
+      },
       {
         menu: 'Skins',
+        stacking: 'multiply',
         sources: [
           { refs: ['Skins#SkinReward13'] },
           { refs: ['Skins#Bag_Skins'] },
@@ -489,34 +567,34 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Skill-Tree',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Skill-Tree#DoTheseUpgradesEverEnd'], marker: '+' },
+          { refs: ['Skill-Tree#DoTheseUpgradesEverEnd'], stacking: 'add' },
           { refs: ['Skill-Tree#IdleObeliskMincer'] },
         ],
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Crab_Skin'] }],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [
-          { refs: ['Construct#World_1_Bonuses'], marker: '+' },
-          { refs: ['Construct#World_3_Bonuses'], marker: '+' },
+          { refs: ['Construct#World_1_Bonuses'], stacking: 'add' },
+          { refs: ['Construct#World_3_Bonuses'], stacking: 'add' },
           { refs: ['Construct#World_4_Bonuses'] },
         ],
       },
       {
         menu: 'Stargazing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Stargazing#Leo'] }],
       },
       {
         menu: 'Fishing',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Fishing#tabber-Radioactive_Slug'] }],
       },
     ],
@@ -526,7 +604,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Workshop',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Workshop#Upgrades_W3_TurnOresGold'] }],
       },
     ],
@@ -536,17 +614,17 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Workshop',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Workshop#Upgrades_W2_TransmuterGivesBoPChance'] }],
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Leprechaun_2'] }],
       },
       {
         menu: 'Construct',
-        marker: 'x',
+        stacking: 'multiply',
         sources: [
           {
             refs: [
@@ -563,27 +641,27 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Store',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Founder#FounderT12'] }],
       },
       {
         menu: 'Pets',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Pets#tabber-Whale_2'] }],
       },
       {
         menu: 'Construct',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Construct#Fanq'] }],
       },
       {
         menu: 'Skins',
-        marker: '+',
+        stacking: 'add',
         sources: [{ refs: ['Skins#SkinReward19'] }],
       },
       {
         menu: 'Fishing',
-        marker: '+',
+        stacking: 'add',
         sources: [
           {
             refs: [
@@ -601,6 +679,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [
           { refs: ['Store#BomberExtraordinaireBundle'] },
           { refs: ['Founder#FounderT4'] },
@@ -608,15 +687,21 @@ export const bombStatListings = [
       },
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [
           { refs: ['Workshop#Upgrades_W1_BombOfPlentyOreMulti'] },
           { refs: ['Workshop#Upgrades_W3_BombOfPlentyMulti'] },
           { refs: ['Workshop#Upgrades_W4_BombOfPlentyMulti'] },
         ],
       },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Crab'] }] },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Crab'] }],
+      },
       {
         menu: 'Skins',
+        stacking: 'multiply',
         sources: [
           { refs: ['Skins#SkinReward8'] },
           { refs: ['Skins#SkinReward15'] },
@@ -629,6 +714,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Store',
+        stacking: 'multiply',
         sources: [
           { refs: ['Store#BomberExtraordinaireBundle'] },
           { refs: ['Store#CraftmasterBundle'] },
@@ -636,6 +722,7 @@ export const bombStatListings = [
       },
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [
           { refs: ['Workshop#Upgrades_W1_TransmuterBarMulti'] },
           { refs: ['Workshop#Upgrades_W4_TransmuterBarMulti'] },
@@ -643,12 +730,17 @@ export const bombStatListings = [
       },
       {
         menu: 'Construct',
+        stacking: 'multiply',
         sources: [
           { refs: ['Construct#Tor'] },
           { refs: ['Construct#JulkPlatinized', 'Bombs#tabber-Golden_3'] },
         ],
       },
-      { menu: 'Archaeology', sources: [{ refs: ['Archaeology#Apollo'] }] },
+      {
+        menu: 'Archaeology',
+        stacking: 'multiply',
+        sources: [{ refs: ['Archaeology#Apollo'] }],
+      },
     ],
   },
   {
@@ -656,9 +748,14 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [{ refs: ['Workshop#Upgrades_W1_ExpBombBonus'] }],
       },
-      { menu: 'Pets', sources: [{ refs: ['Pets#tabber-Crab'] }] },
+      {
+        menu: 'Pets',
+        stacking: 'multiply',
+        sources: [{ refs: ['Pets#tabber-Crab'] }],
+      },
     ],
   },
   {
@@ -666,10 +763,12 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [{ refs: ['Workshop#Upgrades_W3_MorphChance'] }],
       },
       {
         menu: 'Arcanist',
+        stacking: 'multiply',
         sources: [
           { refs: ['Arcanist#ExchangeUpgrade_VeinmorpherMorphChance'] },
         ],
@@ -681,6 +780,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [{ refs: ['Workshop#Upgrades_W1_D20MaxCharges'] }],
       },
     ],
@@ -690,10 +790,12 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [{ refs: ['Workshop#Upgrades_W1_ChainBombAmount'] }],
       },
       {
         menu: 'Challenges',
+        stacking: 'multiply',
         sources: [{ refs: ['Challenges#RegularReward_ChainBombAmount'] }],
       },
     ],
@@ -703,6 +805,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Workshop',
+        stacking: 'multiply',
         sources: [{ refs: ['Workshop#Upgrades_W1_ChainBombAmount'] }],
       },
     ],
