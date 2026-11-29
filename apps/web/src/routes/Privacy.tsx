@@ -12,15 +12,6 @@ import { CONTACT_EMAIL, CONTROLLER_NAME } from './privacyContact';
 const muted = 'text-sm text-slate-600 dark:text-slate-400';
 const list = 'list-disc space-y-1 pl-5';
 
-/** A choice only the owner can make. It stays visible until the text is filled in. */
-function Owner(props: { text: string }) {
-  return (
-    <mark class="rounded-sm bg-amber-200 px-1 text-slate-900">
-      [OWNER: {props.text}]
-    </mark>
-  );
-}
-
 function Part(props: ParentProps<{ title: string }>) {
   return (
     <section class="space-y-2">
@@ -203,8 +194,9 @@ export function Privacy() {
           </li>
         </ul>
         <p>
-          Legal basis for the IP addresses and the usage record:{' '}
-          <Owner text="legal basis for the IP logs and the usage record" />.
+          Legal basis for the IP addresses and the usage record: AIOM's
+          legitimate interest in keeping the site secure and working (GDPR Art.
+          6(1)(f)).
         </p>
         <p>
           AIOM's own code has no analytics, ads or tracking, and AIOM doesn't
