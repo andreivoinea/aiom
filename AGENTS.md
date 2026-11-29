@@ -55,6 +55,7 @@ pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2
 - Emulator ports are fixed in `firebase.json` (auth 9099, firestore 8080, websocket 9150): one emulator run per machine at a time.
 - The sign-in popup loads Google's `gapi` scripts, so `e2e:sync` needs internet.
 - By hand: `pnpm firebase emulators:start --only auth,firestore`, then `pnpm --filter @aiom/web dev --mode emulators` (`.env.emulators`). The popup lets you add fake accounts.
+- The deploy runs firebase-tools from `tools/firebase`, a locked project outside the workspace. Bump both pins together: the `firebase` script in the root `package.json` and `tools/firebase/package.json`, then `pnpm --dir tools/firebase install --ignore-workspace --lockfile-only` and commit its `pnpm-lock.yaml`.
 
 ## Rules
 
@@ -112,6 +113,16 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 - Branch already checked out in another worktree: work on a local branch and `git push origin HEAD:<branch>`.
 - `gh pr edit` fails on a deprecated Projects field. Set a PR body with `gh api -X PATCH repos/andreivoinea/aiom/pulls/<n> -F body=@<file>`.
 - Delegated workers can't poll CI. Report "checks pending"; the overseer watches CI.
+
+## Releases
+
+- `production` holds stable releases. It is the only branch CI deploys (`.github/workflows/deploy.yml`: Hosting and Firestore rules to `aiom-544da`).
+- A release is a PR from `main` to `production`, merged with a merge commit. The overseer opens it; the owner merges it and checks that it comes from `main`, because the rulesets don't check the source branch.
+- Nobody pushes to `production` directly, and it is never force-pushed.
+- Once the owner has set them up (guide in PR #43), two rulesets on `production` enforce: no deletion and no force push; changes only through a PR with merge method Merge whose `ci` and `emulators` checks from GitHub Actions passed, with no bypass; and only Repository admin (the owner) may update it, only by merging such a PR.
+- The deploy key is a secret of the `production` environment, which only the `production` branch can deploy to.
+- A re-run of a deploy whose commit is no longer the `production` tip deploys nothing and ends with a `::notice::`, yet GitHub's Deployments page still lists it as a successful `production` deployment. The run's notice is the source of truth.
+- Local Firebase commands stay on `demo-aiom` (the `.firebaserc` default); `--project prod` is CI's.
 
 ## Review protocol
 
