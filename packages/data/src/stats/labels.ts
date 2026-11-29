@@ -8,7 +8,8 @@ export interface StatLabel {
 /**
  * Fields that hold one stat label: `stat` (effects, listings, stickers, drone gates), `target`
  * (item upgrades), `effect` (founder tiers, a string), `chanceStat`/`multiplierStat` (floor
- * layers). `capIncreaseStats` holds a list of them.
+ * layers), `system` (offline multipliers) and `buff` (timed-buff rewards, named with their factor
+ * as the wiki writes them: `2x Game Speed`). `capIncreaseStats` holds a list of them.
  */
 const labelFields = new Set([
   'stat',
@@ -16,6 +17,8 @@ const labelFields = new Set([
   'effect',
   'chanceStat',
   'multiplierStat',
+  'system',
+  'buff',
 ]);
 
 function walk(value: unknown, found: StatLabel[], seen: WeakSet<object>): void {

@@ -168,6 +168,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   archaeology_fragment_gain: [
     'Archaeology Fragment Gain',
     'flat',
+    '5x Fragment Gain',
     'Arch Fragment Gain',
     'Fragment Gain',
   ],
@@ -286,6 +287,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Bar Output Multiplier',
     'multiplier',
     'Bar Income',
+    'Bar Output',
     'Bar Output Multi',
   ],
   bar_upgrade_cost_reduction: [
@@ -717,6 +719,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   experience_multi: [
     'Experience Gain',
     'multiplier',
+    '3x Exp Gain',
     'Exp Gain',
     'Experience Multiplier',
   ],
@@ -724,6 +727,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     '5x Tick Chance',
     'chance',
     '5x Fishing Tick Chance',
+    '5x Tick Chance +25%',
     'Fishing 5x Tick Chance',
   ],
   fishing_double_tick_chance: [
@@ -925,6 +929,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   game_speed_multi: [
     'Game Speed Multiplier',
     'multiplier',
+    '2x Game Speed',
     'Base Game Speed',
     'Game Speed',
   ],
@@ -1251,7 +1256,9 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ore_income_multi: [
     'Ore Income Multiplier',
     'multiplier',
+    '2x Ore Income',
     'Ore Income',
+    'Ore Income 2x',
     'Ore Income Multi',
   ],
   ore_mod_damage: [
@@ -1463,6 +1470,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   star_auto_catch_chance: [
     'Star Auto Catch Chance',
     'chance',
+    '100% Auto-Catch',
     'Auto catch Stars',
   ],
   star_double_spawn_chance: ['Star Double Spawn Chance', 'chance'],
@@ -1474,7 +1482,12 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Radiant Star Multiplier',
     'Star Radiant Multi',
   ],
-  star_spawn_rate: ['Star Spawn Rate', 'multiplier'],
+  star_spawn_rate: [
+    'Star Spawn Rate',
+    'multiplier',
+    '2x Star Spawn Rate',
+    'Star Spawn Rate 2x',
+  ],
   star_supergiant_chance: ['Star Supergiant Chance', 'chance'],
   star_supergiant_multi: [
     'Star Supergiant Multiplier',
@@ -1558,6 +1571,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   super_star_spawn_multi: [
     'Super Star Spawn Multiplier',
     'multiplier',
+    '3x Super Star Spawn Rate',
     'Super Star Chance',
     'Super Star Spawn Rate',
   ],
@@ -1603,6 +1617,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   vein_income_multi: [
     'Vein Income Multiplier',
     'multiplier',
+    'Vein Income',
     'Vein Income Multi',
   ],
   vein_polychrome_card_bonus: [
@@ -1616,6 +1631,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   vein_spawn_rate_multi: [
     'Vein Spawn Rate',
     'multiplier',
+    '3x Vein Spawn Rate',
     'Vein Spawn Rate Multiplier',
   ],
   veinmorpher_bomb_effect_multi: ['Veinmorpher Bomb Effect', 'multiplier'],
