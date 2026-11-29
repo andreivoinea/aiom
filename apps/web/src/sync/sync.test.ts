@@ -175,6 +175,19 @@ describe('startSync', () => {
     expect(local.current().enabledTools).toEqual(['monday', 'offline-edit']);
   });
 
+  it('seeds an empty account once the server confirms the cached "missing"', async () => {
+    const cloud = fakeCloud();
+    const local = localWith(monday, null);
+    start(cloud, local);
+    cloud.cacheSendsNothing();
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toEqual([]);
+
+    cloud.serverSends();
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(monday);
+  });
+
   it('never uploads an empty doc because the offline cache has nothing', async () => {
     const cloud = fakeCloud(monday);
     start(cloud, localWith());

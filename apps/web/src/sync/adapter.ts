@@ -21,7 +21,11 @@ export interface SyncAdapter {
   /** Resolves once signed in, or quietly when the user closes the popup. */
   readonly signIn: () => Promise<void>;
   readonly signOut: () => Promise<void>;
-  /** Live updates of the user's doc. Returns an unsubscribe. */
+  /**
+   * Live updates of the user's doc as the server has it, including metadata-only changes (the
+   * server confirming a cached answer). This browser's unconfirmed writes are not reported.
+   * Returns an unsubscribe.
+   */
   readonly watchDoc: (
     uid: string,
     onRemote: (remote: RemoteSnapshot) => void,

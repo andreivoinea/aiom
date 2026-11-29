@@ -53,7 +53,12 @@ export const createFirebaseAdapter = (config: FirebaseConfig): SyncAdapter => {
     watchDoc: (uid, onRemote, onError) =>
       onSnapshot(
         userDoc(uid),
+        // Without metadata changes, "missing (cache)" then "missing (server)" is one event: the
+        // server's answer never arrives and sync waits forever. It also reports write acks.
+        { includeMetadataChanges: true },
         (snapshot) => {
+          // Our own write, not yet confirmed: not the server's doc.
+          if (snapshot.metadata.hasPendingWrites) return;
           onRemote(
             snapshot.exists()
               ? { exists: true, data: snapshot.data() }
