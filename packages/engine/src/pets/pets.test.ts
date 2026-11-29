@@ -31,12 +31,12 @@ describe('petQuestRankXp', () => {
     // gives 1134 at row 3, shown as 1135, and 2041.2 at row 4, shown as 2040. Rank r reads row
     // r + 1.
     const crab = quest('crab');
-    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 1)).toBe(50);
-    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 10)).toBe(25_600);
+    expect(petQuestRankXp(crab, 1)).toBe(50);
+    expect(petQuestRankXp(crab, 10)).toBe(25_600);
     const dwarf = quest('dwarf');
-    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 2)).toBe(1135);
-    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 3)).toBe(2040);
-    expect(() => petQuestRankXp(25, 2, 0)).toThrow(RangeError);
+    expect(petQuestRankXp(dwarf, 2)).toBe(1135);
+    expect(petQuestRankXp(dwarf, 3)).toBe(2040);
+    expect(() => petQuestRankXp(crab, 0)).toThrow(RangeError);
   });
 
   it('gives the XP from rank r to r + 1 as row r + 1, less the requirement reduction', () => {
@@ -44,14 +44,23 @@ describe('petQuestRankXp', () => {
     // Rows 9 and 5 are 6,400 and 3,674.16; × 0.96 (−4% Pet Quest Req) before rounding gives
     // 6,144 → 6,145 and 3,527.19 → 3,525 (rounding first would give 3,530).
     const crab = quest('crab');
-    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 8)).toBe(6400);
-    expect(petQuestRankXp(crab.xpBase, crab.xpScaling, 8, 0.96)).toBe(6145);
+    expect(petQuestRankXp(crab, 8)).toBe(6400);
+    expect(petQuestRankXp(crab, 8, 0.96)).toBe(6145);
     const dwarf = quest('dwarf');
-    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 4)).toBe(3675);
-    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 4, 0.96)).toBe(3525);
+    expect(petQuestRankXp(dwarf, 4)).toBe(3675);
+    expect(petQuestRankXp(dwarf, 4, 0.96)).toBe(3525);
   });
 
   it('rejects a requirement multiplier of 0', () => {
-    expect(() => petQuestRankXp(25, 2, 1, 0)).toThrow(RangeError);
+    expect(() => petQuestRankXp(quest('crab'), 1, 0)).toThrow(RangeError);
+  });
+
+  it('reads row 1 from xpBase and has no rank-up from the top rank', () => {
+    // Pets rev 32896, Pet Quest XP Requirements: row 1 (the XP to reach rank 1) is Crab 25 and
+    // Dwarf 350; the rows stop at 11 (maxlevel), the top rank, so rank 10 is the last rank-up.
+    const crab = quest('crab');
+    expect([crab.xpBase, quest('dwarf').xpBase]).toEqual([25, 350]);
+    expect(petQuestRankXp(crab, crab.maxRank - 1)).toBe(25_600);
+    expect(() => petQuestRankXp(crab, crab.maxRank)).toThrow(RangeError);
   });
 });

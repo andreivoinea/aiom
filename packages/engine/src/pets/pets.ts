@@ -1,3 +1,5 @@
+import type { PetQuest } from '@aiom/data';
+
 function checkInteger(name: string, value: number, minimum: number): void {
   if (!Number.isInteger(value) || value < minimum) {
     throw new RangeError(
@@ -27,17 +29,24 @@ export function petLevelUpOdds(levelUpOdds: number, newLevel: number): number {
  * reach rank r), xpBase × xpScaling^rank × `requirementMultiplier`, rounded down to a whole number
  * and then to the nearest multiple of 5 (Module:PetLevelChance). `requirementMultiplier` is the
  * Pet Quest Req reduction (Buns Misc card, −4% → 0.96); it applies before both roundings (owner
- * in-game, D38: Crab rank 8 needs 6,145 and Dwarf rank 4 needs 3,525 at 0.96).
+ * in-game, D38: Crab rank 8 needs 6,145 and Dwarf rank 4 needs 3,525 at 0.96). The article's rows
+ * stop at `maxRank`, which has no rank-up, so `rank` runs from 1 to `maxRank` − 1; anything else
+ * throws a RangeError.
  */
 export function petQuestRankXp(
-  xpBase: number,
-  xpScaling: number,
+  quest: Pick<PetQuest, 'xpBase' | 'xpScaling' | 'maxRank'>,
   rank: number,
   requirementMultiplier = 1,
 ): number {
+  const { xpBase, xpScaling, maxRank } = quest;
   checkPositive('xpBase', xpBase);
   checkPositive('xpScaling', xpScaling);
   checkInteger('rank', rank, 1);
+  if (rank >= maxRank) {
+    throw new RangeError(
+      `rank ${String(rank)} must be below maxRank ${String(maxRank)}`,
+    );
+  }
   checkPositive('requirementMultiplier', requirementMultiplier);
   const whole = Math.floor(xpBase * xpScaling ** rank * requirementMultiplier);
   const remainder = whole % 5;
