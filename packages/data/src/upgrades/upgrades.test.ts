@@ -1,0 +1,75 @@
+import { Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { bars } from '../ores/ores';
+import { StatListing } from '../schema/stat-listing';
+import { WikiSource } from '../schema/source';
+import { WorldUpgrade } from './schema';
+import { pickaxeStatListings, pickaxeStatListingsSources } from './stats';
+import { worldUpgrades, worldUpgradesSource } from './upgrades';
+
+const all: readonly WorldUpgrade[] = worldUpgrades;
+const upgrade = (id: string): WorldUpgrade => {
+  const found = all.find((u) => u.id === id);
+  if (found === undefined) throw new Error(`no upgrade ${id}`);
+  return found;
+};
+
+describe('world upgrades', () => {
+  it('decodes every table and source', () => {
+    Schema.decodeUnknownSync(Schema.Array(WorldUpgrade))(worldUpgrades);
+    Schema.decodeUnknownSync(Schema.Array(StatListing))(pickaxeStatListings);
+    Schema.decodeUnknownSync(Schema.Array(WikiSource))([
+      worldUpgradesSource,
+      ...pickaxeStatListingsSources,
+    ]);
+  });
+
+  it('lists Upgrade Pickaxe and 32 + 20 + 20 + 20 world upgrades', () => {
+    // Upgrades rev 30772.
+    expect(all).toHaveLength(93);
+    expect(
+      [1, 2, 3, 4].map((w) => all.filter((u) => u.world === w).length),
+    ).toEqual([32, 20, 20, 20]);
+    expect(upgrade('all_upgrade_pickaxe')).toEqual({
+      id: 'all_upgrade_pickaxe',
+      anchor: 'Upgrades_All_UpgradePickaxe',
+      maxLevel: 171,
+      requirement: {
+        mode: 'AND',
+        criteria: [{ criteriaId: 'Level', operator: '>=', criterion: 1 }],
+      },
+    });
+  });
+
+  it('keeps bonus, cap, level and cost as the rows state them', () => {
+    // Upgrades rev 30772: Runite Bar Pickaxe Damage +10%, 16 levels, Level 32; Cognite Bar
+    // Pickaxe & Bomb Damage +0.06x, 50 levels, Level 245; Freebie Timer -1s.
+    expect(upgrade('w1_pickaxe_damage_1')).toMatchObject({
+      world: 1,
+      effects: [
+        { stat: 'Pickaxe Damage', operator: '+', value: 10, unit: '%' },
+      ],
+      maxLevel: 16,
+      requirement: { criteria: [{ criterion: 32 }] },
+      costResources: ['Runite Bar'],
+    });
+    expect(upgrade('w3_pickaxe_and_bomb_damage')).toMatchObject({
+      effects: [
+        { stat: 'Pickaxe Damage', operator: '+', value: 0.06, unit: 'x' },
+        { stat: 'Bomb Damage', operator: '+', value: 0.06, unit: 'x' },
+      ],
+      maxLevel: 50,
+      costResources: ['Cognite Bar', 'Gold Coin'],
+    });
+    expect(upgrade('w3_freebie_timer').effects).toEqual([
+      { stat: 'Freebie Timer', operator: '+', value: -1, unit: 's' },
+    ]);
+  });
+
+  it('prices every upgrade in gold or known bars', () => {
+    const known = new Set(['Gold Coin', ...bars.map((b) => b.sourceId)]);
+    const used = all.flatMap((u) => u.costResources ?? []);
+    expect(used.filter((r) => !known.has(r))).toEqual([]);
+    expect(pickaxeStatListings).toHaveLength(11);
+  });
+});

@@ -8,3 +8,4 @@ export * from './schema/id';
 export * from './schema/stat-listing';
 
 export * from './ores';
+export * from './upgrades';
