@@ -14,7 +14,7 @@ export type SaveState =
   | 'blocked'
   /** The latest write failed, e.g. storage is full. The next change tries again. */
   | 'failed'
-  /** Saved data could not be copied aside before replacing it, so it is left as is until reload. */
+  /** Saved data could not be copied aside before replacing it, so it is left as is for this session. */
   | 'kept';
 
 export interface UserStore {
