@@ -64,3 +64,20 @@ test('applying with the keyboard keeps focus in the form and announces the resul
   await expect(status).toHaveText('Imported the v2.2.20 export.');
   await expect(input).toBeFocused();
 });
+
+test('a file too big to be an export is refused before it is read', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const importer = importSection(page);
+  // Over 4 bytes per character of the engine's 250,000-character limit.
+  await importer.getByLabel('Or pick a file').setInputFiles({
+    name: 'big.json',
+    mimeType: 'application/json',
+    buffer: Buffer.alloc(1_000_001, 'x'),
+  });
+  await expect(importer.getByRole('status')).toHaveText(
+    'This file is too big to be a stats export.',
+  );
+  await expect(importer.getByLabel('Export text')).toHaveValue('');
+});

@@ -7,6 +7,7 @@ import {
   Switch,
   useContext,
 } from 'solid-js';
+import { MAX_EXPORT_LENGTH } from '@aiom/engine';
 import {
   checkImport,
   exportTime,
@@ -47,6 +48,9 @@ function Details(props: {
     </Show>
   );
 }
+
+/** Bytes, with room to spare: UTF-8 takes at most 3 per character, so a bigger file never fits. */
+const MAX_FILE_SIZE = 4 * MAX_EXPORT_LENGTH;
 
 const issueLines = (issues: readonly { path: string; message: string }[]) =>
   issues.map(({ path, message }) => `${path}: ${message}`);
@@ -97,6 +101,10 @@ export function ImportSection() {
     const file = input.files?.[0];
     input.value = ''; // Picking the same file again must fire `change` again.
     if (file === undefined) return;
+    if (file.size > MAX_FILE_SIZE) {
+      show('', 'This file is too big to be a stats export.');
+      return;
+    }
     file.text().then(
       (content) => {
         show(content);
