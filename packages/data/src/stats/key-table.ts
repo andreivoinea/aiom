@@ -418,7 +418,12 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   chione_idol_cap: ['Chione Idol Cap', 'flat'],
   coal_capacity: ['Coal Capacity', 'flat'],
-  coal_capacity_multi: ['Coal Capacity Multiplier', 'multiplier'],
+  coal_capacity_multi: [
+    'Coal Capacity Multiplier',
+    'multiplier',
+    { label: 'Coal Capacity', scope: 'cards' },
+    { label: 'Coal Capacity', scope: 'skill-tree' },
+  ],
   coal_drone_exp_multi: [
     'Coal Drone Exp Multiplier',
     'multiplier',

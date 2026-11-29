@@ -157,6 +157,20 @@ describe('resolveStat', () => {
       'freebie_bonus_relic_chance',
     );
   });
+
+  it('files percent Coal Capacity bonuses under the multiplier, Talos under the flat cap', () => {
+    // Stats/Drones rev 31215: Gasoline Guzzler, the Vydn and Infernal Midas cards multiply coal
+    // capacity; the Talos idol adds to it after every other bonus.
+    expect(resolveStat('Coal Capacity', 'skill-tree')?.key).toBe(
+      'coal_capacity_multi',
+    );
+    expect(resolveStat('Coal Capacity', 'cards')?.key).toBe(
+      'coal_capacity_multi',
+    );
+    expect(resolveStat('Coal Capacity', 'archaeology')?.key).toBe(
+      'coal_capacity',
+    );
+  });
 });
 
 const only = <T>(list: readonly T[] | undefined): T => {
