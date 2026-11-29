@@ -108,13 +108,15 @@ describe('arcanist entity lists', () => {
 
   it('prices every level, except the essence mines without stats', () => {
     // Arcanist rev 32861: 4 mines to unlock, Arcanist/Essence Upgrade Costs rev 27164 prices 2.
+    // The 4th, Chromatic, has no stats on the wiki, so it is left out rather than left dangling.
     const mines = essenceUpgrades[0];
     expect(mines.unlocksEssences).toEqual([
       'dense_essence',
       'jagged_essence',
       'necrotic_essence',
-      'chromatic_essence',
     ]);
+    const essenceIds = new Set(essences.map((e) => e.id));
+    for (const id of mines.unlocksEssences) expect(essenceIds).toContain(id);
     expect(essenceUpgradeCosts[0].cost.maxLevel).toBe(2);
     const upgrades = [...essenceUpgrades.slice(1), ...exchangeUpgrades];
     const costs = [...essenceUpgradeCosts.slice(1), ...exchangeUpgradeCosts];

@@ -44,7 +44,8 @@ export type Essence = typeof Essence.Type;
 
 /**
  * An Essence or Exchange upgrade. Each level gives every effect once. `unlock` names the levels
- * needed in the upgrade before it; `unlocksEssences` are the mines its levels open, in order.
+ * needed in the upgrade before it; `unlocksEssences` are the mines its levels open, in order. A
+ * mine the wiki gives no stats for (Chromatic Essence) is left out.
  */
 export const ArcanistUpgrade = Schema.Struct({
   id: EntityId,

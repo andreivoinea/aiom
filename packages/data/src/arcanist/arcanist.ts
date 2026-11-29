@@ -74,12 +74,7 @@ export const essenceUpgrades = [
     sourceId: 'EssenceUpgrade0',
     maxLevel: 4,
     effects: [],
-    unlocksEssences: [
-      'dense_essence',
-      'jagged_essence',
-      'necrotic_essence',
-      'chromatic_essence',
-    ],
+    unlocksEssences: ['dense_essence', 'jagged_essence', 'necrotic_essence'],
     unlock: { mode: 'AND', criteria: [] },
   },
   {
