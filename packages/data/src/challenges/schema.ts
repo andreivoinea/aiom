@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { EntityId } from '../schema/id';
 import { StatEffect } from '../schema/stat';
 
 const Positive = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
@@ -9,7 +10,7 @@ export type ChallengeTier = typeof ChallengeTier.Type;
 /** One challenge. Finishing every challenge of a tier unlocks the next tier. */
 export const Challenge = Schema.Struct({
   /** `<tier>_<number>`, from the Challenges anchor `<Tier>Tier_<number>`. */
-  id: Schema.String.check(Schema.isPattern(/^(regular|extreme|divine)_\d+$/)),
+  id: EntityId.check(Schema.isPattern(/^(regular|extreme|divine)_\d+$/)),
   tier: ChallengeTier,
   /** Number within its tier. */
   number: Positive,
@@ -23,9 +24,7 @@ export type Challenge = typeof Challenge.Type;
 /** One challenge reward (upgrade bought with the tier's coins). Effects are per level. */
 export const ChallengeReward = Schema.Struct({
   /** `<tier>_<name>`, from the Challenges anchor `<Tier>Reward_<Name>`. */
-  id: Schema.String.check(
-    Schema.isPattern(/^(regular|extreme|divine)_[a-z0-9_]+$/),
-  ),
+  id: EntityId.check(Schema.isPattern(/^(regular|extreme|divine)_/)),
   /** Bucket `challenge_rewards` source id (User:Painezor/challengeTest), `<Tier>:<name>`. */
   sourceId: Schema.NonEmptyString,
   /** Index in the export's `challenge_upgrades_array`. */
