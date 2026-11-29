@@ -298,6 +298,19 @@ describe('budgets and ranges', () => {
     ).toBe(1);
   });
 
+  it('rejects non-finite budget entries', () => {
+    const budget = {
+      'Topaz Bar': 1e9,
+      'Obsidian Bar': 1e9,
+      'Demonite Bar': 1e9,
+    };
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      expect(() =>
+        maxAffordableLevel(spec, 0, { ...budget, 'Obsidian Bar': bad }),
+      ).toThrow(RangeError);
+    }
+  });
+
   it('rejects levels outside the series', () => {
     expect(() => costAt(spec, 0)).toThrow(RangeError);
     expect(() => costAt(spec, 43)).toThrow(RangeError);

@@ -269,7 +269,7 @@ function exceeds(spent: number, budget: number): boolean {
 /**
  * Highest level reachable from `fromLevel` without any resource total exceeding the budget
  * (within `BUDGET_TOLERANCE`). A resource missing from the budget counts as 0. Returns
- * `fromLevel` if nothing is affordable.
+ * `fromLevel` if nothing is affordable. Throws a RangeError for a non-finite budget entry.
  */
 export function maxAffordableLevel(
   spec: CostSpec,
@@ -277,6 +277,13 @@ export function maxAffordableLevel(
   budget: Readonly<Record<string, number>>,
 ): number {
   assertLevel(spec, fromLevel, firstLevel(spec) - 1);
+  for (const [resource, amount] of Object.entries(budget)) {
+    if (!Number.isFinite(amount)) {
+      throw new RangeError(
+        `budget for ${resource} must be finite, got ${String(amount)}`,
+      );
+    }
+  }
   const spent: Record<string, number> = {};
   let reached = fromLevel;
   for (const row of costTable(spec)) {
