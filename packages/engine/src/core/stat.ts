@@ -63,9 +63,11 @@ export function statTotal(
     } else if (source.group === undefined) {
       product *= source.value;
     } else {
+      // The first factor seeds its group as is: 1 + 0.2 − 1 would give 0.19999999999999996.
+      const factor = groups.get(source.group);
       groups.set(
         source.group,
-        (groups.get(source.group) ?? 1) + source.value - 1,
+        factor === undefined ? source.value : factor + source.value - 1,
       );
     }
   }
