@@ -230,6 +230,29 @@ describe("the owner's in-game answers", () => {
     expect(bop(1)).toBe(27);
     expect(bop(0)).toBe(25);
   });
+
+  it('counts a quest without its skin as nothing, rank or not: Transmuter BoP Chance 25', () => {
+    // Pets rev 32896: a quest's bonus needs its quest skin, so an unowned skin settles the quest
+    // without `pet_quest_array`. An owned skin still needs the rank.
+    const leprechaun = index(pets, 'leprechaun');
+    const bop = (skin: number) =>
+      valueOf(
+        'bomb_trans_apply_bop_chance',
+        state(
+          {
+            workshop_array: {
+              [index(workshopUpgrades, 'w2_transmuter_gives_bop_chance')]: 1,
+            },
+            pet_skin_set_b_array: { [leprechaun]: skin },
+          },
+          { [exportKey('statue_of_ignition')]: 0 },
+        ),
+      );
+    expect(bop(0)).toBe(25);
+    expect(bop(1)).toEqual([
+      "leprechaun_quest: the player's state has no level for it",
+    ]);
+  });
 });
 
 describe('unresolved stats', () => {

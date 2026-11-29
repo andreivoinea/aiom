@@ -8,6 +8,7 @@ import {
   statKeyUnknown,
   type StatScope,
   statScopes,
+  type WikiEffect,
   workshopUpgrades,
 } from '@aiom/data';
 import * as arcanist from '@aiom/data/arcanist';
@@ -347,23 +348,44 @@ describe('keyedSource', () => {
 
   it('files the world game-speed penalties and what lifts them under one key', () => {
     // Stats/Misc rev 30553: World 3 (until the Tier 1 notice upgrade) and World 4 (lifted by World
-    // Quests) are Game Speed Multiplier sources. Each quest's -10% lifts World 4's -80% by 10
-    // (Guides/Progression Guide rev 32939: lowered to -70%).
-    const line = (stat: string, gain: number): StatEffect => ({
-      stat,
-      operation: 'add',
-      gain,
-    });
-    const sources = [
-      keyedSource(line('Game Speed', -80), 1, 'floors'),
-      keyedSource(line('World 4 Speed Modifier', -10), 1, 'floors'),
-      keyedSource(line('Remove World 3 -30% Game Speed Mod', 30), 1, 'fishing'),
+    // Quests) are Game Speed Multiplier sources. Their rows are `+N%` lines of a multiplier, which a
+    // caller passes as N / 100. World 4's -80% and the first quest's -10%, which lifts it, give
+    // 1 - 0.80 + 0.10 = 0.30 (Guides/Progression Guide rev 32939: lowered to -70%); the notice
+    // upgrade's +30% cancels World 3's -30%.
+    const world = (n: number) =>
+      floors.worlds.find((w) => w.world === n)?.modifier;
+    const quest = floors.worldQuests.find((q) => q.number === 1)?.reward;
+    const notice = fishing.noticeUpgrades.find(
+      (u) => u.id === 'notice_reward_14',
+    )?.effects[0];
+    const rows: [WikiEffect | undefined, StatScope][] = [
+      [world(4), 'floors'],
+      [quest?.kind === 'effect' ? quest.effect : undefined, 'floors'],
+      [world(3), 'floors'],
+      [notice, 'fishing'],
     ];
-    expect(sources).toEqual([
-      { stat: 'game_speed_multi', operation: 'add', value: -80 },
-      { stat: 'game_speed_multi', operation: 'add', value: 10 },
-      { stat: 'game_speed_multi', operation: 'add', value: 30 },
-    ]);
+    expect(rows.map(([row]) => [row?.operator, row?.unit])).toEqual(
+      Array(4).fill(['+', '%']),
+    );
+    const sources = rows.flatMap(([row, scope]) => {
+      const delta: StatEffect = {
+        stat: row?.stat ?? '',
+        operation: 'add',
+        gain: (row?.value ?? NaN) / 100,
+      };
+      return keyedSource(delta, 1, scope) ?? [];
+    });
+    expect(sources.map((s) => s.stat)).toEqual(
+      Array(4).fill('game_speed_multi'),
+    );
+    expect(statTotal('game_speed_multi', 1, sources.slice(0, 2))).toBeCloseTo(
+      0.3,
+      12,
+    );
+    expect(statTotal('game_speed_multi', 1, sources.slice(2))).toBeCloseTo(
+      1,
+      12,
+    );
   });
 
   it('skips a line whose bonus itemUpgrades owns (D34 (2))', () => {

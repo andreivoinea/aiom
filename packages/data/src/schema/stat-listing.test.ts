@@ -175,6 +175,20 @@ it('marks a line that multiplies everything', () => {
   expect(() => decode(line(false))).toThrow();
 });
 
+it('rejects everything on a group', () => {
+  // `everything` marks one line (Stats/Lootbugs rev 30615, the 8th Black Hole); on a group it
+  // would be dropped while the group decodes.
+  const listing = (term: object) => ({
+    stat: 'Banked Lootbug Cap',
+    menus: [{ menu: 'Stargazing', stacking: 'add', sources: [term] }],
+  });
+  const group = {
+    group: [{ refs: ['Stargazing#Ophiuchus'] }, { refs: ['Stargazing#BH8'] }],
+  };
+  expect(decode(listing(group))).toEqual(listing(group));
+  expect(() => decode(listing({ ...group, everything: true }))).toThrow();
+});
+
 it('keeps a percentage base', () => {
   // Stats/Arcanist rev 30619: Disco Wizard Exchange Chance base 0.10%.
   const listing = {

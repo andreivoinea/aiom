@@ -26,19 +26,26 @@ const labelFields = new Set([
   'buff',
 ]);
 
+/**
+ * Walks `value` under the entity `around`. An object is walked once per entity it is reached under
+ * (`seen`): the same values exported twice count once, but an effect object two cards share is a
+ * line of each card.
+ */
 function walk(
   value: unknown,
   around: string | undefined,
   found: StatLabel[],
-  seen: WeakSet<object>,
+  seen: WeakMap<object, Set<string | undefined>>,
 ): void {
-  if (typeof value !== 'object' || value === null || seen.has(value)) return;
-  seen.add(value);
+  if (typeof value !== 'object' || value === null) return;
   const itemUpgrade = 'itemUpgrade' in value && value.itemUpgrade === true;
   const entity =
     'entity' in value && typeof value.entity === 'string'
       ? value.entity
       : around;
+  const under = seen.get(value) ?? new Set<string | undefined>();
+  if (under.has(entity)) return;
+  seen.set(value, under.add(entity));
   const line = (label: string): StatLabel =>
     entity === undefined
       ? { label, itemUpgrade }
@@ -63,6 +70,6 @@ function walk(
  */
 export function statLabels(value: unknown): StatLabel[] {
   const found: StatLabel[] = [];
-  walk(value, undefined, found, new WeakSet());
+  walk(value, undefined, found, new WeakMap());
   return found;
 }

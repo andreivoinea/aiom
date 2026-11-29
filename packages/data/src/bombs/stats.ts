@@ -716,6 +716,7 @@ export const bombStatListings: readonly StatListing[] = [
   },
   {
     stat: 'Transmuter Bomb Multi',
+    base: { value: 0 },
     menus: [
       {
         menu: 'Store',
