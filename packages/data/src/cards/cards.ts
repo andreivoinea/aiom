@@ -5,7 +5,8 @@ import type { Card } from './schema';
 /**
  * Card lists: Cards/Card Costs/*. Effect values: Cards (its General tab and the subpages it
  * transcludes) and Cards/Card Effects/*. Source ids, misc indices and the split of combined
- * lines: User:Painezor/Cards/data (D10). Pet ids: User:Painezor/Pets/Data.
+ * lines: User:Painezor/Cards/data (D10). Pet ids: User:Painezor/Pets/Data. `since` markers:
+ * Update:V2.2.50 (D36).
  */
 export const cardsSources = [
   wikiSource('Cards', 32773, '2.2.23'),
@@ -41,6 +42,7 @@ export const cardsSources = [
   wikiSource('Cards/Card Effects/Orbs', 30635, null),
   wikiSource('User:Painezor/Cards/data', 29771, null),
   wikiSource('User:Painezor/Pets/Data', 29637, null),
+  wikiSource('Update:V2.2.50', 30526, null),
 ] as const;
 
 /** All 417 cards, by category, each category in its Card Costs list's order. */
@@ -6998,6 +7000,7 @@ export const cards: readonly Card[] = [
         effect: { stat: 'Pet Quest Req', operator: '+', value: -1, unit: '%' },
         gilded: -2,
         polychrome: -4,
+        since: '2.2.50',
       },
     ],
   },
@@ -7246,6 +7249,7 @@ export const cards: readonly Card[] = [
         polychrome: 4,
       },
     ],
+    since: '2.2.50',
   },
   {
     id: 't1_dirt_arch',
