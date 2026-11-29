@@ -1,4 +1,4 @@
-import type { StatMenuEntry } from '../schema/stat-menu';
+import type { StatListing } from '../schema/stat-listing';
 import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{Stat}} source lists on Stats/Drones (descriptions left out).
@@ -78,7 +78,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Drone Attack Speed',
-    base: 1.25,
+    base: { value: 1.25 },
     menus: [
       {
         menu: 'Drones',
@@ -109,7 +109,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Drone Suit Upgrade Cap',
-    base: 5,
+    base: { value: 5 },
     menus: [
       { menu: 'Drones', stacking: 'add', sources: [{ name: 'Coal Upgrade' }] },
       {
@@ -121,7 +121,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Coal Generation Time',
-    base: 90,
+    base: { value: 90 },
     menus: [
       {
         menu: 'Drones',
@@ -410,7 +410,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Golden Void Portal Multi',
-    base: 5,
+    base: { value: 5 },
     menus: [
       {
         menu: 'Store',
@@ -492,7 +492,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Rainbow Void Portal Multiplier',
-    base: 5,
+    base: { value: 5 },
     menus: [
       {
         menu: 'Cards',
@@ -553,7 +553,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Galactic Void Portal Multi',
-    base: 5,
+    base: { value: 5 },
     menus: [
       {
         menu: 'Skill-Tree',
@@ -627,7 +627,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Elixir Crit Multi',
-    base: 3,
+    base: { value: 3 },
     menus: [
       {
         menu: 'Cards',
@@ -636,4 +636,4 @@ export const droneStatMenus = [
       },
     ],
   },
-] satisfies readonly StatMenuEntry[];
+] satisfies readonly StatListing[];

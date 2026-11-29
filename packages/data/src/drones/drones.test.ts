@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { CostSpec } from '../schema/cost';
-import { StatMenuEntry } from '../schema/stat-menu';
+import { StatListing } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
 import * as costs from './costs';
 import * as data from './drones';
@@ -55,7 +55,7 @@ describe('drone data decodes', () => {
     decodes(Schema.Array(DroneStatGate), data.droneStatGates);
     decodes(Schema.Array(DroneGradeCap), data.droneGradeCaps);
     decodes(DroneFuel, data.droneFuel);
-    decodes(Schema.Array(StatMenuEntry), stats.droneStatMenus);
+    decodes(Schema.Array(StatListing), stats.droneStatMenus);
   });
 
   it('cost specs', () => {
