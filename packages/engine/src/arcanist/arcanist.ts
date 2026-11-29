@@ -39,9 +39,9 @@ export function spellLevelUpOdds(
   levelUpMultiplier = 1,
 ): number {
   checkRank('level', level, spellScaling.maxLevel - 1);
-  if (!(levelUpMultiplier > 0)) {
+  if (!Number.isFinite(levelUpMultiplier) || levelUpMultiplier <= 0) {
     throw new RangeError(
-      `levelUpMultiplier ${String(levelUpMultiplier)} must be above 0`,
+      `levelUpMultiplier ${String(levelUpMultiplier)} must be finite and above 0`,
     );
   }
   return (

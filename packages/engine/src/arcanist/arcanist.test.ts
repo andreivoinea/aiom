@@ -82,4 +82,9 @@ describe('spell scaling', () => {
     expect(() => spellLevelUpOdds(50, 0)).toThrow(RangeError);
     expect(() => spellLevelUpOdds(1, 0, 0)).toThrow(RangeError);
   });
+
+  it('rejects a non-finite level-up multiplier', () => {
+    expect(() => spellLevelUpOdds(1, 0, Infinity)).toThrow(RangeError);
+    expect(() => spellLevelUpOdds(1, 0, NaN)).toThrow(RangeError);
+  });
 });
