@@ -317,3 +317,26 @@ export const clearNote = (
   };
   return seen ? settleNote(user, id, held, true) : held;
 };
+
+/**
+ * After a prompt asks again, Use mine and Keep saved do nothing this long, so the second click of
+ * a double-click can't answer the prompt the first one changed (D46).
+ */
+export const REASKED_PAUSE_MS = 500;
+
+/**
+ * Use mine or Keep saved at `now` (`settleConflict`), on a prompt that last asked again at
+ * `askedAgain` (`undefined`: it has not). Less than `REASKED_PAUSE_MS` after that it does nothing
+ * and returns `undefined`.
+ */
+export const answer = (
+  user: User,
+  id: string,
+  held: Conflict,
+  choice: 'mine' | 'saved',
+  askedAgain: number | undefined,
+  now: number,
+): SaveResult | undefined =>
+  askedAgain !== undefined && now - askedAgain < REASKED_PAUSE_MS
+    ? undefined
+    : settleConflict(user, id, held, choice);

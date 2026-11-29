@@ -32,6 +32,7 @@ import {
   rangeHint,
 } from './statInput';
 import {
+  answer,
   clearNote,
   type Conflict,
   createSeenStats,
@@ -41,7 +42,6 @@ import {
   type SaveResult,
   saveShown,
   saveStat,
-  settleConflict,
   type StatChange,
 } from './statSave';
 import { Section } from './Section';
@@ -102,6 +102,8 @@ function StatRow(props: {
   const [conflict, setConflict] = createSignal<Conflict>();
   /** The manual value in use when the draft started: its commit is checked against it. */
   let base: { readonly value: StatValue | undefined } | undefined;
+  /** When the prompt last asked again: Use mine and Keep saved pause after it. */
+  let askedAgain: number | undefined;
   const inUse = () => manualValue(props.stat);
   /** What Clear, a pick or a note's Clear acts on: they ask first until it is seen (D46). */
   const values = createMemo(() => rowValues(props.stat, props.unused));
@@ -158,7 +160,17 @@ function StatRow(props: {
   const settle = (choice: 'mine' | 'saved') => {
     const held = conflict();
     if (held === undefined) return;
-    const result = settleConflict(user, props.definition.id, held, choice);
+    const now = performance.now();
+    const result = answer(
+      user,
+      props.definition.id,
+      held,
+      choice,
+      askedAgain,
+      now,
+    );
+    if (result === undefined) return;
+    askedAgain = result.kind === 'conflict' ? now : undefined;
     show(result);
     // The prompt goes away: keep focus in this row. A prompt that asks again keeps it.
     if (result.kind !== 'conflict') field?.focus();

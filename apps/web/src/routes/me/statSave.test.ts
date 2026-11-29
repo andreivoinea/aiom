@@ -19,11 +19,13 @@ import {
   withToolEnabled,
 } from '../../user/userDoc';
 import {
+  answer,
   clearNote,
   type Conflict,
   createSeenStats,
   type NoteConflict,
   notesOf,
+  REASKED_PAUSE_MS,
   rowParts,
   rowValues,
   type SaveResult,
@@ -167,6 +169,7 @@ const rowOn = (user: UserStore, stat = id) => {
   let mounted = true;
   let filteredOut = false;
   let tabVisible = true;
+  let askedAgain: number | undefined;
   const shown = () => {
     const view = readProfile(user.current().profile);
     const effective = statsOf(view)?.[stat] ?? { source: 'missing' };
@@ -217,6 +220,13 @@ const rowOn = (user: UserStore, stat = id) => {
       step(now, saveStat(user, stat, { kind: 'set', value }, base)),
     settle: (now: number, held: Conflict, choice: 'mine' | 'saved') =>
       step(now, settleConflict(user, stat, held, choice)),
+    /** Use mine or Keep saved, clicked: it pauses after the prompt asks again. */
+    answer: (now: number, held: Conflict, choice: 'mine' | 'saved') => {
+      const result = answer(user, stat, held, choice, askedAgain, now);
+      if (result === undefined) return result;
+      askedAgain = result.kind === 'conflict' ? now : undefined;
+      return step(now, result);
+    },
     /** This tab imports an export that has the stat at `value`. */
     imported: (now: number, value: number) => {
       // On this store, importElsewhere's import is this tab's own `update`.
@@ -540,5 +550,37 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     expect(row.user.current().profile).toMatchObject({
       quarantinedManual: { [id]: '[8]' },
     });
+  });
+
+  it('a prompt that asked again ignores Use mine and Keep saved for 500 ms (Opus 3)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.synced(1000, docWith({ [id]: 150 }));
+    const held = row.act(1500, clear);
+    row.synced(1600, docWith({ [id]: 170 }));
+    // A double-click on Use mine: the first click asks again with 170, the second does nothing.
+    const again = row.answer(4000, conflictOf(held), 'mine');
+    expect(again).toEqual(asked(170));
+    const reasked = conflictOf(again ?? done);
+    expect(row.answer(4100, reasked, 'mine')).toBeUndefined();
+    expect(
+      row.answer(4000 + REASKED_PAUSE_MS - 1, reasked, 'saved'),
+    ).toBeUndefined();
+    expect(inUseOf(row.user, id)).toBe(170);
+    expect(row.answer(4000 + REASKED_PAUSE_MS, reasked, 'mine')).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
+
+    // The same for a note's prompt.
+    const noted = rowWith(docWith({ [id]: 100 }, { [id]: '[7]' }));
+    noted.synced(1000, docWith({ [id]: 100 }, { [id]: '[8]' }));
+    const note = noted.clearNote(1500);
+    noted.synced(1600, docWith({ [id]: 100 }, { [id]: '[9]' }));
+    const noteAgain = noted.answer(4000, conflictOf(note), 'mine');
+    expect(noteAgain).toMatchObject({ note: { saved: '[9]' } });
+    expect(
+      noted.answer(4100, conflictOf(noteAgain ?? done), 'mine'),
+    ).toBeUndefined();
+    expect(noted.user.current()).toEqual(
+      docWith({ [id]: 100 }, { [id]: '[9]' }),
+    );
   });
 });

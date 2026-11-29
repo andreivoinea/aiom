@@ -267,9 +267,10 @@ test('a key held on Apply import does not replace a newer export another device 
 
 /**
  * Clear and the select ask first until a value has been on screen this long, and a page load
- * starts with none seen (D46).
+ * starts with none seen. After a prompt asks again, it takes no answer for `REASKED_PAUSE_MS` (D46).
  */
 const SEEN_AFTER_MS = 2000;
+const REASKED_PAUSE_MS = 500;
 
 /** The manual-stats row whose label is exactly `label`, after filtering for it. */
 const statRow = async (page: Page, label: string) => {
@@ -454,7 +455,8 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
     await expect(rowB).toContainText(`${value} (manual)`);
   }
 
-  // A new press answers it.
+  // A new press answers it, once the pause after asking again is over.
+  await b.waitForTimeout(REASKED_PAUSE_MS);
   await conflict
     .getByRole('button', { name: 'Use mine for Player Level' })
     .press('Enter');
