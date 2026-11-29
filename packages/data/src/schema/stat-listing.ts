@@ -22,7 +22,8 @@ import { Schema } from 'effect';
  * (2) otherwise an explicit `multiply` marker multiplies; (3) otherwise the stat's format from the
  * stat registry decides (a percent, chance or flat stat adds to its base, as Module:StatSource
  * adds `±N%`); (4) otherwise the defaults
- * above. A menu's `base` counts as an add term of that menu. Real data needs each rule:
+ * above. A menu's `base` counts as an add term of that menu. A list with no add terms (e.g. Bomb Damage ›
+ * Construct, all `×`) is just the product of its factors: an empty sum is skipped, not 0. Real data needs each rule:
  * Stats/Lootbugs Banked Lootbug Cap's unmarked `1.10x`/`1.20x` bonuses multiply by (1); Tier 1
  * Pickaxe Radius is a percent stat the Stats page marks `×`, by (2); Disco Wizard's `0.10%`
  * chance adds by (3) although its only menu is unmarked; Bar Upgrade Cost's menus multiply by
