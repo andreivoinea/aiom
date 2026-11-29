@@ -1,0 +1,72 @@
+import { Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { CostSpec } from '../schema/cost';
+import { WikiSource } from '../schema/source';
+import { WorkshopUpgrade } from './schema';
+import { sources, workshopUpgrades } from './upgrades';
+
+const byId = new Map<string, WorkshopUpgrade>(
+  workshopUpgrades.map((u) => [u.id, u]),
+);
+
+describe('workshop data', () => {
+  it('decodes with its schemas', () => {
+    expect(() =>
+      Schema.decodeUnknownSync(Schema.Array(WikiSource))(sources),
+    ).not.toThrow();
+    expect(() =>
+      Schema.decodeUnknownSync(Schema.Array(WorkshopUpgrade))(workshopUpgrades),
+    ).not.toThrow();
+    for (const u of workshopUpgrades) {
+      expect(() => Schema.decodeUnknownSync(CostSpec)(u.cost)).not.toThrow();
+    }
+  });
+
+  it('has 15 + 3 + 8 + 11 upgrades with unique ids', () => {
+    const perWorld = [1, 2, 3, 4].map(
+      (world) => workshopUpgrades.filter((u) => u.world === world).length,
+    );
+    expect(perWorld).toEqual([15, 3, 8, 11]);
+    expect(byId.size).toBe(37);
+  });
+
+  it('maps every workshop_array index 0–36 once, off game order where the guide says', () => {
+    expect(
+      workshopUpgrades.map((u) => u.jsonIndex).toSorted((a, b) => a - b),
+    ).toEqual(Array.from({ length: 37 }, (_, i) => i));
+    // Guides/Working With ExportStats: W3 Bomb Damage is game 18 but json 21.
+    expect(workshopUpgrades[18].id).toBe('w3_bomb_damage');
+    expect(byId.get('w3_bomb_damage')?.jsonIndex).toBe(21);
+    expect(byId.get('w4_veinseeker_drone_grade_cap')?.jsonIndex).toBe(31);
+  });
+
+  it('keeps stated values (Workshop rev 31670, Workshop/Costs rev 27521)', () => {
+    const damage = byId.get('w1_pickaxe_damage');
+    expect(damage?.baseMaxLevel).toBe(20);
+    expect(damage?.minObelisk).toBe(6);
+    expect(damage?.effects).toEqual([
+      {
+        stat: 'Pickaxe Damage',
+        operation: 'multiply',
+        group: 'Workshop',
+        gain: 0.03,
+      },
+    ]);
+    expect(damage?.cost.resources.map((r) => [r.resource, r.base])).toEqual([
+      ['Topaz Bar', 60],
+      ['Obsidian Bar', 50],
+      ['Demonite Bar', 40],
+    ]);
+    expect(byId.get('w1_cherry_bomb_unlocked')?.unlocks).toBe('Cherry Bomb');
+    expect(byId.get('w4_wizard_loot_multi')?.cost.resources[0]?.base).toBe(
+      100.25e39,
+    );
+  });
+
+  it('rejects an id outside the w<world>_ pattern', () => {
+    const [first] = workshopUpgrades;
+    expect(() =>
+      Schema.decodeUnknownSync(WorkshopUpgrade)({ ...first, id: 'bomb' }),
+    ).toThrow();
+  });
+});
