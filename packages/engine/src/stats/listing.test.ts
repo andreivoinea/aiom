@@ -264,6 +264,38 @@ describe('evaluateListing (D32)', () => {
     ).toBeCloseTo(11, 12);
   });
 
+  it('leaves a stat unresolved for a group marked unknown or an everything line that adds', () => {
+    expect(
+      value('multiplier', [
+        menu('Upgrades', 'multiply', {
+          group: [
+            line('Gold Coin', [{ amount: 0.1 }]),
+            line('VR-Tin', [{ amount: 0.2 }]),
+          ],
+          stacking: 'unknown',
+        }),
+      ]),
+    ).toMatch(/\(Gold Coin, VR-Tin\) is marked unknown/);
+    expect(
+      value('flat', [
+        menu(
+          'Stargazing',
+          'add',
+          line('Black Hole', [{ amount: 2 }], { everything: true }),
+        ),
+      ]),
+    ).toMatch(/Black Hole multiplies everything but adds/);
+    expect(
+      value('multiplier', [
+        menu(
+          'Stargazing',
+          'add',
+          line('Black Hole', [{ toBase: 2 }], { everything: true }),
+        ),
+      ]),
+    ).toMatch(/Black Hole multiplies everything but adds/);
+  });
+
   it('leaves a stat unresolved where a rule meets an unknown marker', () => {
     expect(
       value('flat', [menu('Items', 'unknown', line('Item', [{ amount: 1 }]))]),
