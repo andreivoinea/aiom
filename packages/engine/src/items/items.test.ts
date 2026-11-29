@@ -1,3 +1,4 @@
+import type { GoldenItem } from '@aiom/data';
 import { itemData, relicData, stickerData } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
 import {
@@ -45,6 +46,27 @@ describe('items and stickers', () => {
     expect(3 + itemUpgradeBonus(hamburger, 47)).toBeCloseTo(8.64, 12);
     expect(itemUpgradeBonus(hamburger, 100)).toBe(5.64);
     expect(itemUpgradeBonus(hamburger, 0)).toBe(0);
+  });
+
+  it('Aphrodite Idols multiply the lollipop effect by 1 + 0.002 each (D40)', () => {
+    // Owner in-game, 2026-11-29 (D38): +3.00% chance and 3.00x multi at 0 idols. Items rev 32059:
+    // Rainbow tops out at 8.16 (860 idols, before the Arcanist +1,000 cap raise) and Golden at
+    // 28.32 (1,860 idols, Archaeology rev 32882); the upgrade cap "+4.72x" is 1 + 3.72.
+    const aphrodite = upgradeOf('rainbow_lollipop');
+    const factor = (idols: number) => 1 + itemUpgradeBonus(aphrodite, idols);
+    const gains = (effects: readonly { effect: { gain: number } }[] = []) =>
+      effects.map((e) => e.effect.gain);
+    const rainbow = itemData.items.find((i) => i.id === 'rainbow_lollipop');
+    const golden: GoldenItem | undefined = itemData.goldenItems.find(
+      (i) => i.id === 'golden_lollipop',
+    );
+    expect(gains(rainbow?.effects)).toEqual([3, 2]); // +3%, 3x
+    expect(gains(golden?.effects)).toEqual([6, 5]); // +6%, 6x
+    expect(3 * factor(0)).toBe(3);
+    expect(3 * factor(860)).toBeCloseTo(8.16, 12);
+    expect(6 * factor(1860)).toBeCloseTo(28.32, 12);
+    expect(golden?.effects.map((e) => e.maxGain)).toEqual([28.32, 27.32]);
+    expect(itemUpgradeBonus(aphrodite, 2000)).toBe(3.72);
   });
 
   it('relics count up to their cap (Chests rev 32677)', () => {

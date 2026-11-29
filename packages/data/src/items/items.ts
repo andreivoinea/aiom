@@ -11,7 +11,10 @@ export const source = {
   gameVersion: '2.2.23',
 } as const satisfies WikiSource;
 
-/** Items by tier. Effects apply at level 1 while the item is active. */
+/**
+ * Items by tier. Effects apply at level 1 while the item is active. Rainbow Lollipop has no
+ * `maxGain`: the article's 8.16 predates the Arcanist idol-cap raise (D40).
+ */
 export const items = [
   {
     id: 'apple',
@@ -277,17 +280,13 @@ export const items = [
     name: 'Rainbow Lollipop',
     tier: 2,
     effects: [
-      {
-        effect: { stat: 'Rainbow Floor Chance', operation: 'add', gain: 3 },
-        maxGain: 8.16,
-      },
+      { effect: { stat: 'Rainbow Floor Chance', operation: 'add', gain: 3 } },
       {
         effect: {
           stat: 'Rainbow Floor Multiplier',
           operation: 'multiply',
           gain: 2,
         },
-        maxGain: 7.16,
       },
     ],
     duration: 1500,
@@ -697,7 +696,11 @@ export const goldenItems = [
   },
 ] satisfies readonly GoldenItem[];
 
-/** Upgrades that add to an item's effect, up to `cap`. */
+/**
+ * Upgrades that add to an item's effect, up to `cap`. The Aphrodite Idol's Rainbow Lollipop Effect
+ * multiplies the lollipop's effects by 1 + its bonus instead; its `cap` 3.72 is the article's
+ * "+4.72x" factor, 1 + 3.72 (D40).
+ */
 export const itemUpgrades = [
   {
     item: 'apple',
@@ -825,7 +828,7 @@ export const itemUpgrades = [
     target: 'Rainbow Lollipop Effect',
     gain: [0.002],
     unit: 'x',
-    cap: 4.72,
+    cap: 3.72,
   },
   {
     item: 'starfruit',

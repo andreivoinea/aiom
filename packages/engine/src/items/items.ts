@@ -10,7 +10,9 @@ export function stickerBonus(sticker: Sticker, count: number): number {
 
 /**
  * What an item upgrade adds at `level` (a per-level upgrade) or tier `level` (one with a gain
- * per tier), up to its cap (Items).
+ * per tier), up to its cap (Items). The Aphrodite Idol's `Rainbow Lollipop Effect` (`level` =
+ * idols owned) is a factor, not an addition: the lollipop's shown effects (+3% chance, 3.00x
+ * multi) times 1 + this bonus (D40).
  */
 export function itemUpgradeBonus(upgrade: ItemUpgrade, level: number): number {
   if (level <= 0) return 0;
