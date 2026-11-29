@@ -1,0 +1,78 @@
+import { Schema } from 'effect';
+import { WikiEffect } from '../schema/effect';
+import { EntityId } from '../schema/id';
+import { Stacking } from '../schema/stat-listing';
+
+/**
+ * The game version that introduced a card or effect line, newer than its page's `gameVersion` tag
+ * (Pet Pet and Buns' Pet Quest Req line since 2.2.50). Older values are not stored (D36).
+ */
+const Since = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/));
+
+/** The 15 card categories (User:Painezor/Cards/data categories table). */
+export const CardCategory = Schema.Literals([
+  'ore',
+  'bar',
+  'vein',
+  'star',
+  'fish',
+  'legendary_fish',
+  'bomb',
+  'pet',
+  'drone',
+  'misc',
+  'arch',
+  'essence',
+  'rune',
+  'spell',
+  'orb',
+]);
+export type CardCategory = typeof CardCategory.Type;
+
+/**
+ * One effect line of a card at its first three tiers, e.g. `Tin Ore Gain 1.50x` / `2x` / `4x`:
+ * `effect` is the standard card's line, a gilded or polychrome card has the same line with
+ * `gilded` or `polychrome` as its value. Polychrome is the base value; upgrades that raise it
+ * (Cards' `4x-20.95x` ranges) are other packages' stat sources. Lines stay unresolved like every
+ * `WikiEffect`.
+ */
+export const CardEffect = Schema.Struct({
+  effect: WikiEffect,
+  gilded: Schema.Finite,
+  polychrome: Schema.Finite,
+  /**
+   * `multiply` where User:Painezor/Cards/data marks a `%` line `op=mul` (Galactic Void Portal
+   * Multi `8%`): a stacking hint for the stat registry (D32), not a different value.
+   */
+  stacking: Schema.optionalKey(Stacking),
+  since: Schema.optionalKey(Since),
+});
+export type CardEffect = typeof CardEffect.Type;
+
+/**
+ * A card. Bomb and arch cards' lines name stats of the card's own bomb or block (`Bomb Recharge
+ * Bonus Chance`, the block's `Health`), like an ore modifier's `Health`.
+ */
+export const Card = Schema.Struct({
+  /** `sourceId` without ` Card`, snake_case: `tin_ore`, `aries_star`, `super_star_misc`. */
+  id: EntityId,
+  /** Bucket:Cards `source_id`, also the requirement id other pages use (`Guppy Fish Card`). */
+  sourceId: Schema.NonEmptyString,
+  /** As the card lists write it: `Tin Ore`, `Aries`, `Bear Drone`. */
+  name: Schema.NonEmptyString,
+  category: CardCategory,
+  /**
+   * Position in the category: the card's entity's export index (misc cards: the data page's
+   * `json_index`). The category's odds and gilding encodings are indexed by it. Absent where the
+   * wiki gives none: essence, rune and orb cards, and the Pet Pet misc card.
+   */
+  index: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  /**
+   * Id of the thing the card is for, in the package that defines it: `tin` (ores), `tin_bar`
+   * (bars), `bomb_bear` (drone suits), `crab` (pets). Misc cards have none.
+   */
+  entity: Schema.optionalKey(EntityId),
+  effects: Schema.NonEmptyArray(CardEffect),
+  since: Schema.optionalKey(Since),
+});
+export type Card = typeof Card.Type;
