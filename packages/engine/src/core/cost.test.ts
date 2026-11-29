@@ -311,6 +311,26 @@ describe('budgets and ranges', () => {
     }
   });
 
+  it.each(['constructor', '__proto__'])(
+    'treats %s as an ordinary resource name',
+    (resource) => {
+      const named = decode({
+        maxLevel: 2,
+        resources: [{ resource, base: 10 }],
+        scaling: { type: 'exponential', scaling: 1 },
+        rounding: 'floor',
+      });
+      expect(Object.entries(cumulativeCost(named, 0, 2))).toEqual([
+        [resource, 20],
+      ]);
+      expect(maxAffordableLevel(named, 0, {})).toBe(0);
+      const budget = (amount: number) =>
+        Object.fromEntries([[resource, amount]]);
+      expect(maxAffordableLevel(named, 0, budget(10))).toBe(1);
+      expect(maxAffordableLevel(named, 0, budget(20))).toBe(2);
+    },
+  );
+
   it('rejects levels outside the series', () => {
     expect(() => costAt(spec, 0)).toThrow(RangeError);
     expect(() => costAt(spec, 43)).toThrow(RangeError);

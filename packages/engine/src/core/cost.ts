@@ -226,12 +226,14 @@ export function costAt(spec: CostSpec, level: number): readonly CostAmount[] {
   return row.costs;
 }
 
+// Totals and budgets live in Maps so a resource named `constructor` or `__proto__` is an
+// ordinary key, never an inherited Object property.
 function addCosts(
-  totals: Record<string, number>,
+  totals: Map<string, number>,
   costs: readonly CostAmount[],
 ): void {
   for (const { resource, amount } of costs) {
-    totals[resource] = (totals[resource] ?? 0) + amount;
+    totals.set(resource, (totals.get(resource) ?? 0) + amount);
   }
 }
 
@@ -243,12 +245,12 @@ export function cumulativeCost(
 ): Readonly<Record<string, number>> {
   assertLevel(spec, fromLevel, firstLevel(spec) - 1);
   assertLevel(spec, toLevel, fromLevel);
-  const totals: Record<string, number> = {};
+  const totals = new Map<string, number>();
   for (const row of costTable(spec)) {
     if (row.level > fromLevel && row.level <= toLevel)
       addCosts(totals, row.costs);
   }
-  return totals;
+  return Object.fromEntries(totals);
 }
 
 /**
@@ -277,21 +279,23 @@ export function maxAffordableLevel(
   budget: Readonly<Record<string, number>>,
 ): number {
   assertLevel(spec, fromLevel, firstLevel(spec) - 1);
-  for (const [resource, amount] of Object.entries(budget)) {
+  // Own properties only: Object.entries never reads the prototype chain.
+  const available = new Map(Object.entries(budget));
+  for (const [resource, amount] of available) {
     if (!Number.isFinite(amount)) {
       throw new RangeError(
         `budget for ${resource} must be finite, got ${String(amount)}`,
       );
     }
   }
-  const spent: Record<string, number> = {};
+  const spent = new Map<string, number>();
   let reached = fromLevel;
   for (const row of costTable(spec)) {
     if (row.level <= fromLevel) continue;
     addCosts(spent, row.costs);
     if (
       row.costs.some((c) =>
-        exceeds(spent[c.resource] ?? 0, budget[c.resource] ?? 0),
+        exceeds(spent.get(c.resource) ?? 0, available.get(c.resource) ?? 0),
       )
     ) {
       break;
