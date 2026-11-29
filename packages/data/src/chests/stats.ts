@@ -2,6 +2,9 @@ import type { StatListing } from '../schema/stat-listing';
 import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{Stat}} source lists on Stats/Chests (descriptions left out).
+// Banked Freebie Cap › Skins: the page says the 21st Miner Skin Reward multiplies all Freebie Cap,
+// so it is marked `everything`: its +10% (Skins) applies to the whole stat after the menus
+// combine, per D32's stat-level rule in `schema/stat-listing.ts`, not to the Skins menu alone.
 
 export const source = {
   page: 'Stats/Chests',
@@ -211,7 +214,10 @@ export const chestStatMenus = [
         stacking: 'add',
         sources: [
           { name: '14th Miner Skin Reward' },
-          { name: '21st Miner Skin Reward (Multiplies ALL Freebie Cap)' },
+          {
+            name: '21st Miner Skin Reward (Multiplies ALL Freebie Cap)',
+            everything: true,
+          },
         ],
       },
       {
