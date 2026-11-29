@@ -100,7 +100,7 @@ describe('cost series', () => {
     ).toEqual([50, 65, 85, 111]);
   });
 
-  it('caps the output but keeps stepping from the uncapped value', () => {
+  it('caps the output at maxCost', () => {
     // Fishing/Enhance Upgrade Costs rev 29896: "Fish Multiplier", 255 levels, linear +500,
     // base 500 Gems, maxCost=99999.
     const enhance = decode({
@@ -113,6 +113,22 @@ describe('cost series', () => {
     expect(amount(enhance, 199)).toBe(99500);
     expect(amount(enhance, 200)).toBe(99999);
     expect(amount(enhance, 255)).toBe(99999);
+  });
+
+  it('keeps stepping from the uncapped value', () => {
+    // Module:CostTable rev 30599 caps the displayed cost only (prev = raw). A decreasing series
+    // tells the two apart: raw 200, 100, 50 shows 100, 100, 50; stepping from the capped value
+    // would show 100, 50, 25.
+    const halving = decode({
+      maxLevel: 3,
+      resources: [{ resource: 'Gems', base: 200 }],
+      scaling: { type: 'exponential', scaling: 0.5 },
+      rounding: 'raw',
+      maxCost: 100,
+    });
+    expect(costTable(halving).map((r) => r.costs[0]?.amount)).toEqual([
+      100, 100, 50,
+    ]);
   });
 
   it('evaluates every CostTable formula= variant as typed parameters', () => {
