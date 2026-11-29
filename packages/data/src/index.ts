@@ -41,3 +41,4 @@ export * from './events';
 export * from './store';
 export * from './archaeology';
 export * from './arcanist';
+export * from './fishing';
