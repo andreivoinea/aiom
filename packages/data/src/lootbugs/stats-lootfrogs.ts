@@ -1,4 +1,4 @@
-import type { StatMenuEntry } from '../schema/stat-menu';
+import type { StatListing } from '../schema/stat-listing';
 import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{Stat}} source lists on Stats/Lootfrogs (descriptions left out).
@@ -34,7 +34,7 @@ export const lootfrogStatMenus = [
   },
   {
     stat: 'Lootfrog Capacity',
-    base: 5,
+    base: { value: 5 },
     menus: [
       {
         menu: 'Store',
@@ -136,7 +136,7 @@ export const lootfrogStatMenus = [
   },
   {
     stat: 'Golden Lootfrog Multiplier',
-    base: 2,
+    base: { value: 2 },
     menus: [
       {
         menu: 'Lootfrogs',
@@ -211,7 +211,7 @@ export const lootfrogStatMenus = [
   },
   {
     stat: 'Big Lootfrog Multi',
-    base: 5,
+    base: { value: 5 },
     menus: [
       {
         menu: 'Cards',
@@ -245,5 +245,5 @@ export const lootfrogStatMenus = [
       },
     ],
   },
-  { stat: 'Massive Lootfrog Multi', base: 3, menus: [] },
-] satisfies readonly StatMenuEntry[];
+  { stat: 'Massive Lootfrog Multi', base: { value: 3 }, menus: [] },
+] satisfies readonly StatListing[];
