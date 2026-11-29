@@ -26,8 +26,8 @@ const allowed = (previous: ServerDoc | undefined, next: ServerDoc) =>
 const fakeCloud = (initial?: ServerDoc) => {
   let server = initial;
   let listener: ((remote: RemoteSnapshot) => void) | undefined;
-  /** `refuseAll`: every write fails, like a locked project. */
-  const state = { online: true, refuseAll: false };
+  /** `refuseAll`: every write fails, like a locked project. `throwOnWrite`: data the SDK rejects. */
+  const state = { online: true, refuseAll: false, throwOnWrite: false };
   const writes: UserDoc[] = [];
   const queue: {
     doc: UserDoc;
@@ -63,6 +63,8 @@ const fakeCloud = (initial?: ServerDoc) => {
       };
     },
     writeDoc: (_uid, doc) => {
+      if (state.throwOnWrite)
+        throw new Error('invalid-argument: nested arrays are not supported');
       writes.push(doc);
       return new Promise((resolve, reject) => {
         queue.push({ doc, resolve, reject });
@@ -512,6 +514,20 @@ describe('startSync with writes the server refuses', () => {
     await vi.runAllTimersAsync();
     expect(cloud.writes).toEqual([]);
     expect(local.current()).toEqual(later);
+    expect(statuses.at(-1)).toBe('synced');
+  });
+
+  it('a write that throws before it starts shows the error and stops saving', async () => {
+    const { cloud, local, statuses } = inStep();
+    cloud.state.throwOnWrite = true;
+    local.update((d) => withToolEnabled(d, 'a', true));
+    await vi.runAllTimersAsync();
+    expect(statuses.at(-1)).toBe('error');
+
+    cloud.state.throwOnWrite = false;
+    local.update((d) => withToolEnabled(d, 'b', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(local.current());
     expect(statuses.at(-1)).toBe('synced');
   });
 

@@ -56,7 +56,10 @@ export const startSync = (
     }
     writing += 1;
     status('saving');
-    cloud.writeDoc(uid, doc).then(
+    // writeDoc can throw before it returns a promise (data Firestore refuses, e.g. nested arrays).
+    new Promise<void>((resolve) => {
+      resolve(cloud.writeDoc(uid, doc));
+    }).then(
       () => {
         writing -= 1;
         if (writing === 0) status('synced');
