@@ -133,6 +133,17 @@ describe('cardTerms', () => {
     }
   });
 
+  it("prices the owner's Auroreel gild: 25m Gold, 3.75b PP, 3,750 gems", () => {
+    // Owner in-game, 2026-11-29, standard Auroreel Fish Card. Fish index 11: PP 1e9 + 2.5e8 × 11,
+    // gems 1000 + 250 × 11, as Cards/Card Costs/Fish rev 30902 lists it.
+    expect(card('auroreel_fish').index).toBe(11);
+    expect(termsOf('auroreel_fish')).toMatchObject({
+      gildingGold: 25_000_000,
+      gildingPrestigePoints: 3.75e9,
+      gildingGems: 3750,
+    });
+  });
+
   it('rejects a mismatched category or override and an unindexed multi-segment read', () => {
     const tin = card('tin_ore');
     const ore = cardCategoryTerms.find((t) => t.category === 'ore');
