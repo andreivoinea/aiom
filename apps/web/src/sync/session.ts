@@ -77,8 +77,14 @@ export const createSession = (options: SessionOptions): Session => {
   let disposed = false;
   /** The sign-in whose popup is open. A sign-out or a newer sign-in replaces it: its end is ignored. */
   let signingIn: symbol | undefined;
+  /** Firebase is removing the saved session. Auth events wait for it; the latest is kept here. */
+  let removing: { latest?: Account | null } | undefined;
 
   const onAuthChange = (adapter: SyncAdapter) => (account: Account | null) => {
+    if (removing !== undefined) {
+      removing.latest = account;
+      return;
+    }
     sync?.stop();
     sync = undefined;
     if (account === null) {
@@ -146,33 +152,40 @@ export const createSession = (options: SessionOptions): Session => {
     },
     signOut: () => {
       const account = accountOf(state());
-      if (cloud === undefined || account === undefined) return;
+      if (
+        cloud === undefined ||
+        account === undefined ||
+        removing !== undefined
+      )
+        return;
       signingIn = undefined; // A popup closed later must not replace what sign-out shows.
       sync?.stop(); // Sends an edit still waiting for the debounce.
       sync = undefined;
+      const removal: { latest?: Account | null } = {};
+      removing = removal;
       setState({ kind: 'signing-out', account });
       // Signed out only once Firebase removed the saved session: until then a reload or the next
       // sign-in on this device restores this account. `aiom.signedIn` stays set so a reload shows it.
-      const signingOut = () => state().kind === 'signing-out';
-      void cloud
-        .then((adapter) => adapter.signOut())
-        .then(
+      void cloud.then((adapter) =>
+        adapter.signOut().then(
           () => {
-            if (!signingOut()) return; // The auth listener already said signed out (or in).
-            // The doc keeps its owner: signing back in to the same account is last-write-wins.
-            saveSignedIn(storage, false);
-            setState({ kind: 'signed-out' });
+            removing = undefined;
+            // Firebase says null before this resolves; an account after that signed in elsewhere.
+            // On null the doc keeps its owner: signing back in to it is last-write-wins.
+            if (!disposed) onAuthChange(adapter)(removal.latest ?? null);
           },
           () => {
-            if (signingOut())
-              setState({
-                kind: 'signing-out',
-                account,
-                error:
-                  'Sign-out failed: this browser may still be signed in to this account. Try again.',
-              });
+            removing = undefined;
+            setState({
+              kind: 'signing-out',
+              // An account Firebase reported meanwhile is the one it may still have saved.
+              account: removal.latest ?? account,
+              error:
+                'Sign-out failed: this browser may still be signed in to this account. Try again.',
+            });
           },
-        );
+        ),
+      );
     },
     flush: () => {
       sync?.flush();

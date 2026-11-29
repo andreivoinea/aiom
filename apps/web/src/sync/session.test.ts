@@ -216,6 +216,58 @@ describe('createSession', () => {
     expect(loadSignedIn(storage)).toBe(false);
   });
 
+  it('an account change during sign-out waits for Firebase, and a failed removal still shows its error', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    // Firebase takes its time to remove the saved session: the test settles each try.
+    let removal = Promise.withResolvers<undefined>();
+    const app = open(
+      {
+        ...cloud,
+        adapter: {
+          ...cloud.adapter,
+          signOut: () => {
+            removal = Promise.withResolvers<undefined>();
+            return removal.promise;
+          },
+        },
+      },
+      storage,
+    );
+    app.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    app.session.signOut();
+    cloud.anotherTabSignsIn({ uid: 'uid-2', name: 'Other', photoUrl: null });
+    await vi.runAllTimersAsync();
+    expect(cloud.watches()).toBe(1);
+    expect(app.state()).toMatchObject({
+      kind: 'signing-out',
+      account: { uid: 'uid-1' },
+    });
+
+    removal.reject(new Error('auth/internal-error'));
+    await vi.runAllTimersAsync();
+    const failed = app.state();
+    expect(failed).toMatchObject({
+      kind: 'signing-out',
+      account: { uid: 'uid-2' },
+    });
+    expect(failed.kind === 'signing-out' ? failed.error : undefined).toContain(
+      'Try again',
+    );
+    expect(cloud.watches()).toBe(1);
+
+    // This removal ends with no auth event: signed out comes from the removal alone.
+    app.session.signOut();
+    await vi.runAllTimersAsync();
+    removal.resolve(undefined);
+    await vi.runAllTimersAsync();
+    expect(app.state()).toEqual({ kind: 'signed-out' });
+    expect(loadSignedIn(storage)).toBe(false);
+    expect(cloud.watches()).toBe(1);
+  });
+
   it('dispose stops listening to auth and stops sync', async () => {
     const cloud = fakeCloud(monday);
     const app = open(cloud, memoryStorage());
