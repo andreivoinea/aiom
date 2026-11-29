@@ -269,7 +269,7 @@ export const bombStatListings = [
       {
         menu: 'Upgrades',
         stacking: 'multiply',
-        sources: [{ refs: ['Upgrades#World_1_Upgrades'] }],
+        sources: [{ refs: ['Upgrades#Upgrades_W1_BombRechargeRate'] }],
       },
       {
         menu: 'Contracts',
