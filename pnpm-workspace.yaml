@@ -2,7 +2,11 @@ packages:
   - apps/*
   - packages/*
 permissions:
+  '@firebase/util':
+    build: false
   '@solidjs/web':
     skills: false
+  protobufjs:
+    build: false
   solid-js:
     skills: false
