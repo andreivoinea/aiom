@@ -12,8 +12,13 @@ export const RequirementOperator = Schema.Literals([
 ]);
 export type RequirementOperator = typeof RequirementOperator.Type;
 
-/** `value(criteriaId) <operator> criterion`, e.g. `Obelisk Level >= 5`. */
+/**
+ * `value(criteriaMenu, criteriaId) <operator> criterion`, e.g. menu `Obelisk`, id `Level`,
+ * `>= 37`. Menu and id together are the lookup key (Module:Requirement `get_value(menu, id)`).
+ * Bucket:Requirements rows have no menu and use qualified ids instead (`Obelisk Level`).
+ */
 export const Criterion = Schema.Struct({
+  criteriaMenu: Schema.optionalKey(Schema.NonEmptyString),
   criteriaId: Schema.NonEmptyString,
   operator: RequirementOperator,
   criterion: Schema.Finite,
@@ -51,14 +56,15 @@ function compare(
 
 /**
  * Module:Requirement `check`: criteria fold left to right with the mode, so XOR is met when
- * an odd number of criteria hold. `valueOf` returns the player's current value for an id.
+ * an odd number of criteria hold. `valueOf` returns the player's current value for an id in a
+ * menu (`criteriaMenu` is `undefined` for rows without one).
  */
 export function requirementMet(
   requirement: Requirement,
-  valueOf: (criteriaId: string) => number,
+  valueOf: (criteriaId: string, criteriaMenu?: string) => number,
 ): boolean {
   const results = requirement.criteria.map((c) =>
-    compare(valueOf(c.criteriaId), c.operator, c.criterion),
+    compare(valueOf(c.criteriaId, c.criteriaMenu), c.operator, c.criterion),
   );
   const [first, ...rest] = results;
   if (first === undefined) return true;

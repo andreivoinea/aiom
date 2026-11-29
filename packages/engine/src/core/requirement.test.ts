@@ -76,6 +76,27 @@ describe('requirementMet', () => {
     expect(met('XOR', [pass, pass, pass])).toBe(true);
   });
 
+  it('looks values up by menu and id', () => {
+    // User:Painezor/BuffTest rev 25278: the Elixir Drone fishing tick buff needs
+    // criteria_menu=Obelisk, criteria_id=Level, >= 37.
+    const fishingTick = decode({
+      mode: 'AND',
+      criteria: [
+        {
+          criteriaMenu: 'Obelisk',
+          criteriaId: 'Level',
+          operator: '>=',
+          criterion: 37,
+        },
+      ],
+    });
+    const levels =
+      (obelisk: number, other: number) => (id: string, menu?: string) =>
+        menu === 'Obelisk' && id === 'Level' ? obelisk : other;
+    expect(requirementMet(fishingTick, levels(37, 0))).toBe(true);
+    expect(requirementMet(fishingTick, levels(36, 99))).toBe(false);
+  });
+
   it('treats no criteria as met', () => {
     expect(requirementMet(decode({ mode: 'AND', criteria: [] }), valueOf)).toBe(
       true,
