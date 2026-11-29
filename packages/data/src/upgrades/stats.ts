@@ -197,7 +197,12 @@ export const pickaxeStatListings = [
       {
         menu: 'Prestige',
         stacking: 'multiply',
-        sources: [{ refs: ['Prestige#Artifacts_T1_PickaxeRadius'] }],
+        sources: [
+          {
+            refs: ['Prestige#Artifacts_T1_PickaxeRadius'],
+            stacking: 'multiply',
+          },
+        ],
       },
       {
         menu: 'Items',
@@ -212,7 +217,12 @@ export const pickaxeStatListings = [
       {
         menu: 'Upgrades',
         stacking: 'multiply',
-        sources: [{ refs: ['Upgrades#Upgrades_W1_PickaxeRadius'] }],
+        sources: [
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeRadius'],
+            stacking: 'multiply',
+          },
+        ],
       },
     ],
   },
@@ -238,13 +248,16 @@ export const pickaxeStatListings = [
         sources: [
           {
             refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_1'],
-            stacking: 'add',
+            stacking: 'multiply',
           },
           {
             refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_2'],
-            stacking: 'add',
+            stacking: 'multiply',
           },
-          { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'] },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'],
+            stacking: 'multiply',
+          },
         ],
       },
     ],
@@ -274,15 +287,23 @@ export const pickaxeStatListings = [
         sources: [
           {
             refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_1'],
-            stacking: 'add',
+            stacking: 'multiply',
           },
-          { refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_2'] },
+          {
+            refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_2'],
+            stacking: 'multiply',
+          },
         ],
       },
       {
         menu: 'Contracts',
         stacking: 'multiply',
-        sources: [{ refs: ['Contracts#Upgrades_W1_PickaxeCritDamage'] }],
+        sources: [
+          {
+            refs: ['Contracts#Upgrades_W1_PickaxeCritDamage'],
+            stacking: 'multiply',
+          },
+        ],
       },
     ],
   },

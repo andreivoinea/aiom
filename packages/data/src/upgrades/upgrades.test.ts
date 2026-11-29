@@ -107,17 +107,29 @@ describe('world upgrades', () => {
     });
   });
 
-  it('reads a leading + on Stats/Pickaxe as a join, not as a multiplier', () => {
-    // Stats/Pickaxe rev 29802, Pickaxe Crit Chance › Upgrades: Copper + Tin × +2% / + Gold Coin
-    // × +2% / + Halium × +2%. The × inside a line is a per-level value, not stacking.
+  it('reads a leading + on Stats/Pickaxe as a join and a mid-line × as multiply', () => {
+    // Stats/Pickaxe rev 29802, Pickaxe Crit Chance › Items: Apple / + Juicy Plums is a join.
+    // › Upgrades: Copper + Tin × +2% / + Gold Coin × +2% / + Halium × +2%. The × inside a line
+    // marks that source multiply and wins over the next line's leading + (D32, amended).
     const listings: readonly StatListing[] = pickaxeStatListings;
-    const upgrades = listings
-      .find((l) => l.stat === 'Pickaxe Crit Chance')
-      ?.menus.find((m) => m.menu === 'Upgrades')?.sources;
-    expect(upgrades).toEqual([
-      { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_1'], stacking: 'add' },
-      { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_2'], stacking: 'add' },
-      { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'] },
+    const menus = listings.find((l) => l.stat === 'Pickaxe Crit Chance')?.menus;
+    expect(menus?.find((m) => m.menu === 'Items')?.sources).toEqual([
+      { refs: ['Items#Apple'], stacking: 'add' },
+      { refs: ['Items#JuicyPlums'] },
+    ]);
+    expect(menus?.find((m) => m.menu === 'Upgrades')?.sources).toEqual([
+      {
+        refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_1'],
+        stacking: 'multiply',
+      },
+      {
+        refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_2'],
+        stacking: 'multiply',
+      },
+      {
+        refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'],
+        stacking: 'multiply',
+      },
     ]);
   });
 
@@ -131,5 +143,23 @@ describe('world upgrades', () => {
       value: 3,
       unit: 'x',
     });
+  });
+
+  it('marks every mid-line × +N% source multiply, such as the Tier 1 artifact', () => {
+    // Stats/Pickaxe rev 29802, Pickaxe Radius › Prestige: Tier 1 Artifact × +12% (12 Cap), the
+    // D32 example of an explicit multiply on a percent stat. Eight sources on the page carry a
+    // mid-line ×; the plain +N% ones (Bread +25%) stay unmarked.
+    const radius = listing('Pickaxe Radius').menus;
+    expect(radius.find((m) => m.menu === 'Prestige')?.sources).toEqual([
+      { refs: ['Prestige#Artifacts_T1_PickaxeRadius'], stacking: 'multiply' },
+    ]);
+    expect(radius.find((m) => m.menu === 'Items')?.sources).toEqual([
+      { refs: ['Items#Bread'] },
+    ]);
+    const listings: readonly StatListing[] = pickaxeStatListings;
+    const multiplied = listings
+      .flatMap((l) => l.menus.flatMap((m) => m.sources))
+      .filter((s) => s.stacking === 'multiply');
+    expect(multiplied).toHaveLength(8);
   });
 });
