@@ -47,6 +47,7 @@ export const lootbugBuffs = [
     name: 'Cherry Charges',
     reward: { kind: 'resource', resource: 'Cherry Bomb Charges', amount: 10 },
     weight: 20,
+    laterWeight: 0,
     requirement: {
       mode: 'AND',
       criteria: [
@@ -413,11 +414,7 @@ export const lootbugBuffs = [
     id: 'gem_archaeology_banked_seconds',
     kind: 'gem',
     name: 'Archaeology Banked Seconds',
-    reward: {
-      kind: 'resource',
-      resource: 'Archaeology Banked Seconds',
-      amount: 600,
-    },
+    reward: { kind: 'resource', resource: 'Archaeology Banked Seconds' },
     gemCost: 25,
     weight: 8,
     requirement: {
@@ -428,31 +425,6 @@ export const lootbugBuffs = [
           criteriaId: 'Level',
           operator: '>=',
           criterion: 30,
-        },
-      ],
-    },
-  },
-  {
-    id: 'gem_archaeology_banked_seconds_ascended',
-    kind: 'gem',
-    name: 'Archaeology Banked Seconds',
-    reward: {
-      kind: 'resource',
-      resource: 'Archaeology Banked Seconds',
-      perHighestStage: 2,
-      amount: 6,
-      maxHighestStage: 200,
-    },
-    gemCost: 25,
-    weight: 8,
-    requirement: {
-      mode: 'AND',
-      criteria: [
-        {
-          criteriaMenu: 'Archaeology',
-          criteriaId: 'Ascension',
-          operator: '>=',
-          criterion: 1,
         },
       ],
     },

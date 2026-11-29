@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   lootbugBuffChances,
   lootbugBuffWeight,
-  lootbugRewardAmount,
   lootbugSpeedGems,
   lootfrogRewardAmount,
   weightChance,
@@ -46,17 +45,19 @@ describe('weighted buffs (Lootbugs rev 31651)', () => {
     expect(chances.get('free_item_chest')).toBeCloseTo(0.35, 12);
     expect(chances.get('free_cherry_charges')).toBe(0);
   });
+
+  it('a late gem roll holds Archaeology Banked Seconds once: 8 of 140', () => {
+    const chances = lootbugBuffChances(lootbugData.lootbugBuffs, 'gem', late);
+    const arch = [...chances.keys()].filter((id) => id.includes('archaeology'));
+    expect(arch).toEqual(['gem_archaeology_banked_seconds']);
+    expect(chances.get('gem_archaeology_banked_seconds')).toBeCloseTo(
+      8 / 140,
+      12,
+    );
+  });
 });
 
 describe('lootbug rewards', () => {
-  it('Archaeology Banked Seconds: 2 × Highest Stage + 6, 406 at the stage-200 cap', () => {
-    const { reward } = buff('gem_archaeology_banked_seconds_ascended');
-    if (reward.kind !== 'resource') throw new Error('resource reward expected');
-    expect(lootbugRewardAmount(reward, 200)).toBe(406);
-    expect(lootbugRewardAmount(reward, 350)).toBe(406);
-    expect(lootbugRewardAmount(reward, 50)).toBe(106);
-  });
-
   it('gems per 2x speed lootbug: 5 at the calculator defaults (Calculator:LootbugSpeed rev 30835)', () => {
     const defaults = {
       freebieGems: 5,

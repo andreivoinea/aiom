@@ -63,10 +63,10 @@ describe('lootbug and lootfrog data decodes', () => {
 
 // Lootbugs rev 31651, Lootfrogs rev 32881.
 describe('lootbug and lootfrog values match the wiki', () => {
-  it('has 9 free and 12 gem buffs with unique ids', () => {
+  it('has 9 free and 11 gem buffs with unique ids', () => {
     const kinds = bugs.lootbugBuffs.map((b) => b.kind);
     expect(kinds.filter((k) => k === 'free')).toHaveLength(9);
-    expect(kinds.filter((k) => k === 'gem')).toHaveLength(12);
+    expect(kinds.filter((k) => k === 'gem')).toHaveLength(11);
     const ids = bugs.lootbugBuffs.map((b) => b.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -75,6 +75,10 @@ describe('lootbug and lootfrog values match the wiki', () => {
     expect(byId(bugs.lootbugBuffs, 'free_gems')).toMatchObject({
       reward: { kind: 'resource', resource: 'Gems', amount: 2 },
       weight: 30,
+    });
+    expect(byId(bugs.lootbugBuffs, 'free_cherry_charges')).toMatchObject({
+      weight: 20,
+      laterWeight: 0, // `20-0`, no condition stated
     });
     expect(byId(bugs.lootbugBuffs, 'gem_fishing_ticks')).toMatchObject({
       reward: { amount: 12 },

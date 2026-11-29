@@ -7,15 +7,13 @@ const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
 
 /**
- * A resource reward: `amount`, plus `perHighestStage` per Highest Stage counted up to
- * `maxHighestStage` where those are set (Archaeology Banked Seconds after Ascension 1).
+ * A resource reward. `amount` is absent where another system's formula gives it: Archaeology
+ * Banked Seconds is archaeology's lootbug seconds, which changes at Ascension 1 (D31).
  */
 const ResourceReward = Schema.Struct({
   kind: Schema.Literal('resource'),
   resource: Schema.NonEmptyString,
-  amount: Positive,
-  perHighestStage: Schema.optionalKey(Positive),
-  maxHighestStage: Schema.optionalKey(Count),
+  amount: Schema.optionalKey(Positive),
 });
 
 /** A timed buff; its effects apply at level 1 for `duration` game seconds. */
@@ -41,6 +39,8 @@ export const LootbugBuff = Schema.Struct({
   gemCost: Schema.optionalKey(Positive),
   weight: Count,
   weightChanges: Schema.optionalKey(Schema.Array(WeightChange)),
+  /** A later weight the page gives (`20-0`) without saying when it applies. */
+  laterWeight: Schema.optionalKey(Count),
   /** When the buff is in the pool. Absent: always. */
   requirement: Schema.optionalKey(Requirement),
 });
