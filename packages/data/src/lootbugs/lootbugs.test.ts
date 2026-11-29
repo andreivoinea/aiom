@@ -63,10 +63,10 @@ describe('lootbug and lootfrog data decodes', () => {
 
 // Lootbugs rev 31651, Lootfrogs rev 32881.
 describe('lootbug and lootfrog values match the wiki', () => {
-  it('has 9 free and 12 gem buffs with unique ids', () => {
+  it('has 9 free and 11 gem buffs with unique ids', () => {
     const kinds = bugs.lootbugBuffs.map((b) => b.kind);
     expect(kinds.filter((k) => k === 'free')).toHaveLength(9);
-    expect(kinds.filter((k) => k === 'gem')).toHaveLength(12);
+    expect(kinds.filter((k) => k === 'gem')).toHaveLength(11);
     const ids = bugs.lootbugBuffs.map((b) => b.id);
     expect(new Set(ids).size).toBe(ids.length);
   });

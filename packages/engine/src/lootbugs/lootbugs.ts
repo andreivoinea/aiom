@@ -1,4 +1,4 @@
-import type { LootbugBuff, LootbugReward } from '@aiom/data';
+import type { LootbugBuff } from '@aiom/data';
 import { requirementMet } from '../core/requirement';
 
 type ValueOf = (criteriaId: string, criteriaMenu?: string) => number;
@@ -36,19 +36,6 @@ export function lootbugBuffChances(
     .map((b) => [b.id, lootbugBuffWeight(b, valueOf)] as const);
   const weights = pool.map(([, w]) => w);
   return new Map(pool.map(([id, w]) => [id, weightChance(w, weights)]));
-}
-
-/**
- * Base amount of a resource reward, before the Lootbug Loot Multiplier: `amount`, plus
- * `perHighestStage` per Highest Stage up to `maxHighestStage` (2 × stage + 6, capped at stage
- * 200, Lootbugs rev 31651).
- */
-export function lootbugRewardAmount(
-  reward: Extract<LootbugReward, { kind: 'resource' }>,
-  highestStage = 0,
-): number {
-  const stages = Math.min(highestStage, reward.maxHighestStage ?? Infinity);
-  return reward.amount + (reward.perHighestStage ?? 0) * stages;
 }
 
 export interface LootbugSpeedInput {
