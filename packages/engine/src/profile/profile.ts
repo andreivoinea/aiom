@@ -3,8 +3,8 @@ import {
   manualStatDefinitions,
   type StatDefinition,
 } from '@aiom/data';
-import { Effect, Schema } from 'effect';
-import { ExportData, excelSerialToIso, unknownExportKeys } from './export';
+import { Effect, Result, Schema } from 'effect';
+import { readExport, type ExportParseError, type ParsedExport } from './export';
 import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
 
 /** A UTC timestamp as produced by `Date.prototype.toISOString`. */
@@ -17,24 +17,36 @@ const IsoTimestamp = Schema.String.check(
 export const ManualValue = Schema.Union([Schema.Finite, Schema.Boolean]);
 export type ManualValue = typeof ManualValue.Type;
 
-export const ProfileExport = Schema.Struct({
+/** The stored export: the pasted text. Everything else about it is derived on load. */
+export const StoredExport = Schema.Struct({
+  /** The export JSON as pasted (trimmed); see `ParsedExport.text`. */
+  text: Schema.String,
   importedAt: IsoTimestamp,
-  /** `version` without the leading "v", e.g. "2.2.20". */
-  gameVersion: Schema.String,
-  exportedAt: IsoTimestamp,
-  data: ExportData,
-  unknownKeys: Schema.Array(Schema.String),
 });
+export type StoredExport = typeof StoredExport.Type;
 
-/** Everything AIOM stores for one player. Plain JSON. */
+/**
+ * Everything AIOM stores for one player: strings, numbers, booleans and maps only, so it can be
+ * saved to Firestore or localStorage as-is.
+ */
 export const Profile = Schema.Struct({
   schemaVersion: Schema.Literal(1),
-  export: Schema.optionalKey(ProfileExport),
+  export: Schema.optionalKey(StoredExport),
   /** Manual stat values by stat id. Ids unknown to this version are kept. */
   manual: Schema.Record(Schema.String, ManualValue),
   updatedAt: IsoTimestamp,
 });
 export type Profile = typeof Profile.Type;
+
+/** A stored profile plus what this version derives from it. */
+export interface LoadedProfile {
+  /** The profile as stored. Edit and save this, never the derived fields. */
+  readonly stored: Profile;
+  /** The stored export, parsed. Undefined when there is none or it no longer parses. */
+  readonly export: ParsedExport | undefined;
+  /** Stored values this version cannot use, e.g. `export.text`. They stay in `stored`. */
+  readonly issues: readonly Issue[];
+}
 
 export class ProfileDecodeError extends Schema.TaggedError<ProfileDecodeError>()(
   'ProfileDecodeError',
@@ -52,20 +64,14 @@ export const emptyProfile = (now: Date): Profile => ({
   updatedAt: now.toISOString(),
 });
 
-/** Replaces the imported export; manual stats are kept. */
+/** Replaces the stored export with `parsed`; manual stats are kept. */
 export const applyImport = (
   profile: Profile,
-  data: ExportData,
+  parsed: ParsedExport,
   now: Date,
 ): Profile => ({
   ...profile,
-  export: {
-    importedAt: now.toISOString(),
-    gameVersion: data.version.replace(/^v/i, ''),
-    exportedAt: excelSerialToIso(data.time),
-    data,
-    unknownKeys: unknownExportKeys(data),
-  },
+  export: { text: parsed.text, importedAt: now.toISOString() },
   updatedAt: now.toISOString(),
 });
 
@@ -124,12 +130,30 @@ export const setManualStat = (
   );
 };
 
+const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
+  issues.length === 0
+    ? [{ path: 'export.text', message }]
+    : issues.map((issue) => ({
+        path: issue.path === '' ? 'export.text' : `export.text.${issue.path}`,
+        message: issue.message,
+      }));
+
+/** Derives the view of a stored profile with this version's registry. */
+export const loadProfile = (stored: Profile): LoadedProfile => {
+  const parsed =
+    stored.export === undefined ? undefined : readExport(stored.export.text);
+  if (parsed === undefined || Result.isSuccess(parsed)) {
+    return { stored, export: parsed?.success, issues: [] };
+  }
+  return { stored, export: undefined, issues: exportIssues(parsed.failure) };
+};
+
 const decodeProfileSchema = Schema.decodeUnknownEffect(Profile);
 
 /** Loads a persisted profile (e.g. from Firestore or localStorage). */
 export const decodeProfile = (
   input: unknown,
-): Effect.Effect<Profile, ProfileDecodeError> =>
+): Effect.Effect<LoadedProfile, ProfileDecodeError> =>
   decodeProfileSchema(input, decodeOptions).pipe(
     Effect.mapError((error) => {
       const issues = toIssues(error);
@@ -138,4 +162,5 @@ export const decodeProfile = (
         issues,
       });
     }),
+    Effect.map(loadProfile),
   );

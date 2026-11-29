@@ -1,16 +1,11 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import {
-  excelSerialToIso,
-  parseExport,
-  type ExportData,
-  unknownExportKeys,
-} from './export';
+import { excelSerialToIso, parseExport, type ParsedExport } from './export';
 
 const exportText = (stats: unknown, top: object = {}): string =>
   JSON.stringify({ version: 'v2.2.20', time: 45658.5, stats, ...top });
 
-const parse = (text: string): ExportData => Effect.runSync(parseExport(text));
+const parse = (text: string): ParsedExport => Effect.runSync(parseExport(text));
 const parseError = (text: string) =>
   Effect.runSync(Effect.flip(parseExport(text)));
 
@@ -64,7 +59,8 @@ describe('parseExport', () => {
     expect(data.stats.vein_researched_array).toBe(20);
     expect(data.stats).toMatchObject(allArrays);
     expect(data.version).toBe('v2.2.20');
-    expect(unknownExportKeys(data)).toEqual([]);
+    expect(data.exportedAt).toBe('2025-01-01T12:00:00.000Z');
+    expect(data.unknownKeys).toEqual([]);
   });
 
   it('matches keys case-insensitively and stores them lowercase', () => {
@@ -91,21 +87,19 @@ describe('parseExport', () => {
     expect(parse(exportText({})).stats).toEqual({});
   });
 
-  it('keeps unknown keys with their values and lists them', () => {
-    const data = parse(
-      exportText(
-        { pickaxe_damage: 1, Future_Stat: 7, future_list: [1, 'a'] },
-        { platform: 'ios' },
-      ),
+  it('lists unknown keys and keeps them only in the text', () => {
+    const text = exportText(
+      { pickaxe_damage: 1, Future_Stat: 7, future_list: [1, 'a'] },
+      { platform: 'ios' },
     );
-    expect(data.stats.future_stat).toBe(7);
-    expect(data.stats.future_list).toEqual([1, 'a']);
-    expect(data.platform).toBe('ios');
-    expect(unknownExportKeys(data)).toEqual([
+    const data = parse(text);
+    expect(data.stats).toEqual({ pickaxe_damage: 1 });
+    expect(data.unknownKeys).toEqual([
       'platform',
       'stats.future_stat',
       'stats.future_list',
     ]);
+    expect(data.text).toBe(text);
   });
 
   it('ignores a leading BOM and surrounding whitespace', () => {

@@ -5,6 +5,7 @@ import {
   applyImport,
   decodeProfile,
   emptyProfile,
+  loadProfile,
   type Profile,
   setManualStat,
 } from './profile';
@@ -32,17 +33,19 @@ describe('profile', () => {
     });
   });
 
-  it('applyImport records the export and its metadata', () => {
+  it('applyImport stores the export text; the rest is derived on load', () => {
     const data = exportData({ obelisk_level: 71, new_stat: 1 });
     const profile = applyImport(emptyProfile(t0), data, t1);
     expect(profile.export).toEqual({
+      text: data.text,
       importedAt: '2026-11-02T10:00:00.000Z',
-      gameVersion: '2.2.20',
-      exportedAt: '2025-01-01T12:00:00.000Z',
-      data,
-      unknownKeys: ['stats.new_stat'],
     });
     expect(profile.updatedAt).toBe('2026-11-02T10:00:00.000Z');
+    const loaded = loadProfile(profile);
+    expect(loaded.export).toEqual(data);
+    expect(loaded.export?.exportedAt).toBe('2025-01-01T12:00:00.000Z');
+    expect(loaded.export?.unknownKeys).toEqual(['stats.new_stat']);
+    expect(loaded.issues).toEqual([]);
   });
 
   it('re-importing replaces the export and keeps manual stats', () => {
@@ -50,8 +53,8 @@ describe('profile', () => {
     profile = set(profile, 'player_level', 120);
     const second = exportData({ obelisk_level: 72 }, 45700);
     profile = applyImport(profile, second, t2);
-    expect(profile.export?.data).toBe(second);
-    expect(profile.export?.unknownKeys).toEqual([]);
+    expect(profile.export?.text).toBe(second.text);
+    expect(loadProfile(profile).export?.unknownKeys).toEqual([]);
     expect(profile.manual).toEqual({ player_level: 120 });
   });
 });
@@ -101,7 +104,7 @@ describe('setManualStat', () => {
 });
 
 describe('decodeProfile', () => {
-  it('loads a profile saved as JSON, unknown export keys included', () => {
+  it('loads a profile saved as JSON and derives its export', () => {
     let profile = applyImport(
       emptyProfile(t0),
       exportData({ pickaxe_damage: 3, future_stat: [1, 2] }),
@@ -111,15 +114,32 @@ describe('decodeProfile', () => {
     const loaded = Effect.runSync(
       decodeProfile(JSON.parse(JSON.stringify(profile))),
     );
-    expect(loaded).toEqual(profile);
-    expect(loaded.export?.data.stats.future_stat).toEqual([1, 2]);
+    expect(loaded.stored).toEqual(profile);
+    expect(loaded.export?.stats).toEqual({ pickaxe_damage: 3 });
+    expect(loaded.export?.unknownKeys).toEqual(['stats.future_stat']);
+    expect(loaded.issues).toEqual([]);
   });
 
   it('keeps manual values whose id this version does not know', () => {
     const saved = { ...emptyProfile(t0), manual: { removed_stat: 4 } };
-    expect(Effect.runSync(decodeProfile(saved)).manual).toEqual({
+    expect(Effect.runSync(decodeProfile(saved)).stored.manual).toEqual({
       removed_stat: 4,
     });
+  });
+
+  it('reports a stored export that no longer reads and still loads the rest', () => {
+    const text = JSON.stringify({ version: 'v2.2.20', time: 45658.5 });
+    const saved = {
+      ...emptyProfile(t0),
+      export: { text, importedAt: '2026-11-01T10:00:00.000Z' },
+      manual: { player_level: 120 },
+    };
+    const loaded = Effect.runSync(decodeProfile(saved));
+    expect(loaded.export).toBeUndefined();
+    expect(loaded.issues).toEqual([
+      { path: 'export.text.stats', message: 'Missing key' },
+    ]);
+    expect(loaded.stored).toEqual(saved);
   });
 
   it('rejects invalid saved data with readable issues', () => {

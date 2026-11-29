@@ -3,7 +3,7 @@ import {
   exportStatDefinitions,
   type exportStatTable,
 } from '@aiom/data';
-import { Effect, Predicate, Schema } from 'effect';
+import { Effect, Predicate, Result, Schema } from 'effect';
 import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
 
 type Table = typeof exportStatTable;
@@ -37,17 +37,11 @@ const arrayFields = Object.fromEntries(
   ]),
 ) as ArrayFields;
 
-/** Keeps keys this version does not know, with their raw JSON values. */
-const unknownRest = [Schema.Record(Schema.String, Schema.Unknown)] as const;
-
 /**
- * `stats` of an export. Known keys are typed and optional (older or newer game versions may lack
- * some); unknown keys are kept as-is.
+ * Known `stats` of an export, typed. Every key is optional: older or newer game versions may lack
+ * some.
  */
-export const ExportStats = Schema.StructWithRest(
-  Schema.Struct({ ...scalarFields, ...arrayFields }),
-  unknownRest,
-);
+export const ExportStats = Schema.Struct({ ...scalarFields, ...arrayFields });
 export type ExportStats = typeof ExportStats.Type;
 
 const UNIX_EPOCH_SERIAL = 25_569; // 1970-01-01 in days since 1899-12-30
@@ -74,18 +68,30 @@ const SpreadsheetSerial = Schema.Finite.check(
   ),
 );
 
-/** A decoded export with lowercase keys. Plain JSON, safe to persist. */
-export const ExportData = Schema.StructWithRest(
-  Schema.Struct({
-    /** Game version, e.g. "v2.2.20". */
-    version: Schema.NonEmptyString,
-    /** Export time as a spreadsheet date serial; see {@link excelSerialToIso}. */
-    time: SpreadsheetSerial,
-    stats: ExportStats,
-  }),
-  unknownRest,
-);
-export type ExportData = typeof ExportData.Type;
+const Envelope = Schema.Struct({
+  version: Schema.NonEmptyString,
+  time: SpreadsheetSerial,
+  stats: ExportStats,
+});
+
+/** An export as this version reads it. Everything but `text` is derived from `text`. */
+export interface ParsedExport {
+  /** The pasted text, trimmed. The profile stores this, not the fields below. */
+  readonly text: string;
+  /** Game version as exported, e.g. "v2.2.20". */
+  readonly version: string;
+  /** Export time as a spreadsheet date serial; a smaller value is an older export. */
+  readonly time: number;
+  /** `time` as an ISO timestamp; see {@link excelSerialToIso}. */
+  readonly exportedAt: string;
+  /** Known stats, lowercase keys. */
+  readonly stats: ExportStats;
+  /**
+   * Keys this version does not know (newer game versions add fields), as paths: `stats.<key>`,
+   * or `<key>` at the top level. They are not used; `text` keeps them.
+   */
+  readonly unknownKeys: readonly string[];
+}
 
 export class ExportParseError extends Schema.TaggedError<ExportParseError>()(
   'ExportParseError',
@@ -105,15 +111,15 @@ const NOT_JSON =
 const lowercaseKeys = (
   value: unknown,
   path: string,
-): Effect.Effect<unknown, ExportParseError> => {
-  if (!Predicate.isObject(value)) return Effect.succeed(value);
+): Result.Result<unknown, ExportParseError> => {
+  if (!Predicate.isObject(value)) return Result.succeed(value);
   const entries = Object.entries(value).map(
     ([key, v]) => [key.toLowerCase(), v] as const,
   );
   const seen = new Set<string>();
   for (const [key] of entries) {
     if (seen.has(key)) {
-      return Effect.fail(
+      return Result.fail(
         shapeError([
           {
             path: path + key,
@@ -125,52 +131,64 @@ const lowercaseKeys = (
     seen.add(key);
   }
   // fromEntries defines own properties, so a "__proto__" key stays plain data.
-  return Effect.succeed(Object.fromEntries(entries));
+  return Result.succeed(Object.fromEntries(entries));
 };
 
-const decodeJson = Schema.decodeUnknownEffect(
+const decodeJson = Schema.decodeUnknownResult(
   Schema.fromJsonString(Schema.Unknown),
 );
-const decodeExportData = Schema.decodeUnknownEffect(ExportData);
+const decodeEnvelope = Schema.decodeUnknownResult(Envelope);
 
-/**
- * Parses the text copied from the game. Keys are matched case-insensitively. A leading UTF-8 BOM
- * and surrounding whitespace are ignored (`trim` removes U+FEFF too).
- */
-export const parseExport = Effect.fnUntraced(function* (
-  text: string,
-): Effect.fn.Return<ExportData, ExportParseError> {
-  const json = yield* decodeJson(text.trim()).pipe(
-    Effect.mapError(
-      () => new ExportParseError({ message: NOT_JSON, issues: [] }),
-    ),
-  );
-  const top = yield* lowercaseKeys(json, '');
-  const normalised =
-    Predicate.isObject(top) && 'stats' in top
-      ? { ...top, stats: yield* lowercaseKeys(top.stats, 'stats.') }
-      : top;
-  return yield* decodeExportData(normalised, decodeOptions).pipe(
-    Effect.mapError((error) => shapeError(toIssues(error))),
-  );
-});
+const knownTopKeys = new Set(Object.keys(Envelope.fields));
+const knownStatKeys = new Set(Object.keys(ExportStats.fields));
 
-const knownTopKeys = new Set(['version', 'time', 'stats']);
-const knownStatKeys = new Set([
-  ...Object.keys(scalarFields),
-  ...Object.keys(arrayFields),
-]);
-
-/**
- * Keys this version does not know (newer game versions add fields), as paths: `stats.<key>`, or
- * `<key>` at the top level. Their values stay in the data; this is the warning list.
- */
-export const unknownExportKeys = (data: ExportData): string[] => [
-  ...Object.keys(data).filter((key) => !knownTopKeys.has(key)),
-  ...Object.keys(data.stats)
+const unknownKeys = (top: unknown, stats: unknown): string[] => [
+  ...(Predicate.isObject(top) ? Object.keys(top) : []).filter(
+    (key) => !knownTopKeys.has(key),
+  ),
+  ...(Predicate.isObject(stats) ? Object.keys(stats) : [])
     .filter((key) => !knownStatKeys.has(key))
     .map((key) => `stats.${key}`),
 ];
+
+/** {@link parseExport} as a `Result`, for code that must stay synchronous. */
+export const readExport = (
+  input: string,
+): Result.Result<ParsedExport, ExportParseError> =>
+  Result.gen(function* () {
+    // trim also removes a leading UTF-8 BOM (U+FEFF).
+    const text = input.trim();
+    const json = yield* Result.mapError(
+      decodeJson(text),
+      () => new ExportParseError({ message: NOT_JSON, issues: [] }),
+    );
+    const top = yield* lowercaseKeys(json, '');
+    const hasStats = Predicate.isObject(top) && 'stats' in top;
+    const stats = hasStats
+      ? yield* lowercaseKeys(top.stats, 'stats.')
+      : undefined;
+    const envelope = yield* Result.mapError(
+      decodeEnvelope(hasStats ? { ...top, stats } : top, decodeOptions),
+      (error) => shapeError(toIssues(error)),
+    );
+    return {
+      text,
+      version: envelope.version,
+      time: envelope.time,
+      exportedAt: excelSerialToIso(envelope.time),
+      stats: envelope.stats,
+      unknownKeys: unknownKeys(top, stats),
+    };
+  });
+
+/**
+ * Parses the text copied from the game. Keys are matched case-insensitively. A leading UTF-8 BOM
+ * and surrounding whitespace are ignored.
+ */
+export const parseExport = (
+  text: string,
+): Effect.Effect<ParsedExport, ExportParseError> =>
+  Effect.fromResult(readExport(text));
 
 /**
  * Spreadsheet date serial (days since 1899-12-30) to an ISO timestamp, read as UTC; the export
