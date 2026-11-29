@@ -719,7 +719,7 @@ export const bombStatListings = [
     menus: [
       {
         menu: 'Store',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           { refs: ['Store#BomberExtraordinaireBundle'] },
           { refs: ['Store#CraftmasterBundle'] },
@@ -727,7 +727,7 @@ export const bombStatListings = [
       },
       {
         menu: 'Workshop',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [
           { refs: ['Workshop#Upgrades_W1_TransmuterBarMulti'] },
           { refs: ['Workshop#Upgrades_W4_TransmuterBarMulti'] },
@@ -735,15 +735,19 @@ export const bombStatListings = [
       },
       {
         menu: 'Construct',
+        stacking: 'add',
+        sources: [{ refs: ['Construct#Tor'] }],
+      },
+      {
+        menu: 'Construct',
         stacking: 'multiply',
         sources: [
-          { refs: ['Construct#Tor'] },
           { refs: ['Construct#JulkPlatinized', 'Bombs#tabber-Golden_3'] },
         ],
       },
       {
         menu: 'Archaeology',
-        stacking: 'multiply',
+        stacking: 'add',
         sources: [{ refs: ['Archaeology#Apollo'] }],
       },
     ],

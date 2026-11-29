@@ -132,4 +132,39 @@ describe('bombs', () => {
       { refs: ['Workshop#Upgrades_W1_ChainBombAmount'] },
     ]);
   });
+
+  it('adds the Transmuter Bomb Multi menus, then applies the golden bomb', () => {
+    // Stats/Bombs-Unlisted rev 31416 footnote: all sources add into the base multi, which the
+    // Golden Transmuter Bomb doubles. Craftmaster Bundle +5x (Store rev 31921) and normal Tor +1x
+    // (Construct rev 32710) give 6x; the golden bomb's 2x (Bombs/Data rev 29636) makes it 12x.
+    const { menus } = listing('Transmuter Bomb Multi');
+    expect(menus.map((m) => [m.menu, m.stacking])).toEqual([
+      ['Store', 'add'],
+      ['Workshop', 'add'],
+      ['Construct', 'add'],
+      ['Construct', 'multiply'],
+      ['Archaeology', 'add'],
+    ]);
+    const refsOf = (stacking: string) =>
+      menus
+        .filter((m) => m.stacking === stacking)
+        .flatMap((m) => m.sources.map((s) => s.refs?.[0]));
+    expect(refsOf('multiply')).toEqual(['Construct#JulkPlatinized']);
+    const owned: Readonly<Record<string, number>> = {
+      'Store#CraftmasterBundle': 5,
+      'Construct#Tor': 1,
+    };
+    const sum = refsOf('add').reduce(
+      (total, ref) => total + (ref === undefined ? 0 : (owned[ref] ?? 0)),
+      0,
+    );
+    expect(sum).toBe(6);
+    const golden = bomb('Transmuter Bomb').golden?.effects[0];
+    expect(golden).toMatchObject({
+      stat: 'Transmuter Bomb Multiplier',
+      value: 2,
+      unit: 'x',
+    });
+    expect(sum * (golden?.value ?? 1)).toBe(12);
+  });
 });
