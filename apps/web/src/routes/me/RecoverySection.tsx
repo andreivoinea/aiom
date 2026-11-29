@@ -71,17 +71,18 @@ export function RecoverySection() {
             This version of AIOM cannot use some data saved here.
           </p>
         </Show>
-        {/* Nothing reads a set-aside copy back: a reload helps only while the data is still the saved doc. */}
-        <Show when={locked()}>
-          <p class={muted}>
-            Reload the page before you change anything: if a newer AIOM saved
-            this data, the update may read it.
-          </p>
-        </Show>
         <Show when={user.saving() !== 'saved'}>
           <p class={muted}>
             This tab's changes are not saved in this browser, so a reload loses
             them: download first to keep them.
+          </p>
+        </Show>
+        {/* Nothing reads a set-aside copy back: a reload helps only while the data is still the saved doc. */}
+        <Show when={locked()}>
+          <p class={muted}>
+            {user.saving() === 'saved'
+              ? 'Reload the page before you change anything: if a newer AIOM saved this data, the update may read it.'
+              : 'Then reload the page: if a newer AIOM saved this data, the update may read it.'}
           </p>
         </Show>
         <Show when={unusable()}>
