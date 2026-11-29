@@ -9,3 +9,5 @@ export * from './core/piecewise';
 export * from './core/stat';
 export * from './core/requirement';
 export * from './obelisk/base-stats';
+export * from './prestige/progression';
+export * from './prestige/artifacts';
