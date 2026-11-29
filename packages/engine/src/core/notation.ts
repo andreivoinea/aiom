@@ -1,32 +1,12 @@
+import { notationSuffixes } from '@aiom/data';
 import { Schema } from 'effect';
 
 /** How large numbers are shown: game suffixes (`1.5k`) or scientific (`1.5e3`). */
 export const Notation = Schema.Literals(['suffix', 'scientific']);
 export type Notation = typeof Notation.Type;
 
-/** Game suffixes in order; suffix `i` stands for 1e(3·(i+1)). k = 1e3 … nvdc = 1e60. */
-export const SUFFIXES = [
-  'k',
-  'm',
-  'b',
-  't',
-  'q',
-  'qi',
-  'sx',
-  'sp',
-  'oc',
-  'no',
-  'dc',
-  'udc',
-  'ddc',
-  'tdc',
-  'qadc',
-  'qidc',
-  'sxdc',
-  'spdc',
-  'ocdc',
-  'nvdc',
-] as const;
+/** Game suffixes in order, from `@aiom/data`; suffix `i` stands for 1e(3·(i+1)). */
+export const SUFFIXES = notationSuffixes;
 
 const NUMBER_PATTERN =
   /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:e([+-]?\d+))?\s*([a-z]*)$/;
