@@ -17,11 +17,15 @@ import { Schema } from 'effect';
  *
  * The marker is only one input, and not the strongest (D32). When the integration step resolves a
  * line it decides add vs multiply in this order: (1) a line whose own value is a multiplier
- * (`1.10x`, `+Nx`) multiplies (D26); (2) otherwise the stat's format from the stat registry
- * decides (a chance or flat stat adds to its base); (3) otherwise the marker; (4) otherwise the
- * defaults above. A menu's `base` counts as an add term of that menu. Real data needs the earlier
- * rules: Stats/Lootbugs Banked Lootbug Cap's unmarked `1.10x`/`1.20x` bonuses multiply by (1), and
- * Disco Wizard's `0.10%` chance adds by (2) although its only menu is unmarked.
+ * (`1.10x`; `+Nx` on a stat that is not itself a multiplier) multiplies (D26) — on a multiplier
+ * stat `+Nx` adds N to it, as Module:StatSource does (Hamburger: 3.00 + 0.12 × level);
+ * (2) otherwise an explicit `multiply` marker multiplies; (3) otherwise the stat's format from the
+ * stat registry decides (a chance or flat stat adds to its base); (4) otherwise the defaults
+ * above. A menu's `base` counts as an add term of that menu. Real data needs each rule:
+ * Stats/Lootbugs Banked Lootbug Cap's unmarked `1.10x`/`1.20x` bonuses multiply by (1); Tier 1
+ * Pickaxe Radius is a percent stat the Stats page marks `×`, by (2); Disco Wizard's `0.10%`
+ * chance adds by (3) although its only menu is unmarked; Bar Upgrade Cost's menus multiply by
+ * (4), which the export's 0.34 factor confirms.
  */
 export const Stacking = Schema.Literals(['add', 'multiply', 'unknown']);
 export type Stacking = typeof Stacking.Type;
