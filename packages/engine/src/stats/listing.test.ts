@@ -30,9 +30,9 @@ const value = (format: StatFormat, menus: ListingMenu[], base?: number) => {
 describe('evaluateListing (D32)', () => {
   it('multiplies the menus of Bar Upgrade Cost: 0.85 × 0.40 = 0.34', () => {
     // Stats/Crafting rev 30815: Challenges (marked +) at level 3, Contracts at level 12; the value
-    // of Guides/Working With ExportStats/example.json rev 26131.
+    // of Guides/Working With ExportStats/example.json rev 26131. A multiplier (the registry).
     expect(
-      value('percent', [
+      value('multiplier', [
         menu(
           'Challenges',
           'add',
@@ -47,7 +47,7 @@ describe('evaluateListing (D32)', () => {
     ).toBeCloseTo(0.34, 12);
     // Without the Challenges reward the empty sum is skipped, not 0: Contracts alone.
     expect(
-      value('percent', [
+      value('multiplier', [
         menu(
           'Contracts',
           'multiply',
@@ -58,7 +58,8 @@ describe('evaluateListing (D32)', () => {
   });
 
   it('applies a line that multiplies everything after the menus: (10 + 1) × 1.20 = 13.2', () => {
-    // Stats/Lootbugs rev 30615, Banked Lootbug Cap: 10 from Items, Ophiuchus 1, the 8th Black Hole.
+    // Stats/Lootbugs rev 30615 lists the 8th Black Hole under Banked Lootbug Cap; its 1.20x and
+    // Ophiuchus's +1 are Stargazing rev 32700's. The 10 from Items is D32's illustration.
     const stargazing = (more: Partial<ListingLine>) =>
       menu(
         'Stargazing',
@@ -93,8 +94,9 @@ describe('evaluateListing (D32)', () => {
         0.1,
       ),
     ).toBeCloseTo(0.3, 12);
-    // Stats/Bombs-Unlisted, Transmuter Applies Bomb of Plenty Chance, at the example export's
-    // levels (rev 26131): (Workshop 25 + Pets 2 × 12) × the Golden Transmuter's 2x = 98.
+    // Stats/Bombs-Unlisted rev 31416, Transmuter Applies Bomb of Plenty Chance, at the example
+    // export's levels (rev 26131): (Workshop 25 + Pets 24) × the Golden Transmuter's 2x = 98. The
+    // 24 is inferred from the 98: the Leprechaun quest gives +2% per rank (Pets rev 32896).
     expect(
       value('chance', [
         menu(
@@ -140,6 +142,54 @@ describe('evaluateListing (D32)', () => {
     ).toBeCloseTo(1.344, 12);
   });
 
+  it('adds a line that is not % to a multiplier’s base, whatever its menu', () => {
+    // D32 (1), Items rev 32059: the Hamburger's 3.00x plus +0.12x per level of World 3: Hamburger
+    // Bonus, 8.64x at the upgrade's cap (+5.64x, 47 levels). Not 3 × (1 + 5.64).
+    expect(
+      value(
+        'multiplier',
+        [
+          menu(
+            'Workshop',
+            'multiply',
+            line('World 3: Hamburger Bonus', [{ toBase: 0.12 * 47 }]),
+          ),
+        ],
+        3,
+      ),
+    ).toBeCloseTo(8.64, 12);
+    // Stats/Veins rev 29813, Gleaming Vein Multiplier: base 5x, the Glacial Shellstealer's second
+    // tribute +10x (Fishing rev 32306; the page says it adds to the base), the coal upgrade +6% at
+    // its cap 20 (Drones rev 32997) and the Misc card. The example export (rev 26131) has 39.93 =
+    // (5 + 10) × 2.2 × 1.21; the card's 1.21x is inferred from it. Read as a menu factor, the +10x
+    // would give 5 × 11 × 2.2 × 1.21 = 146.41.
+    expect(
+      value(
+        'multiplier',
+        [
+          menu('Drones', 'multiply', line('Coal Upgrade', [{ amount: 1.2 }])),
+          menu(
+            'Cards',
+            'multiply',
+            line('Gleaming Vein Misc Card', [{ factor: 1.21 }]),
+          ),
+          menu('Fishing', 'multiply', line('Second Tribute', [{ toBase: 10 }])),
+        ],
+        5,
+      ),
+    ).toBeCloseTo(39.93, 12);
+    // A base add has no rule as a factor.
+    expect(
+      value('multiplier', [
+        menu(
+          'Items',
+          'add',
+          line('Item', [{ toBase: 1 }], { stacking: 'multiply' }),
+        ),
+      ]),
+    ).toMatch(/Item adds to the base but is marked multiply/);
+  });
+
   it('adds the bonuses of factors in one group first', () => {
     // StatEffect (Stats page): 1.5 and 1.5 in one group give 2, in two groups 2.25.
     const relics = (a: string, b: string) =>
@@ -183,6 +233,69 @@ describe('evaluateListing (D32)', () => {
     ).toBe(1.5);
     expect(value('flat', [menu('Items', 'add')])).toBe(0);
     expect(value('flat', [menu('Items', 'add')], 10)).toBe(10);
+  });
+
+  it('leaves a stat that is not a multiplier unresolved when it has only factors', () => {
+    // Stats/Pickaxe rev 29802, Pickaxe Radius: a percent stat with no Base whose four menus each
+    // multiply (Tier 1 Artifact × +12% per level, Bread +25%, …). The exports hold it in points
+    // (example export rev 26131: 699.71), so a bare product such as 2.44 × 1.25 is not its value.
+    expect(
+      value('percent', [
+        menu(
+          'Prestige',
+          'multiply',
+          line('Tier 1 Artifact', [{ amount: 144 }], { stacking: 'multiply' }),
+        ),
+        menu('Items', 'multiply', line('Bread', [{ amount: 25 }])),
+      ]),
+    ).toMatch(
+      /no base or add term: a product of factors is not in percent units/,
+    );
+    expect(
+      value('flat', [
+        menu('Store', 'multiply', line('Bundle', [{ factor: 1.1 }])),
+      ]),
+    ).toMatch(/not in flat units/);
+    // With an add term the product has its units: 10 × 1.1.
+    expect(
+      value(
+        'flat',
+        [menu('Store', 'multiply', line('Bundle', [{ factor: 1.1 }]))],
+        10,
+      ),
+    ).toBeCloseTo(11, 12);
+  });
+
+  it('leaves a stat unresolved for a group marked unknown or an everything line that adds', () => {
+    expect(
+      value('multiplier', [
+        menu('Upgrades', 'multiply', {
+          group: [
+            line('Gold Coin', [{ amount: 0.1 }]),
+            line('VR-Tin', [{ amount: 0.2 }]),
+          ],
+          stacking: 'unknown',
+        }),
+      ]),
+    ).toMatch(/\(Gold Coin, VR-Tin\) is marked unknown/);
+    expect(
+      value('flat', [
+        menu(
+          'Stargazing',
+          'add',
+          line('Black Hole', [{ amount: 2 }], { everything: true }),
+        ),
+      ]),
+    ).toMatch(/Black Hole multiplies everything but adds/);
+    expect(
+      value('multiplier', [
+        menu(
+          'Stargazing',
+          'add',
+          line('Black Hole', [{ toBase: 2 }], { everything: true }),
+        ),
+      ]),
+    ).toMatch(/Black Hole multiplies everything but adds/);
   });
 
   it('leaves a stat unresolved where a rule meets an unknown marker', () => {
