@@ -140,6 +140,54 @@ describe('evaluateListing (D32)', () => {
     ).toBeCloseTo(1.344, 12);
   });
 
+  it('adds a line that is not % to a multiplier’s base, whatever its menu', () => {
+    // D32 (1), Items rev 32059: the Hamburger's 3.00x plus +0.12x per level of World 3: Hamburger
+    // Bonus, 8.64x at the upgrade's cap (+5.64x, 47 levels). Not 3 × (1 + 5.64).
+    expect(
+      value(
+        'multiplier',
+        [
+          menu(
+            'Workshop',
+            'multiply',
+            line('World 3: Hamburger Bonus', [{ toBase: 0.12 * 47 }]),
+          ),
+        ],
+        3,
+      ),
+    ).toBeCloseTo(8.64, 12);
+    // Stats/Veins rev 29813, Gleaming Vein Multiplier: base 5x, the Glacial Shellstealer's second
+    // tribute +10x (Fishing rev 32306; the page says it adds to the base), the coal upgrade +6% at
+    // its cap 20 (Drones rev 32997) and the Misc card. The example export (rev 26131) has 39.93 =
+    // (5 + 10) × 2.2 × 1.21; the card's 1.21x is inferred from it. Read as a menu factor, the +10x
+    // would give 5 × 11 × 2.2 × 1.21 = 146.41.
+    expect(
+      value(
+        'multiplier',
+        [
+          menu('Drones', 'multiply', line('Coal Upgrade', [{ amount: 1.2 }])),
+          menu(
+            'Cards',
+            'multiply',
+            line('Gleaming Vein Misc Card', [{ factor: 1.21 }]),
+          ),
+          menu('Fishing', 'multiply', line('Second Tribute', [{ toBase: 10 }])),
+        ],
+        5,
+      ),
+    ).toBeCloseTo(39.93, 12);
+    // A base add has no rule as a factor.
+    expect(
+      value('multiplier', [
+        menu(
+          'Items',
+          'add',
+          line('Item', [{ toBase: 1 }], { stacking: 'multiply' }),
+        ),
+      ]),
+    ).toMatch(/Item adds to the base but is marked multiply/);
+  });
+
   it('adds the bonuses of factors in one group first', () => {
     // StatEffect (Stats page): 1.5 and 1.5 in one group give 2, in two groups 2.25.
     const relics = (a: string, b: string) =>

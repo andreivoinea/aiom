@@ -1,16 +1,25 @@
 import type { Stacking, StatFormat } from '@aiom/data';
 
-/**
- * A source's value at the player's state, in the stat's own units: percentage points for a
- * percent or chance stat (`+2%` → 2), the factor's units for a multiplier (`+4%` → 0.04,
- * `+0.12x` → 0.12), else the stat's unit (`+2` → 2).
- */
+/** A source's value at the player's state, read as Module:StatSource rev 32016 resolves a line. */
 export type LineValue =
   /**
-   * The line's own value is a multiplier (`1.10x`, a resolved multiply effect). Factors of one
-   * `group` add their bonuses first: 1 + Σ (factor − 1) (Module:StatSource, `statTotal`).
+   * The line's own value is a multiplier: `1.10x`, a resolved multiply effect, or `+Nx` on a stat
+   * that is not a multiplier (1 + N × level). Factors of one `group` add their bonuses first:
+   * 1 + Σ (factor − 1) (the engine's `statTotal`, the `StatSource` doc in `schema/stat.ts`).
    */
   | { readonly factor: number; readonly group?: string }
+  /**
+   * Added to the stat's base whatever its menu: on a multiplier stat, a line that is not `%`
+   * (`+0.12x` → 0.12, `+N`, a resolved add effect). Module:StatSource adds these to the base, as in
+   * D32 (1)'s Hamburger: 3.00 + 0.12 × level.
+   */
+  | { readonly toBase: number }
+  /**
+   * Added within its menu, in the stat's units: percentage points for a percent or chance stat
+   * (`+2%` → 2), N / 100 for a `+N%` line on a multiplier (`+4%` → 0.04), else the stat's unit
+   * (`+2` → 2). In a multiplying menu these form one factor, 1 + Σ, as Module:StatSource's per-page
+   * sum does for `%` lines on a stat that is not `%`.
+   */
   | { readonly amount: number };
 
 /** A listing line with the values its sources have at the player's state. */
@@ -63,6 +72,8 @@ export type ListingEvaluation =
       readonly base?: number;
       /** The menus that have a source, in listing order. */
       readonly menus: readonly MenuPart[];
+      /** Lines added to the base whatever their menu (`toBase`). */
+      readonly toBase: readonly TermPart[];
       /** Lines that multiply the whole stat after the menus combine. */
       readonly everything: readonly TermPart[];
     }
@@ -79,11 +90,17 @@ interface Term extends TermPart {
 
 /**
  * An added amount as a factor: percentage points over 100 for a percent or chance stat, plus 1
- * for a multiplier (Module:StatSource's per-menu `1 + Σ`). A flat amount has no factor.
+ * for a multiplier (the amount is already N / 100). A flat amount has no factor.
  */
 function asFactor(amount: number, format: StatFormat, what: string): number {
   if (format === 'flat') return fail(`${what}: a flat amount cannot multiply`);
   return 1 + (format === 'multiplier' ? amount : amount / 100);
+}
+
+/** Terms that leave their menu: `everything` lines and lines added to the base. */
+interface StatTerms {
+  readonly everything: Term[];
+  readonly toBase: Term[];
 }
 
 /**
@@ -119,12 +136,13 @@ function fold(terms: readonly Term[]): { value: number; sum: boolean } {
  * The terms of a line or group, by D32's line-level order: (1) a factor multiplies; (2) a line
  * marked × multiplies; (3) on a percent, chance or flat stat the line adds; (4) an unmarked line
  * adds. A line marked `unknown` on a multiplier stat has no rule. `everything` lines go to
- * `stat` instead.
+ * `stat.everything`, lines added to the base to `stat.toBase`; a base add marked × or `unknown`
+ * has no rule.
  */
 function termsOf(
   terms: readonly ListingTerm[],
   format: StatFormat,
-  stat: Term[],
+  stat: StatTerms,
 ): Term[] {
   const out: Term[] = [];
   for (const term of terms) {
@@ -148,6 +166,15 @@ function termsOf(
     }
     const { label, stacking, everything } = term;
     for (const value of term.values) {
+      if ('toBase' in value) {
+        if (everything === true)
+          fail(`${label} multiplies everything but adds`);
+        if (stacking === 'multiply' || stacking === 'unknown') {
+          fail(`${label} adds to the base but is marked ${stacking}`);
+        }
+        stat.toBase.push({ label, as: 'add', value: value.toBase });
+        continue;
+      }
       let part: Term;
       if ('factor' in value) {
         part = {
@@ -169,7 +196,7 @@ function termsOf(
       }
       if (everything === true) {
         if (part.as === 'add') fail(`${label} multiplies everything but adds`);
-        stat.push(part);
+        stat.everything.push(part);
       } else {
         out.push(part);
       }
@@ -188,15 +215,16 @@ const parts = (terms: readonly Term[]): TermPart[] =>
  * (`asFactor`, Module:StatSource's per-menu sum) when it has add terms. A chance stat's menus of
  * added chances add whatever their marker (Stats rev 32987), but its menus of factors only still
  * multiply (the Golden Transmuter's Construct ×2). The base is an add term; a multiplier without a
- * `Base` entry has base 1 (Module:StatSource). The result is the sum of the add terms (or 1 when
- * there are none but factors, or 0 when there is nothing) times the menu factors, times the
- * `everything` lines. Menus without sources are left out. A line or menu marked `unknown` that a
- * rule must read leaves the stat unresolved.
+ * `Base` entry has base 1 (Module:StatSource). Lines added to the base (`toBase`) join it whatever
+ * their menu. The result is the sum of the add terms (or 1 when there are none but factors, or 0
+ * when there is nothing) times the menu factors, times the `everything` lines. Menus without
+ * sources are left out. A line or menu marked `unknown` that a rule must read leaves the stat
+ * unresolved.
  */
 export function evaluateListing(listing: ValuedListing): ListingEvaluation {
   const { format } = listing;
   try {
-    const stat: Term[] = [];
+    const stat: StatTerms = { everything: [], toBase: [] };
     const menus: MenuPart[] = [];
     for (const { menu, stacking, terms } of listing.menus) {
       const own = termsOf(terms, format, stat);
@@ -212,8 +240,11 @@ export function evaluateListing(listing: ValuedListing): ListingEvaluation {
       });
     }
     const base = listing.base ?? (format === 'multiplier' ? 1 : undefined);
-    const added = menus.filter((m) => m.as === 'add').map((m) => m.value);
-    if (base !== undefined) added.unshift(base);
+    const added = [
+      ...(base === undefined ? [] : [base]),
+      ...menus.filter((m) => m.as === 'add').map((m) => m.value),
+      ...stat.toBase.map((t) => t.value),
+    ];
     const factors = menus.filter((m) => m.as === 'multiply');
     const start =
       added.length > 0
@@ -221,12 +252,16 @@ export function evaluateListing(listing: ValuedListing): ListingEvaluation {
         : factors.length > 0
           ? 1
           : 0;
-    const value = [...factors, ...stat].reduce((v, f) => v * f.value, start);
+    const value = [...factors, ...stat.everything].reduce(
+      (v, f) => v * f.value,
+      start,
+    );
     return {
       value,
       ...(base === undefined ? {} : { base }),
       menus,
-      everything: parts(stat),
+      toBase: parts(stat.toBase),
+      everything: parts(stat.everything),
     };
   } catch (error) {
     if (error instanceof Unresolved) return { unresolved: error.message };
