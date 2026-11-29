@@ -6,28 +6,44 @@ import { Schema } from 'effect';
  * otherwise.
  *
  * Evaluation order: a marker tags the term it is written after, it is not an operator between two
- * terms, so a list has no order or precedence to get wrong. A list of terms (a menu's sources or a
- * group) is the sum of its terms marked `add` or unmarked, times each term marked `multiply` as
- * its own factor. A group is evaluated first and then counts as one term of its list, by its own
- * marker. The menus of a stat follow the same rule, except that an unmarked menu multiplies. A
- * term marked `unknown` leaves the stat unresolved. Stats/Chests rev 30618, Banked Freebie Cap ›
- * Store: the five `+N` sources are marked `add` and the two `1.10x` bundles `multiply`, so the
- * menu is (sum of the adds) × 1.10 × 1.10. Read as operators, `A+ B× C` is ambiguous, and both
- * readings would add a `1.10x` bundle to the `+N` sources.
+ * terms, so a list has no order or precedence to get wrong. A list of terms is the sum of its add
+ * terms times each multiply term as its own factor. A list with no add terms (e.g. Bomb Damage ›
+ * Construct, all `×`) is just the product of its factors: an empty sum is skipped, not 0. A group
+ * is evaluated first and then counts as one term of its list, by its own marker. Stats/Chests rev
+ * 30618, Banked Freebie Cap › Store: the five `+N` sources are marked `add` and the two `1.10x`
+ * bundles `multiply`, so the menu is (sum of the adds) × 1.10 × 1.10. Read as operators, `A+ B× C`
+ * is ambiguous, and both readings would add a `1.10x` bundle to the `+N` sources. A term marked
+ * `unknown` leaves the stat unresolved.
  *
- * The marker is only one input, and not the strongest (D32). When the integration step resolves a
- * line it decides add vs multiply in this order: (1) a line whose own value is a multiplier
- * (`1.10x`; `+Nx` on a stat that is not itself a multiplier) multiplies (D26) — on a multiplier
- * stat `+Nx` adds N to it, as Module:StatSource does (Hamburger: 3.00 + 0.12 × level);
- * (2) otherwise an explicit `multiply` marker multiplies; (3) otherwise the stat's format from the
- * stat registry decides (a percent, chance or flat stat adds to its base, as Module:StatSource
- * adds `±N%`); (4) otherwise the defaults
- * above. A menu's `base` counts as an add term of that menu. A list with no add terms (e.g. Bomb Damage ›
- * Construct, all `×`) is just the product of its factors: an empty sum is skipped, not 0. Real data needs each rule:
- * Stats/Lootbugs Banked Lootbug Cap's unmarked `1.10x`/`1.20x` bonuses multiply by (1); Tier 1
- * Pickaxe Radius is a percent stat the Stats page marks `×`, by (2); Disco Wizard's `0.10%`
- * chance adds by (3) although its only menu is unmarked; Bar Upgrade Cost's menus multiply by
- * (4), which the export's 0.34 factor confirms.
+ * The integration step resolves a stat in three steps (D32). The marker is only one input, and
+ * not the strongest.
+ *
+ * 1. Lines within a menu. Each line (or group) is an add or a multiply term of its own menu, in
+ *    this order: (1) a line whose own value is a multiplier (`1.10x`; `+Nx` on a stat that is not
+ *    itself a multiplier) multiplies (D26) — on a multiplier stat `+Nx` adds N to it, as
+ *    Module:StatSource does (Hamburger: 3.00 + 0.12 × level); (2) otherwise an explicit
+ *    `multiply` marker multiplies; (3) otherwise the stat's format from the stat registry decides
+ *    (a percent, chance or flat line adds, as Module:StatSource adds `±N%`); (4) otherwise the
+ *    line adds. The menu's terms then fold into one value. Stats/Lootbugs rev 30615, Banked
+ *    Lootbug Cap › Store: the unmarked `1.10x` Three Quarter Bundle multiplies the `+N` bundles by
+ *    (1); Tier 1 Pickaxe Radius is a percent stat the Stats page marks `×`, by (2); Disco Wizard's
+ *    `+0.05%` per level adds by (3).
+ * 2. Menus within the stat. The menus then combine by their own marker, else the default: an
+ *    unmarked menu multiplies. The stat's `base` is an add term of this step. The registry format
+ *    does not decide this step, except that a chance stat's menus add (Stats rev 32987: chances
+ *    generally add even across menus): Disco Wizard Exchange Chance is 0.10% + 0.05% × level.
+ *    Bar Upgrade Cost (Stats/Crafting rev 30815): within each menu the −5-point-per-level
+ *    reductions add into one factor, Challenges at level 3 → 0.85 and Contracts at level 12 →
+ *    0.40, and the menus multiply: 0.85 × 0.40 = 0.34, the value in Guides/Working With
+ *    ExportStats/example.json rev 26131. Challenges is marked `+` but is the only add term. The
+ *    format alone (`#.##%`, which adds) would put all reductions on one base and give 0.25.
+ * 3. Stat-wide lines. A line the page says "multiplies everything" scales the whole stat after
+ *    the menus combine, not its own menu's sum. Banked Lootbug Cap › Stargazing's 8th Black Hole
+ *    (`1.20x`) with 10 from Items and 1 from Stargazing gives (10 + 1) × 1.20 = 13.2, not
+ *    10 + 1 × 1.20 = 11.2. The schema has no field for this scope: data marks such lines
+ *    `unknown` until the integration step applies them. WP-F keeps the list: the 8th Black Hole,
+ *    Drone Cloner on Fishing Drone Capacity (Stats/Fishing rev 30616), and Comfort and Rodentia on
+ *    Pickaxe Damage, which multiply as separate factors despite (4).
  */
 export const Stacking = Schema.Literals(['add', 'multiply', 'unknown']);
 export type Stacking = typeof Stacking.Type;
