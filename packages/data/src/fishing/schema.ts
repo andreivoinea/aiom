@@ -15,11 +15,10 @@ const Percent = Schema.Finite.check(
 const Tier = Schema.Literals([1, 2]);
 
 /** An amount of one resource, e.g. 15m Golden Trout. */
-export const ResourceAmount = Schema.Struct({
+const ResourceAmount = Schema.Struct({
   resource: Schema.NonEmptyString,
   amount: Positive,
 });
-export type ResourceAmount = typeof ResourceAmount.Type;
 
 /**
  * A dock: `baseTicks` fill its meter once; `upgradedTicks` is the article's fully upgraded
