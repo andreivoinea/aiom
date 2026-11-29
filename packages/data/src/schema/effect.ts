@@ -1,5 +1,11 @@
 import { Schema } from 'effect';
 
+/** The leading number of a ` per <thing>` suffix, as Module:StatSource `parse` reads `per_amt`. */
+function leadingAmount(per: string): number | undefined {
+  const first = per.split(' ')[0] ?? '';
+  return /^\d+(?:\.\d+)?$/.test(first) ? Number(first) : undefined;
+}
+
 /**
  * One effect line in the wiki's grammar, as Module:StatSource `parse` (rev 32016) reads it:
  * `<stat> <operator><value><unit>[ per <thing>]`, e.g. `Experience Gain +1%` or
@@ -19,9 +25,27 @@ export const WikiEffect = Schema.Struct({
   value: Schema.Finite,
   unit: Schema.Literals(['', '%', 'x', 's', 'p/s']),
   /**
-   * The ` per <thing>` suffix: the line counts once per `per` the player has. On idols it names
-   * the item that carries the bonus (Athena: `Apple`, Module:Archaeology).
+   * The ` per <thing>` suffix as written: the line counts once per `perAmount` of that thing the
+   * player has. On idols it names the item that carries the bonus (Athena: `Apple`,
+   * Module:Archaeology).
    */
   per: Schema.optionalKey(Schema.NonEmptyString),
-});
+  /**
+   * The divisor `per_amt`: the leading number of `per`, required when `per` starts with one
+   * (`+1% per 250 Relics Opened` → 250, the line counts quantity / 250 times). Absent means 1.
+   */
+  perAmount: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
+}).check(
+  Schema.makeFilter((line) => {
+    if (line.per === undefined) {
+      return line.perAmount === undefined
+        ? undefined
+        : 'perAmount needs a per suffix';
+    }
+    const amount = leadingAmount(line.per);
+    return amount === line.perAmount
+      ? undefined
+      : `perAmount must be the leading number of per (${String(amount ?? 'none')})`;
+  }),
+);
 export type WikiEffect = typeof WikiEffect.Type;
