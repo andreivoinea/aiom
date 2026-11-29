@@ -197,3 +197,17 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
   await expect(row).toContainText('12 (from export)');
   await expect(row).toBeFocused();
 });
+
+test('a note or an inline error describes its input', async ({ page }) => {
+  await seedProfile(page, rejectedProfile);
+  const input = (await statRow(page, 'Player Level')).getByLabel(
+    'Player Level',
+    { exact: true },
+  );
+  await expect(input).toHaveAccessibleDescription(rejectedNote);
+  await input.fill('0');
+  await input.press('Enter');
+  await expect(input).toHaveAccessibleDescription(
+    `${rejectedNote} Player Level: Expected at least 1, got 0`,
+  );
+});

@@ -61,6 +61,8 @@ function StatRow(props: {
 }) {
   const user = useContext(UserContext);
   const id = createUniqueId();
+  const noteId = createUniqueId();
+  const errorId = createUniqueId();
   let row: HTMLLIElement | undefined;
   let field: HTMLInputElement | HTMLSelectElement | undefined;
   const [draft, setDraft] = createSignal<string>();
@@ -81,6 +83,13 @@ function StatRow(props: {
     return props.unused === undefined
       ? undefined
       : { value: props.unused.saved, why: props.unused.reason };
+  };
+  const describedBy = () => {
+    const ids = [
+      ...(notUsed() === undefined ? [] : [noteId]),
+      ...(error() === undefined ? [] : [errorId]),
+    ];
+    return ids.length === 0 ? undefined : ids.join(' ');
   };
   const edit = (refused: string | undefined) => {
     setError(refused);
@@ -152,6 +161,7 @@ function StatRow(props: {
                   commit(event.currentTarget.value);
                 }}
                 aria-invalid={error() === undefined ? 'false' : 'true'}
+                aria-describedby={describedBy()}
                 class={fieldClass}
               />
             }
@@ -165,6 +175,8 @@ function StatRow(props: {
               onChange={(event) => {
                 commit(event.currentTarget.value);
               }}
+              aria-invalid={error() === undefined ? 'false' : 'true'}
+              aria-describedby={describedBy()}
               class={fieldClass}
             >
               <option value="">Not set</option>
@@ -187,7 +199,7 @@ function StatRow(props: {
       <Show when={notUsed()}>
         {(saved) => (
           <p class="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-            <span class="wrap-anywhere">
+            <span id={noteId} class="wrap-anywhere">
               Your manual value {saved().value} is not used: {saved().why}.
             </span>
             <button
@@ -203,7 +215,11 @@ function StatRow(props: {
       </Show>
       <Show when={error()}>
         {(message) => (
-          <p class="text-xs text-red-700 dark:text-red-400" role="alert">
+          <p
+            id={errorId}
+            class="text-xs text-red-700 dark:text-red-400"
+            role="alert"
+          >
             {message()}
           </p>
         )}
