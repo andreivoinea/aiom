@@ -70,13 +70,14 @@ export const StatListing = Schema.Struct({
   /** The stat as the page names it. */
   stat: Schema.NonEmptyString,
   /**
-   * The `Base` entry, e.g. `5x` → value 5, unit `x`. `unit` is left out where the page writes a
-   * word unit (`90 Seconds`) or the extraction kept only the number.
+   * The `Base` entry, e.g. `5x` → value 5, unit `x`, or `0.10%` → value 0.1, unit `%`
+   * (Stats/Arcanist). `unit` is left out where the page writes a word unit (`90 Seconds`) or the
+   * extraction kept only the number.
    */
   base: Schema.optionalKey(
     Schema.Struct({
       value: Schema.Finite,
-      unit: Schema.optionalKey(Schema.Literals(['', 'x'])),
+      unit: Schema.optionalKey(Schema.Literals(['', 'x', '%'])),
     }),
   ),
   menus: Schema.Array(StatListingMenu),

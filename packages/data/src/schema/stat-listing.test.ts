@@ -125,3 +125,22 @@ it('rejects a group of one term and a term that is both a source and a group', (
     decode(listing({ group: [easy, polychrome], name: 'Skills' })),
   ).toThrow();
 });
+
+it('keeps a percentage base', () => {
+  // Stats/Arcanist rev 30619: Disco Wizard Exchange Chance base 0.10%.
+  const listing = {
+    stat: 'Disco Wizard Exchange Chance',
+    base: { value: 0.1, unit: '%' },
+    menus: [
+      {
+        menu: 'Arcanist',
+        stacking: 'multiply',
+        sources: [{ refs: ['Arcanist#ExchangeUpgrade_DiscoWizardChance'] }],
+      },
+    ],
+  };
+  expect(decode(listing)).toEqual(listing);
+  expect(() =>
+    decode({ ...listing, base: { value: 0.1, unit: 'pts' } }),
+  ).toThrow();
+});
