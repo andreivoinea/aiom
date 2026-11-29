@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { StatEffect } from '../schema/stat';
 
 export const ArtifactTier = Schema.Literals([1, 2, 3, 4]);
@@ -20,7 +20,7 @@ export const Artifact = Schema.Struct({
    */
   per: Schema.optionalKey(Schema.Literal('Statue Owned')),
   /** Prestige/Costs table; its `maxLevel` is the wiki's rendered cap, see `artifactCapIncrease`. */
-  cost: CostSpec,
+  cost: CostSpecShape,
 });
 export type Artifact = typeof Artifact.Type;
 
