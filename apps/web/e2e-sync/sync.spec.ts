@@ -175,11 +175,17 @@ test('a stale offline write is refused by the rules, and that device takes the n
   await goTo(a, 'All tools');
   await toggleSample(a, 'Enable');
   await toggleSample(a, 'Disable');
+  // One snapshot must show both: the Enable alone can reach the server first.
+  let newer: Awaited<ReturnType<typeof serverDoc>>;
   await expect
-    .poll(async () => (await serverDoc(request, ALICE))?.updatedAt)
-    .not.toBe(seeded?.updatedAt);
-  const newer = await serverDoc(request, ALICE);
-  expect(newer?.enabledTools).toEqual([]);
+    .poll(async () => {
+      newer = await serverDoc(request, ALICE);
+      return (
+        newer?.updatedAt !== seeded?.updatedAt &&
+        newer?.enabledTools.length === 0
+      );
+    })
+    .toBe(true);
   await a.context().close();
 
   await expect(sampleInNav(b)).toBeVisible();
