@@ -109,7 +109,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Drone Suit Upgrade Cap',
-    base: { value: 5 },
+    base: { value: 5, unit: '' },
     menus: [
       { menu: 'Drones', stacking: 'add', sources: [{ name: 'Coal Upgrade' }] },
       {
@@ -410,7 +410,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Golden Void Portal Multi',
-    base: { value: 5 },
+    base: { value: 5, unit: 'x' },
     menus: [
       {
         menu: 'Store',
@@ -492,7 +492,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Rainbow Void Portal Multiplier',
-    base: { value: 5 },
+    base: { value: 5, unit: 'x' },
     menus: [
       {
         menu: 'Cards',
@@ -553,7 +553,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Galactic Void Portal Multi',
-    base: { value: 5 },
+    base: { value: 5, unit: 'x' },
     menus: [
       {
         menu: 'Skill-Tree',
@@ -627,7 +627,7 @@ export const droneStatMenus = [
   },
   {
     stat: 'Elixir Crit Multi',
-    base: { value: 3 },
+    base: { value: 3, unit: 'x' },
     menus: [
       {
         menu: 'Cards',
