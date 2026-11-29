@@ -14,6 +14,12 @@ const upgrade = (id: string): WorldUpgrade => {
   if (found === undefined) throw new Error(`no upgrade ${id}`);
   return found;
 };
+const listing = (stat: string): StatListing => {
+  const listings: readonly StatListing[] = pickaxeStatListings;
+  const found = listings.find((l) => l.stat === stat);
+  if (found === undefined) throw new Error(`no listing ${stat}`);
+  return found;
+};
 
 describe('world upgrades', () => {
   it('decodes every table and source', () => {
@@ -113,5 +119,17 @@ describe('world upgrades', () => {
       { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_2'], stacking: 'add' },
       { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'] },
     ]);
+  });
+
+  it('keeps the 3x base the descriptions state for Ultra and Omega Crit Damage', () => {
+    // Stats/Pickaxe rev 29802: Pickaxe Ultra and Omega Crit Damage "(Base: 3x)".
+    expect(listing('Pickaxe Ultra Crit Damage').base).toEqual({
+      value: 3,
+      unit: 'x',
+    });
+    expect(listing('Pickaxe Omega Crit Damage').base).toEqual({
+      value: 3,
+      unit: 'x',
+    });
   });
 });

@@ -382,7 +382,11 @@ export const pickaxeStatListings = [
       },
     ],
   },
-  { stat: 'Pickaxe Ultra Crit Damage', menus: [] },
+  {
+    stat: 'Pickaxe Ultra Crit Damage',
+    base: { value: 3, unit: 'x' },
+    menus: [],
+  },
   {
     stat: 'Pickaxe Omega Crit Chance',
     menus: [
@@ -410,5 +414,9 @@ export const pickaxeStatListings = [
       },
     ],
   },
-  { stat: 'Pickaxe Omega Crit Damage', menus: [] },
+  {
+    stat: 'Pickaxe Omega Crit Damage',
+    base: { value: 3, unit: 'x' },
+    menus: [],
+  },
 ] as const satisfies readonly StatListing[];
