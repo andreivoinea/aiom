@@ -60,6 +60,13 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
+          # A re-run keeps its original commit: never deploy it over a newer release.
+          tip=$(git ls-remote --exit-code origin refs/heads/production)
+          tip=${tip%%[[:space:]]*}
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::notice::Skipped: this run is for $GITHUB_SHA, but production is now at $tip."
+            exit 0
+          fi
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
           (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
           pnpm firebase deploy --only hosting,firestore:rules --project prod --non-interactive
