@@ -49,3 +49,52 @@ test('text that is not JSON shows an error and no summary', async ({
     importer.getByRole('group', { name: 'Export summary' }),
   ).toHaveCount(0);
 });
+
+/** The manual-stats row whose label is exactly `label`, after filtering for it. */
+const statRow = async (page: Page, label: string) => {
+  const stats = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Manual stats' });
+  await stats.getByLabel('Filter stats').fill(label);
+  return stats
+    .getByRole('listitem')
+    .filter({ has: page.getByText(label, { exact: true }) });
+};
+
+test('imported values show as effective stats from the export', async ({
+  page,
+}) => {
+  await importExport(page);
+  await expect(await statRow(page, 'Pickaxe Damage')).toContainText(
+    '1.5k (from export)',
+  );
+  const level = await statRow(page, 'Obelisk Level');
+  await expect(level).toContainText('12 (from export)');
+  // The export has it: no manual input.
+  await expect(level.getByRole('textbox')).toHaveCount(0);
+});
+
+test('a manual stat is checked, saved and still there after a reload', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const row = await statRow(page, 'Player Level');
+  await expect(row).toContainText('— (missing)');
+
+  const input = row.getByLabel('Player Level', { exact: true });
+  await input.fill('0');
+  await input.press('Enter');
+  await expect(row.getByRole('alert')).toContainText('at least 1');
+
+  await input.fill('250');
+  await input.press('Enter');
+  await expect(row).toContainText('250 (manual)');
+  await expect(row.getByRole('alert')).toHaveCount(0);
+
+  await page.reload();
+  const reloaded = await statRow(page, 'Player Level');
+  await expect(reloaded).toContainText('250 (manual)');
+  await expect(
+    reloaded.getByLabel('Player Level', { exact: true }),
+  ).toHaveValue('250');
+});

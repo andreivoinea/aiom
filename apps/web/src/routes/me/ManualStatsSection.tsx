@@ -1,10 +1,249 @@
+import {
+  type EffectiveStat,
+  statCategories,
+  type StatDefinition,
+  statDefinitions,
+} from '@aiom/engine';
+import {
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  useContext,
+} from 'solid-js';
+import {
+  clearManual,
+  readProfile,
+  setManual,
+  statsOf,
+  updateProfile,
+} from '../../user/profile';
+import { UserContext } from '../../user/store';
+import {
+  formatStat,
+  inputText,
+  matchesQuery,
+  parseStatInput,
+  rangeHint,
+} from './statInput';
 import { Section } from './Section';
 
-/** Slot for stats the game export does not include, entered by hand. */
+const muted = 'text-sm text-slate-600 dark:text-slate-400';
+const field =
+  'w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-sm sm:w-48 dark:border-slate-700 dark:bg-slate-950';
+const clearButton =
+  'rounded-md border border-slate-300 px-2 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
+
+const sourceText: Record<EffectiveStat['source'], string> = {
+  export: 'from export',
+  manual: 'manual',
+  missing: 'missing',
+};
+
+const byCategory = statCategories
+  .map((category) => ({
+    category,
+    stats: statDefinitions.filter((stat) => stat.category === category),
+  }))
+  .filter(({ stats }) => stats.length > 0);
+
+/** One stat: its effective value and source, and an input while the export does not have it. */
+function StatRow(props: {
+  readonly definition: StatDefinition;
+  readonly stat: EffectiveStat;
+  readonly hidden: boolean;
+}) {
+  const user = useContext(UserContext);
+  const id = createUniqueId();
+  const [draft, setDraft] = createSignal<string>();
+  const [error, setError] = createSignal<string>();
+  const stored = () =>
+    props.stat.source === 'manual' ? inputText(props.stat.value) : '';
+  const shadowed = () =>
+    props.stat.source === 'export' ? props.stat.shadowed : undefined;
+  const edit = (refused: string | undefined) => {
+    setError(refused);
+    if (refused === undefined) setDraft(undefined);
+  };
+  const commit = (raw: string) => {
+    const input = parseStatInput(props.definition, raw);
+    if (input.kind === 'error') {
+      setError(input.message);
+      return;
+    }
+    edit(
+      updateProfile(
+        user,
+        input.kind === 'set'
+          ? setManual(props.definition.id, input.value)
+          : clearManual(props.definition.id),
+      ),
+    );
+  };
+  const clear = () => {
+    edit(updateProfile(user, clearManual(props.definition.id)));
+  };
+  return (
+    <li class="space-y-1 py-2" hidden={props.hidden}>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+        <label for={id} class="text-sm font-medium">
+          {props.definition.label}
+        </label>
+        <span class="text-sm">
+          {props.stat.source === 'missing' ? '—' : formatStat(props.stat.value)}{' '}
+          <span class="text-xs text-slate-500 dark:text-slate-400">
+            ({sourceText[props.stat.source]})
+          </span>
+        </span>
+      </div>
+      <Show when={props.definition.description}>
+        {(description) => <p class="text-xs text-slate-500">{description()}</p>}
+      </Show>
+      <Show when={props.stat.source !== 'export'}>
+        <div class="flex items-center gap-2">
+          <Show
+            when={props.definition.kind === 'boolean'}
+            fallback={
+              <input
+                id={id}
+                type="text"
+                autocomplete="off"
+                placeholder={rangeHint(props.definition)}
+                value={draft() ?? stored()}
+                onInput={(event) => {
+                  setDraft(event.currentTarget.value);
+                }}
+                onChange={(event) => {
+                  commit(event.currentTarget.value);
+                }}
+                aria-invalid={error() === undefined ? 'false' : 'true'}
+                class={field}
+              />
+            }
+          >
+            <select
+              id={id}
+              value={stored()}
+              onChange={(event) => {
+                commit(event.currentTarget.value);
+              }}
+              class={field}
+            >
+              <option value="">Not set</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </Show>
+          <Show when={props.stat.source === 'manual'}>
+            <button
+              type="button"
+              class={clearButton}
+              aria-label={`Clear ${props.definition.label}`}
+              onClick={clear}
+            >
+              Clear
+            </button>
+          </Show>
+        </div>
+      </Show>
+      <Show when={shadowed()}>
+        {(value) => (
+          <p class="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+            Your manual value {formatStat(value())} is not used: the export has
+            this stat.
+            <button
+              type="button"
+              class={clearButton}
+              aria-label={`Clear manual ${props.definition.label}`}
+              onClick={clear}
+            >
+              Clear
+            </button>
+          </p>
+        )}
+      </Show>
+      <Show when={error()}>
+        {(message) => (
+          <p class="text-xs text-red-700 dark:text-red-400" role="alert">
+            {message()}
+          </p>
+        )}
+      </Show>
+    </li>
+  );
+}
+
+/** Every known stat by category: entered by hand where the export does not have it. */
 export function ManualStatsSection() {
+  const user = useContext(UserContext);
+  const stats = createMemo(() => statsOf(readProfile(user.doc.profile)));
+  const [query, setQuery] = createSignal('');
+  // Rows are filtered by hiding them, so their inputs and the open categories stay as they are.
+  const shown = createMemo(() => {
+    const words = query().trim();
+    return new Set(statDefinitions.filter((stat) => matchesQuery(stat, words)));
+  });
   return (
     <Section title="Manual stats">
-      <p class="text-sm text-slate-600 dark:text-slate-400">Coming soon.</p>
+      <Show
+        when={stats()}
+        fallback={
+          <p class={muted}>
+            Your saved stats cannot be read by this version of AIOM; see the
+            import section above.
+          </p>
+        }
+      >
+        {(effective) => (
+          <>
+            <p class={muted}>
+              Enter stats the export does not have. A stat the export has comes
+              from it; import a new export to change it.
+            </p>
+            <input
+              type="search"
+              aria-label="Filter stats"
+              placeholder="Filter stats"
+              value={query()}
+              onInput={(event) => {
+                setQuery(event.currentTarget.value);
+              }}
+              class={[field, 'sm:w-72']}
+            />
+            <Show when={shown().size === 0}>
+              <p class={muted}>No stat matches.</p>
+            </Show>
+            <For each={byCategory}>
+              {(group) => (
+                <details
+                  open={query().trim() !== ''}
+                  hidden={!group.stats.some((stat) => shown().has(stat))}
+                  class="rounded-md border border-slate-200 px-3 dark:border-slate-700"
+                >
+                  <summary class="cursor-pointer py-2 font-medium">
+                    {group.category}{' '}
+                    <span class={muted}>({group.stats.length})</span>
+                  </summary>
+                  <ul class="divide-y divide-slate-200 dark:divide-slate-800">
+                    <For each={group.stats}>
+                      {(definition) => (
+                        <StatRow
+                          definition={definition}
+                          stat={
+                            effective()[definition.id] ?? { source: 'missing' }
+                          }
+                          hidden={!shown().has(definition)}
+                        />
+                      )}
+                    </For>
+                  </ul>
+                </details>
+              )}
+            </For>
+          </>
+        )}
+      </Show>
     </Section>
   );
 }
