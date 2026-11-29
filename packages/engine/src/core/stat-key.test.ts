@@ -309,6 +309,27 @@ describe('keyedSource', () => {
     });
   });
 
+  it('files the world game-speed penalties and what lifts them under one key', () => {
+    // Stats/Misc rev 30553: World 3 (until the Tier 1 notice upgrade) and World 4 (lifted by World
+    // Quests) are Game Speed Multiplier sources. Each quest's -10% lifts World 4's -80% by 10
+    // (Guides/Progression Guide rev 32939: lowered to -70%).
+    const line = (stat: string, gain: number): StatEffect => ({
+      stat,
+      operation: 'add',
+      gain,
+    });
+    const sources = [
+      keyedSource(line('Game Speed', -80), 1, 'floors'),
+      keyedSource(line('World 4 Speed Modifier', -10), 1, 'floors'),
+      keyedSource(line('Remove World 3 -30% Game Speed Mod', 30), 1, 'fishing'),
+    ];
+    expect(sources).toEqual([
+      { stat: 'game_speed_multi', operation: 'add', value: -80 },
+      { stat: 'game_speed_multi', operation: 'add', value: 10 },
+      { stat: 'game_speed_multi', operation: 'add', value: 30 },
+    ]);
+  });
+
   it('skips a line whose bonus itemUpgrades owns (D34 (2))', () => {
     const hamburger = only(
       workshopUpgrades.find((u) => u.id === 'w3_hamburger_bonus')?.effects,
