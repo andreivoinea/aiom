@@ -131,3 +131,26 @@ describe('saveUserDoc result', () => {
     expect(saveUserDoc(undefined, doc)).toBe(false);
   });
 });
+
+describe('loadUserDoc when an earlier copy is kept', () => {
+  const earlier = JSON.stringify({ ...doc, schemaVersion: 2 });
+
+  it('never writes over a different unreadable doc', () => {
+    const raw = JSON.stringify({ ...doc, schemaVersion: 3 });
+    const storage = memoryStorage({
+      [STORAGE_KEY]: raw,
+      [UNREADABLE_KEY]: earlier,
+    });
+    expect(loadUserDoc(storage)).toBeUndefined();
+    expect(storage.map.get(UNREADABLE_KEY)).toBe(earlier);
+    expect(storage.map.get(STORAGE_KEY)).toBe(raw);
+  });
+
+  it('starts empty when the copy already holds the same doc', () => {
+    const storage = memoryStorage({
+      [STORAGE_KEY]: earlier,
+      [UNREADABLE_KEY]: earlier,
+    });
+    expect(loadUserDoc(storage)).toEqual(emptyUserDoc());
+  });
+});
