@@ -59,7 +59,7 @@ const assumptionText: Record<
   'game-speed': ({ inputs }) =>
     `Floor clears scale with your ${formatAmount(inputs.gameSpeed)}x Game Speed Multiplier. If they don't, divide every rate by ${formatAmount(inputs.gameSpeed)}.`,
   'rates-as-given': () =>
-    "Your Game Speed Multiplier and Star Spawn Rate hold on the star's floor the whole time. An export may leave out a World 3 or 4 game speed penalty, or count a buff that was running when you exported.",
+    "Your export's rates hold on the star's floor the whole time: Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Multiplier, the double, triple, Super Star triple and 10x chances, and Star Auto Catch Chance. An export may leave out a World 3 or 4 game speed penalty, or count a buff that was running when you exported.",
   'all-floors-unlocked': () =>
     "All 5 of the star's floors are unlocked. Following loses a fifth of the offline gain for each one that isn't: set Star floors unlocked if you have fewer.",
   'roll-order': () =>
