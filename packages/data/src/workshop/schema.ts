@@ -9,7 +9,7 @@ import { StatEffect } from '../schema/stat';
  */
 export const WorkshopUpgrade = Schema.Struct({
   /** `w<world>_<name>`, from the Workshop anchor `Upgrades_W<world>_<Name>`. */
-  id: Schema.String.check(Schema.isPattern(/^w[1-4]_[a-z0-9_]+$/)),
+  id: EntityId.check(Schema.isPattern(/^w[1-4]_/)),
   /** Index in the export's `workshop_array`; differs from the game order in places. */
   jsonIndex: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   world: Schema.Literals([1, 2, 3, 4]),
