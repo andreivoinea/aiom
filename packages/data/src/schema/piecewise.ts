@@ -11,8 +11,9 @@ const End = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
  * This follows the rendered tables, not Module:StatSource/doc (rev 29859), which gives linear
  * a + id·b and geometric a·r^(id − o) on the absolute index. The doc's geometric form gives
  * Stonescale Carp 150,000 odds where Cards (rev 32773) renders 1,477,459; `x + o` matches every
- * rendered fish row. Relative vs absolute index is still open: in all current data `o` equals
- * the segment start and every linear segment starts at 0, so both readings give the same values.
+ * rendered fish row. Sell rev 27371 settles the relative index: the ore sell multiplier
+ * (`ores/values.ts`) is a linear segment starting at index 26, and only the relative reading gives
+ * the rendered prices (Lapis ×1.3 → 5.30; the absolute reading gives ×6.5).
  */
 export const PiecewiseSegment = Schema.Union([
   Schema.Struct({
