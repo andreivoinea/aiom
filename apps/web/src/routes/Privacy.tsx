@@ -125,9 +125,9 @@ export function Privacy() {
           </li>
           <li>
             <code>{REPLACED_KEY}</code>: up to {MAX_BACKUPS} earlier versions of
-            your data that sync replaced, with when and why. Once there are{' '}
-            {MAX_BACKUPS}, each new one pushes out the oldest. They never leave
-            this browser;
+            your data that sync replaced, with the account each belonged to, and
+            when and why. Once there are {MAX_BACKUPS}, each new one pushes out
+            the oldest. AIOM never uploads them;
           </li>
           <li>
             <code>{UNREADABLE_KEY}</code>: only if saved data could not be read,
