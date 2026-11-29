@@ -66,7 +66,8 @@ export const VeinResearch = Schema.Struct({
   index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   /** Bucket:Costs `source_id`, e.g. `StoneVeinResearch` (unlock) or `StoneVein2x` (spawn rate). */
   sourceId: Schema.NonEmptyString,
-  vein: Schema.NonEmptyString,
+  /** The floors package's vein id, e.g. `stone_vein`. */
+  vein: EntityId,
   costs: Costs,
 });
 export type VeinResearch = typeof VeinResearch.Type;

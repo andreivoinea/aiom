@@ -28,7 +28,7 @@ export const veinUnlockResearch = [
   {
     index: 0,
     sourceId: 'StoneVeinResearch',
-    vein: 'Stone Vein',
+    vein: 'stone_vein',
     costs: [
       { resource: 'Adamant Bar', amount: 7500000 },
       { resource: 'Runite Bar', amount: 7500000 },
@@ -37,7 +37,7 @@ export const veinUnlockResearch = [
   {
     index: 1,
     sourceId: 'MagmaVeinResearch',
-    vein: 'Magma Vein',
+    vein: 'magma_vein',
     costs: [
       { resource: 'Stone Vein', amount: 1000 },
       { resource: 'Obsidian Bar', amount: 11250000 },
@@ -47,7 +47,7 @@ export const veinUnlockResearch = [
   {
     index: 2,
     sourceId: 'VirtualVeinResearch',
-    vein: 'Virtual Vein',
+    vein: 'virtual_vein',
     costs: [
       { resource: 'Magma Vein', amount: 1500 },
       { resource: 'VR-Demonite Bar', amount: 16850000 },
@@ -57,7 +57,7 @@ export const veinUnlockResearch = [
   {
     index: 3,
     sourceId: 'SpaceVeinResearch',
-    vein: 'Space Vein',
+    vein: 'space_vein',
     costs: [
       { resource: 'Virtual Vein', amount: 2250 },
       { resource: 'Meteorite Bar', amount: 25250000 },
@@ -67,7 +67,7 @@ export const veinUnlockResearch = [
   {
     index: 4,
     sourceId: 'CloudVeinResearch',
-    vein: 'Cloud Vein',
+    vein: 'cloud_vein',
     costs: [
       { resource: 'Space Vein', amount: 3300 },
       { resource: 'Angelite Bar', amount: 37750000 },
@@ -77,7 +77,7 @@ export const veinUnlockResearch = [
   {
     index: 5,
     sourceId: 'AtomicVeinResearch',
-    vein: 'Atomic Vein',
+    vein: 'atomic_vein',
     costs: [
       { resource: 'Cloud Vein', amount: 5060 },
       { resource: 'Radion-73 Bar', amount: 56650000 },
@@ -87,7 +87,7 @@ export const veinUnlockResearch = [
   {
     index: 6,
     sourceId: 'DeepseaVeinResearch',
-    vein: 'Deepsea Vein',
+    vein: 'deepsea_vein',
     costs: [
       { resource: 'Atomic Vein', amount: 7550 },
       { resource: 'Lapis Bar', amount: 82250000 },
@@ -97,7 +97,7 @@ export const veinUnlockResearch = [
   {
     index: 7,
     sourceId: 'BeachVeinResearch',
-    vein: 'Beach Vein',
+    vein: 'beach_vein',
     costs: [
       { resource: 'Deepsea Vein', amount: 11280 },
       { resource: 'Sandcasium Bar', amount: 125500000 },
@@ -107,7 +107,7 @@ export const veinUnlockResearch = [
   {
     index: 8,
     sourceId: 'ValleyVeinResearch',
-    vein: 'Valley Vein',
+    vein: 'valley_vein',
     costs: [
       { resource: 'Beach Vein', amount: 16960 },
       { resource: 'Hailstone Bar', amount: 195500000 },
@@ -117,7 +117,7 @@ export const veinUnlockResearch = [
   {
     index: 9,
     sourceId: 'JungleVeinResearch',
-    vein: 'Jungle Vein',
+    vein: 'jungle_vein',
     costs: [
       { resource: 'Valley Vein', amount: 385000 },
       { resource: 'Macawrock Bar', amount: 2850000000 },
@@ -127,7 +127,7 @@ export const veinUnlockResearch = [
   {
     index: 10,
     sourceId: 'VolcanoVeinResearch',
-    vein: 'Volcano Vein',
+    vein: 'volcano_vein',
     costs: [
       { resource: 'Jungle Vein', amount: 585000 },
       { resource: 'Infernite Bar', amount: 8550000000 },
@@ -137,7 +137,7 @@ export const veinUnlockResearch = [
   {
     index: 11,
     sourceId: 'JurassicVeinResearch',
-    vein: 'Jurassic Vein',
+    vein: 'jurassic_vein',
     costs: [
       { resource: 'Volcano Vein', amount: 5500000 },
       { resource: 'Omeletite Bar', amount: 750000000000 },
@@ -147,7 +147,7 @@ export const veinUnlockResearch = [
   {
     index: 12,
     sourceId: 'RomanVeinResearch',
-    vein: 'Roman Vein',
+    vein: 'roman_vein',
     costs: [
       { resource: 'Jurassic Vein', amount: 20500000 },
       { resource: 'Duelysium Bar', amount: 7500000000000 },
@@ -157,7 +157,7 @@ export const veinUnlockResearch = [
   {
     index: 13,
     sourceId: 'IndustrialVeinResearch',
-    vein: 'Industrial Vein',
+    vein: 'industrial_vein',
     costs: [
       { resource: 'Roman Vein', amount: 92500000 },
       { resource: 'Cognite Bar', amount: 52500000000000 },
@@ -167,7 +167,7 @@ export const veinUnlockResearch = [
   {
     index: 14,
     sourceId: 'WarfrontVeinResearch',
-    vein: 'Warfront Vein',
+    vein: 'warfront_vein',
     costs: [
       { resource: 'Industrial Vein', amount: 250000000 },
       { resource: 'Dynamite Bar', amount: 5500000000000000 },
@@ -177,7 +177,7 @@ export const veinUnlockResearch = [
   {
     index: 15,
     sourceId: 'NeonVeinResearch',
-    vein: 'Neon Vein',
+    vein: 'neon_vein',
     costs: [
       { resource: 'Warfront Vein', amount: 550500000 },
       { resource: 'Vaporium Bar', amount: 25120000000000000 },
@@ -187,7 +187,7 @@ export const veinUnlockResearch = [
   {
     index: 16,
     sourceId: 'WonderlandVeinResearch',
-    vein: 'Wonderland Vein',
+    vein: 'wonderland_vein',
     costs: [
       { resource: 'Neon Vein', amount: 1250000000000000 },
       { resource: 'Chronite Bar', amount: 4.75e27 },
@@ -197,7 +197,7 @@ export const veinUnlockResearch = [
   {
     index: 17,
     sourceId: 'PirateVeinResearch',
-    vein: 'Pirate Vein',
+    vein: 'pirate_vein',
     costs: [
       { resource: 'Wonderland Vein', amount: 150500000000000 },
       { resource: 'Rumium Bar', amount: 2.75e29 },
@@ -207,7 +207,7 @@ export const veinUnlockResearch = [
   {
     index: 18,
     sourceId: 'ArabianVeinResearch',
-    vein: 'Arabian Vein',
+    vein: 'arabian_vein',
     costs: [
       { resource: 'Pirate Vein', amount: 2500000000000000 },
       { resource: 'Carpetite Bar', amount: 9.01e31 },
@@ -217,7 +217,7 @@ export const veinUnlockResearch = [
   {
     index: 19,
     sourceId: 'EnchantedVeinResearch',
-    vein: 'Enchanted Vein',
+    vein: 'enchanted_vein',
     costs: [
       { resource: 'Arabian Vein', amount: 1850000000000000000 },
       { resource: 'Carriagum Bar', amount: 7.55e37 },
@@ -227,7 +227,7 @@ export const veinUnlockResearch = [
   {
     index: 20,
     sourceId: 'CandylandVeinResearch',
-    vein: 'Candyland Vein',
+    vein: 'candyland_vein',
     costs: [
       { resource: 'Enchanted Vein', amount: 3550000000000000000 },
       { resource: 'Jellystone Bar', amount: 5.05e40 },
@@ -244,7 +244,7 @@ export const veinSpawnResearch = [
   {
     index: 0,
     sourceId: 'StoneVein2x',
-    vein: 'Stone Vein',
+    vein: 'stone_vein',
     costs: [
       { resource: 'Gems', amount: 100 },
       { resource: 'Copper Bar', amount: 7500000 },
@@ -254,7 +254,7 @@ export const veinSpawnResearch = [
   {
     index: 1,
     sourceId: 'MagmaVein2x',
-    vein: 'Magma Vein',
+    vein: 'magma_vein',
     costs: [
       { resource: 'Gems', amount: 120 },
       { resource: 'Amethyst Bar', amount: 11250000 },
@@ -264,7 +264,7 @@ export const veinSpawnResearch = [
   {
     index: 2,
     sourceId: 'VirtualVein2x',
-    vein: 'Virtual Vein',
+    vein: 'virtual_vein',
     costs: [
       { resource: 'Gems', amount: 140 },
       { resource: 'VR-Tin Bar', amount: 16850000 },
@@ -274,7 +274,7 @@ export const veinSpawnResearch = [
   {
     index: 3,
     sourceId: 'SpaceVein2x',
-    vein: 'Space Vein',
+    vein: 'space_vein',
     costs: [
       { resource: 'Gems', amount: 160 },
       { resource: 'Lunarium Bar', amount: 25250000 },
@@ -284,7 +284,7 @@ export const veinSpawnResearch = [
   {
     index: 4,
     sourceId: 'CloudVein2x',
-    vein: 'Cloud Vein',
+    vein: 'cloud_vein',
     costs: [
       { resource: 'Gems', amount: 180 },
       { resource: 'Halium Bar', amount: 37950000 },
@@ -294,7 +294,7 @@ export const veinSpawnResearch = [
   {
     index: 5,
     sourceId: 'AtomicVein2x',
-    vein: 'Atomic Vein',
+    vein: 'atomic_vein',
     costs: [
       { resource: 'Gems', amount: 200 },
       { resource: 'Enemite Bar', amount: 56850000 },
@@ -304,7 +304,7 @@ export const veinSpawnResearch = [
   {
     index: 6,
     sourceId: 'DeepseaVein2x',
-    vein: 'Deepsea Vein',
+    vein: 'deepsea_vein',
     costs: [
       { resource: 'Gems', amount: 500 },
       { resource: 'Glacialite Bar', amount: 85250000 },
@@ -314,7 +314,7 @@ export const veinSpawnResearch = [
   {
     index: 7,
     sourceId: 'BeachVein2x',
-    vein: 'Beach Vein',
+    vein: 'beach_vein',
     costs: [
       { resource: 'Gems', amount: 600 },
       { resource: 'Thunderstone Bar', amount: 128500000 },
@@ -324,7 +324,7 @@ export const veinSpawnResearch = [
   {
     index: 8,
     sourceId: 'ValleyVein2x',
-    vein: 'Valley Vein',
+    vein: 'valley_vein',
     costs: [
       { resource: 'Gems', amount: 700 },
       { resource: 'Icebloom Bar', amount: 195500000 },
@@ -334,7 +334,7 @@ export const veinSpawnResearch = [
   {
     index: 9,
     sourceId: 'JungleVein2x',
-    vein: 'Jungle Vein',
+    vein: 'jungle_vein',
     costs: [
       { resource: 'Gems', amount: 800 },
       { resource: 'Rafflenium Bar', amount: 2900000000 },
@@ -344,7 +344,7 @@ export const veinSpawnResearch = [
   {
     index: 10,
     sourceId: 'VolcanoVein2x',
-    vein: 'Volcano Vein',
+    vein: 'volcano_vein',
     costs: [
       { resource: 'Gems', amount: 900 },
       { resource: 'Cyrogem Bar', amount: 8750000000 },
@@ -354,7 +354,7 @@ export const veinSpawnResearch = [
   {
     index: 11,
     sourceId: 'JurassicVein2x',
-    vein: 'Jurassic Vein',
+    vein: 'jurassic_vein',
     costs: [
       { resource: 'Gems', amount: 1500 },
       { resource: 'Impactium Bar', amount: 25500000000000 },
@@ -364,7 +364,7 @@ export const veinSpawnResearch = [
   {
     index: 12,
     sourceId: 'RomanVein2x',
-    vein: 'Roman Vein',
+    vein: 'roman_vein',
     costs: [
       { resource: 'Gems', amount: 1600 },
       { resource: 'Phalanxite Bar', amount: 125500000000000 },
@@ -374,7 +374,7 @@ export const veinSpawnResearch = [
   {
     index: 13,
     sourceId: 'IndustrialVein2x',
-    vein: 'Industrial Vein',
+    vein: 'industrial_vein',
     costs: [
       { resource: 'Gems', amount: 1700 },
       { resource: 'Steamstone Bar', amount: 350500000000000 },
@@ -384,7 +384,7 @@ export const veinSpawnResearch = [
   {
     index: 14,
     sourceId: 'WarfrontVein2x',
-    vein: 'Warfront Vein',
+    vein: 'warfront_vein',
     costs: [
       { resource: 'Gems', amount: 1800 },
       { resource: 'Manhattite Bar', amount: 25500000000000000 },
@@ -394,7 +394,7 @@ export const veinSpawnResearch = [
   {
     index: 15,
     sourceId: 'NeonVein2x',
-    vein: 'Neon Vein',
+    vein: 'neon_vein',
     costs: [
       { resource: 'Gems', amount: 1900 },
       { resource: 'Ransomite Bar', amount: 325500000000000000 },
@@ -404,7 +404,7 @@ export const veinSpawnResearch = [
   {
     index: 16,
     sourceId: 'WonderlandVein2x',
-    vein: 'Wonderland Vein',
+    vein: 'wonderland_vein',
     costs: [
       { resource: 'Gems', amount: 100000 },
       { resource: 'Pishalvite Bar', amount: 1.26e29 },
@@ -414,7 +414,7 @@ export const veinSpawnResearch = [
   {
     index: 17,
     sourceId: 'PirateVein2x',
-    vein: 'Pirate Vein',
+    vein: 'pirate_vein',
     costs: [
       { resource: 'Gems', amount: 200000 },
       { resource: 'Mateyum Bar', amount: 4.05e31 },
@@ -424,7 +424,7 @@ export const veinSpawnResearch = [
   {
     index: 18,
     sourceId: 'ArabianVein2x',
-    vein: 'Arabian Vein',
+    vein: 'arabian_vein',
     costs: [
       { resource: 'Gems', amount: 300000 },
       { resource: 'Sinbadium Bar', amount: 9.51e32 },
@@ -434,7 +434,7 @@ export const veinSpawnResearch = [
   {
     index: 19,
     sourceId: 'EnchantedVein2x',
-    vein: 'Enchanted Vein',
+    vein: 'enchanted_vein',
     costs: [
       { resource: 'Gems', amount: 400000 },
       { resource: 'Frogstone Bar', amount: 9.5e38 },
@@ -444,7 +444,7 @@ export const veinSpawnResearch = [
   {
     index: 20,
     sourceId: 'CandylandVein2x',
-    vein: 'Candyland Vein',
+    vein: 'candyland_vein',
     costs: [
       { resource: 'Gems', amount: 500000 },
       { resource: 'Mintium Bar', amount: 9.5e41 },

@@ -130,9 +130,42 @@ describe('construct data', () => {
     expect(monuments[2].costs[0]).toEqual({ resource: 'Gems', amount: 1e6 });
   });
 
+  it('names every research row by its vein id from the floors package', () => {
+    // The 21 `veins` ids of packages/data/src/floors/zones.ts (#17), in zone order.
+    const veinIds = [
+      'stone_vein',
+      'magma_vein',
+      'virtual_vein',
+      'space_vein',
+      'cloud_vein',
+      'atomic_vein',
+      'deepsea_vein',
+      'beach_vein',
+      'valley_vein',
+      'jungle_vein',
+      'volcano_vein',
+      'jurassic_vein',
+      'roman_vein',
+      'industrial_vein',
+      'warfront_vein',
+      'neon_vein',
+      'wonderland_vein',
+      'pirate_vein',
+      'arabian_vein',
+      'enchanted_vein',
+      'candyland_vein',
+    ];
+    expect(veinUnlockResearch.map((r) => r.vein)).toEqual(veinIds);
+    expect(veinSpawnResearch.map((r) => r.vein)).toEqual(veinIds);
+  });
+
   it('keys all 42 vein research rows by their Bucket:Costs source_id', () => {
     // User:Painezor/Veins/data rev 29614: `<Vein>Research` unlocks, `<Vein>2x` spawn rates.
-    const key = (vein: string) => vein.replaceAll(' ', '');
+    const key = (vein: string) =>
+      vein
+        .split('_')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join('');
     expect(veinUnlockResearch.map((r) => r.sourceId)).toEqual(
       veinUnlockResearch.map((r) => `${key(r.vein)}Research`),
     );
