@@ -25,6 +25,10 @@ export const DroneSuit = Schema.Struct({
     obeliskLevel: Level,
   }),
   equipped: Effects,
+  /** Source id of the suit's upgrade row, e.g. `Bear DroneUpgradeLevel`. */
+  upgradeSourceId: SourceId,
+  /** When `perUpgradeLevel` counts, e.g. `Bear Drone Equipped >= 1`. */
+  upgradeRequirement: Requirement,
   perUpgradeLevel: Effects,
   fuelled: Effects,
   perFuelGrade: Effects,
@@ -81,6 +85,11 @@ export const ElixirBuff = Schema.Struct({
   duration: Seconds,
   realTime: Schema.Boolean,
   effects: Effects,
+  /**
+   * The buff's own game speed doesn't count toward its duration (2x Game Speed): count it down
+   * with the game speed from other sources only.
+   */
+  durationExcludesOwnEffect: Schema.optionalKey(Schema.Literal(true)),
   /** When the buff can be rolled. Absent: always. */
   requirement: Schema.optionalKey(Requirement),
   /** `elixirBuffs` id rolled instead while `requirement` is not met. */
