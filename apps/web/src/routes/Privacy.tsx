@@ -58,7 +58,11 @@ export function Privacy() {
           nothing syncs. Minimum age to sign in: <Owner text="minimum age" />.
         </p>
         <ul class={list}>
-          <li>If you never click "Sign in", AIOM doesn't load Firebase.</li>
+          <li>
+            In a browser with no sign-in to restore, if you never click "Sign
+            in", AIOM doesn't load Firebase's sign-in and sync code. The site
+            itself is served by Firebase Hosting (see Why).
+          </li>
           <li>
             When you click "Sign in", AIOM loads Firebase, which contacts
             Google. This happens even if you close the sign-in window or sign-in
