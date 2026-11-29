@@ -1,4 +1,4 @@
-import type { StatMenuEntry } from '../schema/stat-menu';
+import type { StatListing } from '../schema/stat-listing';
 import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{Stat}} source lists on Stats/Stickers-Unlisted (descriptions left out).
@@ -98,4 +98,4 @@ export const stickerStatMenus = [
       },
     ],
   },
-] satisfies readonly StatMenuEntry[];
+] satisfies readonly StatListing[];

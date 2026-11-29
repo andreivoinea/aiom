@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { StatMenuEntry } from '../schema/stat-menu';
+import { StatListing } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
 import * as relicData from './relics';
 import { Relic, RelicConstants, RelicTierChance } from './schema';
@@ -21,7 +21,7 @@ describe('relic data decodes', () => {
     decodes(Schema.Array(Relic), relicData.relics);
     decodes(Schema.Array(RelicTierChance), relicData.relicTierChances);
     decodes(RelicConstants, relicData.relicConstants);
-    decodes(Schema.Array(StatMenuEntry), chestStats.chestStatMenus);
+    decodes(Schema.Array(StatListing), chestStats.chestStatMenus);
   });
 });
 

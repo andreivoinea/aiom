@@ -1,4 +1,4 @@
-import type { StatMenuEntry } from '../schema/stat-menu';
+import type { StatListing } from '../schema/stat-listing';
 import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{Stat}} source lists on Stats/Chests (descriptions left out).
@@ -54,7 +54,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Bonus Gems From Freebie Pack',
-    base: 5,
+    base: { value: 5 },
     menus: [
       {
         menu: 'Store',
@@ -150,7 +150,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Banked Freebie Cap',
-    base: 2,
+    base: { value: 2 },
     menus: [
       {
         menu: 'Store',
@@ -223,7 +223,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Freebie Cooldown',
-    base: 10,
+    base: { value: 10 },
     menus: [
       {
         menu: 'Store',
@@ -290,7 +290,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Stonks Freebie Multiplier',
-    base: 1,
+    base: { value: 1 },
     menus: [
       {
         menu: 'Store',
@@ -357,7 +357,7 @@ export const chestStatMenus = [
   },
   {
     stat: 'Super Stonks Multiplier',
-    base: 2,
+    base: { value: 2 },
     menus: [
       {
         menu: 'Store',
@@ -409,7 +409,7 @@ export const chestStatMenus = [
       },
     ],
   },
-  { stat: 'Ultra Stonks Multiplier', base: 25, menus: [] },
+  { stat: 'Ultra Stonks Multiplier', base: { value: 25 }, menus: [] },
   {
     stat: 'All Stonks Multi',
     menus: [
@@ -425,4 +425,4 @@ export const chestStatMenus = [
       },
     ],
   },
-] satisfies readonly StatMenuEntry[];
+] satisfies readonly StatListing[];

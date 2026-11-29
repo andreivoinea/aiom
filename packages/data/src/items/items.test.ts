@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { StatMenuEntry } from '../schema/stat-menu';
+import { StatListing } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
 import * as itemData from './items';
 import * as offline from './offline';
@@ -47,7 +47,7 @@ describe('item, sticker and offline data decodes', () => {
     decodes(Schema.Array(Sticker), stickers.stickers);
     decodes(Schema.Array(OfflineMultiplier), offline.offlineMultipliers);
     decodes(OfflineConstants, offline.offlineConstants);
-    decodes(Schema.Array(StatMenuEntry), stickerStats.stickerStatMenus);
+    decodes(Schema.Array(StatListing), stickerStats.stickerStatMenus);
   });
 
   it('references existing items and unique ids', () => {
