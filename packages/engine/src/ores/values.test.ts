@@ -70,6 +70,16 @@ describe('oreValues', () => {
     expect(shown(of('Neopolium').sellPrice, 1)).toBe(501.73);
   });
 
+  it("fits the owner's Arcusite and Phalanxite prices with the formula, not the Sell table", () => {
+    // Owner in-game, 2026-11-29, same moment and multipliers: Arcusite 88,793,763, Phalanxite
+    // 95,064,868. The multiplier cancels in their ratio. Sell rev 27371 shows 90.00 and 96.54, a
+    // ratio 0.19% higher (D25: the formula stays).
+    expect(of('Phalanxite').sellPrice / of('Arcusite').sellPrice).toBeCloseTo(
+      95_064_868 / 88_793_763,
+      7,
+    );
+  });
+
   it('reproduces bar costs from Craft', () => {
     // Craft rev 29052: Tin 5, Demonite 14, VR-Tin 16, Enemite 60, Cranium 90, Chronite 4.1k,
     // Neopolium 26.9k.

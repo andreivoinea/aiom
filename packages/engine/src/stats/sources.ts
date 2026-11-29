@@ -127,7 +127,8 @@ function statueLines(stats: ExportStats): SourceLine[] {
  * quest's lines count rank + 1 times once its quest skin is owned: both exports fit only that
  * (the owner's Leprechaun quest at rank 0 gives Transmuter BoP Mark Chance's +2%, 27 = 25 + 2;
  * the example export's at rank 11 gives (25 + 24) × 2 = 98; the owner's Starfish quest at rank 0
- * gives Novagiant Combo Multi 1.03).
+ * gives Novagiant Combo Multi 1.03). The owner confirmed in-game that a quest at rank 0 already
+ * gives its bonus (2026-11-29).
  */
 function petLines(stats: ExportStats): SourceLine[] {
   const index = new Map(pets.map((pet) => [pet.id, pet.jsonIndex]));

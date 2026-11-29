@@ -119,6 +119,20 @@ describe('cardTerms', () => {
     expect(termsOf('d20_bomb').gildingGems).toBe(350);
   });
 
+  it("gives every Tier 1–3 arch card the owner's odds: 1 in 1,500, polychrome 1 in 7,500", () => {
+    // Owner in-game, 2026-11-29, at Ascension 0 (Tier 1–3 blocks only).
+    const early = cards.filter(
+      (c) => c.category === 'arch' && !c.id.startsWith('t4_'),
+    );
+    expect(early).toHaveLength(21);
+    for (const c of early) {
+      expect(termsOf(c.id), c.id).toMatchObject({
+        standardOdds: 1500,
+        polychromeOdds: 7500,
+      });
+    }
+  });
+
   it('rejects a mismatched category or override and an unindexed multi-segment read', () => {
     const tin = card('tin_ore');
     const ore = cardCategoryTerms.find((t) => t.category === 'ore');
