@@ -188,6 +188,24 @@ describe('parseExport', () => {
     ]);
   });
 
+  it('warns once per key, with the count of unusable values', () => {
+    const upgrades = Array.from({ length: 93 }, (_, level) => ({ level }));
+    const data = parse(
+      exportText({ regular_upgrades_array: upgrades, player_level: 0.5 }),
+    );
+    expect(data.warnings).toEqual([
+      {
+        path: 'stats.regular_upgrades_array',
+        message:
+          '93 unusable values, first [0]: Expected number, got {"level":0}',
+      },
+      {
+        path: 'stats.player_level',
+        message: 'Expected at least 1, got 0.5; Expected an integer, got 0.5',
+      },
+    ]);
+  });
+
   it('skips numbers JSON cannot hold (1e400) with a warning', () => {
     const data = parse(
       '{"version":"v2.2.20","time":45658.5,"stats":{"pickaxe_damage":1e400,"bomb_damage":2}}',

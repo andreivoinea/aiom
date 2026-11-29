@@ -25,7 +25,7 @@ const formatPath = (
 /** Longest issue message; the offending value Effect quotes in it is cut to fit. */
 const MAX_MESSAGE = 120;
 
-const capLength = (message: string): string =>
+export const capLength = (message: string): string =>
   message.length > MAX_MESSAGE
     ? `${message.slice(0, MAX_MESSAGE - 1)}…`
     : message;

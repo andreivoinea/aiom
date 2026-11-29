@@ -6,7 +6,13 @@ import {
   type StatDefinition,
 } from '@aiom/data';
 import { Effect, Predicate, Result, Schema } from 'effect';
-import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
+import {
+  capLength,
+  decodeOptions,
+  describeIssues,
+  Issue,
+  toIssues,
+} from './issues';
 
 type Keys<T> = { [C in keyof T]: keyof T[C] }[keyof T];
 type EntryOf<T, K> = {
@@ -113,7 +119,8 @@ export interface ParsedExport {
   readonly unknownKeys: readonly string[];
   /**
    * Known keys left out of `stats` because their value is unusable (wrong type, not a finite
-   * number, outside the stat's kind or range, or the key appears twice). `text` keeps them.
+   * number, outside the stat's kind or range, or the key appears twice), one per key. `text`
+   * keeps them.
    */
   readonly warnings: readonly Issue[];
 }
@@ -172,7 +179,28 @@ const decodeField = new Map(
 
 const knownTopKeys = new Set(Object.keys(Envelope.fields));
 
-/** Splits `stats` into usable known values, unknown keys and warnings. */
+/**
+ * One warning for a known key whose value failed. Issue paths here are "" or an index like "[3]":
+ * one path gives its problems; several give their count and the first one.
+ */
+const keyWarning = (key: string, issues: readonly Issue[]): Issue => {
+  const paths = [...new Set(issues.map((issue) => issue.path))];
+  const first = paths[0] ?? '';
+  const problems = issues
+    .filter((issue) => issue.path === first)
+    .map((issue) => issue.message)
+    .join('; ');
+  return paths.length > 1
+    ? {
+        path: `stats.${key}`,
+        message: capLength(
+          `${String(paths.length)} unusable values, first ${first}: ${problems}`,
+        ),
+      }
+    : { path: `stats.${key}${first}`, message: capLength(problems) };
+};
+
+/** Splits `stats` into usable known values, unknown keys and warnings (one per key). */
 const sortStats = (stats: Readonly<Record<string, unknown>>) => {
   const { object, duplicates } = lowercaseKeys(stats);
   const usable: Record<string, unknown> = {};
@@ -186,15 +214,7 @@ const sortStats = (stats: Readonly<Record<string, unknown>>) => {
     const checked = decode?.(value, decodeOptions);
     if (checked === undefined) unknown.push(`stats.${key}`);
     else if (Result.isSuccess(checked)) usable[key] = checked.success;
-    else {
-      // Issue paths here are "" or an index like "[3]".
-      for (const issue of toIssues(checked.failure)) {
-        warnings.push({
-          path: `stats.${key}${issue.path}`,
-          message: issue.message,
-        });
-      }
-    }
+    else warnings.push(keyWarning(key, toIssues(checked.failure)));
   }
   return { usable, unknown, warnings };
 };
