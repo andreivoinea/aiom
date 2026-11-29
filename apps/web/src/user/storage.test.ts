@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type KeyValueStore,
+  loadUserDoc,
+  saveUserDoc,
+  STORAGE_KEY,
+  UNREADABLE_KEY,
+} from './storage';
+import { emptyUserDoc, type UserDoc } from './userDoc';
+
+const memoryStorage = (entries: Record<string, string> = {}) => {
+  const map = new Map(Object.entries(entries));
+  return {
+    map,
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
+    },
+  };
+};
+
+const blockedStorage: KeyValueStore = {
+  getItem: () => {
+    throw new DOMException('blocked', 'SecurityError');
+  },
+  setItem: () => {
+    throw new DOMException('full', 'QuotaExceededError');
+  },
+};
+
+const doc: UserDoc = {
+  schemaVersion: 1,
+  enabledTools: ['sample'],
+  profile: null,
+  updatedAt: '2026-11-01T10:00:00.000Z',
+  addedByNewerVersion: [1, 2],
+};
+
+describe('loadUserDoc', () => {
+  it('starts empty when nothing is saved', () => {
+    expect(loadUserDoc(memoryStorage())).toEqual(emptyUserDoc());
+  });
+
+  it('starts empty without storage', () => {
+    expect(loadUserDoc(undefined)).toEqual(emptyUserDoc());
+  });
+
+  it('starts empty when storage throws', () => {
+    expect(loadUserDoc(blockedStorage)).toEqual(emptyUserDoc());
+  });
+
+  it('reads back what saveUserDoc wrote, unknown fields included', () => {
+    const storage = memoryStorage();
+    saveUserDoc(storage, doc);
+    expect(loadUserDoc(storage)).toEqual(doc);
+  });
+
+  it.each([
+    ['invalid JSON', '{"schemaVersion":1,'],
+    ['a newer schema version', JSON.stringify({ ...doc, schemaVersion: 2 })],
+  ])('keeps a copy of %s before starting empty', (_, raw) => {
+    const storage = memoryStorage({ [STORAGE_KEY]: raw });
+    expect(loadUserDoc(storage)).toEqual(emptyUserDoc());
+    expect(storage.map.get(UNREADABLE_KEY)).toBe(raw);
+    expect(storage.map.get(STORAGE_KEY)).toBe(raw);
+  });
+});
+
+describe('saveUserDoc', () => {
+  it('writes JSON under the storage key', () => {
+    const storage = memoryStorage();
+    saveUserDoc(storage, doc);
+    expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toEqual(doc);
+  });
+
+  it('does not throw when storage throws or is missing', () => {
+    expect(() => {
+      saveUserDoc(blockedStorage, doc);
+      saveUserDoc(undefined, doc);
+    }).not.toThrow();
+  });
+});

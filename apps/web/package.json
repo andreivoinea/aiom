@@ -15,6 +15,7 @@
     "@aiom/engine": "workspace:*",
     "@solidjs/router": "2.0.1",
     "@solidjs/web": "2.0.4",
+    "effect": "4.1.7",
     "solid-js": "2.0.4"
   },
   "devDependencies": {

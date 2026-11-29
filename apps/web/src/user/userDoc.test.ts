@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import {
+  decodeUserDoc,
+  emptyUserDoc,
+  nextUpdatedAt,
+  type UserDoc,
+  withToolEnabled,
+} from './userDoc';
+
+const doc: UserDoc = {
+  schemaVersion: 1,
+  enabledTools: ['sample'],
+  profile: { schemaVersion: 1, manual: { player_level: 120 } },
+  updatedAt: '2026-11-01T10:00:00.000Z',
+};
+
+const without = (key: keyof UserDoc) =>
+  Object.fromEntries(Object.entries(doc).filter(([k]) => k !== key));
+
+describe('decodeUserDoc', () => {
+  it('reads a saved doc', () => {
+    expect(decodeUserDoc(doc)).toEqual(doc);
+  });
+
+  it('keeps fields a newer app version added', () => {
+    const newer = { ...doc, theme: 'dark', pinned: { tool: 'sample' } };
+    expect(decodeUserDoc(newer)).toEqual(newer);
+  });
+
+  it('accepts a null profile', () => {
+    expect(decodeUserDoc({ ...doc, profile: null })?.profile).toBeNull();
+  });
+
+  it.each([
+    ['null', null],
+    ['a string', 'doc'],
+    ['an array', [doc]],
+    ['a newer schema version', { ...doc, schemaVersion: 2 }],
+    ['a missing profile', without('profile')],
+    ['an undefined profile', { ...doc, profile: undefined }],
+    ['a non-string tool id', { ...doc, enabledTools: ['sample', 3] }],
+    ['enabledTools as an object', { ...doc, enabledTools: { sample: true } }],
+    ['a date without time', { ...doc, updatedAt: '2026-11-01' }],
+    ['an impossible date', { ...doc, updatedAt: '2026-13-01T10:00:00.000Z' }],
+    ['a missing updatedAt', without('updatedAt')],
+  ])('rejects %s', (_, input) => {
+    expect(decodeUserDoc(input)).toBeUndefined();
+  });
+});
+
+describe('emptyUserDoc', () => {
+  it('has no tools or profile and the oldest possible date', () => {
+    expect(emptyUserDoc()).toEqual({
+      schemaVersion: 1,
+      enabledTools: [],
+      profile: null,
+      updatedAt: '1970-01-01T00:00:00.000Z',
+    });
+  });
+
+  it('decodes', () => {
+    expect(decodeUserDoc(emptyUserDoc())).toEqual(emptyUserDoc());
+  });
+});
+
+describe('nextUpdatedAt', () => {
+  it('uses the clock when it is ahead', () => {
+    expect(
+      nextUpdatedAt(doc.updatedAt, new Date('2026-11-02T08:30:00.000Z')),
+    ).toBe('2026-11-02T08:30:00.000Z');
+  });
+
+  it('stays 1 ms after the previous date when the clock is behind', () => {
+    expect(
+      nextUpdatedAt(doc.updatedAt, new Date('2026-10-01T00:00:00.000Z')),
+    ).toBe('2026-11-01T10:00:00.001Z');
+  });
+
+  it('stays 1 ms after the previous date when the clock equals it', () => {
+    expect(nextUpdatedAt(doc.updatedAt, new Date(doc.updatedAt))).toBe(
+      '2026-11-01T10:00:00.001Z',
+    );
+  });
+});
+
+describe('withToolEnabled', () => {
+  it('enables a tool', () => {
+    expect(withToolEnabled(doc, 'other', true).enabledTools).toEqual([
+      'sample',
+      'other',
+    ]);
+  });
+
+  it('disables a tool and keeps the rest of the doc', () => {
+    expect(withToolEnabled(doc, 'sample', false)).toEqual({
+      ...doc,
+      enabledTools: [],
+    });
+  });
+
+  it('returns the same doc when the tool is already in that state', () => {
+    expect(withToolEnabled(doc, 'sample', true)).toBe(doc);
+    expect(withToolEnabled(doc, 'other', false)).toBe(doc);
+  });
+
+  it('keeps ids this version does not ship', () => {
+    const withUnknown = { ...doc, enabledTools: ['future-tool', 'sample'] };
+    expect(withToolEnabled(withUnknown, 'sample', false).enabledTools).toEqual([
+      'future-tool',
+    ]);
+  });
+
+  it('does not change the input', () => {
+    withToolEnabled(doc, 'other', true);
+    expect(doc.enabledTools).toEqual(['sample']);
+  });
+});
