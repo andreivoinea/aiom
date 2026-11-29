@@ -49,3 +49,6 @@ export * from './ores';
 export * from './floors';
 export * from './bombs';
 export * from './upgrades';
+export * from './obelisk/base-stats';
+export * from './prestige/progression';
+export * from './prestige/artifacts';
