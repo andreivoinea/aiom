@@ -3,7 +3,7 @@
 import type { WikiSource } from '../schema/source';
 import type { ContractUpgrade } from './schema';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Contracts',
     revid: 30728,
@@ -18,13 +18,13 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: null,
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /**
  * The 34 Contract upgrades in Contracts order (W1 10, W2 10, W3 6, W4 8); costs in Contract Points
  * from the "W<n> Contract Base Cost" tables.
  */
-export const contractUpgrades = [
+export const contractUpgrades: readonly ContractUpgrade[] = [
   {
     id: 'w1_pickaxe_damage_per_contract_complete',
     jsonIndex: 0,
@@ -716,7 +716,7 @@ export const contractUpgrades = [
       rounding: 'round',
     },
   },
-] as const satisfies readonly ContractUpgrade[];
+];
 
 /** Levels above the base max level that the wiki renders in every Contracts cost table. */
 export const contractCapIncrease = 14 as const satisfies number;
@@ -731,10 +731,10 @@ export const contractsUnlockObelisk = 12 as const satisfies number;
 export const contractCostReductionMax = 50000 as const satisfies number;
 
 /** Completed contracts after which contracts ask for bars of `world`. */
-export const contractBarWorlds = [
-  { world: 2, completed: 2500 },
-  { world: 3, completed: 5000 },
-] as const satisfies readonly {
+export const contractBarWorlds: readonly {
   readonly world: number;
   readonly completed: number;
-}[];
+}[] = [
+  { world: 2, completed: 2500 },
+  { world: 3, completed: 5000 },
+];

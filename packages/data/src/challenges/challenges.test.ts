@@ -39,8 +39,8 @@ describe('challenges data', () => {
     expect(challengeRewards.map((r) => r.jsonIndex)).toEqual(
       Array.from({ length: 52 }, (_, i) => i),
     );
-    expect(challengeRewards[18].tier).toBe('extreme');
-    expect(challengeRewards[27].tier).toBe('divine');
+    expect(challengeRewards[18]?.tier).toBe('extreme');
+    expect(challengeRewards[27]?.tier).toBe('divine');
   });
 
   it('keeps stated values (Challenges rev 32089)', () => {

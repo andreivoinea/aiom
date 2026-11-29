@@ -3,7 +3,7 @@
 import type { WikiSource } from '../schema/source';
 import type { Monument, VeinResearch } from './schema';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Construct',
     revid: 32710,
@@ -18,13 +18,13 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: null,
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /**
  * Research "Vein unlocks": cost to unlock each of the 21 veins, in table order. The costs come
  * from User:Painezor/Veins/data: Construct marks its own table outdated (D27).
  */
-export const veinUnlockResearch = [
+export const veinUnlockResearch: readonly VeinResearch[] = [
   {
     index: 0,
     sourceId: 'StoneVeinResearch',
@@ -234,13 +234,13 @@ export const veinUnlockResearch = [
       { resource: 'Lollipopite Bar', amount: 3.05e40 },
     ],
   },
-] as const satisfies readonly VeinResearch[];
+];
 
 /**
  * Research "Vein Spawn Rate 2x": cost per vein, in table order, as Construct states it
  * (User:Painezor/Veins/data has other gem costs).
  */
-export const veinSpawnResearch = [
+export const veinSpawnResearch: readonly VeinResearch[] = [
   {
     index: 0,
     sourceId: 'StoneVein2x',
@@ -451,10 +451,10 @@ export const veinSpawnResearch = [
       { resource: 'Neopolium Bar', amount: 9e41 },
     ],
   },
-] as const satisfies readonly VeinResearch[];
+];
 
 /** Monuments: the cost of unlocking Worlds 2–4. */
-export const monuments = [
+export const monuments: readonly Monument[] = [
   {
     world: 2,
     costs: [
@@ -482,7 +482,7 @@ export const monuments = [
       { resource: 'Neon Vein', amount: 1000000000000000 },
     ],
   },
-] as const satisfies readonly Monument[];
+];
 
 /** Obelisk level that unlocks Construct. */
 export const constructUnlockObelisk = 19 as const satisfies number;

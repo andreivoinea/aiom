@@ -3,7 +3,7 @@
 import type { WikiSource } from '../schema/source';
 import type { Artifact, ArtifactCapIncrease } from './schema';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Prestige',
     revid: 29989,
@@ -46,10 +46,10 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: null,
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /** The 25 artifacts in Prestige order (T1 10, T2–T4 5 each); costs from Prestige/Costs. */
-export const artifacts = [
+export const artifacts: readonly Artifact[] = [
   {
     id: 't1_pickaxe_damage',
     tier: 1,
@@ -468,24 +468,21 @@ export const artifacts = [
       rounding: 'floor',
     },
   },
-] as const satisfies readonly Artifact[];
+];
 
 /**
  * Cap increases the wiki assumes when it renders artifact cost tables: GetArtifactCap adds `all`,
  * GetTier4ArtifactCap adds `tier4` on top.
  */
-export const artifactCapIncrease = {
-  all: 7,
-  tier4: 20,
-} as const satisfies ArtifactCapIncrease;
+export const artifactCapIncrease: ArtifactCapIncrease = { all: 7, tier4: 20 };
 
 /** Obelisk level that unlocks each artifact tier (Tier 1 unlocks in the tutorial). */
-export const artifactTierObelisk = [
+export const artifactTierObelisk: readonly {
+  readonly tier: Artifact['tier'];
+  readonly obelisk: number;
+}[] = [
   { tier: 1, obelisk: 0 },
   { tier: 2, obelisk: 8 },
   { tier: 3, obelisk: 14 },
   { tier: 4, obelisk: 19 },
-] as const satisfies readonly {
-  readonly tier: Artifact['tier'];
-  readonly obelisk: number;
-}[];
+];
