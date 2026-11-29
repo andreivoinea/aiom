@@ -357,4 +357,16 @@ describe('evaluateListing (D32)', () => {
       ]),
     ).toMatch(/flat amount cannot multiply/);
   });
+
+  it('leaves a stat that is not a multiplier unresolved when it has only an everything factor', () => {
+    expect(
+      value('percent', [
+        menu(
+          'Stargazing',
+          'add',
+          line('Black Hole', [{ factor: 1.2 }], { everything: true }),
+        ),
+      ]),
+    ).toMatch(/no base or add term/);
+  });
 });

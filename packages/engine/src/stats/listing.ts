@@ -221,8 +221,8 @@ const parts = (terms: readonly Term[]): TermPart[] =>
  * whatever their marker (Stats rev 32987). The base is an add term; a multiplier without a `Base`
  * entry has base 1 (Module:StatSource). Lines added to the base (`toBase`) join it whatever their
  * menu. The result is the sum of the add terms (0 when there is nothing) times the menu factors,
- * times the `everything` lines. A stat that is not a multiplier, with factors but no base or add
- * term, is unresolved: a bare product of factors is not in the stat's units
+ * times the `everything` lines. A stat that is not a multiplier, with factors or `everything` lines
+ * but no base or add term, is unresolved: a bare product of factors is not in the stat's units
  * (Pickaxe Radius, percentage points in the exports). Menus without sources are left out. A line or
  * menu marked `unknown` that a rule must read leaves the stat unresolved.
  */
@@ -264,7 +264,10 @@ export function evaluateListing(listing: ValuedListing): ListingEvaluation {
     ];
     const factors = menus.filter((m) => m.as === 'multiply');
     // Only a stat that is not a multiplier can lack an add term: a multiplier has base 1.
-    if (added.length === 0 && factors.length > 0) {
+    if (
+      added.length === 0 &&
+      (factors.length > 0 || stat.everything.length > 0)
+    ) {
       fail(
         `no base or add term: a product of factors is not in ${format} units`,
       );
