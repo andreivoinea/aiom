@@ -277,20 +277,20 @@ export function Privacy() {
       <Part title="Get a copy">
         <p>
           Your user page shows your stats, and your export is the text you took
-          from the game. For a copy of the data AIOM holds about you, write to{' '}
-          {CONTACT_EMAIL}. To show the account is yours:{' '}
-          <Owner text="how you show the account is yours" />. You get{' '}
-          <Owner text="what a copy covers" /> as <Owner text="format" />,{' '}
-          <Owner text="how it is sent" />, within <Owner text="time limit" />.
+          from the game. For a copy of your cloud document and your sign-in
+          account details, email {CONTACT_EMAIL} from the Google address you
+          sign in with. AIOM checks that the request comes from your account's
+          own Google address.
         </p>
       </Part>
 
       <Part title="Delete your data">
         <p>
           The app has no delete button yet. To have your cloud document and your
-          sign-in account deleted:{' '}
-          <Owner text="how to ask, and how you show the account is yours" />. We
-          delete both and confirm within <Owner text="time limit" />.
+          sign-in account deleted, email {CONTACT_EMAIL} from the Google address
+          you sign in with. AIOM checks that the request comes from your
+          account's own Google address, deletes both and tells you when it is
+          done.
         </p>
         <p>
           To remove data from a browser, clear this site's data in that
@@ -301,9 +301,10 @@ export function Privacy() {
       <Part title="Your rights">
         <p>
           Under the GDPR you can ask to see your data, correct it, delete it,
-          restrict or object to its use, and get it in a portable format. Write
-          to {CONTACT_EMAIL}. Restricting or objecting:{' '}
-          <Owner text="how these requests are handled" />.
+          restrict or object to its use, and get it in a portable format. For
+          any of these, email {CONTACT_EMAIL} from the Google address you sign
+          in with. The GDPR requires an answer within one month of your request
+          (Art. 12(3)).
         </p>
         <p>
           You can also complain to a data protection authority:{' '}
