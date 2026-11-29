@@ -58,7 +58,8 @@ describe('evaluateListing (D32)', () => {
   });
 
   it('applies a line that multiplies everything after the menus: (10 + 1) × 1.20 = 13.2', () => {
-    // Stats/Lootbugs rev 30615, Banked Lootbug Cap: 10 from Items, Ophiuchus 1, the 8th Black Hole.
+    // Stats/Lootbugs rev 30615 lists the 8th Black Hole under Banked Lootbug Cap; its 1.20x and
+    // Ophiuchus's +1 are Stargazing rev 32700's. The 10 from Items is D32's illustration.
     const stargazing = (more: Partial<ListingLine>) =>
       menu(
         'Stargazing',
@@ -93,8 +94,9 @@ describe('evaluateListing (D32)', () => {
         0.1,
       ),
     ).toBeCloseTo(0.3, 12);
-    // Stats/Bombs-Unlisted, Transmuter Applies Bomb of Plenty Chance, at the example export's
-    // levels (rev 26131): (Workshop 25 + Pets 2 × 12) × the Golden Transmuter's 2x = 98.
+    // Stats/Bombs-Unlisted rev 31416, Transmuter Applies Bomb of Plenty Chance, at the example
+    // export's levels (rev 26131): (Workshop 25 + Pets 24) × the Golden Transmuter's 2x = 98. The
+    // 24 is inferred from the 98: the Leprechaun quest gives +2% per rank (Pets rev 32896).
     expect(
       value('chance', [
         menu(

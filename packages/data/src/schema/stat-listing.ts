@@ -35,8 +35,8 @@ import { Schema } from 'effect';
  *    32987: chances generally add even across menus): Disco Wizard Exchange Chance is 0.10% +
  *    0.05% × level. A menu that holds only factors multiplies whatever its marker, since a product
  *    of factors has no unit to add in: Transmuter Applies Bomb of Plenty Chance
- *    (Stats/Bombs-Unlisted) is (Workshop 25 + Pets 2 × 12) × Construct 2 = 98 in Guides/Working
- *    With ExportStats/example.json rev 26131.
+ *    (Stats/Bombs-Unlisted rev 31416) is (Workshop 25 + Pets 24) × Construct 2 = 98 in
+ *    Guides/Working With ExportStats/example.json rev 26131 (the Pets 24 is inferred from the 98).
  *    Bar Upgrade Cost (Stats/Crafting rev 30815, a multiplier): within each menu the
  *    −5-point-per-level reductions add into one factor, Challenges at level 3 → 0.85 and Contracts
  *    at level 12 → 0.40, and the menus multiply although Challenges is marked `+`: 1 × 0.85 × 0.40
@@ -45,12 +45,13 @@ import { Schema } from 'effect';
  *    factors: Pickaxe Radius (Stats/Pickaxe rev 29802) is in percentage points in the exports.
  * 3. Stat-wide lines. A line the page says "multiplies everything" scales the whole stat after
  *    the menus combine, not its own menu's sum. Banked Lootbug Cap › Stargazing's 8th Black Hole
- *    (`1.20x`) with 10 from Items and 1 from Stargazing gives (10 + 1) × 1.20 = 13.2, not
- *    10 + 1 × 1.20 = 11.2. Data marks such a line `everything`. Others the wiki names: the Drone
- *    Cloner on Fishing Drone Capacity (Stats/Fishing rev 30616, not extracted yet), and Comfort
- *    and Rodentia on Pickaxe Damage, which multiply as separate factors despite (4). The Golden
- *    Transmuter's ×2 needs no mark: its Construct menu is marked ×, so step 2 already multiplies
- *    the other menus by it (Stats/Bombs-Unlisted).
+ *    (`1.20x`, Stargazing rev 32700) with, say, 10 from Items and 1 from Stargazing gives
+ *    (10 + 1) × 1.20 = 13.2, not 10 + 1 × 1.20 = 11.2. Data marks such a line `everything`.
+ *    Others the wiki names: the Drone Cloner on Fishing Drone Capacity (Stats/Fishing rev 30616,
+ *    not extracted yet), and Comfort and Rodentia on Pickaxe Damage, which multiply as separate
+ *    factors despite (4). The Golden Transmuter's ×2 needs no mark: its Construct menu holds only
+ *    that factor, so step 2 already multiplies the other menus by it (Stats/Bombs-Unlisted rev
+ *    31416).
  */
 export const Stacking = Schema.Literals(['add', 'multiply', 'unknown']);
 export type Stacking = typeof Stacking.Type;
