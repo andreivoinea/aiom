@@ -30,3 +30,4 @@ export * from './prestige';
 export * from './workshop';
 export * from './contracts';
 export * from './challenges';
+export * from './construct';
