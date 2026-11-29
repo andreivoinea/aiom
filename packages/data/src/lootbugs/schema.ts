@@ -47,7 +47,10 @@ export const LootbugBuff = Schema.Struct({
 export type LootbugBuff = typeof LootbugBuff.Type;
 
 export const LootbugConstants = Schema.Struct({
-  /** Game seconds between spawns at a Lootbug Spawn Rate of 1. */
+  /**
+   * Game seconds between spawns at a Lootbug Spawn Rate of 1. Stats/Lootbugs gives the same
+   * 20 minutes as the Lootbug Spawn Rate Multiplier's Base.
+   */
   spawnIntervalSeconds: Positive,
 });
 export type LootbugConstants = typeof LootbugConstants.Type;

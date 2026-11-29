@@ -113,6 +113,15 @@ describe('lootbug and lootfrog values match the wiki', () => {
   });
 
   // Stats/Lootbugs rev 30615.
+  it('keeps the spawn interval out of the spawn rate multiplier base', () => {
+    const rate = bugStats.lootbugStatMenus.find(
+      (e) => e.stat === 'Lootbug Spawn Rate Multiplier',
+    );
+    expect(rate).toBeDefined();
+    expect(rate?.base).toBeUndefined(); // the page's Base is the interval
+    expect(bugs.lootbugConstants.spawnIntervalSeconds).toBe(20 * 60);
+  });
+
   it('leaves the unmarked 8th Black Hole line unresolved', () => {
     const cap = bugStats.lootbugStatMenus.find(
       (e) => e.stat === 'Banked Lootbug Cap',
