@@ -450,6 +450,18 @@ describe('startSync with writes the server refuses', () => {
     expect(statuses.at(-1)).toBe('synced');
   });
 
+  it('stays read-only when a write is confirmed after a newer schema arrived', async () => {
+    const cloud = fakeCloud(monday);
+    const local = localWith(monday);
+    const { statuses, flush } = start(cloud, local);
+    cloud.serverSends();
+    local.update((d) => withToolEnabled(d, 'a', true));
+    flush();
+    cloud.anotherDeviceWrites({ ...later, schemaVersion: 2 });
+    await vi.runAllTimersAsync();
+    expect(statuses.at(-1)).toBe('unreadable');
+  });
+
   it('edits queued offline reach the server in order once back online', async () => {
     const { cloud, local, statuses } = inStep();
     cloud.goOffline();

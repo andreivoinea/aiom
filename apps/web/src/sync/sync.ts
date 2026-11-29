@@ -72,7 +72,8 @@ export const startSync = (
     }).then(
       () => {
         writing -= 1;
-        if (writing === 0) status('synced');
+        // Not after a newer schema stopped sync: this ack is for an older write.
+        if (writing === 0 && inStep) status('synced');
       },
       () => {
         writing -= 1;
