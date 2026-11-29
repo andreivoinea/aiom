@@ -121,6 +121,14 @@ describe('readStarGainInputs', () => {
     });
   });
 
+  it('reads a stat at 0 as 0, not as missing', () => {
+    const profile = withManual(
+      imported({ ...ownerExport.stats, star_triple_spawn_chance: 0 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toMatchObject({ inputs: { tripleSpawnChance: 0 } });
+  });
+
   it('treats a negative export value as missing', () => {
     const profile = withManual(
       imported({ ...ownerExport.stats, star_spawn_rate: -1 }),
