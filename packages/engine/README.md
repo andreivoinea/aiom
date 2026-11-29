@@ -7,11 +7,14 @@ Framework-independent game logic. Runs in Node and the browser.
 Numbers are plain `number` (float64). Schemas are `effect/Schema`; decode data with
 `Schema.decodeUnknownSync(CostSpec)(json)`.
 
-| Module     | Exports                                                                   | Purpose                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `notation` | `parseNumber`, `formatNumber`, `Notation`, `SUFFIXES`                     | Game suffixes `k` … `nvdc` (1e60; table in `@aiom/data`) and scientific. `formatNumber(12475)` → `12.5k`.                                               |
-| `round`    | `roundHalfUp`                                                             | The game's `floor(x + 0.5)`.                                                                                                                            |
-| `cost`     | `CostSpec`, `costTable`, `costAt`, `cumulativeCost`, `maxAffordableLevel` | Upgrade cost series: exponential / linear / formula scaling, per-resource bases, cost / resource / scaling overrides, `startingLevelOffset`, `maxCost`. |
+| Module        | Exports                                                                   | Purpose                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notation`    | `parseNumber`, `formatNumber`, `Notation`, `SUFFIXES`                     | Game suffixes `k` … `nvdc` (1e60; table in `@aiom/data`) and scientific. `formatNumber(12475)` → `12.5k`.                                               |
+| `round`       | `roundHalfUp`                                                             | The game's `floor(x + 0.5)`.                                                                                                                            |
+| `cost`        | `CostSpec`, `costTable`, `costAt`, `cumulativeCost`, `maxAffordableLevel` | Upgrade cost series: exponential / linear / formula scaling, per-resource bases, cost / resource / scaling overrides, `startingLevelOffset`, `maxCost`. |
+| `piecewise`   | `parsePiecewise`, `piecewiseAt`, `Piecewise`                              | The wiki's `i:v`, `i:a:b`, `i:a:r:o`, `i:` index encoding (card costs and odds).                                                                        |
+| `stat`        | `StatEffect`, `StatSource`, `effectAt`, `statTotal`                       | Stat sources (add / multiply / set) and their total: `(base + Σ add) × Π groups (1 + Σ bonus) × Π ungrouped`, first `set` wins.                         |
+| `requirement` | `Requirement`, `requirementMet`                                           | Criteria keyed by menu + id (`=` `!=` `>` `>=` `<` `<=`, `75%` → 75) folded with `AND` / `OR` / `XOR`.                                                  |
 
 ### Cost rounding
 
@@ -24,3 +27,12 @@ numbers at higher levels:
 
 Levels in a spec are the levels the wiki shows. A row's cost is the price of buying that level
 from the one below. `cumulativeCost(spec, from, to)` sums levels `from + 1 … to`.
+
+### Stat model
+
+`stat` follows the Module:StatSource code (rev 32016), not the work-in-progress model in its
+/doc and the Module:Cards / Module:Fishing callers (per-level gain lists, a `post` op). Callers
+resolve gain-list tiers into a `StatSource` themselves. Effects also take `times`, the wiki's
+`x` operator (`x1` at level 100 → ×100), which resolves to an ungrouped `multiply`. Its level
+is a count, so a count of 0 gives ×0; callers omit the effects of things the player does not own.
+A negative level or count gives no source.
