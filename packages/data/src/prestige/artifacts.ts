@@ -399,7 +399,14 @@ export const artifacts = [
     tier: 4,
     name: 'Bomb Damage Per Statue Owned',
     baseMaxLevel: 25,
-    effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.15 }],
+    effects: [
+      {
+        stat: 'Bomb Damage',
+        operation: 'multiply',
+        group: 'Prestige',
+        gain: 0.15,
+      },
+    ],
     per: 'Statue Owned',
     cost: {
       maxLevel: 52,
