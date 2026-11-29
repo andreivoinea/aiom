@@ -1,0 +1,51 @@
+import { expect, type Page, test } from '@playwright/test';
+
+/** A synthetic export; time 46000.5 is 2025-12-09 12:00. */
+const exportText = JSON.stringify({
+  version: 'v2.2.20',
+  time: 46000.5,
+  stats: { obelisk_level: 12, pickaxe_damage: 1500, brand_new_stat: 1 },
+});
+
+const importSection = (page: Page) =>
+  page.getByRole('main').getByRole('region', { name: 'Import game export' });
+
+/** Pastes `exportText` on /me and applies it from the summary. */
+const importExport = async (page: Page) => {
+  await page.goto('/me');
+  const importer = importSection(page);
+  await importer.getByLabel('Export text').fill(exportText);
+  const summary = importer.getByRole('group', { name: 'Export summary' });
+  await expect(summary).toContainText('v2.2.20');
+  await expect(summary).toContainText('2025-12-09 12:00');
+  await expect(summary).toContainText(
+    'Keys AIOM does not know (kept, not used) (1)',
+  );
+  await summary.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  await expect(summary).toHaveCount(0);
+};
+
+test('an imported export shows a summary first and is kept after a reload', async ({
+  page,
+}) => {
+  await importExport(page);
+  await page.reload();
+  await expect(importSection(page)).toContainText(
+    'Current export: v2.2.20, exported 2025-12-09 12:00.',
+  );
+});
+
+test('text that is not JSON shows an error and no summary', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const importer = importSection(page);
+  await importer.getByLabel('Export text').fill('{"version":');
+  await expect(importer.getByRole('alert')).toContainText('not valid JSON');
+  await expect(
+    importer.getByRole('group', { name: 'Export summary' }),
+  ).toHaveCount(0);
+});
