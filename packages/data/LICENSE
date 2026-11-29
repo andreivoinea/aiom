@@ -4,8 +4,8 @@ The game data in it is derived from the Idle Obelisk Miner Wiki
 (https://shminer.miraheze.org); the schema and support code is original to this
 project and shares the package's license for simplicity.
 
-The wiki's own content is licensed under CC BY-NC-SA 4.0 as well; this package
-uses the same license as required by its ShareAlike term.
+The wiki's own content is licensed under CC BY-NC-SA 4.0 as well; the game data
+adapted from it is shared under that license, as its ShareAlike term requires.
 
   Summary:    https://creativecommons.org/licenses/by-nc-sa/4.0/
   Legal code: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
