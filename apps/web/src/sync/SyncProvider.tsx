@@ -18,8 +18,16 @@ export function SyncProvider(props: ParentProps) {
       ),
     debounceMs: DEBOUNCE_MS,
   });
+  // Mobile browsers freeze or close hidden tabs: edits waiting for the debounce go out now.
+  const onHidden = () => {
+    if (document.visibilityState === 'hidden') session.flush();
+  };
+  document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('pagehide', session.flush);
   // A remount (e.g. hot reload) must not leave a second auth listener and sync running.
   onCleanup(() => {
+    document.removeEventListener('visibilitychange', onHidden);
+    window.removeEventListener('pagehide', session.flush);
     session.dispose();
   });
   return <SyncContext value={session}>{props.children}</SyncContext>;

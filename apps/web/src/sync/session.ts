@@ -6,7 +6,12 @@ import {
 } from '../user/storage';
 import type { Account, SyncAdapter } from './adapter';
 import type { FirebaseConfig } from './config';
-import { startSync, type SyncedStore, type SyncStatus } from './sync';
+import {
+  startSync,
+  type SyncedStore,
+  type SyncHandle,
+  type SyncStatus,
+} from './sync';
 
 export type SyncState =
   /** Firebase is not configured: local-only. */
@@ -41,6 +46,8 @@ export interface SessionOptions {
 }
 
 export interface Session extends Sync {
+  /** Writes an edit still waiting for the debounce now: the page is being hidden or closed. */
+  readonly flush: () => void;
   /** Stops listening to auth and stops sync: the provider unmounts. */
   readonly dispose: () => void;
 }
@@ -56,14 +63,14 @@ export const createSession = (options: SessionOptions): Session => {
       : { kind: resume ? 'connecting' : 'signed-out' },
   );
   let cloud: Promise<SyncAdapter> | undefined;
-  let stop: (() => void) | undefined;
+  let sync: SyncHandle | undefined;
   let stopAuth: (() => void) | undefined;
   let disposed = false;
   let signingIn = false;
 
   const onAuthChange = (adapter: SyncAdapter) => (account: Account | null) => {
-    stop?.();
-    stop = undefined;
+    sync?.stop();
+    sync = undefined;
     if (account === null) {
       saveSignedIn(storage, false);
       // Keep a sign-in error on screen; this event can arrive after it.
@@ -77,7 +84,7 @@ export const createSession = (options: SessionOptions): Session => {
     // Before sync starts: a reload restores this session even if sync never finishes.
     saveSignedIn(storage, true);
     show('connecting');
-    stop = startSync(adapter, account.uid, user, {
+    sync = startSync(adapter, account.uid, user, {
       onStatus: show,
       debounceMs: options.debounceMs,
     });
@@ -125,19 +132,22 @@ export const createSession = (options: SessionOptions): Session => {
         );
     },
     signOut: () => {
-      stop?.();
-      stop = undefined;
+      sync?.stop();
+      sync = undefined;
       // The doc keeps its owner: signing back in to the same account is last-write-wins.
       saveSignedIn(storage, false);
       setState({ kind: config === undefined ? 'off' : 'signed-out' });
       void cloud?.then((adapter) => adapter.signOut()).catch(() => undefined);
     },
+    flush: () => {
+      sync?.flush();
+    },
     dispose: () => {
       disposed = true;
       stopAuth?.();
       stopAuth = undefined;
-      stop?.();
-      stop = undefined;
+      sync?.stop();
+      sync = undefined;
     },
   };
 };

@@ -18,13 +18,20 @@ export interface SyncOptions {
   readonly debounceMs: number;
 }
 
-/** Keeps the local doc and the account's remote doc in step until the returned stop is called. */
+export interface SyncHandle {
+  /** Writes an edit still waiting for the debounce now: the page is being hidden or closed. */
+  readonly flush: () => void;
+  /** Flushes, then stops listening. */
+  readonly stop: () => void;
+}
+
+/** Keeps the local doc and the account's remote doc in step until `stop` is called. */
 export const startSync = (
   cloud: Pick<SyncAdapter, 'watchDoc' | 'writeDoc'>,
   uid: string,
   local: SyncedStore,
   options: SyncOptions,
-): (() => void) => {
+): SyncHandle => {
   // Local edits are written only after a remote snapshot was reconciled; until then `decide` rules.
   let inStep = false;
   let stopped = false;
@@ -117,11 +124,17 @@ export const startSync = (
     timer = setTimeout(push, options.debounceMs);
   });
 
-  return () => {
-    stopped = true;
-    stopWatch();
-    stopLocal();
-    // Edits still waiting for the debounce go out now.
+  const flush = () => {
     if (timer !== undefined) push();
+  };
+
+  return {
+    flush,
+    stop: () => {
+      stopped = true;
+      stopWatch();
+      stopLocal();
+      flush();
+    },
   };
 };

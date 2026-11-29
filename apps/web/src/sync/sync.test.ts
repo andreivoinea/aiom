@@ -54,11 +54,11 @@ const start = (
   local: ReturnType<typeof localWith>,
 ) => {
   const statuses: SyncStatus[] = [];
-  const stop = startSync(cloud.adapter, ME, local, {
+  const sync = startSync(cloud.adapter, ME, local, {
     onStatus: (status) => statuses.push(status),
     debounceMs: DEBOUNCE,
   });
-  return { statuses, stop };
+  return { statuses, ...sync };
 };
 
 beforeEach(() => {
@@ -208,6 +208,18 @@ describe('startSync', () => {
     expect(cloud.writes).toEqual([]);
     expect(cloud.stored()).toEqual(remote);
     expect(statuses.at(-1)).toBe('unreadable');
+  });
+
+  it('flush writes an edit waiting for the debounce at once, and only once', async () => {
+    const cloud = fakeCloud(monday);
+    const local = localWith(monday);
+    const { flush } = start(cloud, local);
+    cloud.serverSends();
+    local.update((d) => withToolEnabled(d, 'before-hiding', true));
+    flush();
+    expect(cloud.stored()).toEqual(local.current());
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toHaveLength(1);
   });
 
   it('stopping writes pending edits and stops listening', async () => {
