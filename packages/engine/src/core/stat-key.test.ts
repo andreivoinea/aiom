@@ -143,6 +143,20 @@ describe('resolveStat', () => {
     // A skill node writes Tick Speed in seconds: no transform outside Drones.
     expect(resolveStat('Tick Speed', 'skill-tree')?.transform).toBeUndefined();
   });
+
+  it('keeps the two freebie relic chest rolls apart', () => {
+    // Stats/Misc-Unlisted rev 31582: the first roll (base 10%, skills) and an independent bonus
+    // roll (Capitalist Bundle, Relic Chest misc card).
+    expect(resolveStat('Freebie Relic Chance', 'store')?.key).toBe(
+      'freebie_relic_chance',
+    );
+    expect(resolveStat('Freebie Bonus Relic Chance', 'store')?.key).toBe(
+      'freebie_bonus_relic_chance',
+    );
+    expect(resolveStat('Extra Relic Chest Chance', 'cards')?.key).toBe(
+      'freebie_bonus_relic_chance',
+    );
+  });
 });
 
 const only = <T>(list: readonly T[] | undefined): T => {

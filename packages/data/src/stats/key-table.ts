@@ -861,6 +861,12 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Banked Freebies',
     'Freebie Banked Cap',
   ],
+  freebie_bonus_relic_chance: [
+    'Freebie Bonus Relic Chest Chance',
+    'chance',
+    'Extra Relic Chest Chance',
+    'Freebie Bonus Relic Chance',
+  ],
   freebie_cooldown_seconds: [
     'Freebie Cooldown Seconds',
     'flat',
@@ -887,11 +893,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Freebie Instant Refresh',
     'Instant Refresh Chance',
   ],
-  freebie_relic_chance: [
-    'Freebie Relic Chance',
-    'chance',
-    'Freebie Bonus Relic Chance',
-  ],
+  freebie_relic_chance: ['Freebie Relic Chance', 'chance'],
   frogger_autofire_interval_seconds: ['Frogger Autofire Interval', 'flat'],
   frogger_bomb_amount: ['Frogger Bomb Amount', 'flat'],
   frogger_drone_grade_cap: [
@@ -1732,6 +1734,4 @@ export const statKeyUnknown: readonly string[] = [
   'archaeology|Legendary Vein Cap',
   // Zeus idol "+1"; a rarity, not a pet
   'archaeology|Mythic Pet Cap',
-  // Relic misc card: Stats/Misc-Unlisted has two freebie relic chest chances (first and bonus); PR #2 has one freebie_relic_chance
-  'cards|Extra Relic Chest Chance',
 ];
