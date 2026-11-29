@@ -182,11 +182,11 @@ export const pickaxeStatListings = [
         menu: 'Upgrades',
         stacking: 'multiply',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_PickaxeAttackSpeed_1'] },
           {
-            refs: ['Upgrades#Upgrades_W1_PickaxeAttackSpeed_2'],
+            refs: ['Upgrades#Upgrades_W1_PickaxeAttackSpeed_1'],
             stacking: 'add',
           },
+          { refs: ['Upgrades#Upgrades_W1_PickaxeAttackSpeed_2'] },
         ],
       },
     ],
@@ -197,12 +197,7 @@ export const pickaxeStatListings = [
       {
         menu: 'Prestige',
         stacking: 'multiply',
-        sources: [
-          {
-            refs: ['Prestige#Artifacts_T1_PickaxeRadius'],
-            stacking: 'multiply',
-          },
-        ],
+        sources: [{ refs: ['Prestige#Artifacts_T1_PickaxeRadius'] }],
       },
       {
         menu: 'Items',
@@ -217,12 +212,7 @@ export const pickaxeStatListings = [
       {
         menu: 'Upgrades',
         stacking: 'multiply',
-        sources: [
-          {
-            refs: ['Upgrades#Upgrades_W1_PickaxeRadius'],
-            stacking: 'multiply',
-          },
-        ],
+        sources: [{ refs: ['Upgrades#Upgrades_W1_PickaxeRadius'] }],
       },
     ],
   },
@@ -233,8 +223,8 @@ export const pickaxeStatListings = [
         menu: 'Items',
         stacking: 'multiply',
         sources: [
-          { refs: ['Items#Apple'] },
-          { refs: ['Items#JuicyPlums'], stacking: 'add' },
+          { refs: ['Items#Apple'], stacking: 'add' },
+          { refs: ['Items#JuicyPlums'] },
         ],
       },
       {
@@ -248,16 +238,13 @@ export const pickaxeStatListings = [
         sources: [
           {
             refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_1'],
-            stacking: 'multiply',
+            stacking: 'add',
           },
           {
             refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_2'],
             stacking: 'add',
           },
-          {
-            refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'],
-            stacking: 'add',
-          },
+          { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'] },
         ],
       },
     ],
@@ -269,8 +256,8 @@ export const pickaxeStatListings = [
         menu: 'Items',
         stacking: 'multiply',
         sources: [
-          { refs: ['Items#Pike'] },
-          { refs: ['Items#JuicyPlums'], stacking: 'add' },
+          { refs: ['Items#Pike'], stacking: 'add' },
+          { refs: ['Items#JuicyPlums'] },
         ],
       },
       {
@@ -287,23 +274,15 @@ export const pickaxeStatListings = [
         sources: [
           {
             refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_1'],
-            stacking: 'multiply',
-          },
-          {
-            refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_2'],
             stacking: 'add',
           },
+          { refs: ['Upgrades#Upgrades_W1_PickaxeCritDamage_2'] },
         ],
       },
       {
         menu: 'Contracts',
         stacking: 'multiply',
-        sources: [
-          {
-            refs: ['Contracts#Upgrades_W1_PickaxeCritDamage'],
-            stacking: 'multiply',
-          },
-        ],
+        sources: [{ refs: ['Contracts#Upgrades_W1_PickaxeCritDamage'] }],
       },
     ],
   },

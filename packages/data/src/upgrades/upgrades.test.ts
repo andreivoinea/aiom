@@ -72,4 +72,18 @@ describe('world upgrades', () => {
     expect(used.filter((r) => !known.has(r))).toEqual([]);
     expect(pickaxeStatListings).toHaveLength(11);
   });
+
+  it('reads a leading + on Stats/Pickaxe as a join, not as a multiplier', () => {
+    // Stats/Pickaxe rev 29802, Pickaxe Crit Chance › Upgrades: Copper + Tin × +2% / + Gold Coin
+    // × +2% / + Halium × +2%. The × inside a line is a per-level value, not stacking.
+    const listings: readonly StatListing[] = pickaxeStatListings;
+    const upgrades = listings
+      .find((l) => l.stat === 'Pickaxe Crit Chance')
+      ?.menus.find((m) => m.menu === 'Upgrades')?.sources;
+    expect(upgrades).toEqual([
+      { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_1'], stacking: 'add' },
+      { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_2'], stacking: 'add' },
+      { refs: ['Upgrades#Upgrades_W1_PickaxeCritChance_3'] },
+    ]);
+  });
 });
