@@ -5,8 +5,10 @@ import {
   loadLocal,
   type LocalRecord,
   probeStorage,
+  type ReplaceReason,
   saveLocal,
   type KeyValueStore,
+  upgradeBackups,
 } from './storage';
 import { nextUpdatedAt, type UserDoc } from './userDoc';
 
@@ -35,8 +37,8 @@ export interface UserStore {
   readonly synced: () => boolean;
   /**
    * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped and
-   * not reported to `onUpdate`. With `backup`, the doc it replaces is copied aside first; when
-   * that copy fails, storage is left as it is and the session goes on in memory (`kept`).
+   * not reported to `onUpdate`. With `backup`, the doc it replaces is first added to the backups;
+   * when that fails, storage is left as it is and the session goes on in memory (`kept`).
    */
   readonly replace: (doc: UserDoc, owner: string, backup: boolean) => void;
   /** Makes the doc `owner`'s without changing it, before its first upload. */
@@ -44,6 +46,11 @@ export interface UserStore {
   /** Calls `listener` after every `update` that changed the doc. Returns an unsubscribe. */
   readonly onUpdate: (listener: () => void) => () => void;
 }
+
+const reasonFor = (from: string | null, to: string): ReplaceReason => {
+  if (from === null) return 'first-sign-in';
+  return from === to ? 'newer-remote' : 'other-account';
+};
 
 const startState = (
   storage: KeyValueStore | undefined,
@@ -61,6 +68,7 @@ export const createUserStore = (
   const loaded = loadLocal(storage);
   // Saved data that could not be copied aside is never written over: this session stays in memory.
   let target = loaded === undefined ? undefined : storage;
+  if (target !== undefined) upgradeBackups(target);
   // The latest record as plain data: store reads can lag behind writes until Solid flushes.
   let record = loaded ?? emptyRecord();
   const [doc, setDoc] = createStore<UserDoc>(record.doc);
@@ -97,7 +105,7 @@ export const createUserStore = (
       if (
         backup &&
         target !== undefined &&
-        !backupLocal(target, record, now())
+        !backupLocal(target, record, reasonFor(record.owner, owner), now())
       ) {
         target = undefined;
         setSaving('kept');

@@ -200,17 +200,20 @@ describe('replace and claim', () => {
     });
   });
 
-  it('replace with backup copies the replaced doc and its owner aside first', () => {
+  it('replace with backup copies the replaced doc, its owner and why aside first', () => {
     const storage = recordingStorage(savedEntries);
     const user = createUserStore(storage, now);
     storage.keys.length = 0;
     user.replace(cloud, 'uid-1', true);
     expect(storage.keys).toEqual([REPLACED_KEY, STORAGE_KEY]);
-    expect(stored(storage, REPLACED_KEY)).toEqual({
-      owner: null,
-      doc: saved,
-      replacedAt: now().toISOString(),
-    });
+    expect(stored(storage, REPLACED_KEY)).toEqual([
+      {
+        owner: null,
+        replacedAt: now().toISOString(),
+        reason: 'first-sign-in',
+        doc: saved,
+      },
+    ]);
   });
 
   it('when the copy fails, storage is left as it is and the session goes on in memory', () => {
@@ -232,6 +235,19 @@ describe('replace and claim', () => {
     expect(storage.map.get(STORAGE_KEY)).toBe(JSON.stringify(saved));
     expect(user.saving()).toBe('kept');
     expect(user.doc.enabledTools).toEqual(['cloud', 'a']);
+  });
+
+  it('turns the single backup of a version before the list into a list at startup', () => {
+    const single = {
+      owner: 'uid-1',
+      doc: saved,
+      replacedAt: '2026-11-01T12:00:00.000Z',
+    };
+    const storage = memoryStorage({ [REPLACED_KEY]: JSON.stringify(single) });
+    createUserStore(storage, now);
+    expect(stored(storage, REPLACED_KEY)).toEqual([
+      { ...single, reason: 'unknown' },
+    ]);
   });
 
   it("claim makes the doc an account's without changing it", () => {

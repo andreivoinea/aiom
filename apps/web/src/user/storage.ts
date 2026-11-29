@@ -110,24 +110,79 @@ export const saveLocal = (
 ): boolean =>
   storage !== undefined && write(storage, STORAGE_KEY, JSON.stringify(record));
 
-/** The latest local doc that sync replaced, with its owner and when. One slot. */
+/**
+ * The local docs sync replaced, newest first, so a later replacement never pushes out the only
+ * copy of earlier data.
+ */
 export const REPLACED_KEY = 'aiom.user.replaced';
+export const MAX_BACKUPS = 5;
 
-/** False when the copy failed: the doc must then not be replaced in storage. */
+/** Why sync replaced a local doc. `unknown`: the one backup a version before the list kept. */
+export type ReplaceReason =
+  /** A never-synced doc met an account that has data. */
+  | 'first-sign-in'
+  /** The doc belonged to another account. */
+  | 'other-account'
+  /** The account's doc was newer (or tied). */
+  | 'newer-remote'
+  | 'unknown';
+
+/** Entries are kept as they are: a newer version may add fields. */
+const Backups = Schema.Array(Schema.Unknown);
+/** What versions before the list kept under `REPLACED_KEY`: one backup, no reason. */
+const SingleBackup = Schema.Struct({
+  owner: Schema.NullOr(Schema.String),
+  doc: Schema.Unknown,
+  replacedAt: Schema.String,
+});
+
+/** `undefined` when the saved value is not a list: it must not be written over. */
+const readBackups = (
+  storage: KeyValueStore,
+): readonly unknown[] | undefined => {
+  const raw = read(storage, REPLACED_KEY);
+  if (raw === null) return [];
+  return Result.getOrUndefined(
+    Schema.decodeUnknownResult(Backups)(parseJson(raw)),
+  );
+};
+
+/** Turns the one backup a version before the list kept into a list of one. Run at startup. */
+export const upgradeBackups = (storage: KeyValueStore): void => {
+  const raw = read(storage, REPLACED_KEY);
+  if (raw === null) return;
+  const single = Result.getOrUndefined(
+    Schema.decodeUnknownResult(SingleBackup)(parseJson(raw)),
+  );
+  if (single !== undefined)
+    write(
+      storage,
+      REPLACED_KEY,
+      JSON.stringify([{ ...single, reason: 'unknown' }]),
+    );
+};
+
+/** Adds `record` as the newest backup. False when that failed: the doc must then not be replaced. */
 export const backupLocal = (
   storage: KeyValueStore,
   record: LocalRecord,
+  reason: ReplaceReason,
   at: Date,
-): boolean =>
-  write(
+): boolean => {
+  const kept = readBackups(storage);
+  if (kept === undefined) return false;
+  const entry = {
+    owner: record.owner,
+    replacedAt: at.toISOString(),
+    reason,
+    doc: record.doc,
+  };
+  return write(
     storage,
     REPLACED_KEY,
-    JSON.stringify({
-      owner: record.owner,
-      doc: record.doc,
-      replacedAt: at.toISOString(),
-    }),
+    JSON.stringify([entry, ...kept].slice(0, MAX_BACKUPS)),
   );
+};
 
 /**
  * Set while this browser is signed in, apart from the doc's owner: a reload restores the session

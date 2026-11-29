@@ -88,10 +88,9 @@ describe('startSync', () => {
     cloud.serverSends();
     expect(local.current()).toEqual(monday);
     expect(cloud.writes).toEqual([]);
-    expect(stored(storage, REPLACED_KEY)).toMatchObject({
-      owner: null,
-      doc: tuesday,
-    });
+    expect(stored(storage, REPLACED_KEY)).toMatchObject([
+      { owner: null, doc: tuesday },
+    ]);
   });
 
   it('pulls a newer remote doc without writing', () => {
@@ -308,10 +307,9 @@ describe('startSync and the owner of the local doc', () => {
     await vi.runAllTimersAsync();
     expect(cloud.writes.map((w) => w.enabledTools)).toEqual([['new']]);
     expect(local.owner()).toBe(ME);
-    expect(stored(storage, REPLACED_KEY)).toMatchObject({
-      owner: 'uid-2',
-      doc: tuesday,
-    });
+    expect(stored(storage, REPLACED_KEY)).toMatchObject([
+      { owner: 'uid-2', doc: tuesday },
+    ]);
   });
 
   it("a second account with data replaces the first account's doc, which is backed up", () => {
@@ -322,10 +320,9 @@ describe('startSync and the owner of the local doc', () => {
     cloud.serverSends();
     expect(local.current()).toEqual(monday);
     expect(cloud.writes).toEqual([]);
-    expect(stored(storage, REPLACED_KEY)).toMatchObject({
-      owner: 'uid-2',
-      doc: tuesday,
-    });
+    expect(stored(storage, REPLACED_KEY)).toMatchObject([
+      { owner: 'uid-2', doc: tuesday },
+    ]);
   });
 
   it('signing back in to the same account keeps edits made while signed out', async () => {
@@ -349,7 +346,7 @@ describe('startSync and the owner of the local doc', () => {
     await vi.runAllTimersAsync();
     cloud.anotherDeviceWrites(later);
     expect(local.current()).toEqual(later);
-    expect(stored(storage, REPLACED_KEY)).toMatchObject({ doc: tuesday });
+    expect(stored(storage, REPLACED_KEY)).toMatchObject([{ doc: tuesday }]);
   });
 });
 
@@ -382,9 +379,9 @@ describe('startSync with writes the server refuses', () => {
       expect(cloud.writes).toHaveLength(1);
       expect(cloud.stored()).toEqual(later);
       expect(local.current()).toEqual(later);
-      expect(stored(storage, REPLACED_KEY)).toMatchObject({
-        doc: { enabledTools: ['monday', 'offline'] },
-      });
+      expect(stored(storage, REPLACED_KEY)).toMatchObject([
+        { doc: { enabledTools: ['monday', 'offline'] } },
+      ]);
       expect(statuses.at(-1)).toBe('synced');
     },
   );

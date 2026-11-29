@@ -152,20 +152,47 @@ describe('saveLocal result', () => {
 });
 
 describe('backupLocal', () => {
-  it('keeps the doc, its owner and when it was replaced', () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 10, day, 8));
+
+  it('adds the doc, its owner, the reason and when, newest first', () => {
     const storage = memoryStorage();
-    expect(
-      backupLocal(storage, record, new Date('2026-11-02T08:00:00.000Z')),
-    ).toBe(true);
-    expect(JSON.parse(storage.map.get(REPLACED_KEY) ?? '')).toEqual({
-      owner: 'uid-1',
-      doc,
-      replacedAt: '2026-11-02T08:00:00.000Z',
-    });
+    expect(backupLocal(storage, record, 'newer-remote', at(1))).toBe(true);
+    expect(backupLocal(storage, empty, 'first-sign-in', at(2))).toBe(true);
+    expect(JSON.parse(storage.map.get(REPLACED_KEY) ?? '')).toEqual([
+      {
+        owner: null,
+        replacedAt: '2026-11-02T08:00:00.000Z',
+        reason: 'first-sign-in',
+        doc: emptyUserDoc(),
+      },
+      {
+        owner: 'uid-1',
+        replacedAt: '2026-11-01T08:00:00.000Z',
+        reason: 'newer-remote',
+        doc,
+      },
+    ]);
+  });
+
+  it('keeps the newest 5', () => {
+    const storage = memoryStorage();
+    for (const day of [1, 2, 3, 4, 5, 6])
+      backupLocal(storage, record, 'newer-remote', at(day));
+    expect(JSON.parse(storage.map.get(REPLACED_KEY) ?? '')).toMatchObject(
+      [6, 5, 4, 3, 2].map((day) => ({ replacedAt: at(day).toISOString() })),
+    );
+  });
+
+  it('is false, and writes nothing, over a saved value it cannot read', () => {
+    const storage = memoryStorage({ [REPLACED_KEY]: '{"owner":' });
+    expect(backupLocal(storage, record, 'newer-remote', at(1))).toBe(false);
+    expect(storage.map.get(REPLACED_KEY)).toBe('{"owner":');
   });
 
   it('is false when the write fails', () => {
-    expect(backupLocal(blockedStorage, emptyRecord(), new Date())).toBe(false);
+    expect(
+      backupLocal(blockedStorage, emptyRecord(), 'first-sign-in', new Date()),
+    ).toBe(false);
   });
 });
 
