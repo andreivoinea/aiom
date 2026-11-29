@@ -251,16 +251,20 @@ const checkManual = (manual: Profile['manual']) => {
   return { valid, issues };
 };
 
-const quarantineIssues = (quarantined: Readonly<Record<string, string>>) =>
-  Object.entries(quarantined).map(([id, text]) => ({
-    path: `quarantinedManual.${id}`,
-    message: capLength(
-      `Kept as JSON text and not used (not a number, boolean or string): ${text}`,
-    ),
-  }));
+/** `moved`: ids `decodeProfile` just moved out of `manual`. Only their issue says why. */
+const quarantineIssues = (
+  quarantined: Readonly<Record<string, string>>,
+  moved: ReadonlySet<string>,
+) =>
+  Object.entries(quarantined).map(([id, text]) => {
+    const why = moved.has(id) ? ' (not a number, boolean or string)' : '';
+    return {
+      path: `quarantinedManual.${id}`,
+      message: capLength(`Kept as JSON text and not used${why}: ${text}`),
+    };
+  });
 
-/** Derives the view of a stored profile with this version's registry. */
-export const loadProfile = (stored: Profile): LoadedProfile => {
+const load = (stored: Profile, moved: ReadonlySet<string>): LoadedProfile => {
   const parsed =
     stored.export === undefined ? undefined : readExport(stored.export.text);
   const exported =
@@ -275,10 +279,14 @@ export const loadProfile = (stored: Profile): LoadedProfile => {
         ? exportIssues(parsed.failure)
         : []),
       ...checkManual(stored.manual).issues,
-      ...quarantineIssues(stored.quarantinedManual ?? {}),
+      ...quarantineIssues(stored.quarantinedManual ?? {}, moved),
     ],
   };
 };
+
+/** Derives the view of a stored profile with this version's registry. */
+export const loadProfile = (stored: Profile): LoadedProfile =>
+  load(stored, new Set());
 
 /** JSON holds these exactly; `JSON.stringify` writes others as `null` or leaves them out. */
 const fitsJson = (value: unknown): boolean =>
@@ -350,6 +358,7 @@ const sortManual = ({
   const entries = Object.entries(saved.manual);
   // A Map keeps a "__proto__" id as plain data.
   const quarantined = new Map<string, string>();
+  const moved = new Set<string>();
   const issues: Issue[] = [];
   for (const [id, value] of Object.entries(savedQuarantined ?? {})) {
     const path = `quarantinedManual.${id}`;
@@ -370,10 +379,13 @@ const sortManual = ({
     const text = exactJson(value);
     if (text === undefined) issues.push(droppedIssue(`manual.${id}`, value));
     else if (isKept(quarantined, id, text)) continue;
-    else if (!quarantined.has(id)) quarantined.set(id, text);
-    else {
+    else if (!quarantined.has(id)) {
+      quarantined.set(id, text);
+      moved.add(id);
+    } else {
       const free = freeId(quarantined, saved.manual, id);
       quarantined.set(free, text);
+      moved.add(free);
       const message = `Kept as quarantinedManual.${free}: quarantinedManual.${id} holds another value`;
       issues.push({ path: `manual.${id}`, message: capLength(message) });
     }
@@ -390,7 +402,7 @@ const sortManual = ({
       ? {}
       : { quarantinedManual: Object.fromEntries(quarantined) }),
   };
-  return { profile, issues };
+  return { profile, issues, moved };
 };
 
 const decodeSaved = Schema.decodeUnknownEffect(SavedProfile);
@@ -411,8 +423,8 @@ export const decodeProfile = (
       });
     }),
     Effect.map((saved) => {
-      const { profile, issues } = sortManual(saved);
-      const loaded = loadProfile(profile);
+      const { profile, issues, moved } = sortManual(saved);
+      const loaded = load(profile, moved);
       return { ...loaded, issues: [...loaded.issues, ...issues] };
     }),
   );

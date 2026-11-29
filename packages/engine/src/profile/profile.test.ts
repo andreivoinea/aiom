@@ -542,6 +542,28 @@ describe('decodeProfile', () => {
     });
   });
 
+  it('gives the type error once, then reports a quarantined value as kept', () => {
+    const loaded = Effect.runSync(
+      decodeProfile({
+        ...emptyProfile(t0),
+        quarantinedManual: { orion_cap: 7 },
+      }),
+    );
+    expect(loaded.issues).toContainEqual({
+      path: 'quarantinedManual.orion_cap',
+      message: 'Expected a string; kept as its JSON text',
+    });
+    const reloaded = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(loaded.stored))),
+    );
+    expect(reloaded.issues).toEqual([
+      {
+        path: 'quarantinedManual.orion_cap',
+        message: 'Kept as JSON text and not used: 7',
+      },
+    ]);
+  });
+
   it('drops manual values JSON cannot store and says so', () => {
     const json =
       '{"schemaVersion":1,"updatedAt":"2026-11-01T10:00:00.000Z",' +
