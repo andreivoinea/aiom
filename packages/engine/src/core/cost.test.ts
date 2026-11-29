@@ -434,6 +434,20 @@ describe('budgets and ranges', () => {
     expect(maxAffordableLevel(bombDamage, 41, budget(price - 1))).toBe(41);
   });
 
+  it('gives fractional rounded totals the float tolerance', () => {
+    // A fractional maxCost caps a floored series below 1: three 0.1 charges sum to
+    // 0.30000000000000004, which an exact comparison refuses on a budget of 0.3.
+    const capped = decode({
+      maxLevel: 3,
+      resources: [{ resource: 'Gems', base: 1 }],
+      scaling: { type: 'exponential', scaling: 1 },
+      rounding: 'floor',
+      maxCost: 0.1,
+    });
+    expect(maxAffordableLevel(capped, 0, { Gems: 0.3 })).toBe(3);
+    expect(maxAffordableLevel(capped, 0, { Gems: 0.299 })).toBe(2);
+  });
+
   it('rejects non-finite budget entries', () => {
     const budget = {
       'Topaz Bar': 1e9,
@@ -528,6 +542,21 @@ describe('CostSpec decoding', () => {
     expect(() => decode({ ...constant, maxLevel: 1_000_000_000 })).toThrow(
       /at most 10000/,
     );
+  });
+
+  it('reports the span before the generated amounts', () => {
+    // Level 3 costs −1, but the span error must come first. 10,001 rows stay cheap if the order
+    // ever flips, so this fails on the amount message instead of running out of memory.
+    const negative = {
+      ...valid,
+      maxLevel: 10_001,
+      resources: [{ resource: 'Gems', base: 1 }],
+      scaling: { type: 'linear', scaling: -1 },
+    };
+    expect(() => decode({ ...negative, maxLevel: 3 })).toThrow(
+      /finite and at least 0/,
+    );
+    expect(() => decode(negative)).toThrow(/at most 10000/);
   });
 
   it.each([
