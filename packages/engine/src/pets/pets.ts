@@ -23,8 +23,9 @@ export function petLevelUpOdds(levelUpOdds: number, newLevel: number): number {
 }
 
 /**
- * Quest XP of rank `rank`: xpBase × xpScaling^(rank − 1), rounded down to a whole number and
- * then to the nearest multiple of 5 (Module:PetLevelChance).
+ * Quest XP to go from rank `rank` to `rank + 1` (quests start at rank 1, so this is the article's
+ * rank-r row): xpBase × xpScaling^(rank − 1), rounded down to a whole number and then to the
+ * nearest multiple of 5 (Module:PetLevelChance).
  */
 export function petQuestRankXp(
   xpBase: number,

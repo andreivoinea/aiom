@@ -37,4 +37,12 @@ describe('petQuestRankXp', () => {
     expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 4)).toBe(2040);
     expect(() => petQuestRankXp(25, 2, 0)).toThrow(RangeError);
   });
+
+  it('gives the XP from rank r to r + 1', () => {
+    // Pets rev 32896: "Quests start at rank 1", so the rank-1 row (Dwarf 350) is the first rank-up.
+    // A Dwarf quest at rank 3 needs its rank-3 row, 1,135 XP, to reach rank 4 (not 2,040).
+    const dwarf = quest('dwarf');
+    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 1)).toBe(350);
+    expect(petQuestRankXp(dwarf.xpBase, dwarf.xpScaling, 3)).toBe(1135);
+  });
 });
