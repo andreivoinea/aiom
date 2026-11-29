@@ -3,6 +3,12 @@ import { WikiEffect } from '../schema/effect';
 import { EntityId } from '../schema/id';
 import { Stacking } from '../schema/stat-listing';
 
+/**
+ * The game version that introduced a card or effect line, newer than its page's `gameVersion` tag
+ * (Pet Pet and Buns' Pet Quest Req line since 2.2.50). Older values are not stored (D36).
+ */
+const Since = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/));
+
 /** The 15 card categories (User:Painezor/Cards/data categories table). */
 export const CardCategory = Schema.Literals([
   'ore',
@@ -39,6 +45,7 @@ export const CardEffect = Schema.Struct({
    * Multi `8%`): a stacking hint for the stat registry (D32), not a different value.
    */
   stacking: Schema.optionalKey(Stacking),
+  since: Schema.optionalKey(Since),
 });
 export type CardEffect = typeof CardEffect.Type;
 
@@ -66,6 +73,7 @@ export const Card = Schema.Struct({
    */
   entity: Schema.optionalKey(EntityId),
   effects: Schema.NonEmptyArray(CardEffect),
+  since: Schema.optionalKey(Since),
 });
 export type Card = typeof Card.Type;
 

@@ -144,7 +144,7 @@ describe('cards', () => {
     // The article's Buns card is Pet Quest Req; the data page's older Pet Level Up Chance line
     // moved to the new Pet Pet card (D10).
     expect(card('buns_misc').effects).toEqual([
-      line('Pet Quest Req', -1, '%', -2, -4),
+      { ...line('Pet Quest Req', -1, '%', -2, -4), since: '2.2.50' },
     ]);
     expect(card('pet_pet_misc').effects).toEqual([
       line('Pet Level Up Chance', 1, '%', 2, 4),
@@ -152,6 +152,20 @@ describe('cards', () => {
     expect(card('blackened_basker_legendary_fish').effects).toEqual([
       line('Super Stonks Chance', 0.15, '%', 0.3, 0.6),
     ]);
+  });
+
+  it('marks what v2.2.50 introduced (D36, Update:V2.2.50 rev 30526)', () => {
+    // The Cards article is tagged 2.2.23; 2.2.50 gave Buns the new Pet Quest Req stat and added
+    // Pet Pet with Buns' old effect.
+    expect(card('buns_misc').effects.map((e) => e.since)).toEqual(['2.2.50']);
+    expect(
+      cards.filter((c) => c.since !== undefined).map((c) => [c.id, c.since]),
+    ).toEqual([['pet_pet_misc', '2.2.50']]);
+    expect(
+      cards
+        .filter((c) => c.effects.some((e) => e.since !== undefined))
+        .map((c) => c.id),
+    ).toEqual(['buns_misc']);
   });
 
   it('splits combined lines as the data page does', () => {
