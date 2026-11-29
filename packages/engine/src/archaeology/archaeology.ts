@@ -94,7 +94,12 @@ export function idolCost(owned: number): number {
       `owned ${String(owned)} must be a non-negative integer`,
     );
   }
-  if (owned >= idolCraftingCost.maxLevel) return idolCraftingCost.maxCost;
+  if (owned >= idolCraftingCost.maxLevel) {
+    if (idolCraftingCost.maxCost === undefined) {
+      throw new Error('idolCraftingCost has no maxCost');
+    }
+    return idolCraftingCost.maxCost;
+  }
   const [cost] = costAt(idolCraftingCost, owned + 1);
   if (cost === undefined) throw new Error('idolCraftingCost has no resource');
   return cost.amount;

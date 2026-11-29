@@ -22,7 +22,7 @@ export const arcanistDataSource = wikiSource(
 
 export const arcanistModuleSource = wikiSource('Module:Arcanist', 29765, null);
 
-export const essences = [
+export const essences: readonly Essence[] = [
   {
     id: 'soft_essence',
     sourceId: 'Soft Essence',
@@ -66,9 +66,9 @@ export const essences = [
       { debuff: 'Daze', chance: 2, duration: 5, modifier: 0.5 },
     ],
   },
-] as const satisfies readonly Essence[];
+];
 
-export const essenceUpgrades = [
+export const essenceUpgrades: readonly ArcanistUpgrade[] = [
   {
     id: 'essence_upgrade_0',
     sourceId: 'EssenceUpgrade0',
@@ -616,9 +616,9 @@ export const essenceUpgrades = [
       ],
     },
   },
-] as const satisfies readonly ArcanistUpgrade[];
+];
 
-export const runes = [
+export const runes: readonly Rune[] = [
   {
     id: 'ash_rune',
     sourceId: 'Ash Rune',
@@ -660,10 +660,10 @@ export const runes = [
       { resource: 'Drift Rune', amount: 25000 },
     ],
   },
-] as const satisfies readonly Rune[];
+];
 
 /** Effects and caps from Module:Arcanist. */
-export const altarUpgrades = [
+export const altarUpgrades: readonly AltarUpgrade[] = [
   {
     id: 'ash_capacity',
     rune: 'ash_rune',
@@ -822,18 +822,18 @@ export const altarUpgrades = [
       },
     ],
   },
-] as const satisfies readonly AltarUpgrade[];
+];
 
-export const orbs = [
+export const orbs: readonly Orb[] = [
   { id: 'white_orb', sourceId: 'White Orb' },
   { id: 'green_orb', sourceId: 'Green Orb' },
   { id: 'purple_orb', sourceId: 'Purple Orb' },
   { id: 'orange_orb', sourceId: 'Orange Orb' },
   { id: 'red_orb', sourceId: 'Red Orb' },
   { id: 'yellow_orb', sourceId: 'Yellow Orb' },
-] as const satisfies readonly Orb[];
+];
 
-export const spells = [
+export const spells: readonly Spell[] = [
   {
     id: 'runic_surge',
     sourceId: 'Runic Surge',
@@ -1058,18 +1058,18 @@ export const spells = [
       { resource: 'Drift Rune', amount: 10 },
     ],
   },
-] as const satisfies readonly Spell[];
+];
 
 /** Formula from the article; caps from Module:Arcanist. */
-export const spellScaling = {
+export const spellScaling: SpellScaling = {
   maxLevel: 50,
   maxPotency: 10,
   levelGain: 5,
   potencyGain: 5,
   levelUpBase: 50,
-} as const satisfies SpellScaling;
+};
 
-export const exchangeUpgrades = [
+export const exchangeUpgrades: readonly ArcanistUpgrade[] = [
   {
     id: 'exchange_upgrade_0',
     sourceId: 'ExchangeUpgrade0',
@@ -1579,13 +1579,13 @@ export const exchangeUpgrades = [
       ],
     },
   },
-] as const satisfies readonly ArcanistUpgrade[];
+];
 
-export const fishTradeCosts = [
+export const fishTradeCosts: readonly FishTradeCost[] = [
   {
     docks: ['lake', 'desert', 'tundra', 'ocean', 'nuclear', 'abyss'],
     fishPerTrade: 1000000000000,
   },
   { docks: ['cave', 'volcano', 'sky'], fishPerTrade: 500000000000 },
   { docks: ['solaris', 'galaxy'], fishPerTrade: 250000000000 },
-] as const satisfies readonly FishTradeCost[];
+];

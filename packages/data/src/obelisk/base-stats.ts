@@ -3,7 +3,7 @@
 import type { CostSpec } from '../schema/cost';
 import type { WikiSource } from '../schema/source';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Obelisk',
     revid: 32644,
@@ -11,7 +11,7 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: '2.2.23',
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /**
  * "Obelisk Base Armor" CostTable: base 5 (OB1 is half), OB2 28, ×2.8, from OB61 64.2oc and ×9.5.
@@ -19,7 +19,7 @@ export const sources = [
  * `obeliskBaseArmor` formula in `@aiom/engine`; this is the wiki table, rounded like the article
  * formula (the wiki renders it floored: OB4 219, not 220).
  */
-export const obeliskBaseArmorTable = {
+export const obeliskBaseArmorTable: CostSpec = {
   maxLevel: 75,
   resources: [
     {
@@ -37,13 +37,13 @@ export const obeliskBaseArmorTable = {
     scalingOverrides: [{ level: 61, scaling: 9.5 }],
   },
   rounding: 'round',
-} as const satisfies CostSpec;
+};
 
 /**
  * "Obelisk Base Health" CostTable: base 100k, ×2.8, from OB61 2.026dc and ×30. Calculators use
  * `obeliskBaseHealth` in `@aiom/engine`; this is the wiki table, rounded like the article formula.
  */
-export const obeliskBaseHealthTable = {
+export const obeliskBaseHealthTable: CostSpec = {
   maxLevel: 75,
   resources: [
     {
@@ -58,13 +58,10 @@ export const obeliskBaseHealthTable = {
     scalingOverrides: [{ level: 61, scaling: 30 }],
   },
   rounding: 'round',
-} as const satisfies CostSpec;
+};
 
 /** Fight duration (s) and cooldown between attempts (min) before any bonus. */
-export const obeliskFightBase = {
-  fightDurationSeconds: 30,
-  cooldownMinutes: 20,
-} as const satisfies {
+export const obeliskFightBase: {
   readonly fightDurationSeconds: number;
   readonly cooldownMinutes: number;
-};
+} = { fightDurationSeconds: 30, cooldownMinutes: 20 };

@@ -77,6 +77,7 @@ pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2
 - Do not copy prose. Extract numbers, tables, and formulas only, restructured into typed data. Never commit the raw wiki dump. One exception (owner decision, 2026-11-29): short functional in-game texts (names and requirement labels, e.g. challenge tasks, item names, stat names) may be stored as the game/wiki writes them, in `packages/data` with the usual source attribution. Flavour text and descriptions are never copied.
 - A formula is a pure function with typed inputs and a unit test that reproduces a value stated on the wiki.
 - Unknown or ambiguous values: leave them out and list them in the PR body. Never invent numbers.
+- Big data tables and objects are never `as const`: annotate them (`export const x: readonly T[] = [...]`, or a bare `satisfies`). Deep literal types make type-aware lint cost gigabytes. `as const` is fine for scalars, small id and `sources` lists, and the stat tables the engine maps to schemas.
 - Local wiki dump (outside git): `/home/t3agent/aiom-wiki/` — `raw/` (wikitext, `raw/index.json` maps titles to files), `inventory.md|json` (every table/formula), `player-stats.md` (export format), `work-packages.md`. Read it; never copy files or prose into the repo.
 
 ## Commits: Conventional Commits 1.0.0

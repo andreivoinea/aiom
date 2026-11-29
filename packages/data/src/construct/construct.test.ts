@@ -46,15 +46,15 @@ describe('construct data', () => {
 
   it('keeps stated bonuses (Construct rev 32710)', () => {
     const rhythm = statues[0];
-    expect(rhythm.exportKey).toBe('statue_0_set1');
-    expect(rhythm.designer).toBe('Xanz');
+    expect(rhythm?.exportKey).toBe('statue_0_set1');
+    expect(rhythm?.designer).toBe('Xanz');
     // "Pickaxe Damage 3x" is an ungrouped ×3.
-    expect(rhythm.bonuses.normal[0]).toEqual({
+    expect(rhythm?.bonuses.normal[0]).toEqual({
       effect: { stat: 'Pickaxe Damage', operation: 'multiply', gain: 2 },
     });
     // Comfort "All Damage +50% Per W4 Statue": its own factor on both damages (Stats/Bombs
     // rev 30608 `×`; User:Painezor/sandbox rev 24515 for Pickaxe Damage).
-    expect(statues[18].bonuses.normal.slice(0, 2)).toEqual([
+    expect(statues[18]?.bonuses.normal.slice(0, 2)).toEqual([
       {
         effect: { stat: 'Pickaxe Damage', operation: 'multiply', gain: 0.5 },
         per: 'W4 Statue',
@@ -89,7 +89,7 @@ describe('construct data', () => {
 
   it('has 9 cost rows per world and state (World 4: normal, gilded)', () => {
     expect(statueCosts).toHaveLength(72);
-    expect(statueCosts[0].costs).toEqual([
+    expect(statueCosts[0]?.costs).toEqual([
       { resource: 'Stone Vein', amount: 500 },
       { resource: 'Runite Bar', amount: 10_000_000 },
       { resource: 'Gems', amount: 300 },
@@ -123,11 +123,11 @@ describe('construct data', () => {
     );
     expect(veinUnlockResearch).toHaveLength(21);
     // Construct marks its 75k / 75k outdated; User:Painezor/Veins/data rev 29614 wins (D27).
-    expect(veinUnlockResearch[0].costs).toEqual([
+    expect(veinUnlockResearch[0]?.costs).toEqual([
       { resource: 'Adamant Bar', amount: 7_500_000 },
       { resource: 'Runite Bar', amount: 7_500_000 },
     ]);
-    expect(monuments[2].costs[0]).toEqual({ resource: 'Gems', amount: 1e6 });
+    expect(monuments[2]?.costs[0]).toEqual({ resource: 'Gems', amount: 1e6 });
   });
 
   it('names every research row by its vein id from the floors package', () => {
@@ -172,18 +172,18 @@ describe('construct data', () => {
     expect(veinSpawnResearch.map((r) => r.sourceId)).toEqual(
       veinSpawnResearch.map((r) => `${key(r.vein)}2x`),
     );
-    expect(veinUnlockResearch[0].sourceId).toBe('StoneVeinResearch');
-    expect(veinSpawnResearch[0].sourceId).toBe('StoneVein2x');
+    expect(veinUnlockResearch[0]?.sourceId).toBe('StoneVeinResearch');
+    expect(veinSpawnResearch[0]?.sourceId).toBe('StoneVein2x');
   });
 
   it('takes every World 1 vein unlock row from the data page (D27)', () => {
     // Construct's outdated table has Magma 425 + 925k / 925k; User:Painezor/Veins/data rev 29614.
-    expect(veinUnlockResearch[1].costs).toEqual([
+    expect(veinUnlockResearch[1]?.costs).toEqual([
       { resource: 'Stone Vein', amount: 1000 },
       { resource: 'Obsidian Bar', amount: 11_250_000 },
       { resource: 'Demonite Bar', amount: 11_250_000 },
     ]);
-    expect(veinUnlockResearch[5].costs).toEqual([
+    expect(veinUnlockResearch[5]?.costs).toEqual([
       { resource: 'Cloud Vein', amount: 5060 },
       { resource: 'Radion-73 Bar', amount: 56_650_000 },
       { resource: 'Cranium Bar', amount: 56_650_000 },

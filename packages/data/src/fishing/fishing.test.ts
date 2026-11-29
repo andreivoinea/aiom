@@ -166,7 +166,7 @@ describe('fishing spot checks', () => {
 
   it('takes notice values from the article', () => {
     // The data page has 1.20x; the article 1.25x (D10).
-    expect(noticeUpgrades[5].effects).toEqual([
+    expect(noticeUpgrades[5]?.effects).toEqual([
       { stat: 'Experience Gain', operator: '', value: 1.25, unit: 'x' },
     ]);
     expect(noticeDifficulties.map((d) => d.baseCostCap)).toEqual([
@@ -193,7 +193,7 @@ describe('fishing spot checks', () => {
   });
 
   it('reads tribute costs including the fish and the gems', () => {
-    expect(tributes[0].cost).toEqual([
+    expect(tributes[0]?.cost).toEqual([
       { resource: 'Aries', amount: 50e6 },
       { resource: 'Pinnaclite Bar', amount: 5e18 },
       { resource: 'Stone Vein', amount: 20e9 },

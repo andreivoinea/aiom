@@ -40,7 +40,8 @@ describe('stargazing cost data', () => {
 
   it('starts star levels at 2 and keeps the stated overrides', () => {
     // Stargazing rev 32700: Gemini from 150 at ×1.25, level 29 costs 352b.
-    const gemini = starCosts[2].cost;
+    const gemini = starCosts[2]?.cost;
+    if (gemini === undefined) throw new Error('no star costs');
     expect(amount(gemini, 2)).toBe(150);
     expect(amount(gemini, 29)).toBe(352e9);
     expect(() => costAt(gemini, 1)).toThrow(RangeError);

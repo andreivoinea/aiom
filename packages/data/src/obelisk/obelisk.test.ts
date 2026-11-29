@@ -39,32 +39,32 @@ describe('obelisk data', () => {
       ],
     });
     // OB4: "PP Gain 1.10x" is an ungrouped ×1.1 (Module:StatSource `Nx`).
-    expect(obeliskRewards[3].rewards[1]).toEqual({
+    expect(obeliskRewards[3]?.rewards[1]).toEqual({
       kind: 'stat',
       effect: { stat: 'Prestige Point Gain', operation: 'multiply', gain: 0.1 },
     });
     // OB20: "Ore Income 2x (4h)"; OB64: "10k Relic Chests"; OB75: 8.5m gems.
-    expect(obeliskRewards[19].rewards[1]).toEqual({
+    expect(obeliskRewards[19]?.rewards[1]).toEqual({
       kind: 'buff',
       buff: 'Ore Income 2x',
       hours: 4,
     });
-    expect(obeliskRewards[63].rewards[0]).toEqual({
+    expect(obeliskRewards[63]?.rewards[0]).toEqual({
       kind: 'item',
       item: 'Relic Chest',
       amount: 10_000,
     });
-    expect(obeliskRewards[74].gems).toBe(8_500_000);
+    expect(obeliskRewards[74]?.gems).toBe(8_500_000);
   });
 
   it('targets the stats the Stats pages list the rewards under', () => {
     // Stats/Fishing rev 30616: OB50 is a Drone Power Multiplier source; Stats/Arcanist rev
     // 30619: OB72 is a Spell Power Multi source.
-    expect(obeliskRewards[49].rewards[1]).toEqual({
+    expect(obeliskRewards[49]?.rewards[1]).toEqual({
       kind: 'stat',
       effect: { stat: 'Drone Multiplier', operation: 'multiply', gain: 0.05 },
     });
-    expect(obeliskRewards[71].rewards[1]).toEqual({
+    expect(obeliskRewards[71]?.rewards[1]).toEqual({
       kind: 'stat',
       effect: { stat: 'Spell Power Multi', operation: 'multiply', gain: 0.05 },
     });

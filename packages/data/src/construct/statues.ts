@@ -3,7 +3,7 @@
 import type { WikiSource } from '../schema/source';
 import type { Statue, StatueCost } from './schema';
 
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Construct',
     revid: 32710,
@@ -32,13 +32,13 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: null,
   },
-] as const satisfies readonly WikiSource[];
+];
 
 /**
  * The 27 statues (World 1, 3 and 4, nine each) with their bonuses per state. A state replaces the
  * previous one; World 4 statues cannot be platinized.
  */
-export const statues = [
+export const statues: readonly Statue[] = [
   {
     id: 'statue_of_rhythm',
     number: 1,
@@ -1430,13 +1430,13 @@ export const statues = [
       ],
     },
   },
-] as const satisfies readonly Statue[];
+];
 
 /**
  * Cost of the `number`-th statue built, gilded or platinized in a world (the statue itself is
  * random). Amounts as the wiki shows them (3–4 digits).
  */
-export const statueCosts = [
+export const statueCosts: readonly StatueCost[] = [
   {
     world: 1,
     state: 'normal',
@@ -2319,7 +2319,7 @@ export const statueCosts = [
       { resource: 'Gems', amount: 18000000 },
     ],
   },
-] as const satisfies readonly StatueCost[];
+];
 
 /** Obelisk level that unlocks platinizing World 1 statues. */
 export const platinizeUnlockObelisk = 35 as const satisfies number;

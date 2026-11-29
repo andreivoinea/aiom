@@ -110,14 +110,15 @@ describe('arcanist entity lists', () => {
     // Arcanist rev 32861: 4 mines to unlock, Arcanist/Essence Upgrade Costs rev 27164 prices 2.
     // The 4th, Chromatic, has no stats on the wiki, so it is left out rather than left dangling.
     const mines = essenceUpgrades[0];
-    expect(mines.unlocksEssences).toEqual([
+    expect(mines?.unlocksEssences).toEqual([
       'dense_essence',
       'jagged_essence',
       'necrotic_essence',
     ]);
     const essenceIds = new Set(essences.map((e) => e.id));
-    for (const id of mines.unlocksEssences) expect(essenceIds).toContain(id);
-    expect(essenceUpgradeCosts[0].cost.maxLevel).toBe(2);
+    for (const id of mines?.unlocksEssences ?? [])
+      expect(essenceIds).toContain(id);
+    expect(essenceUpgradeCosts[0]?.cost.maxLevel).toBe(2);
     const upgrades = [...essenceUpgrades.slice(1), ...exchangeUpgrades];
     const costs = [...essenceUpgradeCosts.slice(1), ...exchangeUpgradeCosts];
     upgrades.forEach((upgrade, i) => {
@@ -129,7 +130,7 @@ describe('arcanist entity lists', () => {
     const essenceIds = new Set(essences.map((e) => e.id));
     for (const rune of runes) expect(essenceIds).toContain(rune.essence);
     // Arcanist rev 32861: Rainbow Floor Multi needs 1 level of the upgrade before it.
-    expect(exchangeUpgrades[3].unlock.criteria).toEqual([
+    expect(exchangeUpgrades[3]?.unlock.criteria).toEqual([
       { criteriaId: 'ExchangeUpgrade2', operator: '>=', criterion: 1 },
     ]);
   });
