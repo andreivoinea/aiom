@@ -3,7 +3,10 @@ import {
   clearManual,
   ifManualIs,
   MANUAL_CHANGED,
+  manualValue,
+  readProfile,
   setManual,
+  statsOf,
   updateProfile,
 } from '../../user/profile';
 import type { UserStore } from '../../user/store';
@@ -12,10 +15,14 @@ import type { StatInput } from './statInput';
 /** A change the user asked for: set or clear the manual value. */
 export type StatChange = Exclude<StatInput, { kind: 'error' }>;
 
-/** The user's change, held back: the value in use changed elsewhere since their edit started. */
+/**
+ * The user's change, held back: the value in use changed elsewhere since their edit started.
+ * `saved` is that value when the prompt opened: the prompt shows it, and its buttons act on it.
+ */
 export interface Conflict {
   readonly kind: 'conflict';
   readonly mine: StatChange;
+  readonly saved: StatValue | undefined;
 }
 
 /** How a save went: done, refused with the reason, or held back for the user to choose. */
@@ -24,9 +31,15 @@ export type SaveResult =
   | { readonly kind: 'refused'; readonly message: string }
   | Conflict;
 
+type User = Pick<UserStore, 'update' | 'current'>;
+
+/** Stat `id`'s manual value in use in the latest doc, the one an update starts from. */
+const savedValue = (user: User, id: string) =>
+  manualValue(statsOf(readProfile(user.current().profile))?.[id]);
+
 /** Saves `change` to stat `id` unless its manual value in use is no longer `expected`. */
 export const saveStat = (
-  user: Pick<UserStore, 'update'>,
+  user: User,
   id: string,
   change: StatChange,
   expected: StatValue | undefined,
@@ -41,8 +54,24 @@ export const saveStat = (
   );
   if (refused === undefined) return { kind: 'done' };
   return refused === MANUAL_CHANGED
-    ? { kind: 'conflict', mine: change }
+    ? { kind: 'conflict', mine: change, saved: savedValue(user, id) }
     : { kind: 'refused', message: refused };
+};
+
+/**
+ * Settles `conflict`: Use mine (`mine`) or Keep saved (`saved`). Both act on the value the prompt
+ * shows: when another device saved a newer one since, nothing changes and it asks again.
+ */
+export const settleConflict = (
+  user: User,
+  id: string,
+  conflict: Conflict,
+  choice: 'mine' | 'saved',
+): SaveResult => {
+  if (choice === 'mine')
+    return saveStat(user, id, conflict.mine, conflict.saved);
+  const saved = savedValue(user, id);
+  return saved === conflict.saved ? { kind: 'done' } : { ...conflict, saved };
 };
 
 /** A press of a button or a pick in a select, checked against the value in use when it started. */

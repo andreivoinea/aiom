@@ -33,7 +33,9 @@ import {
 } from './statInput';
 import {
   type Conflict,
+  type SaveResult,
   saveStat,
+  settleConflict,
   type StatChange,
   trackPress,
 } from './statSave';
@@ -52,8 +54,10 @@ const sourceText: Record<EffectiveStat['source'] | 'invalid', string> = {
   invalid: 'invalid',
 };
 
+const valueText = (value: StatValue | undefined) =>
+  value === undefined ? 'not set' : formatStat(value);
 const changeText = (change: StatChange) =>
-  change.kind === 'set' ? formatStat(change.value) : 'not set';
+  valueText(change.kind === 'set' ? change.value : undefined);
 
 const byCategory = statCategories
   .map((category) => ({
@@ -122,13 +126,16 @@ function StatRow(props: {
     setDraft(undefined);
     base = undefined;
   };
-  /** Saves `change` unless the value in use is no longer `expected`: then the user chooses. */
-  const save = (change: StatChange, expected: StatValue | undefined) => {
-    const result = saveStat(user, props.definition.id, change, expected);
+  const show = (result: SaveResult) => {
     setConflict(result.kind === 'conflict' ? result : undefined);
     // An error shown before was about an earlier draft, not the one the prompt holds back.
     if (result.kind === 'conflict') setError(undefined);
     else edit(result.kind === 'refused' ? result.message : undefined);
+  };
+  /** Saves `change` unless the value in use is no longer `expected`: then the user chooses. */
+  const save = (change: StatChange, expected: StatValue | undefined) => {
+    const result = saveStat(user, props.definition.id, change, expected);
+    show(result);
     // A draft saved as Clear is pressed (focus leaves the field) is the user's own value.
     if (result.kind === 'done')
       press.saved(change.kind === 'set' ? change.value : undefined);
@@ -141,13 +148,13 @@ function StatRow(props: {
     }
     save(input, expected);
   };
-  /** Settles a conflict: `change` against the value in use now, or none to keep that value. */
-  const settle = (change?: StatChange) => {
-    if (change === undefined) {
-      setConflict(undefined);
-      edit(undefined);
-    } else save(change, inUse());
-    field?.focus();
+  const settle = (choice: 'mine' | 'saved') => {
+    const held = conflict();
+    if (held === undefined) return;
+    const result = settleConflict(user, props.definition.id, held, choice);
+    show(result);
+    // The prompt goes away: keep focus in this row. A prompt that asks again keeps it.
+    if (result.kind !== 'conflict') field?.focus();
   };
   /** Clears the unused value a note names. */
   const clear = ({ key, field: saved }: UnusedManual) => {
@@ -279,10 +286,7 @@ function StatRow(props: {
           >
             <p>
               {props.definition.label} {MANUAL_CHANGED}. Saved:{' '}
-              {props.stat.source === 'missing'
-                ? 'not set'
-                : formatStat(props.stat.value)}
-              . Yours: {changeText(held().mine)}.
+              {valueText(held().saved)}. Yours: {changeText(held().mine)}.
             </p>
             <div class="flex flex-wrap gap-2">
               <button
@@ -290,7 +294,7 @@ function StatRow(props: {
                 class={clearButton}
                 aria-label={`Keep saved ${props.definition.label}`}
                 onClick={() => {
-                  settle();
+                  settle('saved');
                 }}
               >
                 Keep saved
@@ -300,7 +304,7 @@ function StatRow(props: {
                 class={clearButton}
                 aria-label={`Use mine for ${props.definition.label}`}
                 onClick={() => {
-                  settle(held().mine);
+                  settle('mine');
                 }}
               >
                 Use mine
