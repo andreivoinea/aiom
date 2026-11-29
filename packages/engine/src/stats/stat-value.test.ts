@@ -190,6 +190,20 @@ describe('unresolved stats', () => {
     ]);
   });
 
+  it('leaves only the stats a statue feeds unresolved when its export value is unknown', () => {
+    // parseExport accepts statue_0_set1: 4 with a warning (D23); statueState knows 0 to 3.
+    const newer = Schema.decodeUnknownSync(ExportStats)({
+      ...owner,
+      [exportKey('statue_of_rhythm')]: 4,
+    });
+    expect(valueOf('bomb_cherry3x_chance', newer)).toBe(10.5);
+    expect(valueOf('vein_income_multi', newer)).toEqual(
+      expect.arrayContaining([
+        "statue_of_rhythm: the player's state has no level for it",
+      ]),
+    );
+  });
+
   it('needs a listing and every level the stat reads', () => {
     expect(valueOf('game_speed_multi', owner)).toEqual([
       'no Stats listing names game_speed_multi',

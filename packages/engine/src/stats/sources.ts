@@ -43,22 +43,30 @@ const lines = (
 ): SourceLine[] =>
   effects.map((effect) => ({ scope, menu, source, effect, level }));
 
+/** An export value `statueState` reads: 0 to 3. */
+const isStatueValue = (value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= 3;
+
 /**
  * Construct statues: each state's bonuses replace the previous state's, so only the current
  * state's lines count, once. A platinized statue that unlocks a golden bomb (`Golden Transmuter
  * Bomb`) counts the bomb's golden lines too: Stats/Bombs-Unlisted lists them under Construct.
- * Bonuses scaled `per` statue or skin owned are not counted yet (undefined level).
+ * Bonuses scaled `per` statue or skin owned are not counted yet (undefined level). A statue whose
+ * export value is missing, or one `parseExport` accepts but `statueState` doesn't know (a newer
+ * game's state, D23), has no level: only the stats it feeds are unresolved.
  */
 function statueLines(stats: ExportStats): SourceLine[] {
   const out: SourceLine[] = [];
   const exports = new Map<string, unknown>(Object.entries(stats));
   for (const statue of statues) {
     const exported = exports.get(statue.exportKey);
-    const state =
-      typeof exported === 'number' ? statueState(exported) : undefined;
+    const known = isStatueValue(exported);
+    const state = known ? statueState(exported) : undefined;
     for (const [tier, bonuses] of Object.entries(statue.bonuses)) {
-      const level =
-        typeof exported === 'number' ? (state === tier ? 1 : 0) : undefined;
+      const level = known ? (state === tier ? 1 : 0) : undefined;
       for (const bonus of bonuses) {
         if ('effect' in bonus) {
           const counted = bonus.per === undefined || level === 0;
