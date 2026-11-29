@@ -11,3 +11,4 @@ export * from './core/requirement';
 export * from './obelisk/base-stats';
 export * from './prestige/progression';
 export * from './prestige/artifacts';
+export * from './construct/statues';
