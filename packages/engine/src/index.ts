@@ -8,3 +8,6 @@ export * from './core/cost';
 export * from './core/piecewise';
 export * from './core/stat';
 export * from './core/requirement';
+
+// WP-D systems
+export * from './drones/drones';
