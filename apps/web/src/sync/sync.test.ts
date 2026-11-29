@@ -379,6 +379,22 @@ describe('startSync and the owner of the local doc', () => {
   });
 });
 
+describe('startSync and which docs are backed up', () => {
+  it('never backs up a doc that was never edited', () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const earlier = JSON.stringify([
+      { owner: null, replacedAt: '2026-11-01T00:00:00.000Z', doc: tuesday },
+    ]);
+    storage.setItem(REPLACED_KEY, earlier);
+    const local = localWith(undefined, null, storage);
+    start(cloud, local);
+    cloud.serverSends();
+    expect(local.current()).toEqual(monday);
+    expect(storage.map.get(REPLACED_KEY)).toBe(earlier);
+  });
+});
+
 describe('startSync with writes the server refuses', () => {
   const later = doc('2026-12-01T10:00:00.000Z', ['later']);
   const inStep = () => {
