@@ -67,6 +67,13 @@ describe('offlineStarGain', () => {
     expect(offlineStarGain(100, 50, 'none')).toBe(10);
   });
 
+  it('caps auto-catch at 100%', () => {
+    // Owner in-game, 2026-11-29 (D38): auto-catch caps at 100%, more does nothing. The v2.2.61
+    // export has star_auto_catch_chance 104.
+    expect(offlineStarGain(100, 104, 'wish')).toBe(100);
+    expect(offlineStarGain(100, 104, 'follow', 4)).toBe(80);
+  });
+
   it('rejects impossible inputs', () => {
     expect(() => offlineStarGain(-1, 50, 'wish')).toThrow(RangeError);
     expect(() => offlineStarGain(1, 50, 'follow', 6)).toThrow(RangeError);
