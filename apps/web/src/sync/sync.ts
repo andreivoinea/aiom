@@ -9,7 +9,10 @@ export type SyncStatus =
   | 'synced'
   | 'unreadable'
   | 'error'
-  /** A save to this browser that must come first failed: nothing was replaced or uploaded. */
+  /**
+   * A save to this browser that must come first failed: nothing was replaced or uploaded. A pull
+   * waiting for its backup stays a pull, so nothing is uploaded until it has run.
+   */
   | 'paused'
   /** The listener died: this tab no longer hears the server, so nothing syncs until a reload. */
   | 'disconnected';
@@ -17,7 +20,14 @@ export type SyncStatus =
 /** The part of the user store sync reads and writes. */
 export type SyncedStore = Pick<
   UserStore,
-  'current' | 'owner' | 'synced' | 'replace' | 'claim' | 'confirm' | 'onUpdate'
+  | 'current'
+  | 'owner'
+  | 'synced'
+  | 'behind'
+  | 'replace'
+  | 'claim'
+  | 'confirm'
+  | 'onUpdate'
 >;
 
 export interface SyncOptions {
@@ -109,7 +119,7 @@ export const startSync = (
   const reconcile = (remote: RemoteSnapshot) => {
     if (stopped || !listening) return;
     const decision = decide(
-      { doc: local.current(), owner: local.owner() },
+      { doc: local.current(), owner: local.owner(), behind: local.behind() },
       uid,
       remote,
     );
@@ -123,7 +133,9 @@ export const startSync = (
     if (decision.action === 'pull') {
       cancelTimer(); // A pending edit lost to this doc: writing it now would undo the pull.
       if (!local.replace(decision.doc, uid, worthKeeping(decision.doc))) {
-        pause(); // Without a backup the local doc may be the only copy: keep it.
+        // Without a backup the local doc may be the only copy: keep it. It is now `behind`, so
+        // each retry pulls again and backs up the local doc as it is then, edits included.
+        pause();
         return;
       }
     } else if (local.owner() !== uid && !local.claim(uid)) {

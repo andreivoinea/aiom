@@ -52,6 +52,12 @@ describe('decide', () => {
     });
   });
 
+  it('pulls even over a newer date once the local doc lost to the account and still waits', () => {
+    expect(decide({ ...mine(newer), behind: true }, ME, remote(older))).toEqual(
+      { action: 'pull', doc: older },
+    );
+  });
+
   it('never lets a doc not yet synced with this account overwrite its data', () => {
     expect(decide(anonymous(newer), ME, remote(older))).toEqual({
       action: 'pull',

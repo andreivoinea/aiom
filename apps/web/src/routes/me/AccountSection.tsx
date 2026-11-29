@@ -1,22 +1,8 @@
 import { Match, Show, Switch, useContext } from 'solid-js';
-import type { SyncStatus } from '../../sync/sync';
 import { accountOf, SyncContext } from '../../sync/session';
+import { statusText } from '../../sync/status';
 import { UserContext } from '../../user/store';
 import { Section } from './Section';
-
-const statusText: Record<SyncStatus, string> = {
-  connecting: 'Connecting…',
-  saving: 'Saving…',
-  synced: 'Synced across your devices.',
-  unreadable:
-    'Your synced data was saved by a newer version of AIOM. Reload the page to update; nothing syncs until then.',
-  error:
-    'Sync failed. Your changes stay in this browser; your next change or a reload tries again.',
-  paused:
-    'Sync paused: AIOM must save to this browser first, and that failed, maybe because storage is full. Nothing was replaced or uploaded. Free up storage in this browser, then make any change to try again.',
-  disconnected:
-    'Not receiving updates from your other devices. Your changes stay in this browser; reload the page to reconnect.',
-};
 
 const button =
   'rounded-md border border-transparent px-3 py-1.5 text-sm font-medium disabled:opacity-60';

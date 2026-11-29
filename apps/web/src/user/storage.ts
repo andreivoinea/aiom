@@ -67,6 +67,11 @@ const LocalRecord = Schema.Struct({
   owner: Schema.NullOr(Schema.String),
   /** The doc is the version its owner's account holds, so replacing it loses nothing. */
   synced: Schema.Boolean,
+  /**
+   * The doc lost to a newer doc of its owner's account, but its backup failed, so it was not
+   * replaced yet. Until it is, sync only pulls: a later edit's date must not let it win.
+   */
+  behind: Schema.optionalKey(Schema.Boolean),
   doc: UserDoc,
 });
 export type LocalRecord = typeof LocalRecord.Type;
