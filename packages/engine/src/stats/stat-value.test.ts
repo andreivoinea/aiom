@@ -6,14 +6,19 @@ import {
   pets,
   skills,
   stars,
+  type StatEffect,
+  type StatScope,
   statues,
+  tributes,
+  type WikiEffect,
   workshopUpgrades,
 } from '@aiom/data';
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { resolveStat } from '../core/stat-key';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
-import { evaluateStat } from './stat-value';
+import { evaluateStat, lineValue } from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
 const valueOf = (key: string, stats: ExportStats) => {
@@ -197,5 +202,44 @@ describe('unresolved stats', () => {
     expect(valueOf('bomb_cherry3x_chance', older)).toEqual([
       "w1_chance_for_3x_charges: the player's state has no level for it",
     ]);
+  });
+});
+
+describe('line values', () => {
+  /** The value of `effects[at]` of the entity `id` at `level`, in its stat's units. */
+  const valueOf = (
+    scope: StatScope,
+    list: readonly {
+      id: string;
+      effects: readonly (StatEffect | WikiEffect)[];
+    }[],
+    id: string,
+    at: number,
+    level: number,
+  ) => {
+    const effect = list.find((entry) => entry.id === id)?.effects[at];
+    const stat = effect && resolveStat(effect.stat, scope);
+    return stat && lineValue(effect, level, stat.format, stat.transform);
+  };
+
+  it('reads +Nx as a factor of 1 + N × level on a stat that is not a multiplier', () => {
+    // Pets rev 32896: the Dino's Pickaxe Damage +0.2x at level 1 is ×1.2, not ×0.2. The Rabbit's
+    // Contract Upgrade Cost Reduction −0.03x per level is 0.52x at level 16 (owner, D38).
+    expect(valueOf('pets', pets, 'dino', 0, 1)).toEqual({ factor: 1.2 });
+    const rabbit = valueOf('pets', pets, 'rabbit', 0, 16);
+    expect(
+      typeof rabbit === 'object' && 'factor' in rabbit ? rabbit.factor : NaN,
+    ).toBeCloseTo(0.52, 12);
+  });
+
+  it('adds a multiplier’s lines that are not % to its base, and reads % as N / 100', () => {
+    // Workshop rev 31670: World 1: Megabomb Damage +5x per level, at 21 (the owner's).
+    expect(
+      valueOf('workshop', workshopUpgrades, 'w1_mega_bomb_damage', 0, 21),
+    ).toEqual({ toBase: 105 });
+    // Fishing rev 32306: the Glacial Shellstealer's second tribute, Gleaming Vein Multi +10x.
+    expect(valueOf('fishing', tributes, 'd3_t2', 0, 1)).toEqual({ toBase: 10 });
+    // Pets rev 32896: the Dino's Rainbow Floor Multi +2.5% per level, at 2: +5% of a multiplier.
+    expect(valueOf('pets', pets, 'dino', 1, 2)).toEqual({ amount: 0.05 });
   });
 });

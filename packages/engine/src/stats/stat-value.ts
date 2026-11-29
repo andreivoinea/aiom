@@ -140,13 +140,14 @@ function dataIndex(): DataIndex {
 
 /**
  * A line's value at `level` in the units of a stat of `format` (`LineValue`), as Module:StatSource
- * reads the grammar: `x` and unit-`x` lines are factors, `+Nx` adds N to a multiplier and is a
- * factor of N elsewhere (D26, D32 (1)), a `%` line adds percentage points to a percent or chance
- * stat and N / 100 to a multiplier. Undefined when the line counts nothing (level 0, or an
- * `itemUpgrade` line, counted from `itemUpgrades`, D34 (2)); a reason when it has no value here
- * (`set` and `per` lines, a `%` line on a flat stat).
+ * rev 32016 reads the grammar: `x` and unit-`x` lines are factors; on a multiplier stat, a `%`
+ * line is N / 100 within its menu and every other line (`+Nx`, `+N`, a resolved add effect) adds
+ * to the base (D32 (1)); elsewhere a `+Nx` line is a factor of 1 + N × level (D26: the Rabbit's
+ * −0.03x per level is 0.52x at level 16, D38) and a `%` line adds percentage points. Undefined
+ * when the line counts nothing (level 0, or an `itemUpgrade` line, counted from `itemUpgrades`,
+ * D34 (2)); a reason when it has no value here (`set` and `per` lines, a `%` line on a flat stat).
  */
-function lineValue(
+export function lineValue(
   effect: StatEffect | WikiEffect,
   level: number,
   format: StatFormat,
@@ -161,7 +162,9 @@ function lineValue(
       source.operation === 'set'
         ? 'sets the stat'
         : source.operation === 'add'
-          ? { amount: source.value }
+          ? format === 'multiplier'
+            ? { toBase: source.value }
+            : { amount: source.value }
           : {
               factor: source.value,
               ...(source.group === undefined ? {} : { group: source.group }),
@@ -175,19 +178,22 @@ function lineValue(
     else if (unit === 'x' && operator === '') {
       value = { factor: 1 + (effect.value - 1) * level };
     } else if (unit === 'x') {
-      value = format === 'multiplier' ? { amount: gain } : { factor: gain };
+      value = format === 'multiplier' ? { toBase: gain } : { factor: 1 + gain };
     } else if (unit === '%' && format === 'flat') {
       value = 'is a % line on a flat stat';
+    } else if (format !== 'multiplier') {
+      value = { amount: gain };
     } else {
-      value = {
-        amount: unit === '%' && format === 'multiplier' ? gain / 100 : gain,
-      };
+      value = unit === '%' ? { amount: gain / 100 } : { toBase: gain };
     }
   }
   if (typeof value === 'string' || transform === undefined) return value;
-  if ('amount' in value) {
+  if ('amount' in value || 'toBase' in value) {
     if (transform === 'inverse') return 'inverts an amount';
-    return { amount: value.amount * (transform === 'minutes' ? 60 : -1) };
+    const by = transform === 'minutes' ? 60 : -1;
+    return 'amount' in value
+      ? { amount: value.amount * by }
+      : { toBase: value.toBase * by };
   }
   if (transform === 'minutes') return value;
   if (transform === 'inverse' && value.group === undefined) {
