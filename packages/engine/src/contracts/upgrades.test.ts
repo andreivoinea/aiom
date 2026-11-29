@@ -2,6 +2,7 @@ import { contractCapIncrease, contractUpgrades } from '@aiom/data';
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { CostSpec, costAt } from '../core/cost';
+import { effectAt, statTotal } from '../core/stat';
 import { contractBarRequirementFactor, contractMaxLevel } from './upgrades';
 
 // Contracts rev 30728 "W<n> Contract Base Cost": Contract Points per level as Module:CostTable
@@ -102,5 +103,22 @@ describe('contract cost reduction (Stats/Contracts rev 30955, Contracts rev 3072
 
   it('rejects a negative reduction', () => {
     expect(() => contractBarRequirementFactor(-1)).toThrow(RangeError);
+  });
+});
+
+describe('contract bar upgrade cost', () => {
+  it('multiplies the remaining bar cost (example export rev 26131)', () => {
+    // Slot 7 (Upgrade Bar Cost) at level 12 leaves ×0.4; with the Challenge reward at level 3
+    // (×0.85) the export reports `bar_upgrade_cost_reduction: 0.34`.
+    const barCost = contractUpgrades.find(
+      (u) => u.id === 'w1_upgrade_bar_cost',
+    );
+    const sources = (barCost?.effects ?? []).flatMap(
+      (e) => effectAt(e, 12) ?? [],
+    );
+    expect(statTotal('Bar Upgrade Cost Reduction', 1, sources)).toBeCloseTo(
+      0.4,
+      12,
+    );
   });
 });

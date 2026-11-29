@@ -172,7 +172,12 @@ export const contractUpgrades = [
     name: 'Upgrade Bar Cost',
     baseMaxLevel: 3,
     effects: [
-      { stat: 'Bar Upgrade Cost Reduction', operation: 'add', gain: -5 },
+      {
+        stat: 'Bar Upgrade Cost Reduction',
+        operation: 'multiply',
+        group: 'Contracts',
+        gain: -0.05,
+      },
     ],
     cost: {
       maxLevel: 17,
