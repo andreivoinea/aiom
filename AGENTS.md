@@ -36,6 +36,8 @@ pnpm build
 pnpm e2e         # playwright smoke; builds and serves apps/web itself
 ```
 
+- Several agents share this machine: always run e2e on your own port, `E2E_PORT=<free port> pnpm e2e`.
+
 - Node: `^22.18.0 || ^24.0.0 || >=26.0.0` (`engines` in package.json). 22.18 is the first 22 that strips types by default, which loading the TS packages in plain Node needs; eslint and vitest exclude Node 23 and 25. `.nvmrc` follows the latest 22.
 - pnpm 12: corepack >= 0.36 (`npm i -g corepack@latest`; 0.36 itself wants Node >= 22.22.2 or >= 24.15; Debian's 0.24 can't launch pnpm 12) or a standalone pnpm 12 (`npm i -g pnpm@12.23.0`).
 - TypeScript stays on 6.x: typescript-eslint does not support TypeScript 7 yet.
@@ -57,6 +59,8 @@ pnpm e2e         # playwright smoke; builds and serves apps/web itself
 - Wiki content is CC BY-NC-SA 4.0. Do not copy prose. Extract numbers, tables, and formulas only. Licensing of the data folder is pending the owner's decision; until then keep the raw wiki dump out of git.
 - A formula is a pure function with typed inputs and a unit test that reproduces a value stated on the wiki.
 - Unknown or ambiguous values: leave them out and list them in the PR body. Never invent numbers.
+- Local wiki dump (outside git): `/home/t3agent/aiom-wiki/` — `raw/` (wikitext, `raw/index.json` maps titles to files), `inventory.md|json` (every table/formula), `player-stats.md` (export format), `work-packages.md`. Read it; never copy files or prose into the repo.
+- Wiki-derived bulk tables stay on local branches (not pushed) until the owner settles licensing. Code, formulas as functions, and a few wiki-stated test values are fine to push.
 
 ## Commits: Conventional Commits 1.0.0
 
@@ -75,6 +79,7 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 - Breaking change: `!` after type/scope and a `BREAKING CHANGE:` footer.
 - One logical change per commit. Never squash, never rewrite pushed history, never force-push a branch someone else reviewed.
 - Agent commits end with the `Co-Authored-By:` trailer your harness gives you.
+- Don't end a commit body with `Word: text` lines other than real trailers; commitlint parses them as trailers and fails.
 
 ## Branches and PRs
 
@@ -84,6 +89,11 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 - CI must be green before review is considered done.
 - Merge: merge commit only (`gh pr merge --merge`). No squash, no rebase-merge. Only the overseer merges.
 - Workers never merge their own PR.
+- Bigger than ~1000 changed lines: split into stacked PRs (PR 2's base = PR 1's branch) and state the base in the body. The overseer retargets to `main` when the base merges.
+- Rebase only commits you haven't pushed. Once a branch is pushed, bring in base changes with `git merge`, never rebase or force-push.
+- Branch already checked out in another worktree: work on a local branch and `git push origin HEAD:<branch>`.
+- `gh pr edit` fails on a deprecated Projects field. Set a PR body with `gh api -X PATCH repos/andreivoinea/aiom/pulls/<n> -F body=@<file>`.
+- Delegated workers can't poll CI. Report "checks pending"; the overseer watches CI.
 
 ## Review protocol
 
@@ -94,6 +104,8 @@ Every PR gets three independent reviewers in parallel: Claude Opus 5.5, GPT-6.2 
 - Check: correctness, rules in this file, lint/type escapes, test quality, scope creep, engine/web boundary, commit messages.
 - End with a verdict: `approve` or `request changes`.
 - Loop: the author fixes findings in new commits; the next round reviews only what changed. Max 5 rounds. Stop early when a round finds nothing above `low`.
+- The overseer merges the three reviews into one numbered fix list (duplicates merged, highest severity wins) and may re-rate severity with a stated reason. A fresh worker fixes the whole list and posts a `Round N fixes` comment mapping each finding to a commit SHA or a decision.
+- Low findings are fixed when cheap; the rest are listed in the PR body. One-line fixes may be done by the overseer directly.
 
 ## Autonomy for delegated agents
 
