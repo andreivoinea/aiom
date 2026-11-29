@@ -104,4 +104,4 @@ export const statKeys: readonly StatKey[] = Object.entries(statKeyTable).map(
   }),
 );
 
-export { statKeyFamilies, statKeySources } from './key-table';
+export { statKeyFamilies, statKeySources, statKeyUnknown } from './key-table';

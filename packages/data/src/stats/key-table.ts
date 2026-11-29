@@ -1704,3 +1704,18 @@ export const statKeyFamilies: readonly StatKeyFamily[] = [
     scope: 'pets',
   },
 ];
+
+/**
+ * Labels no source places yet, as `<scope>|<label>`: the coverage test expects exactly these to
+ * stay unresolved. Each needs a source that names its stat before it gets a key.
+ */
+export const statKeyUnknown: readonly string[] = [
+  // Zeus idol "+1"; no star, card or definition named Legendary
+  'archaeology|Legendary Star Cap',
+  // Zeus idol "+1"; no definition
+  'archaeology|Legendary Vein Cap',
+  // Zeus idol "+1"; a rarity, not a pet
+  'archaeology|Mythic Pet Cap',
+  // Relic misc card: Stats/Misc-Unlisted has two freebie relic chest chances (first and bonus); PR #2 has one freebie_relic_chance
+  'cards|Extra Relic Chest Chance',
+];

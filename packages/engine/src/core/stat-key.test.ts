@@ -5,6 +5,7 @@ import {
   droneData,
   type StatEffect,
   statLabels,
+  statKeyUnknown,
   type StatScope,
   statScopes,
   workshopUpgrades,
@@ -62,21 +63,6 @@ const packages = {
   workshop,
 } satisfies Record<StatScope, object>;
 
-/**
- * Labels the registry can't place yet, as `<scope>|<label>`. Each one needs a source that says
- * which stat it is before it gets a key.
- */
-const unknown = [
-  // Zeus idol "+1" each (Archaeology rev 32882): no star or vein of that rarity and no Mythic pet
-  // exist, and the wiki dump defines none of the three.
-  'archaeology|Legendary Star Cap',
-  'archaeology|Legendary Vein Cap',
-  'archaeology|Mythic Pet Cap',
-  // Relic misc card (Cards/Card Effects/Misc rev 30373): Stats/Misc-Unlisted rev 31582 lists two
-  // freebie relic chest chances (the first and an independent bonus one); either could be meant.
-  'cards|Extra Relic Chest Chance',
-];
-
 describe('stat-key registry coverage (D30)', () => {
   it('scopes match the data packages, and every package label is walked', () => {
     expect(Object.keys(packages).sort()).toEqual([...statScopes].sort());
@@ -91,7 +77,7 @@ describe('stat-key registry coverage (D30)', () => {
     expect(outside).toEqual([]);
   });
 
-  it('resolves every effect label in packages/data except the unknown list', () => {
+  it('resolves every effect label in packages/data except statKeyUnknown', () => {
     const unresolved = new Set<string>();
     for (const scope of statScopes) {
       for (const { label } of statLabels(packages[scope])) {
@@ -100,7 +86,7 @@ describe('stat-key registry coverage (D30)', () => {
         }
       }
     }
-    expect([...unresolved].sort()).toEqual(unknown);
+    expect([...unresolved].sort()).toEqual([...statKeyUnknown].sort());
   });
 });
 
