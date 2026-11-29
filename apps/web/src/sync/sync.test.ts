@@ -640,3 +640,34 @@ describe('startSync with writes the server refuses', () => {
     expect(statuses.at(-1)).toBe('synced');
   });
 });
+
+describe('startSync without browser storage', () => {
+  it('first sign-in pauses instead of replacing an edit it cannot back up', () => {
+    const cloud = fakeCloud(monday);
+    const local = createUserStore(undefined, tick);
+    local.update((d) => withToolEnabled(d, 'mine', true));
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    expect(local.current().enabledTools).toEqual(['mine']);
+    expect(statuses.at(-1)).toBe('paused');
+    expect(cloud.writes).toEqual([]);
+  });
+
+  it.each([
+    ['never edited', () => undefined],
+    [
+      'the same as the account',
+      (local: ReturnType<typeof localWith>) => {
+        local.update((d) => withToolEnabled(d, 'monday', true));
+      },
+    ],
+  ])('first sign-in still pulls a doc %s', (_, edit) => {
+    const cloud = fakeCloud(monday);
+    const local = createUserStore(undefined, tick);
+    edit(local);
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    expect(local.current()).toEqual(monday);
+    expect(statuses.at(-1)).toBe('synced');
+  });
+});

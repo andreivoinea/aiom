@@ -40,9 +40,8 @@ export interface UserStore {
   /**
    * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped and
    * not reported to `onUpdate`. With `backup`, the doc it replaces is first added to the backups.
-   * False when that backup failed: nothing is replaced, and an `owner`'s doc is marked `behind`
-   * (saved with the next write). A session without storage has nowhere to keep a backup and
-   * replaces at once; its doc ends with the tab anyway.
+   * False when that backup failed or this session has no storage to keep it in: nothing is
+   * replaced, and an `owner`'s doc is marked `behind` (saved with the next write).
    */
   readonly replace: (doc: UserDoc, owner: string, backup: boolean) => boolean;
   /**
@@ -120,8 +119,8 @@ export const createUserStore = (
     replace: (next, owner, backup) => {
       if (
         backup &&
-        target !== undefined &&
-        !backupLocal(target, record, reasonFor(record.owner, owner), now())
+        (target === undefined ||
+          !backupLocal(target, record, reasonFor(record.owner, owner), now()))
       ) {
         // Not saved now: until an edit is saved, the saved doc is older and loses by date anyway.
         if (record.owner === owner) record = { ...record, behind: true };
