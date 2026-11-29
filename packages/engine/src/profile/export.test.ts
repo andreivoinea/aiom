@@ -156,6 +156,15 @@ describe('parseExport', () => {
     );
   });
 
+  it('shortens a long offending value in the message', () => {
+    const error = parseError(exportText({}, { version: ['x'.repeat(2000)] }));
+    const issue = error.issues[0];
+    expect(issue?.path).toBe('version');
+    expect(issue?.message).toMatch(/^Expected string, got \["x{50,}…$/);
+    expect(issue?.message.length).toBe(120);
+    expect(error.message.length).toBeLessThan(200);
+  });
+
   it('rejects keys that collide after lowercasing', () => {
     const error = parseError(exportText({ bomb_damage: 1, Bomb_Damage: 2 }));
     expect(error.issues).toEqual([

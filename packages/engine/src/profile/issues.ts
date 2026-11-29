@@ -7,7 +7,7 @@ export const Issue = Schema.Struct({
 });
 export type Issue = typeof Issue.Type;
 
-/** Decode options for user data: report every problem, with the offending value. */
+/** Decode options for user data: report every problem, with the offending value (shortened). */
 export const decodeOptions = { errors: 'all', reportInput: true } as const;
 
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1();
@@ -22,10 +22,18 @@ const formatPath = (
       return acc === '' ? String(key) : `${acc}.${String(key)}`;
     }, '');
 
+/** Longest issue message; the offending value Effect quotes in it is cut to fit. */
+const MAX_MESSAGE = 120;
+
+const capLength = (message: string): string =>
+  message.length > MAX_MESSAGE
+    ? `${message.slice(0, MAX_MESSAGE - 1)}…`
+    : message;
+
 export const toIssues = (error: Schema.SchemaError): Issue[] =>
   formatter(error.issue).issues.map((issue) => ({
     path: formatPath(issue.path),
-    message: issue.message,
+    message: capLength(issue.message),
   }));
 
 const MAX_LISTED = 10;
