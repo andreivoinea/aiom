@@ -12,3 +12,4 @@ export * from './core/requirement';
 // WP-D systems
 export * from './drones/drones';
 export * from './lootbugs/lootbugs';
+export * from './items/items';
