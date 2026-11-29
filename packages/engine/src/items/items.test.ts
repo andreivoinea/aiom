@@ -6,7 +6,6 @@ import {
   offlineCritMultiplier,
   offlineDropChance,
   offlineHours,
-  offlineStars,
   relicLevel,
   stickerBonus,
 } from './items';
@@ -81,11 +80,5 @@ describe('offline (Offline rev 31039)', () => {
     expect(offlineHours(30, false)).toBe(12);
     expect(offlineHours(30, true)).toBe(24);
     expect(offlineHours(5, false)).toBe(5);
-  });
-
-  it('star gains by follow mode', () => {
-    expect(offlineStars(100, 0.5, 'wished')).toBe(50);
-    expect(offlineStars(100, 0.5, 'none')).toBe(10);
-    expect(offlineStars(100, 0.5, 'followed', 2)).toBe(30);
   });
 });

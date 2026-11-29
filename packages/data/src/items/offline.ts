@@ -25,6 +25,4 @@ export const offlineConstants = {
   itemChestsPerHour: 0.3,
   relicChestsPerHour: 0.1,
   chronokeeperChestMultiplier: 2,
-  unfollowedStarShare: 0.2,
-  lockedFloorStarPenalty: 0.2,
 } satisfies OfflineConstants;

@@ -67,28 +67,3 @@ export function offlineCritMultiplier(
 export function offlineDropChance(collected: number, odds: number): number {
   return Math.min(collected / odds, 1);
 }
-
-/**
- * Stars gained offline: spawned × auto-catch chance (0–1). A wished star keeps all of it; a
- * followed star loses 20 % per locked floor of the star; with neither, each star on the floor
- * gives 1/5 (Offline).
- */
-export function offlineStars(
-  spawned: number,
-  autoCatch: number,
-  mode: 'wished' | 'followed' | 'none',
-  lockedFloors = 0,
-): number {
-  const base = spawned * autoCatch;
-  switch (mode) {
-    case 'wished':
-      return base;
-    case 'followed':
-      return (
-        base *
-        Math.max(0, 1 - offlineConstants.lockedFloorStarPenalty * lockedFloors)
-      );
-    case 'none':
-      return base * offlineConstants.unfollowedStarShare;
-  }
-}

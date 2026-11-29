@@ -98,9 +98,5 @@ export const OfflineConstants = Schema.Struct({
   relicChestsPerHour: Positive,
   /** Chest rate multiplier from the Chronokeeper skill. */
   chronokeeperChestMultiplier: Positive,
-  /** Share of offline star gains kept when no star is followed or wished. */
-  unfollowedStarShare: Positive,
-  /** Star gain lost per locked floor of a followed (not wished) star. */
-  lockedFloorStarPenalty: Positive,
 });
 export type OfflineConstants = typeof OfflineConstants.Type;
