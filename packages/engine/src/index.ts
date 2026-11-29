@@ -7,6 +7,7 @@ export * from './core/round';
 export * from './core/cost';
 export * from './core/piecewise';
 export * from './core/stat';
+export * from './core/stat-key';
 export * from './core/requirement';
 
 export {
