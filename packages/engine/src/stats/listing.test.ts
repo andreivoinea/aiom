@@ -190,6 +190,42 @@ describe('evaluateListing (D32)', () => {
     ).toMatch(/Item adds to the base but is marked multiply/);
   });
 
+  it('makes each % line of a menu marked + on a multiplier a factor: Bar Craft Cost', () => {
+    // Stats/Crafting rev 30815, Bar Craft Cost: five menus, each marked +. More Ore More Problems
+    // and I'm Running Out Of Creative Names −10% each (Skill-Tree rev 32714), Bar Craft Costs at
+    // level 2 (Challenges rev 32089), the Axolotl and Aquarius −1% per level (Pets rev 32896,
+    // Stargazing rev 32700), the Axolotl card −3/−6/−10% (Cards rev 32773). The owner's v2.2.52
+    // export (Axolotl 16, Aquarius 13) has 0.47947788, the example export rev 26131 (20, 25)
+    // 0.39366: one factor per line, the card polychrome in both (the exports have no card field).
+    // A sum per menu needs a card of 0.91125 in both, no tier; adding to the base needs one that
+    // raises the cost.
+    const barCraft = (axolotl: number, aquarius: number) =>
+      value('multiplier', [
+        menu(
+          'Skill-Tree',
+          'add',
+          line('More Ore More Problems', [{ amount: -0.1 }], {
+            stacking: 'add',
+          }),
+          line('Running Out Of Creative Names', [{ amount: -0.1 }]),
+        ),
+        menu(
+          'Challenges',
+          'add',
+          line('Bar Craft Costs', [{ factor: 0.9, group: 'Challenges' }]),
+        ),
+        menu('Cards', 'add', line('Axolotl Pet Card', [{ amount: -0.1 }])),
+        menu('Pets', 'add', line('Axolotl', [{ amount: -axolotl / 100 }])),
+        menu(
+          'Stargazing',
+          'add',
+          line('Aquarius', [{ amount: -aquarius / 100 }]),
+        ),
+      ]);
+    expect(barCraft(16, 13)).toBeCloseTo(0.47947788, 12);
+    expect(barCraft(20, 25)).toBeCloseTo(0.39366, 12);
+  });
+
   it('adds the bonuses of factors in one group first', () => {
     // StatEffect (Stats page): 1.5 and 1.5 in one group give 2, in two groups 2.25.
     const relics = (a: string, b: string) =>

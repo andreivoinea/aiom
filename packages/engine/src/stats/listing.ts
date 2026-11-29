@@ -18,7 +18,8 @@ export type LineValue =
    * Added within its menu, in the stat's units: percentage points for a percent or chance stat
    * (`+2%` → 2), N / 100 for a `+N%` line on a multiplier (`+4%` → 0.04), else the stat's unit
    * (`+2` → 2). In a multiplying menu these form one factor, 1 + Σ, as Module:StatSource's per-page
-   * sum does for `%` lines on a stat that is not `%`.
+   * sum does for `%` lines on a stat that is not `%`. In a menu marked + on a multiplier stat, each
+   * is a factor of its own, 1 + N / 100: Bar Craft Cost's exports are a product per line.
    */
   | { readonly amount: number };
 
@@ -214,14 +215,16 @@ const parts = (terms: readonly Term[]): TermPart[] =>
  * sum plus 1 (`asFactor`, Module:StatSource's per-menu sum) when it has add terms. A menu of
  * factors only multiplies whatever its marker, since a product of factors has no unit to add in:
  * Bar Cost Reduction's Challenges (marked +) 0.85 × Contracts 0.40 (Stats/Crafting rev 30815), the
- * Golden Transmuter's Construct ×2. A chance stat's menus of added chances add whatever their
- * marker (Stats rev 32987). The base is an add term; a multiplier without a `Base` entry has base
- * 1 (Module:StatSource). Lines added to the base (`toBase`) join it whatever their menu. The
- * result is the sum of the add terms (0 when there is nothing) times the menu factors, times the
- * `everything` lines. A stat that is not a multiplier, with factors but no base or add term, is
- * unresolved: a bare product of factors is not in the stat's units (Pickaxe Radius, percentage
- * points in the exports). Menus without sources are left out. A line or menu marked `unknown`
- * that a rule must read leaves the stat unresolved.
+ * Golden Transmuter's Construct ×2. On a multiplier stat, each term of a menu marked + is a factor
+ * of its own: Bar Craft Cost's five + menus give the exports' 0.47947788 and 0.39366 as one factor
+ * per line, not as a sum (Stats/Crafting rev 30815). A chance stat's menus of added chances add
+ * whatever their marker (Stats rev 32987). The base is an add term; a multiplier without a `Base`
+ * entry has base 1 (Module:StatSource). Lines added to the base (`toBase`) join it whatever their
+ * menu. The result is the sum of the add terms (0 when there is nothing) times the menu factors,
+ * times the `everything` lines. A stat that is not a multiplier, with factors but no base or add
+ * term, is unresolved: a bare product of factors is not in the stat's units
+ * (Pickaxe Radius, percentage points in the exports). Menus without sources are left out. A line or
+ * menu marked `unknown` that a rule must read leaves the stat unresolved.
  */
 export function evaluateListing(listing: ValuedListing): ListingEvaluation {
   const { format } = listing;
@@ -229,7 +232,19 @@ export function evaluateListing(listing: ValuedListing): ListingEvaluation {
     const stat: StatTerms = { everything: [], toBase: [] };
     const menus: MenuPart[] = [];
     for (const { menu, stacking, terms } of listing.menus) {
-      const own = termsOf(terms, format, stat);
+      const lines = termsOf(terms, format, stat);
+      const own =
+        format === 'multiplier' && stacking === 'add'
+          ? lines.map((term): Term =>
+              term.as === 'add'
+                ? {
+                    ...term,
+                    as: 'multiply',
+                    value: asFactor(term.value, format, term.label),
+                  }
+                : term,
+            )
+          : lines;
       if (own.length === 0) continue;
       const { value, sum } = fold(own);
       if (stacking === 'unknown') fail(`the ${menu} menu is marked unknown`);
