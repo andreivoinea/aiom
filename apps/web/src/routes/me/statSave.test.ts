@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkImport,
+  importExport,
   manualValue,
   readProfile,
   setManual,
@@ -37,11 +39,23 @@ const fakeUser = (value: number) => {
 };
 type FakeUser = ReturnType<typeof fakeUser>;
 
-const inUse = (user: FakeUser) =>
-  manualValue(statsOf(readProfile(user.current().profile))?.[id]);
+const statOf = (user: FakeUser) =>
+  statsOf(readProfile(user.current().profile))?.[id];
+const inUse = (user: FakeUser) => manualValue(statOf(user));
 /** Another device saves `value`, and sync brings it in. */
 const saveElsewhere = (user: FakeUser, value: number) => {
   updateProfile(user, setManual(id, value));
+};
+/** Another device imports an export that has the stat at `value`. */
+const importElsewhere = (user: FakeUser, value: number) => {
+  const text = JSON.stringify({
+    version: 'v2.2.20',
+    time: 46000,
+    stats: { [id]: value },
+  });
+  const check = checkImport(text, readProfile(user.current().profile));
+  if (check.kind !== 'ready') throw new Error(check.message);
+  updateProfile(user, importExport(check.parsed, check.savedText));
 };
 const conflictOf = (result: SaveResult): Conflict => {
   if (result.kind !== 'conflict')
@@ -69,6 +83,28 @@ describe('settleConflict', () => {
     expect(settleConflict(user, id, again, 'saved')).toEqual({ kind: 'done' });
     expect(settleConflict(user, id, again, 'mine')).toEqual({ kind: 'done' });
     expect(inUse(user)).toBe(120);
+  });
+
+  it('counts a saved manual value the export hides', () => {
+    const user = fakeUser(100);
+    const clear: StatChange = { kind: 'clear' };
+    // This device's Clear started from 100; another device saved 150.
+    saveElsewhere(user, 150);
+    const opened = conflictOf(saveStat(user, id, clear, 100));
+    // The other device saves 200, then imports an export that has the stat: 200 is kept, unused.
+    saveElsewhere(user, 200);
+    importElsewhere(user, 300);
+    const again: Conflict = { kind: 'conflict', mine: clear, saved: 200 };
+    expect(settleConflict(user, id, opened, 'saved')).toEqual(again);
+    expect(settleConflict(user, id, opened, 'mine')).toEqual(again);
+    // A prompt that showed no saved value does not clear it either.
+    const unset: Conflict = { ...opened, saved: undefined };
+    expect(settleConflict(user, id, unset, 'mine')).toEqual(again);
+    expect(statOf(user)).toEqual({
+      source: 'export',
+      value: 300,
+      shadowed: 200,
+    });
   });
 });
 

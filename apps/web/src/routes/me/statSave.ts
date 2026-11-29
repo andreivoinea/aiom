@@ -3,8 +3,8 @@ import {
   clearManual,
   ifManualIs,
   MANUAL_CHANGED,
-  manualValue,
   readProfile,
+  savedManual,
   setManual,
   statsOf,
   updateProfile,
@@ -16,8 +16,9 @@ import type { StatInput } from './statInput';
 export type StatChange = Exclude<StatInput, { kind: 'error' }>;
 
 /**
- * The user's change, held back: the value in use changed elsewhere since their edit started.
- * `saved` is that value when the prompt opened: the prompt shows it, and its buttons act on it.
+ * The user's change, held back: the saved manual value changed elsewhere since their edit started.
+ * `saved` is that value when the prompt opened, also when the export hides it: the prompt shows
+ * it, and its buttons act on it.
  */
 export interface Conflict {
   readonly kind: 'conflict';
@@ -33,11 +34,11 @@ export type SaveResult =
 
 type User = Pick<UserStore, 'update' | 'current'>;
 
-/** Stat `id`'s manual value in use in the latest doc, the one an update starts from. */
+/** Stat `id`'s saved manual value in the latest doc, the one an update starts from. */
 const savedValue = (user: User, id: string) =>
-  manualValue(statsOf(readProfile(user.current().profile))?.[id]);
+  savedManual(statsOf(readProfile(user.current().profile))?.[id]);
 
-/** Saves `change` to stat `id` unless its manual value in use is no longer `expected`. */
+/** Saves `change` to stat `id` unless its saved manual value is no longer `expected`. */
 export const saveStat = (
   user: User,
   id: string,
