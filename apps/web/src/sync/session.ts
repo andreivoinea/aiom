@@ -40,8 +40,13 @@ export interface SessionOptions {
   readonly debounceMs: number;
 }
 
+export interface Session extends Sync {
+  /** Stops listening to auth and stops sync: the provider unmounts. */
+  readonly dispose: () => void;
+}
+
 /** Signs in and out, restores the session after a reload, and syncs the doc while signed in. */
-export const createSession = (options: SessionOptions): Sync => {
+export const createSession = (options: SessionOptions): Session => {
   const { user, storage, config } = options;
   // Signed in last time: load Firebase now to restore the session. Otherwise only on sign-in.
   const resume = config !== undefined && loadSignedIn(storage);
@@ -52,6 +57,8 @@ export const createSession = (options: SessionOptions): Sync => {
   );
   let cloud: Promise<SyncAdapter> | undefined;
   let stop: (() => void) | undefined;
+  let stopAuth: (() => void) | undefined;
+  let disposed = false;
   let signingIn = false;
 
   const onAuthChange = (adapter: SyncAdapter) => (account: Account | null) => {
@@ -79,7 +86,7 @@ export const createSession = (options: SessionOptions): Sync => {
   const connect = (firebase: FirebaseConfig) =>
     (cloud ??= options.load(firebase).then(
       (adapter) => {
-        adapter.onAuthChange(onAuthChange(adapter));
+        if (!disposed) stopAuth = adapter.onAuthChange(onAuthChange(adapter));
         return adapter;
       },
       (error: unknown) => {
@@ -124,6 +131,13 @@ export const createSession = (options: SessionOptions): Sync => {
       saveSignedIn(storage, false);
       setState({ kind: config === undefined ? 'off' : 'signed-out' });
       void cloud?.then((adapter) => adapter.signOut()).catch(() => undefined);
+    },
+    dispose: () => {
+      disposed = true;
+      stopAuth?.();
+      stopAuth = undefined;
+      stop?.();
+      stop = undefined;
     },
   };
 };

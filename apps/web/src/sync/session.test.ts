@@ -119,4 +119,32 @@ describe('createSession', () => {
     expect(second.state()).toEqual({ kind: 'signed-out' });
     expect(second.load).not.toHaveBeenCalled();
   });
+
+  it('dispose stops listening to auth and stops sync', async () => {
+    const cloud = fakeCloud(monday);
+    const app = open(cloud, memoryStorage());
+    app.session.signIn();
+    await vi.runAllTimersAsync();
+    cloud.serverSends();
+    app.session.dispose();
+    expect(cloud.authListeners()).toBe(0);
+
+    app.user.update((doc) => ({ ...doc, enabledTools: ['after'] }));
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toEqual([]);
+  });
+
+  it('dispose before the SDK has loaded never subscribes', async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const first = open(cloud, storage);
+    first.session.signIn();
+    await vi.runAllTimersAsync();
+    first.session.dispose();
+
+    const second = open(cloud, storage);
+    second.session.dispose();
+    await vi.runAllTimersAsync();
+    expect(cloud.authListeners()).toBe(0);
+  });
 });
