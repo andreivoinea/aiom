@@ -1,0 +1,19 @@
+/** The wiki credit line, shared by the footer and the credits page so they can't drift apart. */
+export function WikiCredit() {
+  return (
+    <>
+      Game data by the{' '}
+      <a href="https://shminer.miraheze.org" class="text-link">
+        Idle Obelisk Miner Wiki
+      </a>{' '}
+      contributors, licensed under{' '}
+      <a
+        href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+        class="text-link"
+      >
+        CC BY-NC-SA 4.0
+      </a>
+      ; values were extracted and restructured.
+    </>
+  );
+}
