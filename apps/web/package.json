@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "vitest run --dir src --passWithNoTests",
+    "test:rules": "vitest run --dir rules",
     "e2e": "playwright test"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "solid-js": "2.0.4"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
     "@playwright/test": "1.65.1",
     "@solidjs/vite-plugin": "3.0.1",
     "@tailwindcss/vite": "4.3.5",
