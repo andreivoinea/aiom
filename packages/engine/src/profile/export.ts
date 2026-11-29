@@ -68,10 +68,11 @@ const SpreadsheetSerial = Schema.Finite.check(
   ),
 );
 
+/** The outer shape. Only this can make an import fail; problems inside `stats` are warnings. */
 const Envelope = Schema.Struct({
   version: Schema.NonEmptyString,
   time: SpreadsheetSerial,
-  stats: ExportStats,
+  stats: Schema.Record(Schema.String, Schema.Unknown),
 });
 
 /** An export as this version reads it. Everything but `text` is derived from `text`. */
@@ -91,6 +92,11 @@ export interface ParsedExport {
    * or `<key>` at the top level. They are not used; `text` keeps them.
    */
   readonly unknownKeys: readonly string[];
+  /**
+   * Known keys left out of `stats` because their value is unusable (wrong type, not a finite
+   * number, or the key appears twice). `text` keeps them.
+   */
+  readonly warnings: readonly Issue[];
 }
 
 export class ExportParseError extends Schema.TaggedError<ExportParseError>()(
@@ -107,49 +113,64 @@ const shapeError = (issues: readonly Issue[]) =>
 const NOT_JSON =
   'This is not valid JSON. Copy the export again (code EXPORTSTATS or the Stats menu button) and paste all of it.';
 
-/** Lowercases an object's keys. Fails if two keys differ only by case. */
-const lowercaseKeys = (
-  value: unknown,
-  path: string,
-): Result.Result<unknown, ExportParseError> => {
-  if (!Predicate.isObject(value)) return Result.succeed(value);
+const DUPLICATE = 'Key appears twice (keys are not case-sensitive)';
+
+/** Lowercases an object's keys. Keys that differ only by case are left out and returned. */
+const lowercaseKeys = (value: Readonly<Record<string, unknown>>) => {
   const entries = Object.entries(value).map(
     ([key, v]) => [key.toLowerCase(), v] as const,
   );
-  const seen = new Set<string>();
-  for (const [key] of entries) {
-    if (seen.has(key)) {
-      return Result.fail(
-        shapeError([
-          {
-            path: path + key,
-            message: 'Key appears twice (keys are not case-sensitive)',
-          },
-        ]),
-      );
-    }
-    seen.add(key);
-  }
-  // fromEntries defines own properties, so a "__proto__" key stays plain data.
-  return Result.succeed(Object.fromEntries(entries));
+  const counts = new Map<string, number>();
+  for (const [key] of entries) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return {
+    // fromEntries defines own properties, so a "__proto__" key stays plain data.
+    object: Object.fromEntries(
+      entries.filter(([key]) => counts.get(key) === 1),
+    ),
+    duplicates: [...counts].filter(([, n]) => n > 1).map(([key]) => key),
+  };
 };
 
 const decodeJson = Schema.decodeUnknownResult(
   Schema.fromJsonString(Schema.Unknown),
 );
 const decodeEnvelope = Schema.decodeUnknownResult(Envelope);
+const decodeStats = Schema.decodeUnknownResult(ExportStats);
+const decodeField = new Map(
+  Object.entries(ExportStats.fields).map(([key, field]) => [
+    key,
+    Schema.decodeUnknownResult(field.schema),
+  ]),
+);
 
 const knownTopKeys = new Set(Object.keys(Envelope.fields));
-const knownStatKeys = new Set(Object.keys(ExportStats.fields));
 
-const unknownKeys = (top: unknown, stats: unknown): string[] => [
-  ...(Predicate.isObject(top) ? Object.keys(top) : []).filter(
-    (key) => !knownTopKeys.has(key),
-  ),
-  ...(Predicate.isObject(stats) ? Object.keys(stats) : [])
-    .filter((key) => !knownStatKeys.has(key))
-    .map((key) => `stats.${key}`),
-];
+/** Splits `stats` into usable known values, unknown keys and warnings. */
+const sortStats = (stats: Readonly<Record<string, unknown>>) => {
+  const { object, duplicates } = lowercaseKeys(stats);
+  const usable: Record<string, unknown> = {};
+  const unknown: string[] = [];
+  const warnings: Issue[] = duplicates.map((key) => ({
+    path: `stats.${key}`,
+    message: DUPLICATE,
+  }));
+  for (const [key, value] of Object.entries(object)) {
+    const decode = decodeField.get(key);
+    const checked = decode?.(value, decodeOptions);
+    if (checked === undefined) unknown.push(`stats.${key}`);
+    else if (Result.isSuccess(checked)) usable[key] = checked.success;
+    else {
+      // Issue paths here are "" or an index like "[3]".
+      for (const issue of toIssues(checked.failure)) {
+        warnings.push({
+          path: `stats.${key}${issue.path}`,
+          message: issue.message,
+        });
+      }
+    }
+  }
+  return { usable, unknown, warnings };
+};
 
 /** {@link parseExport} as a `Result`, for code that must stay synchronous. */
 export const readExport = (
@@ -162,22 +183,36 @@ export const readExport = (
       decodeJson(text),
       () => new ExportParseError({ message: NOT_JSON, issues: [] }),
     );
-    const top = yield* lowercaseKeys(json, '');
-    const hasStats = Predicate.isObject(top) && 'stats' in top;
-    const stats = hasStats
-      ? yield* lowercaseKeys(top.stats, 'stats.')
-      : undefined;
+    const top = Predicate.isObject(json) ? lowercaseKeys(json) : undefined;
+    if (top !== undefined && top.duplicates.length > 0) {
+      const issues = top.duplicates.map((path) => ({
+        path,
+        message: DUPLICATE,
+      }));
+      return yield* Result.fail(shapeError(issues));
+    }
     const envelope = yield* Result.mapError(
-      decodeEnvelope(hasStats ? { ...top, stats } : top, decodeOptions),
+      decodeEnvelope(top?.object ?? json, decodeOptions),
       (error) => shapeError(toIssues(error)),
+    );
+    const { usable, unknown, warnings } = sortStats(envelope.stats);
+    // Cannot fail: sortStats kept only values that passed their field's schema.
+    const stats = yield* Result.mapError(decodeStats(usable), (error) =>
+      shapeError(toIssues(error)),
     );
     return {
       text,
       version: envelope.version,
       time: envelope.time,
       exportedAt: excelSerialToIso(envelope.time),
-      stats: envelope.stats,
-      unknownKeys: unknownKeys(top, stats),
+      stats,
+      unknownKeys: [
+        ...Object.keys(top?.object ?? {}).filter(
+          (key) => !knownTopKeys.has(key),
+        ),
+        ...unknown,
+      ],
+      warnings,
     };
   });
 

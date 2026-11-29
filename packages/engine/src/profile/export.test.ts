@@ -126,20 +126,25 @@ describe('parseExport', () => {
     ]);
   });
 
-  it('names every field with a wrong type', () => {
-    const error = parseError(
-      exportText(
-        {
-          pickaxe_damage: 'lots',
-          is_drone_void_equipped: 1,
-          pet_array: [25, '20'],
-          workshop_array: 3,
-        },
-        { version: 2 },
-      ),
-    );
-    const expected = [
+  it('rejects an unusable version', () => {
+    expect(parseError(exportText({}, { version: 2 })).issues).toEqual([
       { path: 'version', message: 'Expected string, got 2' },
+    ]);
+  });
+
+  it('skips known keys with an unusable value and warns about each', () => {
+    const data = parse(
+      exportText({
+        pickaxe_damage: 'lots',
+        is_drone_void_equipped: 1,
+        pet_array: [25, '20'],
+        workshop_array: 3,
+        vein_researched_array: [1, 2, 3],
+        bomb_damage: 2,
+      }),
+    );
+    expect(data.stats).toEqual({ bomb_damage: 2 });
+    const expected = [
       { path: 'stats.pickaxe_damage', message: 'Expected number, got "lots"' },
       { path: 'stats.pet_array[1]', message: 'Expected number, got "20"' },
       { path: 'stats.workshop_array', message: 'Expected array, got 3' },
@@ -147,12 +152,27 @@ describe('parseExport', () => {
         path: 'stats.is_drone_void_equipped',
         message: 'Expected boolean, got 1',
       },
+      {
+        path: 'stats.vein_researched_array',
+        message: 'Expected number, got [1,2,3]',
+      },
     ];
-    expect(error.issues).toHaveLength(expected.length);
-    expect(error.issues).toEqual(expect.arrayContaining(expected));
-    expect(error.message).toContain(
-      '- stats.pickaxe_damage: Expected number, got "lots"',
+    expect(data.warnings).toHaveLength(expected.length);
+    expect(data.warnings).toEqual(expect.arrayContaining(expected));
+    expect(data.unknownKeys).toEqual([]);
+  });
+
+  it('skips numbers JSON cannot hold (1e400) with a warning', () => {
+    const data = parse(
+      '{"version":"v2.2.20","time":45658.5,"stats":{"pickaxe_damage":1e400,"bomb_damage":2}}',
     );
+    expect(data.stats).toEqual({ bomb_damage: 2 });
+    expect(data.warnings).toEqual([
+      {
+        path: 'stats.pickaxe_damage',
+        message: 'Expected a finite number, got Infinity',
+      },
+    ]);
   });
 
   it('shortens a long offending value in the message', () => {
@@ -164,11 +184,23 @@ describe('parseExport', () => {
     expect(error.message.length).toBeLessThan(200);
   });
 
-  it('rejects keys that collide after lowercasing', () => {
-    const error = parseError(exportText({ bomb_damage: 1, Bomb_Damage: 2 }));
-    expect(error.issues).toEqual([
+  it('skips stats keys that collide after lowercasing', () => {
+    const data = parse(
+      exportText({ bomb_damage: 1, Bomb_Damage: 2, pickaxe_damage: 3 }),
+    );
+    expect(data.stats).toEqual({ pickaxe_damage: 3 });
+    expect(data.warnings).toEqual([
       {
         path: 'stats.bomb_damage',
+        message: 'Key appears twice (keys are not case-sensitive)',
+      },
+    ]);
+  });
+
+  it('rejects top-level keys that collide after lowercasing', () => {
+    expect(parseError(exportText({}, { Time: 1 })).issues).toEqual([
+      {
+        path: 'time',
         message: 'Key appears twice (keys are not case-sensitive)',
       },
     ]);
