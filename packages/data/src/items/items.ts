@@ -6,7 +6,7 @@ import type { GoldenItem, Item, ItemUpgrade } from './schema';
 /**
  * Items for every table; Archaeology and Arcanist for the Aphrodite Idol factor and its idol cap.
  */
-export const sources = [
+export const sources: readonly WikiSource[] = [
   {
     page: 'Items',
     revid: 32059,
@@ -28,7 +28,7 @@ export const sources = [
     fetched: '2026-11-28',
     gameVersion: '2.2.23',
   },
-] satisfies readonly WikiSource[];
+];
 
 /**
  * Items by tier. Effects apply at level 1 while the item is active. Rainbow Lollipop has no
