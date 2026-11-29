@@ -317,10 +317,11 @@ const freeId = (taken: ReadonlyMap<string, string>, id: string): string => {
 
 /**
  * Moves saved manual values that are not a {@link ManualValue} to `quarantinedManual` as JSON
- * text, so the profile saves to Firestore (it rejects nested arrays) and JSON as-is. A value JSON
- * cannot hold exactly is dropped with an issue: saving it would change it anyway. When the id is
- * already quarantined with other text, both are kept: the new text under a free `<id>~<n>`. A
- * saved quarantined value that is not a string is turned into its JSON text, or dropped likewise.
+ * text: `manual` holds only those in every version, and text saves to Firestore and JSON. A
+ * value JSON cannot hold exactly is dropped with an issue: saving it would change it anyway.
+ * When the id is already quarantined with other text, both are kept: the new text under a free
+ * `<id>~<n>`. A saved quarantined value that is not a string is turned into its JSON text, or
+ * dropped likewise.
  */
 const sortManual = ({
   quarantinedManual: savedQuarantined,

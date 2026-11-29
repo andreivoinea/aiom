@@ -49,21 +49,27 @@ own dependency to do that (it is in our stack).
 
 - **Store only `Profile`**:
   `{ schemaVersion: 1, export?: { text, importedAt }, manual, quarantinedManual?, updatedAt }`.
-  It holds strings, finite numbers, booleans and maps, so it saves to Firestore or JSON as-is and
-  loads back the same; export text over 250,000 characters is rejected so the document stays
-  under Firestore's 1 MiB limit. Everything else (`ParsedExport`, `issues`, effective stats) is
-  derived on load with the current registry.
+  Its own fields hold strings, finite numbers, booleans and maps, so it saves to Firestore or
+  JSON as-is and loads back the same (fields from a newer AIOM version are kept unchecked);
+  export text over 250,000 characters is rejected so the document stays under Firestore's 1 MiB
+  limit. Everything else (`ParsedExport`, `issues`, effective stats) is derived on load with the
+  current registry.
 - **Nothing usable is dropped.** Unknown export keys and unusable values stay in `export.text`.
   A saved manual value that is a number, boolean or string stays in `manual`, invalid or not
-  (`issues`: `manual.<id>`). Any other value moves to `quarantinedManual` as JSON text
-  (`quarantinedManual.<id>`), because Firestore rejects nested arrays; it is kept through load,
+  (`issues`: `manual.<id>`). This version keeps `manual` to those three types, so any other value
+  moves to `quarantinedManual` as JSON text (`quarantinedManual.<id>`); it is kept through load,
   edit and save and never used. If `quarantinedManual.<id>` already holds other text, both are
   kept: the new one as `<id>~2` (`~3`, ...), with a `manual.<id>` issue. A saved quarantined
-  value that is not a string is kept as its JSON text, with a `quarantinedManual.<id>` issue. Only a value JSON cannot store exactly (`Infinity`, `NaN`, also
-  inside an array) is dropped, with a `manual.<id>` issue saying so. Unknown manual ids are kept.
-  One bad value never hides the others or the export. Fields written by a newer AIOM version are
-  kept through load, edit and save. The `Profile` type leaves them out; they stay on the decoded
-  object, so edit it with a spread as the functions above do.
+  value that is not a string is kept as its JSON text, with a `quarantinedManual.<id>` issue.
+  Only a value JSON cannot store exactly (`Infinity`, `NaN`, also inside an array) is dropped,
+  with an issue saying so. Unknown manual ids are kept. One bad value never hides the others or
+  the export. Fields written by a newer AIOM version are kept through load, edit and save. The
+  `Profile` type leaves them out; they stay on the decoded object, so edit it with a spread as
+  the functions above do.
+- **`manual` values stay numbers, booleans or strings in every version.** This version moves a
+  structured value under `manual.<id>`, also one a newer version wrote, to `quarantinedManual`
+  on its next save, and the newer version no longer finds it in `manual`. Put structured data in
+  a new top-level field: older versions keep those.
 - **Effective value**: the stored export's value when it has a usable one, otherwise a valid
   manual value. An export value must be of the stat's kind (e.g. an integer); one outside the
   stat's min/max is still used, with a warning, because the export is the game's own data and
