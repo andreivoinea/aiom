@@ -239,6 +239,25 @@ describe('decodeProfile', () => {
     expect(applyImport(edited, exportData({}), t2).theme).toBe('dark');
   });
 
+  it('treats "__proto__" keys as plain data through import, save and load', () => {
+    const text =
+      '{"version":"v2.2.20","time":45658.5,"__proto__":{"polluted":true},' +
+      '"stats":{"__proto__":{"polluted":true},"pickaxe_damage":1}}';
+    const parsed = Effect.runSync(parseExport(text));
+    const profile = applyImport(emptyProfile(t0), parsed, t1);
+    const loaded = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(profile))),
+    );
+    expect(loaded.stored.export?.text).toBe(text);
+    expect(loaded.export?.unknownKeys).toEqual([
+      '__proto__',
+      'stats.__proto__',
+    ]);
+    expect(loaded.export?.stats).toEqual({ pickaxe_damage: 1 });
+    expect(Object.getPrototypeOf(loaded.export?.stats)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
   it('keeps and reports stored manual values that fail their check', () => {
     const manual = {
       player_level: true,
