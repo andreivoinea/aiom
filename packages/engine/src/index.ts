@@ -71,3 +71,5 @@ export * from './fishing/fishing';
 export * from './stargazing/stargazing';
 
 export * from './cards';
+
+export * from './pets';
