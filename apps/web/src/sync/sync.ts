@@ -120,7 +120,10 @@ export const startSync = (
         pause(); // Without a backup the local doc may be the only copy: keep it.
         return;
       }
-    } else if (local.owner() !== uid) local.claim(uid);
+    } else if (local.owner() !== uid && !local.claim(uid)) {
+      pause(); // Uploaded while saved unclaimed, it could later seed another account too.
+      return;
+    }
     paused = false;
     inStep = true;
     if (decision.action === 'push') push();

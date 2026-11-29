@@ -377,6 +377,27 @@ describe('startSync and the owner of the local doc', () => {
     expect(cloud.writes).toEqual([]);
     expect(statuses.at(-1)).toBe('synced');
   });
+
+  it("never uploads a never-synced doc before it is saved as the account's, then retries", async () => {
+    const cloud = fakeCloud();
+    const { storage, state, adapter } = quotaOn(STORAGE_KEY);
+    const local = localWith(monday, null, adapter);
+    state.full = true;
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    await vi.runAllTimersAsync();
+    expect(cloud.writes).toEqual([]);
+    expect(local.owner()).toBeNull();
+    expect(local.saving()).toBe('failed');
+    expect(statuses.at(-1)).toBe('paused');
+
+    state.full = false;
+    local.update((d) => withToolEnabled(d, 'retry', true));
+    await vi.runAllTimersAsync();
+    expect(stored(storage, STORAGE_KEY)).toMatchObject({ owner: ME });
+    expect(cloud.stored()).toEqual(local.current());
+    expect(statuses.at(-1)).toBe('synced');
+  });
 });
 
 describe('startSync and which docs are backed up', () => {

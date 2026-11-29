@@ -42,8 +42,11 @@ export interface UserStore {
    * keep a backup and replaces at once; its doc ends with the tab anyway.
    */
   readonly replace: (doc: UserDoc, owner: string, backup: boolean) => boolean;
-  /** Makes the doc `owner`'s without changing it, before its first upload. */
-  readonly claim: (owner: string) => void;
+  /**
+   * Makes the doc `owner`'s without changing it, before its first upload. False when that could
+   * not be saved: the doc stays unclaimed, so a later sign-in can't upload it to another account.
+   */
+  readonly claim: (owner: string) => boolean;
   /** Calls `listener` after every `update` that changed the doc. Returns an unsubscribe. */
   readonly onUpdate: (listener: () => void) => () => void;
 }
@@ -77,11 +80,17 @@ export const createUserStore = (
     startState(storage, loaded === undefined),
   );
   const listeners = new Set<() => void>();
+  /** True when saved, or when this session has no storage to save to. */
+  const write = (next: LocalRecord) => {
+    if (target === undefined) return true;
+    const saved = saveLocal(target, next);
+    setSaving(saved ? 'saved' : 'failed');
+    return saved;
+  };
   const save = (next: LocalRecord) => {
     record = next;
     setDoc(() => record.doc);
-    if (target !== undefined)
-      setSaving(saveLocal(target, record) ? 'saved' : 'failed');
+    write(record);
   };
   return {
     doc,
@@ -113,7 +122,10 @@ export const createUserStore = (
       return true;
     },
     claim: (owner) => {
-      save({ ...record, owner });
+      const next = { ...record, owner };
+      if (!write(next)) return false;
+      record = next;
+      return true;
     },
     onUpdate: (listener) => {
       listeners.add(listener);
