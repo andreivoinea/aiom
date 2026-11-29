@@ -208,6 +208,54 @@ test('each Clear removes only the value it is next to', async ({ page }) => {
   await expect(row).toContainText(note);
 });
 
+test('Clear asks until the row has shown the value for 2 s: category open, not filtered out, tab visible', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await seedProfile(page, {
+    ...rejectedProfile,
+    manual: { player_level: 100 },
+  });
+  const stats = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Manual stats' });
+  const row = stats
+    .locator('li')
+    .filter({ has: page.getByText('Player Level', { exact: true }) });
+  const clear = row.getByRole('button', { name: 'Clear Player Level' });
+  /** Keep saved writes nothing, so 100 stays unseen for the next step. */
+  const clearAsks = async () => {
+    await clear.click();
+    await expect(row.getByRole('alert')).toContainText('Saved: 100.');
+    await row.getByRole('button', { name: 'Keep saved Player Level' }).click();
+  };
+  const setTab = (state: string) =>
+    page.evaluate((visibility) => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: visibility,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  // Each step keeps the row off screen in one way for 3 s, then shows it again.
+  await page.clock.fastForward(3000); // Progress starts closed.
+  await stats.locator('summary', { hasText: 'Progress' }).click();
+  await clearAsks();
+  const filter = stats.getByLabel('Filter stats');
+  await filter.fill('Obelisk Level');
+  await expect(row).toBeHidden();
+  await page.clock.fastForward(3000);
+  await filter.fill('');
+  await clearAsks();
+  await setTab('hidden');
+  await page.clock.fastForward(3000);
+  await setTab('visible');
+  await clearAsks();
+  await letSee(page);
+  await clear.click();
+  await expect(row).toContainText('— (missing)');
+});
+
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
   page,
 }) => {
