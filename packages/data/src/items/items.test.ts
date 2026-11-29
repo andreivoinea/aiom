@@ -1,5 +1,8 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { chestStatMenus } from '../chests/stats';
+import { lootbugStatMenus } from '../lootbugs/stats-lootbugs';
+import { lootfrogStatMenus } from '../lootbugs/stats-lootfrogs';
 import { StatListing } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
 import * as itemData from './items';
@@ -113,6 +116,18 @@ describe('item, sticker and offline values match the wiki', () => {
         criterion: 37,
       },
     ]);
+  });
+
+  it('every sticker stat is named as on the Stats page that lists the sticker', () => {
+    const named = new Set(
+      [
+        ...stickerStats.stickerStatMenus,
+        ...chestStatMenus,
+        ...lootbugStatMenus,
+        ...lootfrogStatMenus,
+      ].map((e) => e.stat),
+    );
+    for (const { stat } of stickers.stickers) expect(named).toContain(stat);
   });
 
   it('offline', () => {

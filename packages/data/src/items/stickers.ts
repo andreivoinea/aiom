@@ -24,7 +24,7 @@ export const stickers = [
   {
     id: 'freebie',
     name: 'Freebie',
-    stat: 'Banked Freebies',
+    stat: 'Banked Freebie Cap',
     unit: '',
     perSticker: 1,
     max: 150,
@@ -32,7 +32,7 @@ export const stickers = [
   {
     id: 'lootbug',
     name: 'Lootbug',
-    stat: 'Lootbug Bank Cap',
+    stat: 'Banked Lootbug Cap',
     unit: '',
     perSticker: 1,
     max: 150,
@@ -48,7 +48,7 @@ export const stickers = [
   {
     id: 'skill_bit',
     name: 'Skill Bit',
-    stat: '10x Bits from Gifts Chance',
+    stat: '10x Skill Bits from Gifts Chance',
     unit: '%',
     perSticker: 0.5,
     max: 75,
@@ -64,7 +64,7 @@ export const stickers = [
   {
     id: 'cherry',
     name: 'Cherry',
-    stat: '10x Charges from Gifts Chance',
+    stat: '10x Cherry Charges from Gifts Chance',
     unit: '%',
     perSticker: 0.5,
     max: 75,
@@ -159,7 +159,7 @@ export const stickers = [
   {
     id: 'golden_frog',
     name: 'Golden Frog',
-    stat: 'Lootfrog Golden Chance',
+    stat: 'Golden Lootfrog Chance',
     unit: '%',
     perSticker: 0.02,
     max: 3,
