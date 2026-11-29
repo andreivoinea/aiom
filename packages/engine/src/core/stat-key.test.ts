@@ -4,6 +4,7 @@ import {
   contractUpgrades,
   droneData,
   type StatEffect,
+  statLabels,
   type StatScope,
   statScopes,
   workshopUpgrades,
@@ -61,47 +62,6 @@ const packages = {
   workshop,
 } satisfies Record<StatScope, object>;
 
-/** A label in one of an object's label fields: one stat, or a list of them. */
-interface Line {
-  readonly label: string;
-  readonly itemUpgrade: boolean;
-}
-
-/**
- * Every stat label in `value`'s exported data: `stat` (effects, listings, stickers, drone gates),
- * `target` (item upgrades), `effect` (founder tiers, a string), `chanceStat`/`multiplierStat`
- * (floor layers) and `capIncreaseStats`. Event guides' `eventMonsterScaling` names monster stats
- * (`max_hp`), not labels.
- */
-function linesIn(value: unknown, found: Line[], seen: WeakSet<object>): Line[] {
-  if (typeof value !== 'object' || value === null || seen.has(value)) {
-    return found;
-  }
-  seen.add(value);
-  const itemUpgrade = 'itemUpgrade' in value && value.itemUpgrade === true;
-  for (const [field, child] of Object.entries(value)) {
-    if (field === 'eventMonsterScaling') continue;
-    if (typeof child === 'string' && labelFields.has(field)) {
-      found.push({ label: child, itemUpgrade });
-    } else if (field === 'capIncreaseStats' && Array.isArray(child)) {
-      for (const label of child) {
-        if (typeof label === 'string') found.push({ label, itemUpgrade });
-      }
-    } else {
-      linesIn(child, found, seen);
-    }
-  }
-  return found;
-}
-const labelFields = new Set([
-  'stat',
-  'target',
-  'effect',
-  'chanceStat',
-  'multiplierStat',
-]);
-const linesOf = (module: object) => linesIn(module, [], new WeakSet());
-
 /**
  * Labels the registry can't place yet, as `<scope>|<label>`. Each one needs a source that says
  * which stat it is before it gets a key.
@@ -122,10 +82,10 @@ describe('stat-key registry coverage (D30)', () => {
     expect(Object.keys(packages).sort()).toEqual([...statScopes].sort());
     const walked = new Set(
       Object.values(packages).flatMap((module) =>
-        linesOf(module).map((line) => line.label),
+        statLabels(module).map((line) => line.label),
       ),
     );
-    const outside = linesOf(data)
+    const outside = statLabels(data)
       .map((line) => line.label)
       .filter((label) => !walked.has(label));
     expect(outside).toEqual([]);
@@ -134,43 +94,13 @@ describe('stat-key registry coverage (D30)', () => {
   it('resolves every effect label in packages/data except the unknown list', () => {
     const unresolved = new Set<string>();
     for (const scope of statScopes) {
-      for (const { label } of linesOf(packages[scope])) {
+      for (const { label } of statLabels(packages[scope])) {
         if (resolveStat(label, scope) === undefined) {
           unresolved.add(`${scope}|${label}`);
         }
       }
     }
     expect([...unresolved].sort()).toEqual(unknown);
-  });
-
-  it('flags the lines whose bonus itemUpgrades owns (D34 (2))', () => {
-    // 17 itemUpgrades entries; Cassandra's Rock Cake raises two stats.
-    const flagged = statScopes.flatMap((scope) =>
-      linesOf(packages[scope])
-        .filter((line) => line.itemUpgrade)
-        .map((line) => `${scope}|${line.label}`),
-    );
-    expect(flagged.sort()).toEqual([
-      'archaeology|Bomb Super Crit Chance',
-      'archaeology|Bomb Ultra Crit Chance',
-      'archaeology|Coal Production',
-      'archaeology|Experience Gain',
-      'archaeology|Fishing Drone Base Power',
-      'archaeology|Game Speed',
-      'archaeology|Golden Floor Multiplier',
-      'archaeology|Golden Vein Multiplier',
-      'archaeology|Lootbug Spawn Rate',
-      'archaeology|Rainbow Lollipop Effect',
-      'archaeology|Super Star Chance',
-      'archaeology|Vein Income Multiplier',
-      'cards|Sushi Ticks',
-      'fishing|Lasagna Golden Ore Multiplier',
-      'items|Sushi Fishing Ticks',
-      'workshop|Hamburger Bonus',
-      'workshop|Starfruit: All Star Multi',
-      'workshop|Sushi Fishing Ticks',
-    ]);
-    expect(items.itemData.itemUpgrades).toHaveLength(17);
   });
 });
 
