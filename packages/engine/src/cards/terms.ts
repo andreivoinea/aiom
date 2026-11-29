@@ -31,17 +31,19 @@ function valueAt(
   key: string,
 ): number | undefined {
   if (encoding === undefined) return undefined;
-  if (card.index === undefined && encoding.length > 1) {
+  if (card.index !== undefined) return piecewiseAt(encoding, card.index);
+  const [only, ...rest] = encoding;
+  if (rest.length > 0 || only.kind === 'linear' || only.kind === 'geometric') {
     throw new Error(`card ${card.id} has no index to read its ${key} at`);
   }
-  return piecewiseAt(encoding, card.index ?? 0);
+  return piecewiseAt(encoding, 0);
 }
 
 /**
  * A card's gilding cost and drop odds (Module:Cards): its own override, else its category's
- * encoding at the card's `index`. A card without an index reads a one-segment encoding only.
- * Fish odds are not rounded: the wiki shows them rounded down (Stonescale Carp 1,477,459.9 →
- * 1,477,459) as display only.
+ * encoding at the card's `index`. A card without an index reads a single constant or `none`
+ * segment only. Fish odds are not rounded: the wiki shows them rounded down (Stonescale Carp
+ * 1,477,459.9 → 1,477,459) as display only.
  */
 export function cardTerms(
   card: Card,

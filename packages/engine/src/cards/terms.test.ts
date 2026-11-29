@@ -1,5 +1,6 @@
 import {
   type Card,
+  type CardCategoryTerms,
   cardCategoryTerms,
   cards,
   cardTermsOverrides,
@@ -123,6 +124,29 @@ describe('cardTerms', () => {
       effects: tin.effects,
     };
     expect(() => cardTerms(unindexed, ore)).toThrow(/no index/);
+  });
+
+  it('rejects an unindexed read of a single linear segment but not of a constant', () => {
+    // Cards/Card Costs/Fish rev 30902: fish gems 1,000 + 250 per card index, one linear segment.
+    const carp = card('stonescale_carp_fish');
+    const fishGems: CardCategoryTerms = {
+      category: 'fish',
+      gildingGems: [{ kind: 'linear', end: 0, base: 1000, step: 250 }],
+    };
+    const unindexed: Card = {
+      id: carp.id,
+      sourceId: carp.sourceId,
+      name: carp.name,
+      category: carp.category,
+      effects: carp.effects,
+    };
+    expect(() => cardTerms(unindexed, fishGems)).toThrow(
+      /no index to read its gildingGems/,
+    );
+    const misc = cardCategoryTerms.find((t) => t.category === 'misc');
+    if (misc === undefined) throw new Error('no terms');
+    // Pet Pet has no index; the misc category's constants still apply.
+    expect(cardTerms(card('pet_pet_misc'), misc).gildingGems).toBe(1500);
   });
 });
 
