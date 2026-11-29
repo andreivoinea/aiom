@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+permissions:
+  '@solidjs/web':
+    skills: false
+  solid-js:
+    skills: false

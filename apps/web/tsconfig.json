@@ -1,0 +1,8 @@
+{
+  // Solution file for editors and typed linting. `pnpm typecheck` runs both programs.
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
