@@ -249,6 +249,27 @@ export function unlisted(
   return left.length > free ? left.map(([id]) => id) : [];
 }
 
+/**
+ * Per package, the lines naming a key (`counted`, from the data) that the sources didn't read
+ * (`read`): fewer read means a system no source reads yet (Store purchases, cards, items); more
+ * means a source read a line twice.
+ */
+export function uncovered(
+  counted: ReadonlyMap<StatScope, number>,
+  read: ReadonlyMap<StatScope, number>,
+): string[] {
+  const reasons: string[] = [];
+  for (const scope of new Set([...counted.keys(), ...read.keys()])) {
+    const missing = (counted.get(scope) ?? 0) - (read.get(scope) ?? 0);
+    if (missing > 0) {
+      reasons.push(`${scope}: ${String(missing)} line(s) have no source yet`);
+    } else if (missing < 0) {
+      reasons.push(`${scope}: ${String(-missing)} line(s) read more than once`);
+    }
+  }
+  return reasons;
+}
+
 /** Whether a menu holds a term the evaluator must place its sources in by line. */
 function needsLines(sources: readonly StatListingTerm[]): boolean {
   return sources.some(
@@ -315,12 +336,7 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
     terms.push({ label: source, values: [value] });
     byMenu.set(menu, terms);
   }
-  for (const [scope, count] of lineCounts.get(key) ?? []) {
-    const missing = count - (claimed.get(scope) ?? 0);
-    if (missing !== 0) {
-      reasons.push(`${scope}: ${String(missing)} line(s) have no source yet`);
-    }
-  }
+  reasons.push(...uncovered(lineCounts.get(key) ?? new Map(), claimed));
   // The listing's lines by menu name (the same name can head two menus).
   const listedLines = new Map<string, StatListingTerm[]>();
   for (const { menu, sources } of listing.menus) {

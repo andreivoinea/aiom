@@ -20,7 +20,7 @@ import { resolveStat } from '../core/stat-key';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
 import { sourceLines } from './sources';
-import { evaluateStat, lineValue, unlisted } from './stat-value';
+import { evaluateStat, lineValue, uncovered, unlisted } from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
 const valueOf = (key: string, stats: ExportStats) => {
@@ -269,6 +269,29 @@ describe('unresolved stats', () => {
     );
     expect(valueOf('ultra_stonks_multi', older)).toEqual([
       "all_stonks_multi: divine_all_stonks_multiplier: the player's state has no level for it",
+    ]);
+  });
+
+  it('refuses a source whose menu the listing lacks', () => {
+    // Stats/Pickaxe rev 29802 heads the skills `Skills`, not `Skill-Tree` (open question).
+    expect(valueOf('pickaxe_super_crit_chance', owner)).toEqual(
+      expect.arrayContaining([
+        'wait_my_crits_can_crit: the listing has no Skill-Tree menu',
+      ]),
+    );
+  });
+
+  it('compares each package’s lines for the key with the lines its sources read', () => {
+    const counted = new Map<StatScope, number>([['bombs', 2]]);
+    expect(uncovered(counted, new Map([['bombs', 2]]))).toEqual([]);
+    expect(uncovered(counted, new Map([['bombs', 1]]))).toEqual([
+      'bombs: 1 line(s) have no source yet',
+    ]);
+    expect(uncovered(counted, new Map([['bombs', 3]]))).toEqual([
+      'bombs: 1 line(s) read more than once',
+    ]);
+    expect(uncovered(new Map(), new Map([['pets', 1]]))).toEqual([
+      'pets: 1 line(s) read more than once',
     ]);
   });
 
