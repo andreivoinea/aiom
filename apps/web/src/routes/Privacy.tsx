@@ -114,7 +114,10 @@ export function Privacy() {
       </Part>
 
       <Part title="What stays in your browser">
-        <p>AIOM saves these in this browser's local storage:</p>
+        <p>
+          AIOM saves these in this browser's local storage. Unless noted, they
+          stay until you clear this site's data, also after you sign out:
+        </p>
         <ul class={list}>
           <li>
             <code>{STORAGE_KEY}</code>: your tools and stats, the account they
@@ -122,8 +125,9 @@ export function Privacy() {
           </li>
           <li>
             <code>{REPLACED_KEY}</code>: up to {MAX_BACKUPS} earlier versions of
-            your data that sync replaced, with when and why. A new one pushes
-            out the oldest. They never leave this browser;
+            your data that sync replaced, with when and why. Once there are{' '}
+            {MAX_BACKUPS}, each new one pushes out the oldest. They never leave
+            this browser;
           </li>
           <li>
             <code>{UNREADABLE_KEY}</code>: only if saved data could not be read,
@@ -131,29 +135,32 @@ export function Privacy() {
           </li>
           <li>
             <code>{SIGNED_IN_KEY}</code>: whether to restore your sign-in after
-            a reload;
+            a reload. Cleared when you sign out;
           </li>
           <li>
             <code>{PROBE_KEY}</code>: a test that storage works.
           </li>
         </ul>
         <p>
-          These stay until you clear this site's data, also after you sign out.
+          If this browser blocks local storage, AIOM keeps your tools and stats
+          only in memory, and they are gone when you close the page.
         </p>
         <p>Once AIOM loads Firebase, Firebase saves:</p>
         <ul class={list}>
           <li>
             your sign-in session, the account details above and sign-in tokens:
-            in IndexedDB, or else in local storage, session storage or only in
-            memory. Signing out removes the session; its empty store remains;
+            in IndexedDB, or else in local storage, in session storage (until
+            you close the tab) or only in memory (until you close the page).
+            Signing out removes the session; its empty store remains;
           </li>
           <li>
-            a usage record of the days the Firebase library ran and its version,
-            which it sends to Google with its requests: in IndexedDB, or else
-            only in memory. It is written as soon as Firebase loads, even if you
-            cancel sign-in. Sent days are removed, and the date of the last send
-            is kept. It stays after you sign out and holds no account or game
-            data.
+            a usage record: the dates of the days the Firebase library ran, with
+            its version. It holds at most 30 days; each new day past that drops
+            the oldest. It is kept in IndexedDB, or else only in memory (until
+            you close the page), and written as soon as Firebase loads, even if
+            you cancel sign-in. Firebase sends it to Google with its requests.
+            Sent days are removed, and the date of the last send is kept. It
+            stays after you sign out and holds no account or game data.
           </li>
         </ul>
         <p>
@@ -263,7 +270,7 @@ export function Privacy() {
             sign-in IP addresses for a few weeks.
           </li>
           <li>Firebase Hosting keeps IP addresses for a few months.</li>
-          <li>Your browser: until you clear this site's data.</li>
+          <li>Your browser: as listed under "What stays in your browser".</li>
         </ul>
       </Part>
 
