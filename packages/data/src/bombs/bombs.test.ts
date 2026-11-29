@@ -74,4 +74,21 @@ describe('bombs', () => {
     });
     expect(bombStatListings).toHaveLength(27);
   });
+
+  it('keeps the World 1-2 bomb damage upgrades in one group', () => {
+    // Stats/Bombs rev 30608, Bomb Damage › Upgrades: (Gold Coin + VR-Tin + Lapis)× Cocore× …
+    const listings: readonly StatListing[] = bombStatListings;
+    const upgrades = listings
+      .find((l) => l.stat === 'Bomb Damage')
+      ?.menus.find((m) => m.menu === 'Upgrades')?.sources;
+    expect(upgrades?.[0]).toEqual({
+      group: [
+        { refs: ['Upgrades#Upgrades_W1_BombDamage_1'], stacking: 'add' },
+        { refs: ['Upgrades#Upgrades_W1_BombDamage_2'], stacking: 'add' },
+        { refs: ['Upgrades#Upgrades_W2_BombDamage_1'] },
+      ],
+      stacking: 'multiply',
+    });
+    expect(upgrades?.slice(1).every((s) => !('group' in s))).toBe(true);
+  });
 });

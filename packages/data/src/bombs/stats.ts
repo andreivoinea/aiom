@@ -102,9 +102,14 @@ export const bombStatListings = [
         menu: 'Upgrades',
         stacking: 'multiply',
         sources: [
-          { refs: ['Upgrades#Upgrades_W1_BombDamage_1'], stacking: 'add' },
-          { refs: ['Upgrades#Upgrades_W1_BombDamage_2'], stacking: 'add' },
-          { refs: ['Upgrades#Upgrades_W2_BombDamage_1'], stacking: 'multiply' },
+          {
+            group: [
+              { refs: ['Upgrades#Upgrades_W1_BombDamage_1'], stacking: 'add' },
+              { refs: ['Upgrades#Upgrades_W1_BombDamage_2'], stacking: 'add' },
+              { refs: ['Upgrades#Upgrades_W2_BombDamage_1'] },
+            ],
+            stacking: 'multiply',
+          },
           { refs: ['Upgrades#Upgrades_W2_BombDamage_2'], stacking: 'multiply' },
           { refs: ['Upgrades#Upgrades_W3_BombDamage'], stacking: 'multiply' },
           {
