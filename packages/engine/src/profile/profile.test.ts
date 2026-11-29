@@ -424,6 +424,20 @@ describe('decodeProfile', () => {
     expect(loadProfile(cleared).issues).toEqual([]);
   });
 
+  it('keeps saved quarantined values when it quarantines new ones', () => {
+    const loaded = Effect.runSync(
+      decodeProfile({
+        ...emptyProfile(t0),
+        manual: { a: [[1]] },
+        quarantinedManual: { b: '{"x":1}' },
+      }),
+    );
+    expect(loaded.stored.quarantinedManual).toEqual({
+      b: '{"x":1}',
+      a: '[[1]]',
+    });
+  });
+
   it('drops manual values JSON cannot store and says so', () => {
     const json =
       '{"schemaVersion":1,"updatedAt":"2026-11-01T10:00:00.000Z",' +
