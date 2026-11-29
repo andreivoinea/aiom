@@ -9,25 +9,47 @@ import { Schema } from 'effect';
 export const StatOperation = Schema.Literals(['add', 'multiply', 'set']);
 export type StatOperation = typeof StatOperation.Type;
 
-const StatFields = {
-  stat: Schema.NonEmptyString,
-  operation: StatOperation,
-  /** Only used by `multiply`. Ungrouped multipliers each multiply on their own. */
-  group: Schema.optionalKey(Schema.NonEmptyString),
-};
+const stat = Schema.NonEmptyString;
+/** `group` is read only by `multiply`, so other operations reject it instead of ignoring it. */
+const noGroup = Schema.optionalKey(Schema.Never);
+/** Ungrouped multipliers each multiply on their own. */
+const group = Schema.optionalKey(Schema.NonEmptyString);
 
 /** One contribution to a stat, already resolved: an amount, a factor, or the set value. */
-export const StatSource = Schema.Struct({
-  ...StatFields,
-  value: Schema.Finite,
-});
+export const StatSource = Schema.Union([
+  Schema.Struct({
+    stat,
+    operation: Schema.Literals(['add', 'set']),
+    group: noGroup,
+    value: Schema.Finite,
+  }),
+  Schema.Struct({
+    stat,
+    operation: Schema.Literal('multiply'),
+    group,
+    value: Schema.Finite,
+  }),
+]);
 export type StatSource = typeof StatSource.Type;
 
 /**
  * What one level of an upgrade/card/etc. contributes. `gain` per level is the amount for `add`,
  * the bonus for `multiply` (`1.5x` → 0.5, `+3%` → 0.03), and the value itself for `set`.
  */
-export const StatEffect = Schema.Struct({ ...StatFields, gain: Schema.Finite });
+export const StatEffect = Schema.Union([
+  Schema.Struct({
+    stat,
+    operation: Schema.Literals(['add', 'set']),
+    group: noGroup,
+    gain: Schema.Finite,
+  }),
+  Schema.Struct({
+    stat,
+    operation: Schema.Literal('multiply'),
+    group,
+    gain: Schema.Finite,
+  }),
+]);
 export type StatEffect = typeof StatEffect.Type;
 
 /**
@@ -39,15 +61,12 @@ export function effectAt(
   level: number,
 ): StatSource | undefined {
   if (level <= 0) return undefined;
-  const { gain, ...fields } = effect;
-  switch (effect.operation) {
-    case 'add':
-      return { ...fields, value: gain * level };
-    case 'multiply':
-      return { ...fields, value: 1 + gain * level };
-    case 'set':
-      return { ...fields, value: gain };
+  if (effect.operation === 'multiply') {
+    const { gain, ...fields } = effect;
+    return { ...fields, value: 1 + gain * level };
   }
+  const { gain, ...fields } = effect;
+  return { ...fields, value: effect.operation === 'add' ? gain * level : gain };
 }
 
 /**

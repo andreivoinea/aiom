@@ -117,4 +117,38 @@ describe('stat schemas', () => {
       Schema.decodeUnknownSync(StatEffect)({ stat: 'X', operation: 'add' }),
     ).toThrow();
   });
+
+  it('accepts a group only on multiply', () => {
+    const grouped = (operation: string) => ({
+      stat: 'X',
+      operation,
+      group: 'Workshop',
+    });
+    for (const operation of ['add', 'set']) {
+      expect(() =>
+        Schema.decodeUnknownSync(StatSource)({
+          ...grouped(operation),
+          value: 1,
+        }),
+      ).toThrow();
+      expect(() =>
+        Schema.decodeUnknownSync(StatEffect)({
+          ...grouped(operation),
+          gain: 1,
+        }),
+      ).toThrow();
+    }
+    expect(
+      Schema.decodeUnknownSync(StatSource)({
+        ...grouped('multiply'),
+        value: 1.5,
+      }),
+    ).toEqual({ ...grouped('multiply'), value: 1.5 });
+    expect(
+      Schema.decodeUnknownSync(StatEffect)({
+        ...grouped('multiply'),
+        gain: 0.5,
+      }),
+    ).toEqual({ ...grouped('multiply'), gain: 0.5 });
+  });
 });
