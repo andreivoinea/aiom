@@ -14,8 +14,8 @@ const DAYS_PER_YEAR = 365;
 /** Hours as `2d 3h`, `5h 12m` or `45m`; `< 1m` under a minute, in years from a year on. */
 export function formatDuration(hours: number): string {
   if (hours === 0) return '0m';
+  if (hours * 60 < 1) return '< 1m';
   const minutes = Math.round(hours * 60);
-  if (minutes < 1) return '< 1m';
   const days = Math.floor(minutes / MINUTES_PER_DAY);
   if (days >= DAYS_PER_YEAR) return `${formatAmount(days / DAYS_PER_YEAR)}y`;
   const parts = [

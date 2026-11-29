@@ -16,6 +16,12 @@ describe('formatDuration', () => {
     expect(formatDuration(59.999 / 60)).toBe('1h');
     expect(formatDuration(2 * 365 * 24)).toBe('2y');
   });
+
+  it('says under a minute for any time short of one, before rounding', () => {
+    expect(formatDuration(45 / 3600)).toBe('< 1m');
+    expect(formatDuration(59.9 / 3600)).toBe('< 1m');
+    expect(formatDuration(1 / 60)).toBe('1m');
+  });
 });
 
 describe('formatShare', () => {
