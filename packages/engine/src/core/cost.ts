@@ -119,9 +119,21 @@ function checkSpec(spec: typeof CostSpecFields.Type): string | undefined {
   const outside = levels.find(
     (level) => level < first || level > spec.maxLevel,
   );
-  return outside === undefined
-    ? undefined
-    : `override level ${String(outside)} is outside ${String(first)}..${String(spec.maxLevel)}`;
+  if (outside !== undefined) {
+    return `override level ${String(outside)} is outside ${String(first)}..${String(spec.maxLevel)}`;
+  }
+  return checkAmounts(spec);
+}
+
+/** Every generated cost must be a finite amount ≥ 0; a decreasing series is fine. */
+function checkAmounts(spec: typeof CostSpecFields.Type): string | undefined {
+  for (const { level, costs } of costTable(spec)) {
+    const bad = costs.find((c) => !Number.isFinite(c.amount) || c.amount < 0);
+    if (bad !== undefined) {
+      return `level ${String(level)} costs ${String(bad.amount)} ${bad.resource}; costs must be finite and at least 0`;
+    }
+  }
+  return undefined;
 }
 
 function step(

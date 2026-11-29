@@ -320,6 +320,72 @@ describe('CostSpec decoding', () => {
     expect(decode(valid).maxLevel).toBe(10);
   });
 
+  it('accepts a decreasing series that stays at or above 0', () => {
+    const halving = decode({
+      ...valid,
+      maxLevel: 3,
+      resources: [{ resource: 'Gems', base: 200 }],
+      scaling: { type: 'exponential', scaling: 0.5 },
+      rounding: 'raw',
+    });
+    expect(costTable(halving).map((r) => r.costs[0]?.amount)).toEqual([
+      200, 100, 50,
+    ]);
+    const toZero = decode({
+      ...valid,
+      maxLevel: 2,
+      scaling: { type: 'linear', scaling: -5 },
+    });
+    expect(costTable(toZero).map((r) => r.costs[0]?.amount)).toEqual([5, 0]);
+  });
+
+  it.each([
+    [
+      'NaN (negative power base, fractional exponent)',
+      {
+        ...valid,
+        scaling: {
+          type: 'formula',
+          scaling: -2,
+          scalingPerLevel: 0,
+          exponentOffset: 0.5,
+        },
+      },
+    ],
+    [
+      'a negative amount (decreasing linear)',
+      {
+        ...valid,
+        resources: [{ resource: 'Gems', base: 10 }],
+        scaling: { type: 'linear', scaling: -20 },
+      },
+    ],
+    [
+      'an overflow to Infinity',
+      {
+        ...valid,
+        resources: [{ resource: 'Gems', base: 1e300 }],
+        scaling: { type: 'exponential', scaling: 1e10 },
+      },
+    ],
+    [
+      'a negative override',
+      {
+        ...valid,
+        resources: [
+          {
+            resource: 'Gems',
+            base: 5,
+            costOverrides: [{ level: 2, cost: -1 }],
+          },
+        ],
+      },
+    ],
+    ['a negative maxCost', { ...valid, maxCost: -1 }],
+  ])('rejects a spec that generates %s', (_, input) => {
+    expect(() => decode(input)).toThrow(/finite and at least 0/);
+  });
+
   it.each([
     ['no rounding mode', { ...valid, rounding: undefined }],
     ['an unknown rounding mode', { ...valid, rounding: 'ceil' }],
