@@ -20,6 +20,7 @@ export {
   type StatOrigin,
 } from './stats/definitions';
 export { exportArrayLengths, exportStatTable } from './stats/export-stats';
+export * from './stats/keys';
 export { manualStatTable } from './stats/manual-stats';
 export * from './ores';
 export * from './floors';
