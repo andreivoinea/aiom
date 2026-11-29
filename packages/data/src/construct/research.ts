@@ -215,7 +215,10 @@ export const veinUnlockResearch = [
   },
 ] as const satisfies readonly VeinResearch[];
 
-/** Research "Vein Spawn Rate 2x": cost per vein, in table order. */
+/**
+ * Research "Vein Spawn Rate 2x": cost per vein, in table order, as Construct states it
+ * (User:Painezor/Veins/data has other gem costs).
+ */
 export const veinSpawnResearch = [
   {
     index: 0,
