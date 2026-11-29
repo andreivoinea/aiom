@@ -377,6 +377,17 @@ export const items = [
       { resource: 'Mana', amount: 300 },
       { resource: 'Free Spell Casts', amount: 15 },
     ],
+    useRequirement: {
+      mode: 'AND',
+      criteria: [
+        {
+          criteriaMenu: 'Obelisk',
+          criteriaId: 'Level',
+          operator: '>=',
+          criterion: 70,
+        },
+      ],
+    },
     duration: null,
   },
   {

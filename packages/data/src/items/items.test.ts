@@ -97,6 +97,22 @@ describe('item, sticker and offline values match the wiki', () => {
     ]);
   });
 
+  it('Frogurt works from OB 70; earlier it is used up with no effect (Items rev 32059)', () => {
+    const withUse = itemData.items.filter((i) => 'useRequirement' in i);
+    expect(withUse.map((i) => i.id)).toEqual(['frogurt']);
+    expect(byId(itemData.items, 'frogurt').useRequirement).toEqual({
+      mode: 'AND',
+      criteria: [
+        {
+          criteriaMenu: 'Obelisk',
+          criteriaId: 'Level',
+          operator: '>=',
+          criterion: 70,
+        },
+      ],
+    });
+  });
+
   it('golden items', () => {
     expect(byId(itemData.goldenItems, 'golden_yummy_pizza')).toMatchObject({
       item: 'yummy_pizza',

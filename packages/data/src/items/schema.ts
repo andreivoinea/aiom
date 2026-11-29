@@ -36,6 +36,11 @@ export const Item = Schema.Struct({
   grants: Schema.Array(ItemGrant),
   /** An action the item performs that is not a stat or a resource. */
   special: Schema.optionalKey(EntityId),
+  /**
+   * When using the item has an effect. Used while unmet, it is used up with no effect or grant
+   * (Frogurt before OB 70); holding it has no requirement. Absent: always.
+   */
+  useRequirement: Schema.optionalKey(Requirement),
   /** Base buff seconds before Item Duration and game speed; `null` for instant items. */
   duration: Schema.NullOr(Positive),
   /** Percent chance to get this item from an Item Chest (rounded up by the wiki). */
