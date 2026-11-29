@@ -1,18 +1,17 @@
-Game data in this package (everything under packages/data, including its schema
-code) is derived from the Idle Obelisk Miner Wiki (https://shminer.miraheze.org).
+Everything under packages/data is licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).
+The game data in it is derived from the Idle Obelisk Miner Wiki
+(https://shminer.miraheze.org); the schema and support code is original to this
+project and shares the package's license for simplicity.
 
-It is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
-International License (CC BY-NC-SA 4.0), the license of the source wiki.
+The wiki's own content is licensed under CC BY-NC-SA 4.0 as well; this package
+uses the same license as required by its ShareAlike term.
 
   Summary:    https://creativecommons.org/licenses/by-nc-sa/4.0/
   Legal code: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
 
 Attribution: Idle Obelisk Miner Wiki contributors. Each data file names its
 source page, revision id and a permalink to that revision.
-
-Material shared in the Idle Obelisk Miner community Discord is included only with
-its author's permission; such files name the author and the terms they granted,
-which apply in place of the license above where they differ.
 
 Changes: values were extracted from wiki tables, templates and modules and
 restructured into typed data; no wiki prose is reproduced.

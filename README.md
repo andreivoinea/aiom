@@ -18,8 +18,7 @@ See [AGENTS.md](AGENTS.md) for setup, commands and contribution rules.
 
 - Game data and formulas: the [Idle Obelisk Miner Wiki](https://shminer.miraheze.org) and its
   contributors.
-- Strategies and ideas: the Idle Obelisk Miner community Discord. Any Discord material in the
-  repository is used with its author's permission and names them.
+- Strategies and ideas: the Idle Obelisk Miner community Discord.
 
 Idle Obelisk Miner and its assets belong to their respective owners. This project is not affiliated
 with the game's developers.

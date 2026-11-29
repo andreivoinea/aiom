@@ -57,9 +57,9 @@ pnpm e2e         # playwright smoke; builds and serves apps/web itself
 
 - Every data file in `packages/data` records its source: wiki page title, revision id, permalink (`https://shminer.miraheze.org/w/index.php?oldid=<revid>`) and fetch date.
 - Everything in `packages/data` (data and its schema code) is CC BY-NC-SA 4.0, the wiki's license (see `packages/data/LICENSE`). Code outside `packages/data` is MIT. The project is non-commercial.
-- Wiki-derived tables and value lists go in `packages/data`, never in `engine` or `web`. Engine formulas are our own implementations of game mechanics: don't port wiki Lua line by line, and use wiki values only as test expectations.
-- Discord material (spreadsheets, tools, posts) goes in only with its author's permission, recorded in the PR body with the author and terms. Strategies and ideas learned there get credit, not copying.
-- Any page that shows wiki-derived data must show the credit line (wiki contributors, CC BY-NC-SA 4.0 link, IOM Discord community).
+- Interim rule until the owner decides L2 (decision log): wiki-derived tables and value lists go in `packages/data`, never in `engine` or `web`. Engine formulas are our own implementations of game mechanics; don't port wiki Lua line by line. Engine tests may use a few wiki-stated values as expectations (cite page + revid), never a full table.
+- Interim rule until the owner decides L3 (decision log): no Discord material (spreadsheets, tools, posts, files) goes into the repo. Strategies and ideas learned there get credit, not copying.
+- Any page that shows wiki-derived data must show the credit line: Idle Obelisk Miner Wiki contributors with a link to the wiki, a link to CC BY-NC-SA 4.0, a note that values were extracted and restructured, and credit to the IOM Discord community for strategies.
 - Do not copy prose. Extract numbers, tables, and formulas only, restructured into typed data. Never commit the raw wiki dump.
 - A formula is a pure function with typed inputs and a unit test that reproduces a value stated on the wiki.
 - Unknown or ambiguous values: leave them out and list them in the PR body. Never invent numbers.
