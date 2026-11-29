@@ -90,8 +90,8 @@ export const settleConflict = (
     : { kind: 'done' };
 };
 
-/** What started a press: a pointer (mouse, touch, pen) or a key. */
-export type PressBy = 'pointer' | 'key';
+/** What started a press: a key, or the pointer (mouse, touch, pen) with this `pointerId`. */
+export type PressBy = 'key' | number;
 
 /** A press of a button or a pick in a select, checked against the value in use when it started. */
 export interface Press {
@@ -130,8 +130,8 @@ export const trackPress = (): Press => {
 };
 
 /**
- * Until `signal` aborts (`element` goes away), forgets the pointer hold on `press` when no click on
- * `element` follows: the pointer is released off it, or cancelled.
+ * Until `signal` aborts (`element` goes away), forgets a pointer's hold on `press` when no click on
+ * `element` follows: that pointer is released off it, or cancelled. Other pointers leave it alone.
  */
 export const watchRelease = (
   element: EventTarget,
@@ -141,14 +141,15 @@ export const watchRelease = (
   document.addEventListener(
     'pointerup',
     (event) => {
-      if (!event.composedPath().includes(element)) press.abandon('pointer');
+      if (!event.composedPath().includes(element))
+        press.abandon(event.pointerId);
     },
     { signal },
   );
   document.addEventListener(
     'pointercancel',
-    () => {
-      press.abandon('pointer');
+    (event) => {
+      press.abandon(event.pointerId);
     },
     { signal },
   );

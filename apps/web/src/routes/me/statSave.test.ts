@@ -20,6 +20,9 @@ import {
 } from './statSave';
 
 const id = 'player_level';
+/** Pointer ids, as in pointer events. */
+const mouse = 1;
+const touch = 2;
 
 /** A store whose doc has `value` as the player level. */
 const fakeUser = (value: number) => {
@@ -135,12 +138,12 @@ describe('trackPress', () => {
   it('keeps a pointer press when focus leaves, and forgets it when no click follows', () => {
     const press = trackPress();
     // Mouse down on Clear at 100, then Shift+Tab; another device saves 150; released over Clear.
-    press.start(100, 'pointer');
+    press.start(100, mouse);
     press.abandon('key');
     expect(press.end(150)).toBe(100);
     // Released away from Clear, or cancelled.
-    press.start(150, 'pointer');
-    press.abandon('pointer');
+    press.start(150, mouse);
+    press.abandon(mouse);
     expect(press.end(200)).toBe(200);
     // A key press focus left.
     press.start(150, 'key');
@@ -169,12 +172,31 @@ describe('watchRelease', () => {
     const abandon = vi.fn();
     const mounted = new AbortController();
     watchRelease(clear, { ...trackPress(), abandon }, mounted.signal);
-    document.dispatchEvent(pointer('pointercancel', 1));
+    document.dispatchEvent(pointer('pointercancel', mouse));
     expect(abandon).toHaveBeenCalledTimes(1);
     // A synced import removes Clear during a press; its release comes later.
     mounted.abort();
-    document.dispatchEvent(pointer('pointerup', 1));
-    document.dispatchEvent(pointer('pointercancel', 1));
+    document.dispatchEvent(pointer('pointerup', mouse));
+    document.dispatchEvent(pointer('pointercancel', mouse));
     expect(abandon).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a pointer's hold when another pointer is cancelled or released", () => {
+    const press = trackPress();
+    watchRelease(clear, press, new AbortController().signal);
+    // Mouse down on Clear at 100. A touch scroll elsewhere is cancelled, a tap elsewhere released.
+    press.start(100, mouse);
+    document.dispatchEvent(pointer('pointercancel', touch));
+    document.dispatchEvent(pointer('pointerup', touch));
+    // Another device saves 150; the mouse is released over Clear.
+    document.dispatchEvent(pointer('pointerup', mouse, true));
+    expect(press.end(150)).toBe(100);
+    // The mouse released off Clear, or cancelled: no click follows.
+    press.start(150, mouse);
+    document.dispatchEvent(pointer('pointerup', mouse));
+    expect(press.end(200)).toBe(200);
+    press.start(150, mouse);
+    document.dispatchEvent(pointer('pointercancel', mouse));
+    expect(press.end(200)).toBe(200);
   });
 });

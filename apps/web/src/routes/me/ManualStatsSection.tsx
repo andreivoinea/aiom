@@ -101,7 +101,10 @@ function StatRow(props: {
   const startPress = (press: Press, event: PointerEvent | KeyboardEvent) => {
     // A held key repeats; its press started with the first keydown.
     if (event instanceof KeyboardEvent && event.repeat) return;
-    press.start(inUse(), event instanceof KeyboardEvent ? 'key' : 'pointer');
+    press.start(
+      inUse(),
+      event instanceof KeyboardEvent ? 'key' : event.pointerId,
+    );
   };
   /** Focus left the element: forget its press. Not when the window lost it: a held press goes on. */
   const leave = (press: Press, by?: PressBy) => {
