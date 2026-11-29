@@ -17,11 +17,15 @@ export const ItemEffect = Schema.Struct({
 });
 export type ItemEffect = typeof ItemEffect.Type;
 
-/** An instant gain when the item is used; `maxAmount` is the high end of a range. */
+/**
+ * An instant gain when the item is used; `maxAmount` is the high end of a range. `perBomb`: each
+ * bomb refills up to `amount` charges, never past its capacity (Charge Magnet), not one pool.
+ */
 const ItemGrant = Schema.Struct({
   resource: Schema.NonEmptyString,
   amount: Positive,
   maxAmount: Schema.optionalKey(Positive),
+  perBomb: Schema.optionalKey(Schema.Literal(true)),
 });
 
 export const Item = Schema.Struct({

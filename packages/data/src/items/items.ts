@@ -172,7 +172,7 @@ export const items = [
     name: 'Charge Magnet',
     tier: 1,
     effects: [],
-    grants: [{ resource: 'Bomb Charges', amount: 20 }],
+    grants: [{ resource: 'Bomb Charges', amount: 20, perBomb: true }],
     duration: null,
     chestChance: 2.33,
   },

@@ -92,6 +92,9 @@ describe('item, sticker and offline values match the wiki', () => {
       permanentCap: 25,
     });
     expect(byId(itemData.items, 'charge_magnet').duration).toBeNull();
+    expect(byId(itemData.items, 'charge_magnet').grants).toEqual([
+      { resource: 'Bomb Charges', amount: 20, perBomb: true },
+    ]);
   });
 
   it('golden items', () => {
