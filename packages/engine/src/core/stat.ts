@@ -57,12 +57,16 @@ export type StatEffect = typeof StatEffect.Type;
 /**
  * The source an effect produces at `level` (Module:StatSource `value`): add gain·level,
  * multiply 1 + gain·level, set gain, times an ungrouped multiply of gain·level. Level 0 means
- * not owned: no source.
+ * not owned: no source. Fractional levels are fine (`per` scaling); a non-finite level throws a
+ * RangeError.
  */
 export function effectAt(
   effect: StatEffect,
   level: number,
 ): StatSource | undefined {
+  if (!Number.isFinite(level)) {
+    throw new RangeError(`level ${String(level)} must be finite`);
+  }
   if (level <= 0) return undefined;
   const { stat, gain } = effect;
   switch (effect.operation) {

@@ -122,6 +122,13 @@ describe('effectAt', () => {
     ).toThrow();
   });
 
+  it('rejects non-finite levels and keeps fractional ones', () => {
+    for (const level of [NaN, Infinity, -Infinity]) {
+      expect(() => effectAt(effect('add', 2), level)).toThrow(RangeError);
+    }
+    expect(effectAt(effect('add', 2), 2.5)?.value).toBe(5);
+  });
+
   it('produces no source at level 0', () => {
     expect(effectAt(effect('set', 1), 0)).toBeUndefined();
     expect(effectAt(effect('add', 2), 0)).toBeUndefined();
