@@ -5,7 +5,9 @@ Framework-independent game logic. Runs in Node and the browser.
 ## Core API (`src/core/`)
 
 Numbers are plain `number` (float64). Schemas are `effect/Schema`; decode data with
-`Schema.decodeUnknownSync(CostSpec)(json)`.
+`Schema.decodeUnknownSync(CostSpec)(json)`. The schemas are defined in `@aiom/data`
+(`src/schema/`) and re-exported here. The engine's `CostSpec` adds the check that every
+generated cost is finite and at least 0, so decode cost data with this one.
 
 | Module        | Exports                                                                   | Purpose                                                                                                                                                 |
 | ------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
