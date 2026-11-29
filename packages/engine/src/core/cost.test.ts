@@ -448,6 +448,18 @@ describe('budgets and ranges', () => {
     expect(maxAffordableLevel(capped, 0, { Gems: 0.299 })).toBe(2);
   });
 
+  it('never treats a total that overflows to Infinity as affordable', () => {
+    // Each 1e308 charge is finite, but two of them sum to Infinity.
+    const huge = decode({
+      maxLevel: 2,
+      resources: [{ resource: 'Gems', base: 1e308 }],
+      scaling: { type: 'exponential', scaling: 1 },
+      rounding: 'floor',
+    });
+    expect(maxAffordableLevel(huge, 0, { Gems: 1e308 })).toBe(1);
+    expect(maxAffordableLevel(huge, 0, { Gems: Number.MAX_VALUE })).toBe(1);
+  });
+
   it('rejects non-finite budget entries', () => {
     const budget = {
       'Topaz Bar': 1e9,
