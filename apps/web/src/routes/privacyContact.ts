@@ -1,3 +1,3 @@
-/** Who runs AIOM and how to reach them, as the privacy page states it. The owner fills both in. */
-export const CONTROLLER_NAME = '[OWNER: controller name]';
-export const CONTACT_EMAIL = '[OWNER: contact address]';
+/** Who runs AIOM and how to reach them, as the privacy page states it (owner decision L5 1a). */
+export const CONTROLLER_NAME = 'Voinea Ioan-Andrei';
+export const CONTACT_EMAIL = 'contact@andrei-voinea.com';
