@@ -1,0 +1,221 @@
+import { CostRounding, CostScaling, CostSpecShape } from '@aiom/data';
+import { Schema } from 'effect';
+import { roundHalfUp } from './round';
+
+export { CostRounding, CostScaling };
+
+/**
+ * One upgrade's cost series: `@aiom/data`'s `CostSpecShape` plus the check that every generated
+ * cost is finite and at least 0. Decode cost data with this one. The type is `@aiom/data`'s
+ * `CostSpec`.
+ */
+export const CostSpec = CostSpecShape.check(Schema.makeFilter(checkAmounts));
+export type CostSpec = typeof CostSpecShape.Type;
+
+export interface CostAmount {
+  readonly resource: string;
+  readonly amount: number;
+}
+
+export interface CostRow {
+  /** The level this row buys, i.e. the cost of going from `level − 1` to `level`. */
+  readonly level: number;
+  readonly costs: readonly CostAmount[];
+}
+
+function firstLevel(spec: CostSpec): number {
+  return (spec.startingLevelOffset ?? 0) + 1;
+}
+
+/** Every generated cost must be a finite amount ≥ 0; a decreasing series is fine. */
+function checkAmounts(spec: CostSpec): string | undefined {
+  for (const { level, costs } of costTable(spec)) {
+    const bad = costs.find((c) => !Number.isFinite(c.amount) || c.amount < 0);
+    if (bad !== undefined) {
+      return `level ${String(level)} costs ${String(bad.amount)} ${bad.resource}; costs must be finite and at least 0`;
+    }
+  }
+  return undefined;
+}
+
+function step(
+  scaling: CostScaling,
+  factor: number,
+  base: number,
+  previous: number,
+  n: number,
+): number {
+  if (scaling.type === 'formula') {
+    return (
+      base *
+      (scaling.scaling + scaling.scalingPerLevel * n) **
+        (n + scaling.exponentOffset)
+    );
+  }
+  if (n === 0) return base;
+  return scaling.type === 'exponential' ? previous * factor : previous + factor;
+}
+
+function output(rounding: CostRounding, value: number): number {
+  switch (rounding) {
+    case 'floor':
+      return Math.floor(value);
+    case 'round':
+      return roundHalfUp(value);
+    case 'raw':
+    case 'round-each-step':
+      return value;
+  }
+}
+
+/** Every priced level, from the first to `maxLevel`. */
+export function costTable(spec: CostSpec): CostRow[] {
+  const { scaling, rounding } = spec;
+  const first = firstLevel(spec);
+  const maxCost = spec.maxCost ?? Infinity;
+  const scalingAt = new Map(
+    (scaling.type === 'formula' ? [] : (scaling.scalingOverrides ?? [])).map(
+      (o) => [o.level, o.scaling] as const,
+    ),
+  );
+  const columns = spec.resources.map((r) => ({
+    resource: r.resource,
+    base: r.base,
+    costAt: new Map(
+      (r.costOverrides ?? []).map((o) => [o.level, o.cost] as const),
+    ),
+    resourceAt: new Map(
+      (r.resourceOverrides ?? []).map((o) => [o.level, o.resource] as const),
+    ),
+    previous: 0,
+  }));
+  const rows: CostRow[] = [];
+  let factor = scaling.scaling;
+  for (let level = first; level <= spec.maxLevel; level++) {
+    factor = scalingAt.get(level) ?? factor;
+    const costs: CostAmount[] = [];
+    for (const column of columns) {
+      const raw =
+        column.costAt.get(level) ??
+        step(scaling, factor, column.base, column.previous, level - first);
+      column.previous = rounding === 'round-each-step' ? roundHalfUp(raw) : raw;
+      costs.push({
+        resource: column.resourceAt.get(level) ?? column.resource,
+        amount: Math.min(output(rounding, column.previous), maxCost),
+      });
+    }
+    rows.push({ level, costs });
+  }
+  return rows;
+}
+
+function levelError(spec: CostSpec, level: number, min: number): RangeError {
+  return new RangeError(
+    `level ${String(level)} is outside ${String(min)}..${String(spec.maxLevel)}`,
+  );
+}
+
+function assertLevel(spec: CostSpec, level: number, min: number): void {
+  if (!Number.isInteger(level) || level < min || level > spec.maxLevel) {
+    throw levelError(spec, level, min);
+  }
+}
+
+/** Cost of buying `level` (from `level − 1`). Throws a RangeError outside the priced levels. */
+export function costAt(spec: CostSpec, level: number): readonly CostAmount[] {
+  const row = costTable(spec).find((r) => r.level === level);
+  if (row === undefined) throw levelError(spec, level, firstLevel(spec));
+  return row.costs;
+}
+
+// Totals and budgets live in Maps so a resource named `constructor` or `__proto__` is an
+// ordinary key, never an inherited Object property.
+function addCosts(
+  totals: Map<string, number>,
+  costs: readonly CostAmount[],
+): void {
+  for (const { resource, amount } of costs) {
+    totals.set(resource, (totals.get(resource) ?? 0) + amount);
+  }
+}
+
+/** Total per resource to go from owning `fromLevel` to owning `toLevel`. */
+export function cumulativeCost(
+  spec: CostSpec,
+  fromLevel: number,
+  toLevel: number,
+): Readonly<Record<string, number>> {
+  assertLevel(spec, fromLevel, firstLevel(spec) - 1);
+  assertLevel(spec, toLevel, fromLevel);
+  const totals = new Map<string, number>();
+  for (const row of costTable(spec)) {
+    if (row.level > fromLevel && row.level <= toLevel)
+      addCosts(totals, row.costs);
+  }
+  return Object.fromEntries(totals);
+}
+
+/**
+ * Relative slack when comparing a cost total with a budget. Compounding a raw series leaves float
+ * noise (Events "2x Gifts" level 2 is 6 × 1.35 = 8.100000000000001 h), and so does summing
+ * fractional charges (three `maxCost` 0.1 charges are 0.30000000000000004). 1e-12 is far above
+ * that noise (about 1e-16 per step, so below 1e-13 after 255 levels) and below anything a 3-digit
+ * display can show. A rounded spec's whole-number total is compared exactly.
+ */
+const BUDGET_TOLERANCE = 1e-12;
+
+function exceeds(
+  rounding: CostRounding,
+  spent: number,
+  budget: number,
+): boolean {
+  // Finite charges can still sum past the float range; an overflowed total is never affordable.
+  if (!Number.isFinite(spent)) return true;
+  if (rounding !== 'raw' && Number.isInteger(spent)) return spent > budget;
+  return (
+    spent - budget >
+    BUDGET_TOLERANCE * Math.max(Math.abs(spent), Math.abs(budget))
+  );
+}
+
+/**
+ * Highest level reachable from `fromLevel` without any resource total exceeding the budget
+ * (exactly for a rounded spec's whole-number total, otherwise within `BUDGET_TOLERANCE`). A
+ * resource missing from the budget counts as 0. Returns `fromLevel` if nothing is affordable.
+ * Throws a RangeError for a non-finite budget entry.
+ */
+export function maxAffordableLevel(
+  spec: CostSpec,
+  fromLevel: number,
+  budget: Readonly<Record<string, number>>,
+): number {
+  assertLevel(spec, fromLevel, firstLevel(spec) - 1);
+  // Own properties only: Object.entries never reads the prototype chain.
+  const available = new Map(Object.entries(budget));
+  for (const [resource, amount] of available) {
+    if (!Number.isFinite(amount)) {
+      throw new RangeError(
+        `budget for ${resource} must be finite, got ${String(amount)}`,
+      );
+    }
+  }
+  const spent = new Map<string, number>();
+  let reached = fromLevel;
+  for (const row of costTable(spec)) {
+    if (row.level <= fromLevel) continue;
+    addCosts(spent, row.costs);
+    if (
+      row.costs.some((c) =>
+        exceeds(
+          spec.rounding,
+          spent.get(c.resource) ?? 0,
+          available.get(c.resource) ?? 0,
+        ),
+      )
+    ) {
+      break;
+    }
+    reached = row.level;
+  }
+  return reached;
+}
