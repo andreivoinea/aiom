@@ -1,0 +1,201 @@
+import {
+  challengeRewards,
+  contractUpgrades,
+  exportArrayLengths,
+  legendaryFish,
+  pets,
+  skills,
+  stars,
+  statues,
+  workshopUpgrades,
+} from '@aiom/data';
+import { Effect, Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { ExportStats, parseExport } from '../profile/export';
+import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
+import { evaluateStat } from './stat-value';
+
+const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
+const valueOf = (key: string, stats: ExportStats) => {
+  const result = evaluateStat(key, stats);
+  return 'value' in result ? result.value : result.unresolved;
+};
+
+type ArrayField = keyof typeof exportArrayLengths;
+const index = (
+  list: readonly { id: string; jsonIndex: number }[],
+  id: string,
+) => list.find((entry) => entry.id === id)?.jsonIndex ?? -1;
+const exportKey = (id: string) =>
+  statues.find((statue) => statue.id === id)?.exportKey ?? '';
+/** A state with the given array entries (the rest 0) and scalar fields. */
+const state = (
+  arrays: Partial<Record<ArrayField, Record<number, number>>>,
+  scalars: Record<string, number> = {},
+): ExportStats =>
+  Schema.decodeUnknownSync(ExportStats)({
+    ...Object.fromEntries(
+      Object.entries(arrays).map(([field, set]) => [
+        field,
+        Array.from(
+          { length: exportArrayLengths[field as ArrayField] },
+          (_, i) => set[i] ?? 0,
+        ),
+      ]),
+    ),
+    ...scalars,
+  });
+
+describe("the owner's v2.2.52 export", () => {
+  const keys = [
+    'bar_upgrade_cost_reduction',
+    'bomb_cherry3x_chance',
+    'ores_per_screen',
+    'bomb_workshop_cap_increase',
+    'bomb_trans_apply_bop_chance',
+  ] as const satisfies readonly (keyof ExportStats)[];
+  it.each(keys)('reproduces %s', (key) => {
+    // 0.425 (Challenges 3 × Contracts 10), 10.5, 12, 11 and 27 in the fixture.
+    expect(owner[key]).toBeTypeOf('number');
+    expect(valueOf(key, owner)).toBeCloseTo(owner[key] ?? NaN, 12);
+  });
+
+  it('breaks Workshop Upgrade Cap Increase down by menu', () => {
+    const result = evaluateStat('bomb_workshop_cap_increase', owner);
+    expect(result).toMatchObject({
+      value: 11,
+      menus: [
+        { label: 'Skill-Tree', as: 'add', value: 1 },
+        { label: 'Pets', as: 'add', value: 1 },
+        {
+          label: 'Construct',
+          as: 'add',
+          value: 4,
+          terms: [{ label: 'statue_of_hygiene', as: 'add', value: 4 }],
+        },
+        { label: 'Stargazing', as: 'add', value: 5 },
+      ],
+    });
+  });
+});
+
+// Guides/Working With ExportStats/example.json rev 26131 (v2.2.20): the levels each stat reads.
+describe('the example export’s levels', () => {
+  it('gives Bar Upgrade Cost 0.85 × 0.40 = 0.34', () => {
+    const stats = state({
+      challenge_upgrades_array: {
+        [index(challengeRewards, 'regular_bar_upgrade_costs')]: 3,
+      },
+      contracts_array: { [index(contractUpgrades, 'w1_upgrade_bar_cost')]: 12 },
+    });
+    expect(valueOf('bar_upgrade_cost_reduction', stats)).toBeCloseTo(
+      0.3399999999999999,
+      12,
+    );
+  });
+
+  const workshopCap = (slug: number) =>
+    state(
+      {
+        skill_tree_nodes_array: {
+          [index(skills, 'do_these_upgrades_ever_end')]: 1,
+          [index(skills, 'idle_obelisk_mincer')]: 1,
+        },
+        pet_skin_set_a_array: { [index(pets, 'crab')]: 1 },
+        pet_skin_set_b_array: {},
+        pet_array: {},
+        pet_quest_array: {},
+        stars_star_level_array: { [index(stars, 'leo')]: 5 },
+        fishing_legendary_tribute_levels_array: {
+          [index(legendaryFish, 'radioactive_slug')]: slug,
+        },
+      },
+      {
+        [exportKey('statue_of_hygiene')]: 3,
+        [exportKey('statue_of_propulsion')]: 3,
+        [exportKey('statue_of_nature')]: 1,
+      },
+    );
+
+  it('gives Workshop Upgrade Cap Increase 22, the platinized statues’ bonuses only', () => {
+    // Skills 1 + 1, Hygiene 4 + Propulsion 3 + Nature 4, Crab skin 1, Leo 5, Radioactive Slug 3.
+    expect(valueOf('bomb_workshop_cap_increase', workshopCap(3))).toBe(22);
+    // Caught but no tribute (1): the first tribute's +3 is not done.
+    expect(valueOf('bomb_workshop_cap_increase', workshopCap(1))).toBe(19);
+  });
+
+  it('gives Transmuter BoP Chance (25 + 2 × 12) × 2 = 98', () => {
+    const leprechaun = index(pets, 'leprechaun');
+    const stats = state(
+      {
+        workshop_array: {
+          [index(workshopUpgrades, 'w2_transmuter_gives_bop_chance')]: 1,
+        },
+        pet_skin_set_b_array: { [leprechaun]: 1 },
+        pet_quest_array: { [leprechaun]: 11 },
+      },
+      { [exportKey('statue_of_ignition')]: 3 },
+    );
+    expect(valueOf('bomb_trans_apply_bop_chance', stats)).toBe(98);
+  });
+
+  it('gives the Duck a level cap of 10 + 4 + 1 + 4 + 1 = 20', () => {
+    // Pets rev 32896 (D32): Construct 4 (Slaying 1, Feline 3), Challenges 1, Pisces 4, Dino skin 1,
+    // all Pet Level Cap bonuses. The example's Duck is at level 20.
+    const stats = state(
+      {
+        challenge_upgrades_array: {
+          [index(challengeRewards, 'extreme_pet_level_cap')]: 1,
+        },
+        stars_star_level_array: { [index(stars, 'pisces')]: 4 },
+        pet_skin_set_a_array: { [index(pets, 'dino')]: 1 },
+        pet_skin_set_b_array: {},
+        pet_array: {},
+        pet_quest_array: {},
+      },
+      {
+        [exportKey('statue_of_slaying')]: 3,
+        [exportKey('statue_of_feline')]: 3,
+      },
+    );
+    expect(valueOf('duck_pet_cap', stats)).toBe(20);
+  });
+});
+
+describe('unresolved stats', () => {
+  it('leaves Banked Lootbug Cap open: the export lacks Store purchases, items and more', () => {
+    // The example export's lootbug_bank_cap 205 needs these too.
+    const reasons = valueOf('lootbug_bank_cap', owner);
+    expect(reasons).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^store: /),
+        expect.stringMatching(/^items: /),
+        expect.stringMatching(/^arcanist: /),
+        'Stargazing: its marked or grouped lines need line links',
+      ]),
+    );
+  });
+
+  it('refuses a listed source that no data line names', () => {
+    // Stats/Bombs rev 30608: Bomb Super Crit Damage › Fishing, Radioactive Slug's first tribute,
+    // whose line names `All Bomb Crit Multipliers`, a group key with no members yet. Counting
+    // nothing would give 1; the owner's export has 2.
+    expect(valueOf('bomb_super_crit_damage', owner)).toEqual([
+      'Fishing: no data line of its sources names bomb_super_crit_damage',
+    ]);
+  });
+
+  it('needs a listing and every level the stat reads', () => {
+    expect(valueOf('game_speed_multi', owner)).toEqual([
+      'no Stats listing names game_speed_multi',
+    ]);
+    const older = Schema.decodeUnknownSync(ExportStats)(
+      Object.fromEntries(
+        Object.entries(owner).filter(([field]) => field !== 'workshop_array'),
+      ),
+    );
+    expect(valueOf('bomb_cherry3x_chance', older)).toEqual([
+      "w1_chance_for_3x_charges: the player's state has no level for it",
+    ]);
+  });
+});
