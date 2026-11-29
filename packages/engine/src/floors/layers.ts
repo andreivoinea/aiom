@@ -9,6 +9,7 @@ function multiplierOf(layer: MultiplierLayer, stats: LayerStats): number {
   return stats[layer.id]?.multiplier ?? layer.baseMultiplier;
 }
 
+/** Rejects unknown ids and a layer whose `requires` is not in `layers`, e.g. a filtered list. */
 function assertKnown(
   layers: readonly MultiplierLayer[],
   ids: Iterable<string>,
@@ -16,6 +17,11 @@ function assertKnown(
   const known = new Set(layers.map((l) => l.id));
   for (const id of ids) {
     if (!known.has(id)) throw new RangeError(`unknown layer ${id}`);
+  }
+  for (const { id, requires } of layers) {
+    if (requires !== undefined && !known.has(requires)) {
+      throw new RangeError(`${id} needs layer ${requires}, which is missing`);
+    }
   }
 }
 

@@ -50,4 +50,12 @@ describe('expectedLayeredMultiplier', () => {
       expectedLayeredMultiplier(veinLayers, { gleaming: { chance: 100 } }),
     ).toBe(5);
   });
+
+  it('rejects a layer whose prerequisite is missing from the list', () => {
+    // Rainbow Vein needs Golden Vein: alone it cannot roll, which must not read as a 1x estimate.
+    const rainbow = veinLayers.filter((l) => l.id === 'rainbow');
+    expect(() =>
+      expectedLayeredMultiplier(rainbow, { rainbow: { chance: 100 } }),
+    ).toThrow(RangeError);
+  });
 });
