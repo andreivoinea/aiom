@@ -35,11 +35,14 @@ export interface UserStore {
   readonly owner: () => string | null;
   /** True while the doc is the version its owner's account holds. An edit clears it. */
   readonly synced: () => boolean;
+  /** True while the doc lost to a newer doc of its owner's account but is not replaced yet. */
+  readonly behind: () => boolean;
   /**
    * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped and
    * not reported to `onUpdate`. With `backup`, the doc it replaces is first added to the backups.
-   * False when that backup failed: nothing is replaced. A session without storage has nowhere to
-   * keep a backup and replaces at once; its doc ends with the tab anyway.
+   * False when that backup failed: nothing is replaced, and an `owner`'s doc is marked `behind`
+   * (saved with the next write). A session without storage has nowhere to keep a backup and
+   * replaces at once; its doc ends with the tab anyway.
    */
   readonly replace: (doc: UserDoc, owner: string, backup: boolean) => boolean;
   /**
@@ -113,13 +116,17 @@ export const createUserStore = (
     current: () => record.doc,
     owner: () => record.owner,
     synced: () => record.synced,
+    behind: () => record.behind === true,
     replace: (next, owner, backup) => {
       if (
         backup &&
         target !== undefined &&
         !backupLocal(target, record, reasonFor(record.owner, owner), now())
-      )
+      ) {
+        // Not saved now: until an edit is saved, the saved doc is older and loses by date anyway.
+        if (record.owner === owner) record = { ...record, behind: true };
         return false;
+      }
       save({ owner, synced: true, doc: next });
       return true;
     },

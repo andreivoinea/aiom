@@ -378,6 +378,59 @@ describe('startSync and the owner of the local doc', () => {
     expect(statuses.at(-1)).toBe('synced');
   });
 
+  describe('when a newer doc of the same account cannot be pulled for want of a backup', () => {
+    // Another device's doc, newer than the local one but older than any edit made here now.
+    const wednesday = doc('2026-11-04T10:00:00.000Z', ['wednesday']);
+    const pausedPull = () => {
+      const cloud = fakeCloud(wednesday);
+      const quota = quotaOn(REPLACED_KEY);
+      const local = localWith(tuesday, ME, quota.adapter);
+      quota.state.full = true;
+      const sync = start(cloud, local);
+      cloud.serverSends();
+      return { cloud, local, sync, ...quota };
+    };
+
+    it('an edit never uploads over that doc; once the backup works, the edit is backed up and the doc pulled', async () => {
+      const { cloud, local, sync, storage, state } = pausedPull();
+      expect(sync.statuses.at(-1)).toBe('paused');
+      local.update((d) => withToolEnabled(d, 'while-paused', true));
+      await vi.runAllTimersAsync();
+      expect(cloud.writes).toEqual([]);
+      expect(sync.statuses.at(-1)).toBe('paused');
+
+      state.full = false;
+      local.update((d) => withToolEnabled(d, 'retry', true));
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(wednesday);
+      expect(cloud.writes).toEqual([]);
+      expect(stored(storage, REPLACED_KEY)).toMatchObject([
+        {
+          owner: ME,
+          reason: 'newer-remote',
+          doc: { enabledTools: ['tuesday', 'while-paused', 'retry'] },
+        },
+      ]);
+      expect(sync.statuses.at(-1)).toBe('synced');
+    });
+
+    it('a reload after an edit still never uploads over that doc', async () => {
+      const { cloud, local, sync, adapter } = pausedPull();
+      local.update((d) => withToolEnabled(d, 'while-paused', true));
+      sync.stop();
+      const reloaded = createUserStore(adapter, tick);
+      const { statuses } = start(cloud, reloaded);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      expect(cloud.writes).toEqual([]);
+      expect(reloaded.current().enabledTools).toEqual([
+        'tuesday',
+        'while-paused',
+      ]);
+      expect(statuses.at(-1)).toBe('paused');
+    });
+  });
+
   it("never uploads a never-synced doc before it is saved as the account's, then retries", async () => {
     const cloud = fakeCloud();
     const { storage, state, adapter } = quotaOn(STORAGE_KEY);
