@@ -169,6 +169,16 @@ export const settleConflict = (
 export const SEEN_AFTER_MS = 2000;
 
 /**
+ * A mounted row is on screen (D46) while it is not filtered out (`shown`), its category is `open`,
+ * and the tab is visible. Every category starts closed.
+ */
+export const isOnScreen = (row: {
+  readonly shown: boolean;
+  readonly open: boolean;
+  readonly tabVisible: boolean;
+}): boolean => row.shown && row.open && row.tabVisible;
+
+/**
  * A row's values (`rowValues`) in parts, by key: the effective stat, and each unused value by
  * where it is saved. Each part is seen or not on its own.
  */
@@ -206,8 +216,8 @@ const seenAt = (part: Part, now: number) =>
 
 /**
  * Which values of each stat's row are seen (D46): on screen for `SEEN_AFTER_MS` in one stretch,
- * or saved by this tab. On screen means the row is mounted and not filtered out, and the tab is
- * visible. It lives outside the rows, so it outlasts a remount; a reload starts with nothing seen.
+ * or saved by this tab. On screen: mounted, and `isOnScreen`. It lives outside the rows, so it
+ * outlasts a remount; a reload starts with nothing seen.
  * No input is tracked, so no sequence of input events can skip the prompt. `now` is any
  * monotonic clock in ms.
  */

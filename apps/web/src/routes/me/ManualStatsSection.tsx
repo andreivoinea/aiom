@@ -36,6 +36,7 @@ import {
   clearNote,
   type Conflict,
   createSeenStats,
+  isOnScreen,
   notesOf,
   rowParts,
   rowValues,
@@ -88,7 +89,7 @@ function StatRow(props: {
   /** Saved manual values of this stat the engine rejects. */
   readonly unused: readonly UnusedManual[];
   readonly hidden: boolean;
-  /** Not filtered out, and the tab is visible: the time its values are seen runs (D46). */
+  /** `isOnScreen`: the time its values are seen runs (D46). */
   readonly onScreen: boolean;
 }) {
   const user = useContext(UserContext);
@@ -460,7 +461,11 @@ export function ManualStatsSection() {
                           }
                           unused={unused().get(definition.id) ?? []}
                           hidden={!shown().has(definition)}
-                          onScreen={shown().has(definition) && tabVisible()}
+                          onScreen={isOnScreen({
+                            shown: shown().has(definition),
+                            open: isOpen(group.category),
+                            tabVisible: tabVisible(),
+                          })}
                         />
                       )}
                     </For>

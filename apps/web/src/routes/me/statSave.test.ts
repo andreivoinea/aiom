@@ -23,6 +23,7 @@ import {
   clearNote,
   type Conflict,
   createSeenStats,
+  isOnScreen,
   type NoteConflict,
   notesOf,
   REASKED_PAUSE_MS,
@@ -168,6 +169,7 @@ const rowOn = (user: UserStore, stat = id) => {
   let stopSaves = user.onUpdate(seen.saved);
   let mounted = true;
   let filteredOut = false;
+  let categoryOpen = true;
   let tabVisible = true;
   let askedAgain: number | undefined;
   const shown = () => {
@@ -186,7 +188,11 @@ const rowOn = (user: UserStore, stat = id) => {
   const render = (now: number) => {
     if (!mounted) return;
     const { parts } = shown();
-    const onScreen = !filteredOut && tabVisible;
+    const onScreen = isOnScreen({
+      shown: !filteredOut,
+      open: categoryOpen,
+      tabVisible,
+    });
     const next = JSON.stringify([[...parts], onScreen]);
     if (next === reported) return;
     reported = next;
@@ -242,6 +248,11 @@ const rowOn = (user: UserStore, stat = id) => {
     /** The filter hides the row (`true`) or shows it again. */
     filtered: (now: number, out: boolean) => {
       filteredOut = out;
+      render(now);
+    },
+    /** The user closes the row's category (`false`) or opens it. */
+    category: (now: number, open: boolean) => {
+      categoryOpen = open;
       render(now);
     },
     /** The browser hides the tab (`false`) or shows it again. */
@@ -478,6 +489,19 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     row.tab(20_000, true);
     expect(row.act(20_600, clear)).toEqual(asked(150));
     expect(row.act(22_000, clear)).toEqual(done);
+  });
+
+  // Round 3 on #65.
+  it('asks after the user opens the category, until the row has shown the value for 2 s (Opus 1)', () => {
+    // Every category starts closed. 150 comes in long before the user opens this one.
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.category(0, false);
+    row.synced(1000, docWith({ [id]: 150 }));
+    row.category(5000, true);
+    expect(row.act(5500, clear)).toEqual(asked(150));
+    expect(inUseOf(row.user, id)).toBe(150);
+    expect(row.act(7000, clear)).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
   });
 
   it("asks when sync pulls another device's value during this tab's own save (Sol 2, Opus 2)", () => {
