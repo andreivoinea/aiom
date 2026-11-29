@@ -59,19 +59,14 @@ describe('archaeology cost data', () => {
 describe('ascendedCost', () => {
   // Archaeology/Costs rev 30870 lists every upgrade again under Ascension 1 and 2. Re-pricing the
   // series from the ascension it is first sold at must give those tables row for row. The
-  // later gem tables leave out `rounding=round`, so the wiki floors them where Ascension 0
-  // rounds; the comparison takes the wiki table's rounding (open question in the PR).
+  // stored later gem tables round like Ascension 0 (D28).
   it('reproduces every later-ascension table from the first one', () => {
     for (const { id, ascension: first } of archUpgrades) {
       const base = costOf(id, first);
       for (const to of [1, 2] as const) {
         if (to <= first) continue;
-        const wikiSpec = costOf(id, to);
-        const rows = costTable({
-          ...ascendedCost(base, first, to),
-          rounding: wikiSpec.rounding,
-        });
-        const wiki = costTable(wikiSpec);
+        const rows = costTable(ascendedCost(base, first, to));
+        const wiki = costTable(costOf(id, to));
         expect(rows.length, `${id} at ${String(to)}`).toBe(wiki.length);
         rows.forEach((row, i) => {
           const expected = wiki[i]?.costs[0]?.amount ?? NaN;

@@ -26,7 +26,7 @@ export const archUpgradeCosts = [
       maxLevel: 50,
       resources: [{ resource: 'Gems', base: 7500 }],
       scaling: { type: 'exponential', scaling: 1.05 },
-      rounding: 'floor',
+      rounding: 'round',
     },
   },
   {
@@ -36,7 +36,7 @@ export const archUpgradeCosts = [
       maxLevel: 50,
       resources: [{ resource: 'Gems', base: 15000 }],
       scaling: { type: 'exponential', scaling: 1.05 },
-      rounding: 'floor',
+      rounding: 'round',
     },
   },
   {
@@ -57,7 +57,7 @@ export const archUpgradeCosts = [
       maxLevel: 25,
       resources: [{ resource: 'Gems', base: 10000 }],
       scaling: { type: 'exponential', scaling: 1.05 },
-      rounding: 'floor',
+      rounding: 'round',
     },
   },
   {
@@ -67,7 +67,7 @@ export const archUpgradeCosts = [
       maxLevel: 25,
       resources: [{ resource: 'Gems', base: 20000 }],
       scaling: { type: 'exponential', scaling: 1.05 },
-      rounding: 'floor',
+      rounding: 'round',
     },
   },
   {
@@ -88,7 +88,7 @@ export const archUpgradeCosts = [
       maxLevel: 25,
       resources: [{ resource: 'Gems', base: 12500 }],
       scaling: { type: 'exponential', scaling: 1.05 },
-      rounding: 'floor',
+      rounding: 'round',
     },
   },
   {
@@ -98,7 +98,7 @@ export const archUpgradeCosts = [
       maxLevel: 25,
       resources: [{ resource: 'Gems', base: 25000 }],
       scaling: { type: 'exponential', scaling: 1.05 },
-      rounding: 'floor',
+      rounding: 'round',
     },
   },
   {
