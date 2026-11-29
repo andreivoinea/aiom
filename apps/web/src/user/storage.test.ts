@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   type KeyValueStore,
+  loadSyncedUid,
   loadUserDoc,
+  saveSyncedUid,
   saveUserDoc,
   STORAGE_KEY,
   UNREADABLE_KEY,
@@ -78,5 +80,21 @@ describe('saveUserDoc', () => {
       saveUserDoc(blockedStorage, doc);
       saveUserDoc(undefined, doc);
     }).not.toThrow();
+  });
+});
+
+describe('synced uid', () => {
+  it('is null until saved, and null again once cleared', () => {
+    const storage = memoryStorage();
+    expect(loadSyncedUid(storage)).toBeNull();
+    saveSyncedUid(storage, 'uid-1');
+    expect(loadSyncedUid(storage)).toBe('uid-1');
+    saveSyncedUid(storage, null);
+    expect(loadSyncedUid(storage)).toBeNull();
+  });
+
+  it('is null without storage or when storage throws', () => {
+    expect(loadSyncedUid(undefined)).toBeNull();
+    expect(loadSyncedUid(blockedStorage)).toBeNull();
   });
 });

@@ -56,3 +56,20 @@ export const saveUserDoc = (
 ): void => {
   if (storage !== undefined) write(storage, STORAGE_KEY, JSON.stringify(doc));
 };
+
+/** Uid of the account the saved doc is synced with. Set while signed in, cleared on sign-out. */
+export const SYNCED_UID_KEY = 'aiom.user.syncedUid';
+
+export const loadSyncedUid = (
+  storage: KeyValueStore | undefined,
+): string | null => {
+  const uid = storage === undefined ? null : read(storage, SYNCED_UID_KEY);
+  return uid === '' ? null : uid;
+};
+
+export const saveSyncedUid = (
+  storage: KeyValueStore | undefined,
+  uid: string | null,
+): void => {
+  if (storage !== undefined) write(storage, SYNCED_UID_KEY, uid ?? '');
+};
