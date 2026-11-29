@@ -33,7 +33,10 @@ export const Skill = Schema.Struct({
   effects: Schema.Array(WikiEffect),
   /** What the skill unlocks, as the wiki writes it (`Unlock Gem Bomb`). */
   unlocks: Schema.optionalKey(Schema.NonEmptyString),
-  /** The most of the `per` quantity that counts (Block Bonker: Highest Stage 100). */
+  /**
+   * The most of the `per` quantity that counts (Block Bonker: Highest Stage 100; Pond Yield: 5000
+   * Golden Frogs).
+   */
   perCap: Schema.optionalKey(Count.check(Schema.isGreaterThan(0))),
 });
 export type Skill = typeof Skill.Type;

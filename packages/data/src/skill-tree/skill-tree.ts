@@ -1523,6 +1523,7 @@ export const skills: readonly Skill[] = [
         per: 'Golden Frog Caught',
       },
     ],
+    perCap: 5000,
   },
   {
     id: 'frog_frenzy',

@@ -99,4 +99,13 @@ describe('skill tree', () => {
     expect(skill('fishing_with_friends').cost.maxLevel).toBe(3);
     expect(skill('lucky_strikes').cost.maxLevel).toBe(1);
   });
+
+  it('caps the per quantities the wiki states', () => {
+    // Skill-Tree rev 32714 footnotes Pond Yield's per-frog line "Capped at 5000 Golden Frogs";
+    // sandbox2 and Module:SkillTree state no cap (D10).
+    expect(skill('pond_yield').perCap).toBe(5000);
+    expect(
+      skills.filter((s) => s.perCap !== undefined).map((s) => s.id),
+    ).toEqual(['block_bonker', 'pond_yield']);
+  });
 });
