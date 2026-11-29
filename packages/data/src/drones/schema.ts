@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Requirement } from '../schema/requirement';
 import { StatEffect } from '../schema/stat';
-import { EntityId } from '../schema/wiki';
+import { EntityId } from '../schema/id';
 
 const Level = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 const Seconds = Schema.Finite.check(Schema.isGreaterThan(0));

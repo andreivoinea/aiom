@@ -1,5 +1,5 @@
 import type { CostSpec } from '../schema/cost';
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{CostTable}} calls on Drones/Costs. The 11 suit tables repeated on the
 // Drones article are identical.
