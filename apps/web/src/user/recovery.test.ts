@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fromLossless } from './lossless';
 import { problemsIn, recoveryFile, savedData } from './recovery';
 import {
   readSaved,
@@ -83,5 +84,21 @@ describe('recoveryFile', () => {
         [REPLACED_KEY]: backups,
       },
     });
+  });
+
+  it('keeps NaN and infinities from Firestore, which JSON writes as null', () => {
+    const storage = memoryStorage();
+    const user = createUserStore(storage, now);
+    const pulled: UserDoc = {
+      ...doc,
+      profile: { schemaVersion: 2, manual: { a: NaN, b: Infinity } },
+      fromNewerApp: [-Infinity, -0],
+    };
+    user.replace(pulled, 'uid-1', false);
+
+    const file = recoveryFile(savedData(user, storage), now());
+    const read = fromLossless(JSON.parse(file.text), (json) => json);
+    expect(read).toMatchObject({ doc: pulled });
+    expect(read).toHaveProperty('doc.fromNewerApp', [-Infinity, -0]);
   });
 });

@@ -1,3 +1,4 @@
+import { toLossless } from './lossless';
 import { readProfile } from './profile';
 import {
   canRead,
@@ -40,14 +41,21 @@ export const problemsIn = ({ saved, doc }: SavedData): Problems => {
   };
 };
 
-/** `data` as a file to download: the saved values exactly as saved, and the doc this tab uses. */
+/**
+ * `data` as a file to download: the saved values exactly as saved, and the doc this tab uses.
+ * Lossless (`toLossless`): a doc from Firestore can hold values JSON alone would change.
+ */
 export const recoveryFile = (
   data: SavedData,
   at: Date,
 ): { readonly name: string; readonly text: string } => ({
   name: `aiom-saved-data-${at.toISOString().slice(0, 10)}.json`,
   text: JSON.stringify(
-    { downloadedAt: at.toISOString(), doc: data.doc, saved: data.saved },
+    toLossless({
+      downloadedAt: at.toISOString(),
+      doc: data.doc,
+      saved: data.saved,
+    }),
     null,
     2,
   ),
