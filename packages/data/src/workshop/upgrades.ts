@@ -87,6 +87,7 @@ export const workshopUpgrades = [
     baseMaxLevel: 1,
     unlocks: 'Experience Bomb',
     effects: [],
+    requires: 'w1_bomb_of_plenty_unlocked',
     cost: {
       maxLevel: 1,
       resources: [
@@ -126,6 +127,7 @@ export const workshopUpgrades = [
     baseMaxLevel: 1,
     unlocks: 'Infinity Bomb',
     effects: [],
+    requires: 'w1_experience_bomb_unlocked',
     cost: {
       maxLevel: 1,
       resources: [
@@ -165,6 +167,7 @@ export const workshopUpgrades = [
     baseMaxLevel: 1,
     unlocks: 'Cherry Bomb',
     effects: [],
+    requires: 'w1_infinity_bomb_unlocked',
     cost: {
       maxLevel: 1,
       resources: [
@@ -211,6 +214,7 @@ export const workshopUpgrades = [
     baseMaxLevel: 1,
     unlocks: 'D20 Bomb',
     effects: [],
+    requires: 'w1_cherry_bomb_unlocked',
     cost: {
       maxLevel: 1,
       resources: [

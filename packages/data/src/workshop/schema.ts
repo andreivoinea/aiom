@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { CostSpecShape } from '../schema/cost';
+import { EntityId } from '../schema/id';
 import { StatEffect } from '../schema/stat';
 
 /**
@@ -24,6 +25,8 @@ export const WorkshopUpgrade = Schema.Struct({
   effects: Schema.Array(StatEffect),
   /** The bomb or spell a one-time purchase unlocks. */
   unlocks: Schema.optionalKey(Schema.NonEmptyString),
+  /** The upgrade that must be bought first: the previous bomb unlock (Workshop footnote). */
+  requires: Schema.optionalKey(EntityId),
   /** Workshop/Costs table; its `maxLevel` is the wiki's rendered cap, see `workshopCapIncrease`. */
   cost: CostSpecShape,
 });

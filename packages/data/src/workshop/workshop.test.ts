@@ -65,6 +65,23 @@ describe('workshop data', () => {
     );
   });
 
+  it('chains the bomb unlocks in purchase order (Workshop rev 31670 footnote)', () => {
+    const chain = [
+      'w1_bomb_of_plenty_unlocked',
+      'w1_experience_bomb_unlocked',
+      'w1_infinity_bomb_unlocked',
+      'w1_cherry_bomb_unlocked',
+      'w1_d20_bomb_unlocked',
+    ];
+    expect(chain.map((id) => byId.get(id)?.requires)).toEqual([
+      undefined,
+      ...chain.slice(0, -1),
+    ]);
+    for (const u of byId.values()) {
+      if (u.requires !== undefined) expect(byId.has(u.requires)).toBe(true);
+    }
+  });
+
   it('counts the World Monument gate in the Obelisk level (Obelisk rev 32644 footnotes)', () => {
     expect(byId.get('w3_bomb_damage')?.minObelisk).toBe(42);
     expect(byId.get('w4_pickaxe_and_bomb_damage')?.minObelisk).toBe(64);
