@@ -169,6 +169,8 @@ function exceeds(
   spent: number,
   budget: number,
 ): boolean {
+  // Finite charges can still sum past the float range; an overflowed total is never affordable.
+  if (!Number.isFinite(spent)) return true;
   if (rounding !== 'raw' && Number.isInteger(spent)) return spent > budget;
   return (
     spent - budget >
