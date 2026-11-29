@@ -57,6 +57,12 @@ export function RecoverySection() {
           This version of AIOM cannot use some data saved here. Reload the page
           first: if a newer AIOM saved it, the update may read it.
         </p>
+        <Show when={user.saving() !== 'saved'}>
+          <p class={muted}>
+            This tab's changes are not saved in this browser, so a reload loses
+            them: download first to keep them.
+          </p>
+        </Show>
         <ul class="list-disc space-y-1 pl-5 text-sm">
           <Show when={problems().profile}>
             <li>
