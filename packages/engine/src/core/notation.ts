@@ -53,15 +53,21 @@ function finite(value: number): number | undefined {
 }
 
 /**
- * Formats with `digits` (≥ 1) significant digits, rounded half up, trailing zeros dropped.
+ * Formats with `digits` significant digits, rounded half up, trailing zeros dropped.
  * Below 1000 both notations print a plain number. Suffix notation falls back to scientific
- * above nvdc. `formatNumber(12475)` → `12.5k`.
+ * above nvdc. `formatNumber(12475)` → `12.5k`. Throws a RangeError unless `digits` is an
+ * integer from 1 to 100 (the range `toPrecision` accepts).
  */
 export function formatNumber(
   value: number,
   notation: Notation = 'suffix',
   digits = 3,
 ): string {
+  if (!Number.isInteger(digits) || digits < 1 || digits > 100) {
+    throw new RangeError(
+      `digits must be an integer from 1 to 100, got ${String(digits)}`,
+    );
+  }
   if (!Number.isFinite(value)) return String(value);
   if (value < 0) return `-${formatNumber(-value, notation, digits)}`;
   const [mantissa = '', exponentText = ''] = value
