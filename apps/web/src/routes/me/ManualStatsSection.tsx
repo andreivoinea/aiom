@@ -33,6 +33,7 @@ import {
 } from './statInput';
 import {
   type Conflict,
+  type Press,
   type SaveResult,
   saveStat,
   settleConflict,
@@ -86,12 +87,17 @@ function StatRow(props: {
   /** The manual value in use when the draft started: its commit is checked against it. */
   let base: { readonly value: StatValue | undefined } | undefined;
   const inUse = () => manualValue(props.stat);
-  /** The same for a press of Clear or a pick in the select, from when the press started. */
-  const press = trackPress();
-  const startPress = (event: PointerEvent | KeyboardEvent) => {
+  /** The same for a pick in the select and for a press of Clear, from when it started. */
+  const pick = trackPress();
+  const clearPress = trackPress();
+  const startPress = (press: Press, event: PointerEvent | KeyboardEvent) => {
     // A held key repeats; its press started with the first keydown.
     if (event instanceof KeyboardEvent && event.repeat) return;
     press.start(inUse());
+  };
+  /** Focus left the element: forget its press. Not when the window lost it: a held press goes on. */
+  const leave = (press: Press) => {
+    if (document.hasFocus()) press.abandon();
   };
   const stored = () =>
     props.stat.source === 'manual' ? inputText(props.stat.value) : '';
@@ -138,7 +144,7 @@ function StatRow(props: {
     show(result);
     // A draft saved as Clear is pressed (focus leaves the field) is the user's own value.
     if (result.kind === 'done')
-      press.saved(change.kind === 'set' ? change.value : undefined);
+      clearPress.saved(change.kind === 'set' ? change.value : undefined);
   };
   const commit = (raw: string, expected: StatValue | undefined) => {
     const input = parseStatInput(props.definition, raw);
@@ -223,10 +229,17 @@ function StatRow(props: {
               }}
               id={id}
               value={stored()}
-              onPointerDown={startPress}
-              onKeyDown={startPress}
+              onPointerDown={(event) => {
+                startPress(pick, event);
+              }}
+              onKeyDown={(event) => {
+                startPress(pick, event);
+              }}
+              onBlur={() => {
+                leave(pick);
+              }}
               onChange={(event) => {
-                commit(event.currentTarget.value, press.end(inUse()));
+                commit(event.currentTarget.value, pick.end(inUse()));
               }}
               aria-invalid={error() === undefined ? 'false' : 'true'}
               aria-describedby={describedBy()}
@@ -242,13 +255,18 @@ function StatRow(props: {
               type="button"
               class={clearButton}
               aria-label={`Clear ${props.definition.label}`}
-              onPointerDown={startPress}
+              onPointerDown={(event) => {
+                startPress(clearPress, event);
+              }}
               onKeyDown={(event) => {
                 if (event.key === ' ' || event.key === 'Enter')
-                  startPress(event);
+                  startPress(clearPress, event);
+              }}
+              onBlur={() => {
+                leave(clearPress);
               }}
               onClick={() => {
-                save({ kind: 'clear' }, press.end(inUse()));
+                save({ kind: 'clear' }, clearPress.end(inUse()));
                 // The clicked button goes away: keep focus in this row.
                 field?.focus();
               }}

@@ -78,6 +78,8 @@ export const settleConflict = (
 export interface Press {
   /** The press starts (pointerdown, or its first keydown) from `inUse`, the value in use now. */
   readonly start: (inUse: StatValue | undefined) => void;
+  /** Focus left before the press ended (dragged off, a picker dismissed, Tab): forgets it. */
+  readonly abandon: () => void;
   /** A draft saved while the press is held is the user's own value: the press now starts from it. */
   readonly saved: (value: StatValue | undefined) => void;
   /** Ends the press: the value it started from, or `inUse` without one. */
@@ -89,6 +91,9 @@ export const trackPress = (): Press => {
   return {
     start: (inUse) => {
       started = { value: inUse };
+    },
+    abandon: () => {
+      started = undefined;
     },
     saved: (value) => {
       if (started !== undefined) started = { value };

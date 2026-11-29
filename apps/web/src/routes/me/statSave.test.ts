@@ -13,6 +13,7 @@ import {
   saveStat,
   settleConflict,
   type StatChange,
+  trackPress,
 } from './statSave';
 
 const id = 'player_level';
@@ -68,5 +69,19 @@ describe('settleConflict', () => {
     expect(settleConflict(user, id, again, 'saved')).toEqual({ kind: 'done' });
     expect(settleConflict(user, id, again, 'mine')).toEqual({ kind: 'done' });
     expect(inUse(user)).toBe(120);
+  });
+});
+
+describe('trackPress', () => {
+  it('checks a press against its start, and forgets one that focus left', () => {
+    const press = trackPress();
+    // Held while another device saved 150.
+    press.start(100);
+    expect(press.end(150)).toBe(100);
+    // Dragged off, a picker dismissed, or Tab: no click or change follows.
+    press.start(150);
+    press.abandon();
+    // A later click with no press of its own (e.g. from assistive technology), after 200 came in.
+    expect(press.end(200)).toBe(200);
   });
 });
