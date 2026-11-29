@@ -35,5 +35,5 @@ export {
   type StatCategory,
   type StatDefinition,
   type StatKind,
-  type StatSource,
+  type StatOrigin,
 } from '@aiom/data';

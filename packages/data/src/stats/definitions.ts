@@ -34,7 +34,7 @@ export type StatKind = 'number' | 'integer' | 'boolean';
  * Per import, an export that has the key supplies the value either way; a manual value is used
  * only when it does not.
  */
-export type StatSource = 'export' | 'manual';
+export type StatOrigin = 'export' | 'manual';
 
 export interface StatDefinition {
   /** Stable lowercase snake_case id; an export key equal to it supplies this stat. */
@@ -44,7 +44,7 @@ export interface StatDefinition {
   readonly kind: StatKind;
   readonly min?: number;
   readonly max?: number;
-  readonly source: StatSource;
+  readonly source: StatOrigin;
   readonly exportKey?: string;
   readonly description?: string;
 }
@@ -64,7 +64,7 @@ export type StatTable = Partial<
 
 const toDefinitions = (
   table: StatTable,
-  source: StatSource,
+  source: StatOrigin,
 ): StatDefinition[] =>
   statCategories.flatMap((category) =>
     Object.entries(table[category] ?? {}).map(([id, entry]) => {
