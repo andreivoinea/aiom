@@ -151,13 +151,13 @@ describe('starGainEstimate', () => {
     // 1/5): 2,880 clears give 57.6 stars and 0.576 Super Stars an hour.
     const gain = estimate({
       floorsPerMinute: 48,
-      autoCatchChance: 8,
+      autoCatchChance: 25,
       following: 'none',
     });
     expect(gain.spawned.stars).toBeCloseTo(57.6, 12);
     expect(gain.spawned.superStars).toBeCloseTo(0.576, 12);
-    expect(gain.online.stars).toBeCloseTo(57.6 * 0.08, 12);
-    expect(gain.offline.stars).toBeCloseTo(57.6 * 0.85 * 0.2 * 0.08, 12);
+    expect(gain.online.stars).toBeCloseTo(57.6 * 0.25, 12);
+    expect(gain.offline.stars).toBeCloseTo(57.6 * 0.85 * 0.2 * 0.25, 12);
   });
 
   it('lists only the assumptions that change the numbers', () => {
