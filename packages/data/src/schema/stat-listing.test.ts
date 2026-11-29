@@ -126,6 +126,35 @@ it('rejects a group of one term and a term that is both a source and a group', (
   ).toThrow();
 });
 
+it('decodes an ungrouped chain of add and multiply markers', () => {
+  // Stats/Chests rev 30618, Banked Freebie Cap › Store: five `+N` sources marked +, then the
+  // Three Quarter and Chief Executive bundles (each `1.10x`, Store rev 31921) marked ×.
+  const store = (anchor: string, stacking: string) => ({
+    refs: [`Store#${anchor}`],
+    stacking,
+  });
+  const listing = {
+    stat: 'Banked Freebie Cap',
+    base: { value: 2 },
+    menus: [
+      {
+        menu: 'Store',
+        stacking: 'add',
+        sources: [
+          store('Gem_Upgrades', 'add'),
+          store('FounderT8', 'add'),
+          store('InsiderTradingBundle', 'add'),
+          store('BankersBundle', 'add'),
+          store('BiggerBankersBundle', 'add'),
+          store('ThreeQuarterBundle', 'multiply'),
+          store('ChiefExecutiveBundle', 'multiply'),
+        ],
+      },
+    ],
+  };
+  expect(decode(listing)).toEqual(listing);
+});
+
 it('keeps a percentage base', () => {
   // Stats/Arcanist rev 30619: Disco Wizard Exchange Chance base 0.10%.
   const listing = {
