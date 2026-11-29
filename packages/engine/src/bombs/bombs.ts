@@ -36,14 +36,3 @@ export function giftCherryCharges(
 ): number {
   return ((obeliskLevel - 36) / 6) * roll + roundHalfUp(bombCap / 100);
 }
-
-/**
- * Cherry charges from a Founder Supply Drop (Founder): Worlds Unlocked × Obelisk Level × 5, at
- * least 50.
- */
-export function founderSupplyCherryCharges(
-  worldsUnlocked: number,
-  obeliskLevel: number,
-): number {
-  return Math.max(worldsUnlocked * obeliskLevel * 5, 50);
-}

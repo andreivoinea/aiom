@@ -1,10 +1,6 @@
 import { bombMultiplierCap, bombs } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
-import {
-  bombDamageMultiplier,
-  founderSupplyCherryCharges,
-  giftCherryCharges,
-} from './bombs';
+import { bombDamageMultiplier, giftCherryCharges } from './bombs';
 
 const bomb = (id: string) => {
   const found = bombs.find((b) => b.id === id);
@@ -46,11 +42,5 @@ describe('cherry charges', () => {
     // Store rev 31921: (Obelisk Level − 36) / 6 × roll + round(Bomb Cap / 100).
     expect(giftCherryCharges(36, 5, 1000)).toBe(10);
     expect(giftCherryCharges(42, 3, 150)).toBe(3 + 2);
-  });
-
-  it('follows the Founder supply drop formula with its minimum of 50', () => {
-    // Founder rev 32612: Worlds Unlocked × Obelisk Level × 5, at least 50.
-    expect(founderSupplyCherryCharges(1, 5)).toBe(50);
-    expect(founderSupplyCherryCharges(4, 50)).toBe(1000);
   });
 });
