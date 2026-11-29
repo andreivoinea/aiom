@@ -81,14 +81,8 @@ export function giftFuelRange(obeliskLevel: number): {
   return { min: Math.max(30, mid - 10), max: Math.max(30, mid + 10) };
 }
 
-/** Cherry charges from a gift: (Obelisk − 36) / 6 × roll + round(Bomb Cap / 100) (Store). */
-export function giftCherryCharges(
-  obeliskLevel: number,
-  roll: number,
-  bombCap: number,
-): number {
-  return ((obeliskLevel - 36) / 6) * roll + roundHalfUp(bombCap / 100);
-}
+// Cherry charges from a gift are a bombs formula; re-exported so the gift API stays in one place.
+export { giftCherryCharges } from '../bombs/bombs';
 
 function hwm(highestWorld: number): number {
   const value = highestWorldMultiplier[highestWorld - 1];
