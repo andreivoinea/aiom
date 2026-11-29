@@ -63,4 +63,15 @@ describe('petQuestRankXp', () => {
     expect(petQuestRankXp(crab, crab.maxRank - 1)).toBe(25_600);
     expect(() => petQuestRankXp(crab, crab.maxRank)).toThrow(RangeError);
   });
+
+  it('floors before rounding to 5, and applies the reduction before the floor', () => {
+    // Pets rev 32896 (Module:PetLevelChance): Butterfly row 2 is 15 × 1.5 = 22.5 → 22 → 20;
+    // without the floor, 22.5 rounds to 25. Dwarf row 7 is 350 × 1.8^6 = 11,904.28; × 0.96 =
+    // 11,428.11 → 11,428 → 11,430, while flooring first gives 11,904 × 0.96 → 11,427 → 11,425.
+    // Axolotl row 3 is 250 × 1.8^2 = 810; × 0.96 = 777.6 → 777 → 775, while flooring only before
+    // the factor leaves 777.6, which rounds to 780.
+    expect(petQuestRankXp(quest('butterfly'), 1)).toBe(20);
+    expect(petQuestRankXp(quest('dwarf'), 6, 0.96)).toBe(11_430);
+    expect(petQuestRankXp(quest('axolotl'), 2, 0.96)).toBe(775);
+  });
 });
