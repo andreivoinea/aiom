@@ -7,6 +7,7 @@ import {
   exportTime,
   importExport,
   readProfile,
+  SAVED_EXPORT_CHANGED,
   setManual,
   statsOf,
   UNREADABLE_PROFILE,
@@ -46,7 +47,7 @@ const ready = (check: ImportCheck) => {
 const imported = (time: number): UserDoc => {
   const parsed = ready(checkImport(exportText(time), { kind: 'empty' })).parsed;
   return Result.getOrThrow(
-    editProfile(emptyUserDoc(), importExport(parsed), now),
+    editProfile(emptyUserDoc(), importExport(parsed, undefined), now),
   );
 };
 
@@ -90,7 +91,9 @@ describe('editProfile', () => {
     expect(result).toEqual(Result.fail(UNREADABLE_PROFILE));
     const parsed = ready(checkImport(exportText(46000), { kind: 'empty' }));
     expect(
-      Result.isFailure(editProfile(doc, importExport(parsed.parsed), now)),
+      Result.isFailure(
+        editProfile(doc, importExport(parsed.parsed, undefined), now),
+      ),
     ).toBe(true);
   });
 
@@ -131,13 +134,52 @@ describe('editProfile', () => {
     const doc = Result.getOrThrow(
       editProfile(imported(46000), setManual('player_level', 250), now),
     );
-    const parsed = ready(checkImport(exportText(46001), readProfile(doc)));
+    const parsed = ready(
+      checkImport(exportText(46001), readProfile(doc.profile)),
+    );
     const next = Result.getOrThrow(
-      editProfile(doc, importExport(parsed.parsed), now),
+      editProfile(doc, importExport(parsed.parsed, parsed.savedText), now),
     );
     const stats = statsOf(readProfile(next.profile));
     expect(stats?.player_level).toEqual({ source: 'manual', value: 250 });
     expect(stats?.pickaxe_damage).toEqual({ source: 'export', value: 1500 });
+  });
+});
+
+describe('importExport', () => {
+  it('refuses when the saved export is not the one the check compared with', () => {
+    // The summary was made against export 46000; another device then saved 46002.
+    const checked = ready(
+      checkImport(exportText(46001), readProfile(imported(46000).profile)),
+    );
+    const doc = imported(46002);
+    const edit = importExport(checked.parsed, checked.savedText);
+    expect(editProfile(doc, edit, now)).toEqual(
+      Result.fail(SAVED_EXPORT_CHANGED),
+    );
+    // Checked again against the saved export, it applies (after confirming: 46002 is newer).
+    const again = ready(
+      checkImport(exportText(46001), readProfile(doc.profile)),
+    );
+    expect(again.confirm).toBe('older');
+    const next = editProfile(
+      doc,
+      importExport(again.parsed, again.savedText),
+      now,
+    );
+    expect(Result.isSuccess(next)).toBe(true);
+  });
+
+  it('refuses when an export was saved after a check against no export', () => {
+    const checked = ready(checkImport(exportText(46001), { kind: 'empty' }));
+    expect(checked.savedText).toBeUndefined();
+    expect(
+      editProfile(
+        imported(46000),
+        importExport(checked.parsed, checked.savedText),
+        now,
+      ),
+    ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
   });
 });
 

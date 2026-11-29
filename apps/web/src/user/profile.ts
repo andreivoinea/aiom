@@ -87,11 +87,20 @@ export const updateProfile = (
   return refused;
 };
 
-/** Stores `parsed` as the profile's export; manual values stay. */
+export const SAVED_EXPORT_CHANGED =
+  'Your saved export changed after this summary was made. Check the summary again, then apply.';
+
+/**
+ * Stores `parsed` as the profile's export; manual values stay. Refused unless the saved export
+ * is still `savedText`, the one `checkImport` compared it with: a newer export another device
+ * saved since then is never replaced without a new check.
+ */
 export const importExport =
-  (parsed: ParsedExport): ProfileEdit =>
+  (parsed: ParsedExport, savedText: string | undefined): ProfileEdit =>
   (profile, now) =>
-    Result.succeed(applyImport(profile, parsed, now));
+    profile.export?.text === savedText
+      ? Result.succeed(applyImport(profile, parsed, now))
+      : Result.fail(SAVED_EXPORT_CHANGED);
 
 /** Sets a manual stat; refused for an unknown stat, one the export has, or a value out of range. */
 export const setManual =
@@ -116,6 +125,8 @@ export type ImportCheck =
       readonly parsed: ParsedExport;
       /** Known stats the export has a usable value for. */
       readonly statsRead: number;
+      /** The saved export's text this check compared with: pass it to `importExport`. */
+      readonly savedText: string | undefined;
       /**
        * Set when applying needs the user's confirmation: the saved export is newer (`older`), or
        * this version cannot read it to compare (`unreadable`).
@@ -147,6 +158,8 @@ export const checkImport = (text: string, view: ProfileView): ImportCheck => {
     kind: 'ready',
     parsed,
     statsRead,
+    savedText:
+      view.kind === 'loaded' ? view.loaded.stored.export?.text : undefined,
     ...(confirm === undefined ? {} : { confirm }),
   };
 };

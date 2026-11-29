@@ -81,6 +81,10 @@ export function ImportSection() {
     const current = check();
     return current?.kind === 'ready' ? current : undefined;
   };
+  // Changes only when another saved export arrives (e.g. synced from another device).
+  const savedExport = createMemo(() => ({ text: ready()?.savedText }), {
+    equals: (before, after) => before.text === after.text,
+  });
   const show = (next: string, status?: string) => {
     setText(next);
     setMessage(status);
@@ -88,7 +92,10 @@ export function ImportSection() {
   const apply = () => {
     const current = ready();
     if (current === undefined) return;
-    const refused = updateProfile(user, importExport(current.parsed));
+    const refused = updateProfile(
+      user,
+      importExport(current.parsed, current.savedText),
+    );
     if (refused !== undefined) {
       setMessage(refused);
       return;
@@ -229,20 +236,24 @@ export function ImportSection() {
                     </p>
                   )}
                 </Show>
-                <button
-                  type="button"
-                  class={[
-                    button,
-                    found().confirm === undefined
-                      ? 'bg-sky-700 hover:bg-sky-800'
-                      : 'bg-amber-700 hover:bg-amber-800',
-                  ]}
-                  onClick={apply}
-                >
-                  {found().confirm === undefined
-                    ? 'Apply import'
-                    : 'Replace saved export'}
-                </button>
+                {/* A new button for each saved export: a press that began before another one
+                    arrived (e.g. a held key) cannot confirm replacing it. */}
+                <Show when={savedExport()} keyed>
+                  <button
+                    type="button"
+                    class={[
+                      button,
+                      found().confirm === undefined
+                        ? 'bg-sky-700 hover:bg-sky-800'
+                        : 'bg-amber-700 hover:bg-amber-800',
+                    ]}
+                    onClick={apply}
+                  >
+                    {found().confirm === undefined
+                      ? 'Apply import'
+                      : 'Replace saved export'}
+                  </button>
+                </Show>
               </div>
             )}
           </Show>
