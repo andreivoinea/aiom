@@ -1,7 +1,8 @@
 name: Deploy
 
-# Releases only: a merged PR from main into production (AGENTS.md, Releases). That PR already ran
-# ci.yml, so this workflow builds and deploys without re-running lint and tests.
+# Releases only: a merged PR from main into production (AGENTS.md, Releases). The production
+# ruleset requires that PR's ci and emulators checks, so this workflow builds and deploys without
+# re-running lint and tests.
 on:
   push:
     branches: [production]
