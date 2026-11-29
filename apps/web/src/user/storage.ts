@@ -92,6 +92,10 @@ const decodeRecord = (input: unknown): LocalRecord | undefined => {
   return doc === undefined ? undefined : { owner: null, synced: false, doc };
 };
 
+/** True when `raw`, a value saved under `STORAGE_KEY`, is a record this version reads. */
+export const canRead = (raw: string): boolean =>
+  decodeRecord(parseJson(raw)) !== undefined;
+
 /**
  * The saved record, or the empty one when none is saved. A saved value this version cannot read
  * is copied to `UNREADABLE_KEY` first. `undefined` when that copy fails, or when `UNREADABLE_KEY`
@@ -192,6 +196,28 @@ export const backupLocal = (
     REPLACED_KEY,
     JSON.stringify([entry, ...kept].slice(0, MAX_BACKUPS)),
   );
+};
+
+/**
+ * The text saved for the user under each key, as it is; `null` when nothing is: the doc, the copy
+ * of an unreadable one, and the backups.
+ */
+export type SavedValues = Readonly<
+  Record<
+    typeof STORAGE_KEY | typeof UNREADABLE_KEY | typeof REPLACED_KEY,
+    string | null
+  >
+>;
+
+/** All `null` without storage, or when it throws. */
+export const readSaved = (storage: KeyValueStore | undefined): SavedValues => {
+  const value = (key: string) =>
+    storage === undefined ? null : read(storage, key);
+  return {
+    [STORAGE_KEY]: value(STORAGE_KEY),
+    [UNREADABLE_KEY]: value(UNREADABLE_KEY),
+    [REPLACED_KEY]: value(REPLACED_KEY),
+  };
 };
 
 /**
