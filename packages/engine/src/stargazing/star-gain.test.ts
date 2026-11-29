@@ -42,6 +42,8 @@ describe('starGainEstimate', () => {
   it('spawns a star on 1 in 50 clears and a Super Star on 1 in 100 spawns', () => {
     // Stargazing rev 32700: base 1/50 per clear of the star's floor, then 1/100 per spawn.
     const gain = estimate({});
+    expect(gain.spawnChance).toBe(1 / 50);
+    expect(gain.superSpawnChance).toBe(1 / 100);
     expect(gain.spawnsPerHour).toBe(100);
     expect(gain.superSpawnsPerHour).toBe(1);
     expect(gain.spawned).toEqual({ stars: 100, superStars: 1 });

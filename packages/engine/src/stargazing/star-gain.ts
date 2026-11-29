@@ -82,11 +82,15 @@ export interface StarRates {
 }
 
 export interface StarGainEstimate {
-  /** Star spawns per hour: floors per hour × 1/50 × Star Spawn Rate. */
+  /** Chance a clear spawns the star: 1/50 × Star Spawn Rate. */
+  readonly spawnChance: number;
+  /** Star spawns per hour: floors per hour × `spawnChance`. */
   readonly spawnsPerHour: number;
   /** Expected stars per spawn from the double and triple chances. */
   readonly starsPerSpawn: number;
-  /** Super Star spawns per hour: star spawns × 1/100 × Super Star Spawn Rate. */
+  /** Chance a star spawn brings a Super Star: 1/100 × Super Star Spawn Rate. */
+  readonly superSpawnChance: number;
+  /** Super Star spawns per hour: star spawns × `superSpawnChance`. */
   readonly superSpawnsPerHour: number;
   /** Expected Super Stars per Super Star spawn from the triple and 10x chances. */
   readonly superStarsPerSpawn: number;
@@ -131,14 +135,15 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
   check('superTripleChance', inputs.superTripleChance);
   check('superTenChance', inputs.superTenChance);
   check('autoCatchChance', inputs.autoCatchChance);
-  const spawnsPerHour =
-    inputs.floorsPerHour * STAR_CHANCE_PER_CLEAR * inputs.starSpawnRate;
+  const spawnChance = STAR_CHANCE_PER_CLEAR * inputs.starSpawnRate;
+  const spawnsPerHour = inputs.floorsPerHour * spawnChance;
   const starsPerSpawn = expectedCount([
     [3, inputs.tripleSpawnChance],
     [2, inputs.doubleSpawnChance],
   ]);
-  const superSpawnsPerHour =
-    spawnsPerHour * SUPER_STAR_CHANCE_PER_SPAWN * inputs.superStarSpawnRate;
+  const superSpawnChance =
+    SUPER_STAR_CHANCE_PER_SPAWN * inputs.superStarSpawnRate;
+  const superSpawnsPerHour = spawnsPerHour * superSpawnChance;
   const superStarsPerSpawn = expectedCount([
     [10, inputs.superTenChance],
     [3, inputs.superTripleChance],
@@ -152,8 +157,10 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
     offlineStarGain(count, inputs.autoCatchChance, inputs.following) *
     OFFLINE_STAR_FACTOR;
   return {
+    spawnChance,
     spawnsPerHour,
     starsPerSpawn,
+    superSpawnChance,
     superSpawnsPerHour,
     superStarsPerSpawn,
     autoCatch,
