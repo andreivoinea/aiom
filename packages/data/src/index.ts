@@ -27,3 +27,4 @@ export * from './bombs';
 export * from './upgrades';
 export * from './obelisk';
 export * from './prestige';
+export * from './workshop';
