@@ -1,6 +1,6 @@
 import { skills } from '@aiom/data';
 import { effectiveStats, type LoadedProfile } from '../profile/profile';
-import { floorsPerHour, type StarGainInputs } from './star-gain';
+import type { StarGainStats } from './star-gain';
 
 /** Ctrl+F 'Stars' (follows a star) in the export's `skill_tree_nodes_array`. */
 const CTRL_F_INDEX = (() => {
@@ -34,9 +34,7 @@ export type StarGainRead =
   | { readonly missing: readonly string[] }
   | {
       /** Every input but the player's choices, `following` and `unlockedFloors`. */
-      readonly inputs: Omit<StarGainInputs, 'following' | 'unlockedFloors'>;
-      readonly floorsPerMinute: number;
-      readonly gameSpeed: number;
+      readonly inputs: StarGainStats;
       /** Whether Ctrl+F 'Stars' is unlocked, so the player can choose to follow the star. */
       readonly followUnlocked: boolean;
       /** Where `followUnlocked` came from: the export's skill tree, or Follow Stars Unlocked. */
@@ -49,6 +47,8 @@ export type StarGainRead =
  * full gain without it (Offline). `unlockedFloors`: the export doesn't say which of the star's
  * floors are unlocked. Ctrl+F 'Stars' only decides whether `follow` can be chosen: the
  * export's skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
+ * Assumption `rates-as-given`: the export's Game Speed Multiplier and Star Spawn Rate are used as
+ * they are, whatever world penalty or running buff they include or leave out.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const stats = effectiveStats(loaded);
@@ -65,9 +65,9 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
     missing.push(id);
     return 0;
   };
-  const floorsPerMinute = number('floors_cleared_per_minute');
-  const gameSpeed = number('game_speed_multi');
-  const rates = {
+  const inputs = {
+    floorsPerMinute: number('floors_cleared_per_minute'),
+    gameSpeed: number('game_speed_multi'),
     starSpawnRate: number('star_spawn_rate'),
     doubleSpawnChance: number('star_double_spawn_chance'),
     tripleSpawnChance: number('star_triple_spawn_chance'),
@@ -87,12 +87,7 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   if (follow === undefined) missing.push('follow_stars_unlocked');
   if (follow === undefined || missing.length > 0) return { missing };
   return {
-    inputs: {
-      ...rates,
-      floorsPerHour: floorsPerHour(floorsPerMinute, gameSpeed),
-    },
-    floorsPerMinute,
-    gameSpeed,
+    inputs,
     followUnlocked: follow.unlocked,
     followFrom: follow.from,
   };

@@ -46,7 +46,8 @@ describe('readStarGainInputs', () => {
     });
     expect(read(profile)).toEqual({
       inputs: {
-        floorsPerHour: 48 * 60 * 4.025447711999999,
+        floorsPerMinute: 48,
+        gameSpeed: 4.025447711999999,
         starSpawnRate: 12.138809760000001,
         doubleSpawnChance: 100,
         tripleSpawnChance: 46,
@@ -55,8 +56,6 @@ describe('readStarGainInputs', () => {
         superTenChance: 8.4,
         autoCatchChance: 100,
       },
-      floorsPerMinute: 48,
-      gameSpeed: 4.025447711999999,
       followUnlocked: true,
       followFrom: 'skill_tree_nodes_array',
     });

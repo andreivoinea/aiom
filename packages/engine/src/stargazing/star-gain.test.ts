@@ -8,7 +8,8 @@ import {
 
 /** One star at base rates: no bonuses, every star auto-caught, followed offline. */
 const base: StarGainInputs = {
-  floorsPerHour: 5000,
+  floorsPerMinute: 5000 / 60,
+  gameSpeed: 1,
   starSpawnRate: 1,
   doubleSpawnChance: 0,
   tripleSpawnChance: 0,
@@ -133,7 +134,7 @@ describe('starGainEstimate', () => {
     // Offline rev 31039: following alone loses 20% per floor of the star not unlocked yet, wishing
     // doesn't. Stargazing rev 32700: Orion's floors are 65, 67 and 69 (World 2), 73 and 75
     // (World 3). With World 2 only, 2,880 clears give 57.6 stars × 0.85 × 3/5 an hour.
-    const orion = { floorsPerHour: floorsPerHour(48, 1), unlockedFloors: 3 };
+    const orion = { floorsPerMinute: 48, unlockedFloors: 3 };
     const follow = estimate(orion);
     expect(follow.offline.stars).toBeCloseTo(29.376, 12);
     expect(follow.followShare).toBe(0.6);
@@ -148,7 +149,7 @@ describe('starGainEstimate', () => {
     // Floors rev 31647 (48/min), Stargazing rev 32700 (1/50, 1/100), Offline rev 31039 (0.85,
     // 1/5): 2,880 clears give 57.6 stars and 0.576 Super Stars an hour.
     const gain = estimate({
-      floorsPerHour: floorsPerHour(48, 1),
+      floorsPerMinute: 48,
       autoCatchChance: 8,
       following: 'none',
     });
@@ -158,8 +159,51 @@ describe('starGainEstimate', () => {
     expect(gain.offline.stars).toBeCloseTo(57.6 * 0.85 * 0.2 * 0.08, 12);
   });
 
+  it('lists only the assumptions that change the numbers', () => {
+    // At 1x game speed without double, triple or 10x chances: the rates as given, all 5 floors of
+    // the followed star, and the Super Stars' offline factors.
+    expect(estimate({}).assumptions).toEqual([
+      'rates-as-given',
+      'all-floors-unlocked',
+      'super-stars-offline',
+    ]);
+    expect(
+      estimate({ following: 'wish', superStarSpawnRate: 0 }).assumptions,
+    ).toEqual(['rates-as-given']);
+    const every = estimate({
+      gameSpeed: 2,
+      starSpawnRate: 60,
+      doubleSpawnChance: 150,
+      tripleSpawnChance: 10,
+      unlockedFloors: 5,
+    });
+    expect(every.floorsPerHour).toBe(10000);
+    expect(every.assumptions).toEqual([
+      'game-speed',
+      'rates-as-given',
+      'roll-order',
+      'chance-cap',
+      'spawn-chance-uncapped',
+      'super-stars-offline',
+    ]);
+    // The Super Star triple and 10x need the order too, and their spawn chance can pass 100%.
+    expect(
+      estimate({
+        superTripleChance: 5,
+        superTenChance: 5,
+        superStarSpawnRate: 101,
+      }).assumptions,
+    ).toEqual([
+      'rates-as-given',
+      'all-floors-unlocked',
+      'roll-order',
+      'spawn-chance-uncapped',
+      'super-stars-offline',
+    ]);
+  });
+
   it('rejects impossible inputs', () => {
-    expect(() => estimate({ floorsPerHour: -1 })).toThrow(RangeError);
+    expect(() => estimate({ floorsPerMinute: -1 })).toThrow(RangeError);
     expect(() => estimate({ starSpawnRate: Number.NaN })).toThrow(RangeError);
     expect(() => estimate({ tripleSpawnChance: -5 })).toThrow(RangeError);
     expect(() => estimate({ autoCatchChance: Infinity })).toThrow(RangeError);
