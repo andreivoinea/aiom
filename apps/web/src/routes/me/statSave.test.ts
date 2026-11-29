@@ -504,6 +504,23 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     expect(inUseOf(row.user, id)).toBeUndefined();
   });
 
+  it("asks before a note's Clear on a synced value that this tab's import hides (Opus 2)", () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.synced(5000, docWith({ [id]: 150 }));
+    row.imported(5200, 300);
+    expect(row.clearNote(5300)).toMatchObject({
+      kind: 'conflict',
+      note: { saved: '150' },
+    });
+    expect(statOf(row.user)).toEqual({
+      source: 'export',
+      value: 300,
+      shadowed: 150,
+    });
+    expect(row.clearNote(7000)).toEqual(done);
+    expect(statOf(row.user)).toEqual({ source: 'export', value: 300 });
+  });
+
   it("asks when sync pulls another device's value during this tab's own save (Sol 2, Opus 2)", () => {
     // B's 100 is not synced, so pulling A's newer 150 first backs it up: storage is full for that.
     const full = { on: false };
