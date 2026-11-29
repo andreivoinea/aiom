@@ -1764,6 +1764,15 @@ export const statKeyFamilies: readonly StatKeyFamily[] = [
   },
 ];
 
+/** Keys that name several stats at once: a bonus to the group is a bonus to each member. */
+export const statKeyGroups: Readonly<Record<string, readonly string[]>> = {
+  // Stats/Bombs rev 30608: the Rock Cake (Cassandra idol) under both
+  bomb_super_ultra_crit_chance: [
+    'bomb_super_crit_chance',
+    'bomb_ultra_crit_chance',
+  ],
+};
+
 /**
  * Labels no source places yet, as `<scope>|<label>`: the coverage test expects exactly these to
  * stay unresolved. Each needs a source that names its stat before it gets a key.

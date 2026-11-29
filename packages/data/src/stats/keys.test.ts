@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { statDefinitions } from './definitions';
-import { statKeys } from './keys';
+import { statKeyGroups, statKeys } from './keys';
 
 const byKey = new Map(statKeys.map((k) => [k.key, k]));
 
@@ -27,6 +27,17 @@ describe('stat-key registry', () => {
     expect(cherry?.label).toBe('Bomb Cherry 3x Chance');
     expect(cherry?.format).toBe('chance');
     expect(cherry?.aliases).toContainEqual({ label: 'Cherry Bomb 3x Chance' });
+  });
+
+  it('lists a group key’s members as keys', () => {
+    for (const [group, members] of Object.entries(statKeyGroups)) {
+      expect([group, ...members].filter((key) => !byKey.has(key))).toEqual([]);
+    }
+    // Stats/Bombs rev 30608 lists the Rock Cake (Cassandra idol) under both stats.
+    expect(statKeyGroups.bomb_super_ultra_crit_chance).toEqual([
+      'bomb_super_crit_chance',
+      'bomb_ultra_crit_chance',
+    ]);
   });
 
   it('adds Archaeology Exp Gain apart from the Prestige stat Experience Gain (D30)', () => {
