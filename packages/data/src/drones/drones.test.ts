@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { CostSpec } from '../schema/cost';
 import { StatMenuEntry } from '../schema/stat-menu';
-import { WikiSource } from '../schema/wiki';
+import { WikiSource } from '../schema/source';
 import * as costs from './costs';
 import * as data from './drones';
 import * as gradeXp from './grade-xp';
