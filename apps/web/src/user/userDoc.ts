@@ -5,9 +5,14 @@ const IsoTimestamp = Schema.String.check(
   Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/, {
     expected: 'an ISO 8601 UTC timestamp',
   }),
-  Schema.makeFilter((value) => !Number.isNaN(Date.parse(value)), {
-    expected: 'a real date',
-  }),
+  // Date.parse rolls impossible dates over (Feb 30 is Mar 2): only a round trip proves it real.
+  Schema.makeFilter(
+    (value) => {
+      const date = new Date(value);
+      return !Number.isNaN(date.getTime()) && date.toISOString() === value;
+    },
+    { expected: 'a real date' },
+  ),
 );
 
 /** Any value but `undefined`, which JSON drops: the key would be missing after a save. */
