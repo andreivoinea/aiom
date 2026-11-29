@@ -81,14 +81,24 @@ export function ImportSection() {
     const current = check();
     return current?.kind === 'ready' ? current : undefined;
   };
+  // Changes only when another saved export arrives (e.g. synced from another device).
+  const savedExport = createMemo(() => ({ text: ready()?.savedText }), {
+    equals: (before, after) => before.text === after.text,
+  });
+  // Counts changes to the text: a file read that a later paste or choice overtook is dropped.
+  let changes = 0;
   const show = (next: string, status?: string) => {
+    changes += 1;
     setText(next);
     setMessage(status);
   };
   const apply = () => {
     const current = ready();
     if (current === undefined) return;
-    const refused = updateProfile(user, importExport(current.parsed));
+    const refused = updateProfile(
+      user,
+      importExport(current.parsed, current.savedText),
+    );
     if (refused !== undefined) {
       setMessage(refused);
       return;
@@ -105,12 +115,17 @@ export function ImportSection() {
       show('', 'This file is too big to be a stats export.');
       return;
     }
+    changes += 1;
+    const read = changes;
+    const settle = (next: string, status?: string) => {
+      if (read === changes) show(next, status);
+    };
     file.text().then(
       (content) => {
-        show(content);
+        settle(content);
       },
       () => {
-        show('', 'Could not read that file.');
+        settle('', 'Could not read that file.');
       },
     );
   };
@@ -229,20 +244,24 @@ export function ImportSection() {
                     </p>
                   )}
                 </Show>
-                <button
-                  type="button"
-                  class={[
-                    button,
-                    found().confirm === undefined
-                      ? 'bg-sky-700 hover:bg-sky-800'
-                      : 'bg-amber-700 hover:bg-amber-800',
-                  ]}
-                  onClick={apply}
-                >
-                  {found().confirm === undefined
-                    ? 'Apply import'
-                    : 'Replace saved export'}
-                </button>
+                {/* A new button for each saved export: a press that began before another one
+                    arrived (e.g. a held key) cannot confirm replacing it. */}
+                <Show when={savedExport()} keyed>
+                  <button
+                    type="button"
+                    class={[
+                      button,
+                      found().confirm === undefined
+                        ? 'bg-sky-700 hover:bg-sky-800'
+                        : 'bg-amber-700 hover:bg-amber-800',
+                    ]}
+                    onClick={apply}
+                  >
+                    {found().confirm === undefined
+                      ? 'Apply import'
+                      : 'Replace saved export'}
+                  </button>
+                </Show>
               </div>
             )}
           </Show>
