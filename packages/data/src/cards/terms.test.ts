@@ -45,3 +45,17 @@ it('gives every category a gilding cost', () => {
     expect(terms.gildingGems === undefined, terms.category).toBe(perCard);
   }
 });
+
+it("prices pet gilding gems at 750 + 150·index, except Dino's stated 2300", () => {
+  // Cards/Card Costs/Pets rev 30898: Crab 750 … Nagini 2,700 (index 0–13), Butterfly and Rhino
+  // 125k. Dino (index 11) is 2,300 where the pattern gives 2,400; the data pages agree on 2,300
+  // (kept, D29; in-game check pending).
+  const pets = cards.filter((c) => c.category === 'pet');
+  expect(pets.length).toBe(16);
+  for (const c of pets) {
+    const gems = cardTermsOverrides.find((o) => o.card === c.id)?.gildingGems;
+    const big = c.id === 'butterfly_pet' || c.id === 'rhino_pet';
+    const pattern = big ? 125_000 : 750 + 150 * (c.index ?? Number.NaN);
+    expect(gems, c.id).toBe(c.id === 'dino_pet' ? 2300 : pattern);
+  }
+});
