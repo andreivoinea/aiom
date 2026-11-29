@@ -21,3 +21,4 @@ export {
 } from './stats/definitions';
 export { exportArrayLengths, exportStatTable } from './stats/export-stats';
 export { manualStatTable } from './stats/manual-stats';
+export * from './ores';
