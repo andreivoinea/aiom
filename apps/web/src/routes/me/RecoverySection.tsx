@@ -149,7 +149,7 @@ export function RecoverySection() {
               <p class={muted}>
                 {accountUnreadable()
                   ? "This version of AIOM cannot read your account's copy: clearing changes nothing in it, and AIOM brings it back here once it can read it."
-                  : "You are signed in: clearing changes nothing in your account. When you sign in again, AIOM brings the account's copy back here as it is, so stats this version cannot read come back too."}
+                  : `You are signed in: clearing changes nothing in your account. When you sign in again, AIOM brings the account's copy back here as it is${problems().profile ? ', so stats this version cannot read come back too' : ''}.`}
               </p>
             </Show>
           </>
