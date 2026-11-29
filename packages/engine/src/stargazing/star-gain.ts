@@ -268,7 +268,6 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
     autoCatch,
     followShare: offlineStarGain(1, 100, inputs.following, unlockedFloors),
     offlineFactor: OFFLINE_STAR_FACTOR,
-    spawned,
     online: {
       stars: spawned.stars * autoCatch,
       superStars: spawned.superStars * autoCatch,

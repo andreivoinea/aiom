@@ -45,10 +45,12 @@ export type StarGainRead =
 
 /**
  * The player's `starGainEstimate` inputs, from export and manual stats, except the player's
- * choices. `following`: following must be turned on before going offline, and a wish keeps the
- * full gain without it (Offline). `unlockedFloors`: the export doesn't say which of the star's
- * floors are unlocked. Ctrl+F 'Stars' only decides whether `follow` can be chosen: the
- * export's skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
+ * choices:
+ * - `following`: following must be turned on before going offline, and a wish keeps the full gain
+ *   without it (Offline). Ctrl+F 'Stars' only decides whether `follow` can be chosen: the export's
+ *   skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
+ * - `unlockedFloors`: the export doesn't say which of the star's floors are unlocked.
+ *
  * Assumption `rates-as-given`: the export's Game Speed Multiplier and Star Spawn Rate are used as
  * they are, whatever world penalty or running buff they include or leave out.
  */
