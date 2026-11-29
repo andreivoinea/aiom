@@ -1,8 +1,10 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { StatListing } from '../schema/stat-listing';
 import { WikiSource } from '../schema/source';
 import { cards, cardsSources } from './cards';
 import { Card, CardCategory, type CardEffect } from './schema';
+import { cardStatListings, cardStatListingsSources } from './stats';
 
 const card = (id: string): Card => {
   const found = cards.find((c) => c.id === id);
@@ -25,7 +27,11 @@ const line = (
 describe('cards', () => {
   it('decodes every table and source', () => {
     Schema.decodeUnknownSync(Schema.Array(Card))(cards);
-    Schema.decodeUnknownSync(Schema.Array(WikiSource))(cardsSources);
+    Schema.decodeUnknownSync(Schema.Array(StatListing))(cardStatListings);
+    Schema.decodeUnknownSync(Schema.Array(WikiSource))([
+      ...cardsSources,
+      ...cardStatListingsSources,
+    ]);
   });
 
   it('lists every Card Costs row plus Pet Pet, with unique ids', () => {
@@ -184,5 +190,19 @@ describe('cards', () => {
     expect(card('echo_rune').effects).toEqual([
       line('Echo Rune Craft Multiplier', 15, '%', 30, 50),
     ]);
+  });
+
+  it('lists the polychrome card multiplier stats', () => {
+    // Stats/Cards-Unlisted rev 28838.
+    expect(cardStatListings.map((s) => s.stat)).toEqual([
+      'Polychrome Ore Card Multi',
+      'Polychrome Bar Card Multi',
+      'Polychrome Fish Card Multi',
+      'Polychrome Orb Card Multi',
+      'Polychrome Rune Card Multi',
+      'Polychrome Star Card Multi',
+      'Polychrome Vein Card Multi',
+    ]);
+    expect(cardStatListings[0].base).toEqual({ value: 4, unit: 'x' });
   });
 });
