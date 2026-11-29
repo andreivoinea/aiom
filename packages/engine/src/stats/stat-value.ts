@@ -4,6 +4,7 @@ import {
   statKeyGroups,
   statLabels,
   StatListing,
+  type StatListingTerm,
   type StatScope,
   statScopes,
   type StatTransform,
@@ -202,8 +203,51 @@ export function lineValue(
   return `${transform} does not apply to a factor`;
 }
 
+/** Letters and digits, lowercase: `Upgrades_W1_MegaBombDamage` = `Upgrades_w1_mega_bomb_damage`. */
+const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Each listing line's name and ref anchors (without `tabber-`), squashed, groups flattened. */
+const lineNames = (terms: readonly StatListingTerm[]): Set<string>[] =>
+  terms.flatMap((term) =>
+    'group' in term
+      ? lineNames(term.group)
+      : [
+          new Set(
+            [
+              ...(term.name === undefined ? [] : [term.name]),
+              ...(term.refs ?? []).map((ref) =>
+                ref.slice(ref.indexOf('#') + 1).replace(/^tabber-/, ''),
+              ),
+            ].map(squash),
+          ),
+        ],
+  );
+
+/**
+ * The things of a listing menu (id → `SourceLine` names) that its lines don't list. A listing line
+ * lists a thing when its name or a ref's anchor is one of the thing's names. A listing line that
+ * names none of the menu's things (a section link such as `Construct#World_3_Bonuses`, a label such
+ * as `Extreme Challenge Reward`) can stand for one thing the others leave over: without line links
+ * the evaluator can tell how many, not which. Any left over beyond those are not in the listing.
+ */
+export function unlisted(
+  sources: readonly StatListingTerm[],
+  things: ReadonlyMap<string, readonly string[]>,
+): string[] {
+  const listed = lineNames(sources);
+  const names = (line: Set<string>, thing: readonly string[]) =>
+    thing.some((name) => line.has(squash(name)));
+  const left = [...things].filter(
+    ([, thing]) => !listed.some((line) => names(line, thing)),
+  );
+  const free = listed.filter(
+    (line) => ![...things.values()].some((thing) => names(line, thing)),
+  ).length;
+  return left.length > free ? left.map(([id]) => id) : [];
+}
+
 /** Whether a menu holds a term the evaluator must place its sources in by line. */
-function needsLines(sources: StatListing['menus'][number]['sources']): boolean {
+function needsLines(sources: readonly StatListingTerm[]): boolean {
   return sources.some(
     (term) =>
       'group' in term ||
@@ -226,9 +270,10 @@ export type StatEvaluation = { readonly key: string } & (
  * when the key has no listing; when a package has lines for the key that no source reads yet
  * (Store purchases, cards, items: not in the export); when a line has no level or no value; when
  * a listing menu with sources gets no data line (its sources' lines name a group key with no
- * members yet, or a system no source reads); when a source's menu is not in the listing; or when
- * a menu with a source has a group, a marked line or an `everything` line, whose sources need
- * line links that the data doesn't have yet.
+ * members yet, or a system no source reads); when a menu gets a data line its listing doesn't
+ * list (`unlisted`); when a source's menu is not in the listing; or when a menu with a source has
+ * a group, a marked line or an `everything` line, whose sources need line links that the data
+ * doesn't have yet.
  */
 export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
   const { listings, lineCounts } = dataIndex();
@@ -239,13 +284,18 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
   const { listing, format } = listed;
   const reasons: string[] = [];
   const claimed = new Map<StatScope, number>();
-  const menus = new Set<string>();
+  /** Each menu's things (id → names) with a line for the key. */
+  const menus = new Map<string, Map<string, readonly string[]>>();
   const byMenu = new Map<string, ListingLine[]>();
-  for (const { scope, menu, source, effect, level } of sourceLines(stats)) {
+  for (const { scope, menu, source, names, effect, level } of sourceLines(
+    stats,
+  )) {
     const stat = resolveStat(effect.stat, scope);
     if (stat === undefined || !countsToward(stat.key).includes(key)) continue;
     claimed.set(scope, (claimed.get(scope) ?? 0) + 1);
-    menus.add(menu);
+    const things = menus.get(menu) ?? new Map<string, readonly string[]>();
+    things.set(source, names);
+    menus.set(menu, things);
     if (level === undefined) {
       reasons.push(`${source}: the player's state has no level for it`);
       continue;
@@ -266,20 +316,33 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
       reasons.push(`${scope}: ${String(missing)} line(s) have no source yet`);
     }
   }
+  // The listing's lines by menu name (the same name can head two menus).
+  const listedLines = new Map<string, StatListingTerm[]>();
   for (const { menu, sources } of listing.menus) {
+    listedLines.set(menu, [...(listedLines.get(menu) ?? []), ...sources]);
+  }
+  for (const [menu, sources] of listedLines) {
+    const things = menus.get(menu);
     // A listed source without a data line (a group key with no members yet, a system with no
     // source here) would count as nothing.
-    if (sources.length > 0 && !menus.has(menu)) {
-      reasons.push(`${menu}: no data line of its sources names ${key}`);
+    if (things === undefined) {
+      if (sources.length > 0) {
+        reasons.push(`${menu}: no data line of its sources names ${key}`);
+      }
+      continue;
+    }
+    const extra = unlisted(sources, things);
+    if (extra.length > 0) {
+      reasons.push(`${menu}: ${extra.join(', ')} not among its listed lines`);
     }
   }
   for (const [menu, terms] of byMenu) {
-    const listed = listing.menus.find((m) => m.menu === menu);
-    if (listed === undefined) {
+    const sources = listedLines.get(menu);
+    if (sources === undefined) {
       reasons.push(
         `${terms[0]?.label ?? menu}: the listing has no ${menu} menu`,
       );
-    } else if (needsLines(listed.sources)) {
+    } else if (needsLines(sources)) {
       reasons.push(`${menu}: its marked or grouped lines need line links`);
     }
   }

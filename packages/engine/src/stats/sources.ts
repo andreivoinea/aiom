@@ -26,6 +26,11 @@ export interface SourceLine {
   readonly menu: string;
   /** The thing that carries it, by id, for the breakdown. */
   readonly source: string;
+  /**
+   * What the wiki calls the thing, for matching a listing's lines: its names and the anchor of
+   * its section (`Upgrades_w1_mega_bomb_damage` for `Workshop#Upgrades_W1_MegaBombDamage`).
+   */
+  readonly names: readonly string[];
   readonly effect: StatEffect | WikiEffect;
   /** Its level; undefined where the state doesn't say (an export field is missing). */
   readonly level: number | undefined;
@@ -34,14 +39,32 @@ export interface SourceLine {
 const at = (array: readonly number[] | undefined, index: number) =>
   array?.[index];
 
+/** The thing that carries some lines: its id and what the wiki calls it (`SourceLine`). */
+interface Thing {
+  readonly id: string;
+  readonly names: readonly string[];
+}
+
 const lines = (
   scope: StatScope,
   menu: string,
-  source: string,
+  { id, names }: Thing,
   effects: readonly (StatEffect | WikiEffect)[],
   level: number | undefined,
 ): SourceLine[] =>
-  effects.map((effect) => ({ scope, menu, source, effect, level }));
+  effects.map((effect) => ({ scope, menu, source: id, names, effect, level }));
+
+/** A thing the wiki names by its `sourceId` (a skill, pet, skin, quest or star). */
+const named = (thing: { id: string; sourceId: string }): Thing => ({
+  id: thing.id,
+  names: [thing.sourceId],
+});
+
+/** A world's upgrade: `Upgrades_W<world>_<Name>` (its id's source) or `World <world>: <name>`. */
+const upgrade = (u: { id: string; world: number; name: string }): Thing => ({
+  id: u.id,
+  names: [`Upgrades_${u.id}`, `World ${String(u.world)}: ${u.name}`],
+});
 
 /** An export value `statueState` reads: 0 to 3. */
 const isStatueValue = (value: unknown): value is number =>
@@ -62,6 +85,10 @@ function statueLines(stats: ExportStats): SourceLine[] {
   const out: SourceLine[] = [];
   const exports = new Map<string, unknown>(Object.entries(stats));
   for (const statue of statues) {
+    const thing = {
+      id: statue.id,
+      names: [statue.name, `World ${String(statue.world)}: ${statue.name}`],
+    };
     const exported = exports.get(statue.exportKey);
     const known = isStatueValue(exported);
     const state = known ? statueState(exported) : undefined;
@@ -74,7 +101,7 @@ function statueLines(stats: ExportStats): SourceLine[] {
             ...lines(
               'construct',
               'Construct',
-              statue.id,
+              thing,
               [bonus.effect],
               counted ? level : undefined,
             ),
@@ -86,13 +113,7 @@ function statueLines(stats: ExportStats): SourceLine[] {
         );
         if (bomb?.golden !== undefined) {
           out.push(
-            ...lines(
-              'bombs',
-              'Construct',
-              statue.id,
-              bomb.golden.effects,
-              level,
-            ),
+            ...lines('bombs', 'Construct', thing, bomb.golden.effects, level),
           );
         }
       }
@@ -120,13 +141,19 @@ function petLines(stats: ExportStats): SourceLine[] {
       lines(
         'pets',
         'Pets',
-        pet.id,
+        named(pet),
         pet.effects,
         at(stats.pet_array, pet.jsonIndex),
       ),
     ),
     ...petSkins.flatMap((skin) =>
-      lines('pets', 'Pets', skin.id, skin.effects, owned(skin.quest, skin.pet)),
+      lines(
+        'pets',
+        'Pets',
+        named(skin),
+        skin.effects,
+        owned(skin.quest, skin.pet),
+      ),
     ),
     ...petQuests.flatMap((quest) => {
       const skin = owned(true, quest.pet);
@@ -137,7 +164,7 @@ function petLines(stats: ExportStats): SourceLine[] {
           : skin > 0
             ? rank + 1
             : 0;
-      return lines('pets', 'Pets', quest.id, quest.effects, level);
+      return lines('pets', 'Pets', named(quest), quest.effects, level);
     }),
   ];
 }
@@ -149,7 +176,15 @@ function petLines(stats: ExportStats): SourceLine[] {
  */
 function tributeLines(stats: ExportStats): SourceLine[] {
   const index = new Map(legendaryFish.map((fish) => [fish.id, fish.jsonIndex]));
+  const fishName = new Map(
+    legendaryFish.map((fish) => [fish.id, fish.sourceId]),
+  );
   return tributes.flatMap((tribute) => {
+    const fish = fishName.get(tribute.legendaryFish) ?? tribute.legendaryFish;
+    const thing = {
+      id: tribute.id,
+      names: [fish, `${fish} Tier ${String(tribute.rank)} Tribute`],
+    };
     const reached = at(
       stats.fishing_legendary_tribute_levels_array,
       index.get(tribute.legendaryFish) ?? -1,
@@ -157,11 +192,11 @@ function tributeLines(stats: ExportStats): SourceLine[] {
     const level =
       reached === undefined ? undefined : reached > tribute.rank ? 1 : 0;
     return [
-      ...lines('fishing', 'Fishing', tribute.id, tribute.effects, level),
+      ...lines('fishing', 'Fishing', thing, tribute.effects, level),
       ...lines(
         'fishing',
         'Fishing',
-        tribute.id,
+        thing,
         tribute.perEffects,
         level === 0 ? 0 : undefined,
       ),
@@ -179,36 +214,43 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
       lines(
         'skill-tree',
         'Skill-Tree',
-        skill.id,
+        named(skill),
         skill.effects,
         at(stats.skill_tree_nodes_array, skill.jsonIndex),
       ),
     ),
-    ...workshopUpgrades.flatMap((upgrade) =>
+    ...workshopUpgrades.flatMap((u) =>
       lines(
         'workshop',
         'Workshop',
-        upgrade.id,
-        upgrade.effects,
-        at(stats.workshop_array, upgrade.jsonIndex),
+        upgrade(u),
+        u.effects,
+        at(stats.workshop_array, u.jsonIndex),
       ),
     ),
     ...challengeRewards.flatMap((reward) =>
       lines(
         'challenges',
         'Challenges',
-        reward.id,
+        {
+          id: reward.id,
+          // `<Tier>Reward_<Name>`, its id's source, and its name.
+          names: [
+            `${reward.tier}Reward_${reward.id.slice(reward.tier.length + 1)}`,
+            reward.name,
+          ],
+        },
         reward.effects,
         at(stats.challenge_upgrades_array, reward.jsonIndex),
       ),
     ),
-    ...contractUpgrades.flatMap((upgrade) =>
+    ...contractUpgrades.flatMap((u) =>
       lines(
         'contracts',
         'Contracts',
-        upgrade.id,
-        upgrade.effects,
-        at(stats.contracts_array, upgrade.jsonIndex),
+        upgrade(u),
+        u.effects,
+        at(stats.contracts_array, u.jsonIndex),
       ),
     ),
     ...statueLines(stats),
@@ -217,7 +259,7 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
       lines(
         'stargazing',
         'Stargazing',
-        star.id,
+        named(star),
         star.effects,
         at(stats.stars_star_level_array, star.jsonIndex),
       ),

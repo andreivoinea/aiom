@@ -1,4 +1,5 @@
 import {
+  bombStatListings,
   challengeRewards,
   contractUpgrades,
   exportArrayLengths,
@@ -18,7 +19,8 @@ import { describe, expect, it } from 'vitest';
 import { resolveStat } from '../core/stat-key';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
-import { evaluateStat, lineValue } from './stat-value';
+import { sourceLines } from './sources';
+import { evaluateStat, lineValue, unlisted } from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
 const valueOf = (key: string, stats: ExportStats) => {
@@ -264,5 +266,46 @@ describe('line values', () => {
     expect(valueOf('fishing', tributes, 'd3_t2', 0, 1)).toEqual({ toBase: 10 });
     // Pets rev 32896: the Dino's Rainbow Floor Multi +2.5% per level, at 2: +5% of a multiplier.
     expect(valueOf('pets', pets, 'dino', 1, 2)).toEqual({ amount: 0.05 });
+  });
+});
+
+describe('listed lines', () => {
+  /** The `SourceLine` names of the things `ids`. */
+  const things = (...ids: string[]) =>
+    new Map(
+      sourceLines(owner)
+        .filter((line) => ids.includes(line.source))
+        .map((line) => [line.source, line.names]),
+    );
+  const sources = (stat: string, menu: string) =>
+    bombStatListings
+      .find((listing) => listing.stat === stat)
+      ?.menus.find((m) => m.menu === menu)?.sources ?? [];
+
+  it('finds a data line that the listing does not list', () => {
+    // Stats/Bombs-Unlisted rev 31416, Megabomb Damage › Workshop: World 1: Megabomb Damage only.
+    const workshop = sources('Megabomb Damage', 'Workshop');
+    expect(unlisted(workshop, things('w1_mega_bomb_damage'))).toEqual([]);
+    expect(
+      unlisted(
+        workshop,
+        things('w1_mega_bomb_damage', 'w2_megabomb_damage_mark'),
+      ),
+    ).toEqual(['w2_megabomb_damage_mark']);
+  });
+
+  it('lets a listing line that names no data line stand for one, not more', () => {
+    // Stats/Bombs rev 30608, Workshop Upgrade Cap Increase › Construct: three section links
+    // (World 1, 3 and 4 Bonuses) for the statues of Hygiene, Propulsion and Nature.
+    const construct = sources('Workshop Upgrade Cap Increase', 'Construct');
+    const statues = [
+      'statue_of_hygiene',
+      'statue_of_propulsion',
+      'statue_of_nature',
+    ];
+    expect(unlisted(construct, things(...statues))).toEqual([]);
+    expect(
+      unlisted(construct, things(...statues, 'statue_of_rhythm')),
+    ).toHaveLength(4);
   });
 });
