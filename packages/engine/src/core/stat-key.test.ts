@@ -213,6 +213,18 @@ describe('resolveStat', () => {
       'coal_capacity',
     );
   });
+
+  it('reads the ore modifier Rainbow multi as the rainbow floor multiplier', () => {
+    // Stats/Ore rev 32127 lists the floors with Carnivorian, Cognite, MVPD-1988 and Rumium ore
+    // under Rainbow Floor Multiplier, and none of them under Rainbow Ore Multiplier.
+    const carnivorian = ores.ores.find((ore) => ore.id === 'carnivorian');
+    expect(carnivorian?.modifier).toMatchObject({
+      effect: { stat: 'Rainbow multi' },
+    });
+    expect(resolveStat('Rainbow multi', 'ores')?.key).toBe(
+      'rainbow_floor_multi',
+    );
+  });
 });
 
 const only = <T>(list: readonly T[] | undefined): T => {
