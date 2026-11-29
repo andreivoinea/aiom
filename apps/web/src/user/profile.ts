@@ -1,6 +1,6 @@
 import {
   applyImport,
-  clearManualStat,
+  clearStoredValue,
   decodeProfile,
   type EffectiveStat,
   effectiveStats,
@@ -13,6 +13,7 @@ import {
   setManualStat,
   statDefinitions,
   type StatValue,
+  type StoredStatField,
 } from '@aiom/engine';
 import { Effect, Result } from 'effect';
 import type { UserStore } from './store';
@@ -50,6 +51,8 @@ export interface UnusedManual {
   readonly saved: string;
   /** Why it is not used: the engine's messages. */
   readonly reason: string;
+  /** Where it is saved: pass it to `clearManual` to remove only this value. */
+  readonly field: StoredStatField;
 }
 
 /** Saved manual values the engine does not use, by stat id. `clearManual` removes them. */
@@ -60,18 +63,19 @@ export const unusedManual = (
   if (view.kind !== 'loaded') return unused;
   const { stored, issues } = view.loaded;
   const reasons = Map.groupBy(issues, ({ path }) => path);
-  const add = (id: string, saved: string, path: string) => {
-    const found = reasons.get(path);
+  const add = (id: string, saved: string, field: StoredStatField) => {
+    const found = reasons.get(`${field}.${id}`);
     if (found === undefined || unused.has(id)) return;
     unused.set(id, {
       saved,
       reason: found.map(({ message }) => message).join('; '),
+      field,
     });
   };
   for (const [id, value] of Object.entries(stored.manual))
-    add(id, JSON.stringify(value), `manual.${id}`);
+    add(id, JSON.stringify(value), 'manual');
   for (const [id, text] of Object.entries(stored.quarantinedManual ?? {}))
-    add(id, text, `quarantinedManual.${id}`);
+    add(id, text, 'quarantinedManual');
   return unused;
 };
 
@@ -142,11 +146,14 @@ export const setManual =
       (error) => error.message,
     );
 
-/** Removes a stored manual value: valid, shadowed, invalid or quarantined. */
+/**
+ * Removes one stored value of a stat: by default its manual value (valid, shadowed or invalid),
+ * or its quarantined text. The other one stays.
+ */
 export const clearManual =
-  (id: string): ProfileEdit =>
+  (id: string, field: StoredStatField = 'manual'): ProfileEdit =>
   (profile, now) =>
-    Result.succeed(clearManualStat(profile, id, now));
+    Result.succeed(clearStoredValue(profile, field, id, now));
 
 /** A pasted or loaded export, checked against the saved profile before it is applied. */
 export type ImportCheck =

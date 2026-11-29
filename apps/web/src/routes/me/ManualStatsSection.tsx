@@ -3,6 +3,7 @@ import {
   statCategories,
   type StatDefinition,
   statDefinitions,
+  type StoredStatField,
 } from '@aiom/engine';
 import {
   createMemo,
@@ -79,10 +80,15 @@ function StatRow(props: {
       return {
         value: formatStat(props.stat.shadowed),
         why: 'the export has this stat',
+        field: 'manual' as const,
       };
     return props.unused === undefined
       ? undefined
-      : { value: props.unused.saved, why: props.unused.reason };
+      : {
+          value: props.unused.saved,
+          why: props.unused.reason,
+          field: props.unused.field,
+        };
   };
   const describedBy = () => {
     const ids = [
@@ -110,10 +116,11 @@ function StatRow(props: {
       ),
     );
   };
-  const clear = () => {
+  /** Clears the value a button is next to: the manual value, or the unused one its note names. */
+  const clear = (entry: StoredStatField) => {
     // Clearing never adds the stat to the export, so the row keeps or lacks its input.
     const next = props.stat.source === 'export' ? row : field;
-    edit(updateProfile(user, clearManual(props.definition.id)));
+    edit(updateProfile(user, clearManual(props.definition.id, entry)));
     // The clicked button goes away: keep focus in this row.
     next?.focus();
   };
@@ -189,7 +196,9 @@ function StatRow(props: {
               type="button"
               class={clearButton}
               aria-label={`Clear ${props.definition.label}`}
-              onClick={clear}
+              onClick={() => {
+                clear('manual');
+              }}
             >
               Clear
             </button>
@@ -206,7 +215,9 @@ function StatRow(props: {
               type="button"
               class={clearButton}
               aria-label={`Clear manual ${props.definition.label}`}
-              onClick={clear}
+              onClick={() => {
+                clear(saved().field);
+              }}
             >
               Clear
             </button>

@@ -83,11 +83,20 @@ describe('unusedManual', () => {
       }),
     );
     expect(Object.fromEntries(unusedManual(view))).toEqual({
-      player_level: { saved: '0', reason: 'Expected at least 1, got 0' },
-      obelisk_level: { saved: '"abc"', reason: 'Expected number, got "abc"' },
+      player_level: {
+        saved: '0',
+        reason: 'Expected at least 1, got 0',
+        field: 'manual',
+      },
+      obelisk_level: {
+        saved: '"abc"',
+        reason: 'Expected number, got "abc"',
+        field: 'manual',
+      },
       pickaxe_damage: {
         saved: '{"a":1}',
         reason: 'Kept as JSON text and not used: {"a":1}',
+        field: 'quarantinedManual',
       },
     });
   });
@@ -106,6 +115,35 @@ describe('unusedManual', () => {
       ),
     );
     expect(unusedManual(readProfile(doc.profile)).size).toBe(0);
+  });
+});
+
+describe('clearManual', () => {
+  it('removes only the value its field names', () => {
+    const doc = docWith(
+      profileWith({
+        manual: { player_level: 100 },
+        quarantinedManual: { player_level: '[7]' },
+      }),
+    );
+    const view = readProfile(doc.profile);
+    const unused = unusedManual(view).get('player_level');
+    expect(unused?.field).toBe('quarantinedManual');
+    const kept = Result.getOrThrow(
+      editProfile(doc, clearManual('player_level', 'quarantinedManual'), now),
+    );
+    expect(statsOf(readProfile(kept.profile))?.player_level).toEqual({
+      source: 'manual',
+      value: 100,
+    });
+    expect(unusedManual(readProfile(kept.profile)).size).toBe(0);
+    // The active value's Clear leaves the quarantined text for its own Clear.
+    const cleared = Result.getOrThrow(
+      editProfile(doc, clearManual('player_level'), now),
+    );
+    expect(
+      unusedManual(readProfile(cleared.profile)).get('player_level'),
+    ).toEqual(unused);
   });
 });
 

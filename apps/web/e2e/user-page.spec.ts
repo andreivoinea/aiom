@@ -172,6 +172,30 @@ test('a saved value the engine rejects shows as invalid and can be cleared', asy
   );
 });
 
+test('each Clear removes only the value it is next to', async ({ page }) => {
+  const profile = {
+    ...rejectedProfile,
+    manual: { player_level: 100 },
+    quarantinedManual: { player_level: '[7]' },
+  };
+  const note = 'Your manual value [7] is not used';
+  await seedProfile(page, profile);
+  let row = await statRow(page, 'Player Level');
+  await expect(row).toContainText('100 (manual)');
+  await row.getByRole('button', { name: 'Clear manual Player Level' }).click();
+  await expect(row).not.toContainText(note);
+  await page.reload();
+  row = await statRow(page, 'Player Level');
+  await expect(row).toContainText('100 (manual)');
+  await expect(row).not.toContainText(note);
+
+  await seedProfile(page, profile);
+  row = await statRow(page, 'Player Level');
+  await row.getByRole('button', { name: 'Clear Player Level' }).click();
+  await expect(row).toContainText('— (invalid)');
+  await expect(row).toContainText(note);
+});
+
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
   page,
 }) => {
