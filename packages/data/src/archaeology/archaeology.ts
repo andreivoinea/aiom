@@ -122,7 +122,7 @@ export const archBlocks = [
     rarity: 'Common',
     minStage: 96,
     minAscension: 2,
-    hp: 6780,
+    hp: 6750,
     armor: 22.46,
     xp: 4.05,
     fragments: 0.08,

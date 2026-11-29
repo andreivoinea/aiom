@@ -157,8 +157,9 @@ describe('archaeology spot checks', () => {
       xp: 3.15,
       fragments: 0.04,
     });
-    // The article's 6780 wins over the data page's 6750 (D10).
-    expect(archBlocks.find((b) => b.id === 't4_common')?.hp).toBe(6780);
+    // D29: the article's 6780 breaks T4 HP = 3 × T3 HP, which every other rarity follows; the
+    // pattern value (and the data page's) 6750 is stored.
+    expect(archBlocks.find((b) => b.id === 't4_common')?.hp).toBe(6750);
   });
 
   it('reads idols with their item and gates', () => {
