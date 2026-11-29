@@ -66,3 +66,4 @@ export * from './items/items';
 export * from './events/events';
 export * from './store/store';
 export * from './archaeology/archaeology';
+export * from './arcanist/arcanist';
