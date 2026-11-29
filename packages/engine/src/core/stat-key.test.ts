@@ -175,6 +175,22 @@ describe('resolveStat', () => {
     expect(resolveStat('Health', 'cards')).toBeUndefined();
   });
 
+  it('reads an unnamed label only on a card of its family’s kind', () => {
+    // Cards/Card Effects/Archaeology rev 26715 and Bombs rev 23919: the block's and the bomb's own.
+    expect(resolveStat('Health', 'cards', 't1_dirt')?.key).toBe(
+      'archaeology_block_health',
+    );
+    expect(resolveStat('Health', 'cards', 'tin')).toBeUndefined();
+    expect(resolveStat('Health', 'cards', 'basic_bomb')).toBeUndefined();
+    expect(
+      resolveStat('Bomb Recharge Bonus Chance', 'cards', 'basic_bomb')?.key,
+    ).toBe('bomb_recharge_bonus_chance');
+    expect(
+      resolveStat('Bomb Recharge Bonus Chance', 'cards', 't1_dirt'),
+    ).toBeUndefined();
+    expect(resolveStat('Loot', 'cards', 'crab')).toBeUndefined();
+  });
+
   it('carries a label’s per suffix and transform (D34 (4))', () => {
     expect(resolveStat('Pickaxe Damage Per Statue Owned', 'upgrades')).toEqual({
       key: 'pickaxe_damage',

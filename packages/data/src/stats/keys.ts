@@ -1,3 +1,4 @@
+import type { CardCategory } from '../cards/schema';
 import { statKeyTable } from './key-table';
 
 /**
@@ -94,11 +95,11 @@ export interface StatKeyFamily {
   readonly scope: StatScope;
   /**
    * The label is the suffix alone and names no entity: the entity is the `entity` of the card it
-   * is on. Each bomb card's `Bomb Recharge Bonus Chance` is for its own bomb (Cards/Card
-   * Effects/Bombs rev 23919), each block card's `Health` for its own block (Cards/Card
-   * Effects/Archaeology rev 26715).
+   * is on, a card of this category only. Each bomb card's `Bomb Recharge Bonus Chance` is for its
+   * own bomb (Cards/Card Effects/Bombs rev 23919), each block card's `Health` for its own block
+   * (Cards/Card Effects/Archaeology rev 26715); an ore card's `Health` is not a block's.
    */
-  readonly unnamed?: true;
+  readonly unnamed?: CardCategory;
 }
 
 export const statKeys: readonly StatKey[] = Object.entries(statKeyTable).map(

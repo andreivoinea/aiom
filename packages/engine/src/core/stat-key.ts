@@ -1,4 +1,6 @@
 import {
+  type CardCategory,
+  cards,
   type StatEffect,
   type StatFormat,
   type StatKeyFamily,
@@ -57,6 +59,15 @@ for (const { key, label, format, aliases } of statKeys) {
   }
 }
 
+/** The card categories each entity has a card in: `t1_dirt` → `arch`, `basic_bomb` → `bomb`. */
+const cardKinds = new Map<string, Set<CardCategory>>();
+for (const { entity, category } of cards) {
+  if (entity === undefined) continue;
+  const kinds = cardKinds.get(entity) ?? new Set();
+  kinds.add(category);
+  cardKinds.set(entity, kinds);
+}
+
 /** The family of `scope` that `label` belongs to, with the entity the label names, if any. */
 function familyOf(
   label: string,
@@ -66,7 +77,7 @@ function familyOf(
   for (const family of statKeyFamilies) {
     if (family.scope !== scope) continue;
     const suffix = normalize(family.suffix);
-    if (family.unnamed === true) {
+    if (family.unnamed !== undefined) {
       if (name === suffix) return { family };
     } else if (name.endsWith(` ${suffix}`)) {
       const written = collapse(label);
@@ -81,7 +92,9 @@ function familyOf(
  * comes from, e.g. `archaeology` for its `Damage`), else a global label, else a family label of
  * `scope` (`Copper Ore Gain` in `cards` → `ore_gain`, entity `Copper`). An `unnamed` family label
  * names no entity and resolves only with the `entity` it is for, its card's (`Bomb Recharge
- * Bonus Chance` on the Basic Bomb card: `basic_bomb`); `entity` is ignored for other labels.
+ * Bonus Chance` on the Basic Bomb card: `basic_bomb`), and only if that entity has a card of the
+ * family's category (`Health` is a block's on `t1_dirt`, nothing on the ore `tin`); `entity` is
+ * ignored for other labels.
  * Undefined when nothing matches. No fuzzy matching: every label the data uses is in the registry.
  */
 export function resolveStat(
@@ -95,10 +108,18 @@ export function resolveStat(
     byLabel.get(`|${name}`);
   if (found !== undefined) return found;
   const match = familyOf(label, scope);
-  const own = match?.named ?? entity;
-  return match === undefined || own === undefined
+  if (match === undefined) return undefined;
+  const { family, named } = match;
+  const own =
+    named ??
+    (entity !== undefined &&
+    family.unnamed !== undefined &&
+    cardKinds.get(entity)?.has(family.unnamed) === true
+      ? entity
+      : undefined);
+  return own === undefined
     ? undefined
-    : { key: match.family.key, format: match.family.format, entity: own };
+    : { key: family.key, format: family.format, entity: own };
 }
 
 /**
