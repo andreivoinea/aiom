@@ -1,4 +1,5 @@
 import {
+  bombStatListings,
   chestStats,
   type Stacking,
   type StatFormat,
@@ -103,6 +104,20 @@ describe('the committed listings', () => {
         '21st Miner Skin Reward (Multiplies ALL Freebie Cap)': { factor: 1.1 },
       }),
     ).toBeCloseTo(13.2, 12);
+  });
+
+  it('gives Transmuter Bomb Multi no base of its own: (5 + 1) × 2 = 12', () => {
+    // Stats/Bombs-Unlisted rev 31416 footnote: all sources add into the base multi, which the
+    // Golden Transmuter Bomb doubles. Craftmaster Bundle +5x (Store rev 31921), normal Tor +1x
+    // (Construct rev 32710), the golden bomb's 2x (User:Painezor/Bombs/Data rev 29636): 12, as in
+    // bombs.test.ts. A multiplier's implicit base 1 would give (1 + 5 + 1) × 2 = 14.
+    expect(
+      committed(bombStatListings, 'Transmuter Bomb Multi', 'bombs', {
+        'Store#CraftmasterBundle': { toBase: 5 },
+        'Construct#Tor': { toBase: 1 },
+        'Bombs#tabber-Golden_3': { factor: 2 },
+      }),
+    ).toBe(12);
   });
 });
 
