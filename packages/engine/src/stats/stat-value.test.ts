@@ -347,6 +347,20 @@ describe('line values', () => {
     // Pets rev 32896: the Dino's Rainbow Floor Multi +2.5% per level, at 2: +5% of a multiplier.
     expect(valueOf('pets', pets, 'dino', 1, 2)).toEqual({ amount: 0.05 });
   });
+
+  it('applies a label’s transform to a base add', () => {
+    // No data line has the case yet: a `+2x` line at level 3 on a multiplier stat.
+    const line: WikiEffect = {
+      stat: 'Test',
+      operator: '+',
+      value: 2,
+      unit: 'x',
+    };
+    expect(lineValue(line, 3, 'multiplier', 'negate')).toEqual({ toBase: -6 });
+    expect(lineValue(line, 3, 'multiplier', 'minutes')).toEqual({
+      toBase: 360,
+    });
+  });
 });
 
 describe('listed lines', () => {
