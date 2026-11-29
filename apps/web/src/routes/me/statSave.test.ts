@@ -130,4 +130,20 @@ describe('trackPress', () => {
     // A later click with no press of its own (e.g. from assistive technology), after 200 came in.
     expect(press.end(200)).toBe(200);
   });
+
+  it('keeps a pointer press when focus leaves, and forgets it when no click follows', () => {
+    const press = trackPress();
+    // Mouse down on Clear at 100, then Shift+Tab; another device saves 150; released over Clear.
+    press.start(100, 'pointer');
+    press.abandon('key');
+    expect(press.end(150)).toBe(100);
+    // Released away from Clear, or cancelled.
+    press.start(150, 'pointer');
+    press.abandon('pointer');
+    expect(press.end(200)).toBe(200);
+    // A key press focus left.
+    press.start(150, 'key');
+    press.abandon('key');
+    expect(press.end(200)).toBe(200);
+  });
 });

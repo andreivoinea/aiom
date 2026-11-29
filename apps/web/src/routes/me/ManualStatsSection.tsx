@@ -34,6 +34,7 @@ import {
 import {
   type Conflict,
   type Press,
+  type PressBy,
   type SaveResult,
   saveStat,
   settleConflict,
@@ -59,6 +60,29 @@ const valueText = (value: StatValue | undefined) =>
   value === undefined ? 'not set' : formatStat(value);
 const changeText = (change: StatChange) =>
   valueText(change.kind === 'set' ? change.value : undefined);
+
+/** Calls `away` when the pointer pressing `element` is released off it or cancelled: no click. */
+const whenReleasedAway = (element: Element, away: () => void) => {
+  const released = new AbortController();
+  const options = { signal: released.signal };
+  document.addEventListener(
+    'pointerup',
+    (event) => {
+      released.abort();
+      if (!(event.target instanceof Node && element.contains(event.target)))
+        away();
+    },
+    options,
+  );
+  document.addEventListener(
+    'pointercancel',
+    () => {
+      released.abort();
+      away();
+    },
+    options,
+  );
+};
 
 const byCategory = statCategories
   .map((category) => ({
@@ -93,11 +117,11 @@ function StatRow(props: {
   const startPress = (press: Press, event: PointerEvent | KeyboardEvent) => {
     // A held key repeats; its press started with the first keydown.
     if (event instanceof KeyboardEvent && event.repeat) return;
-    press.start(inUse());
+    press.start(inUse(), event instanceof KeyboardEvent ? 'key' : 'pointer');
   };
   /** Focus left the element: forget its press. Not when the window lost it: a held press goes on. */
-  const leave = (press: Press) => {
-    if (document.hasFocus()) press.abandon();
+  const leave = (press: Press, by?: PressBy) => {
+    if (document.hasFocus()) press.abandon(by);
   };
   const stored = () =>
     props.stat.source === 'manual' ? inputText(props.stat.value) : '';
@@ -257,13 +281,17 @@ function StatRow(props: {
               aria-label={`Clear ${props.definition.label}`}
               onPointerDown={(event) => {
                 startPress(clearPress, event);
+                whenReleasedAway(event.currentTarget, () => {
+                  clearPress.abandon('pointer');
+                });
               }}
               onKeyDown={(event) => {
                 if (event.key === ' ' || event.key === 'Enter')
                   startPress(clearPress, event);
               }}
               onBlur={() => {
-                leave(clearPress);
+                // A mouse still down on Clear clicks it when released over it.
+                leave(clearPress, 'key');
               }}
               onClick={() => {
                 save({ kind: 'clear' }, clearPress.end(inUse()));
