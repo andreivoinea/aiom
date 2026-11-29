@@ -6,5 +6,5 @@
     "lib": ["ES2024", "DOM"],
     "types": ["node"]
   },
-  "include": ["*.ts", "e2e", "rules"]
+  "include": ["*.ts", "e2e", "e2e-sync", "rules"]
 }

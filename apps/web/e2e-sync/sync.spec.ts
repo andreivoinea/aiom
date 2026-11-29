@@ -1,0 +1,213 @@
+// Sign-in and sync against the Firebase emulators, as `pnpm e2e:sync` (repo root) runs them.
+// Each browser context is one device; two contexts signed in to one account are two devices.
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
+import { Schema } from 'effect';
+
+// Where firebase.json starts the emulators, for the project .firebaserc names.
+const AUTH = 'http://127.0.0.1:9099';
+const FIRESTORE = 'http://127.0.0.1:8080';
+const PROJECT = 'demo-aiom';
+const DOCS = `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents`;
+/** The emulators' admin token: reads past the security rules. */
+const ADMIN = { Authorization: 'Bearer owner' };
+
+interface Person {
+  readonly email: string;
+  readonly name: string;
+}
+const ALICE: Person = { email: 'alice@example.com', name: 'Alice' };
+const BOB: Person = { email: 'bob@example.com', name: 'Bob' };
+
+const test = base.extend<{ device: () => Promise<Page> }>({
+  /** Opens a new device: a browser context with its own storage. */
+  device: async ({ browser, baseURL }, use) => {
+    const devices: Page[] = [];
+    await use(async () => {
+      const context = await browser.newContext(
+        baseURL === undefined ? {} : { baseURL },
+      );
+      const page = await context.newPage();
+      devices.push(page);
+      return page;
+    });
+    await Promise.all(devices.map((page) => page.context().close()));
+  },
+});
+
+// Every test starts with no accounts and no docs.
+test.beforeEach(async ({ request }) => {
+  for (const url of [
+    `${AUTH}/emulator/v1/projects/${PROJECT}/accounts`,
+    `${FIRESTORE}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`,
+  ])
+    expect((await request.delete(url)).ok()).toBe(true);
+});
+
+const Lookup = Schema.Struct({
+  users: Schema.Tuple([Schema.Struct({ localId: Schema.String })]),
+});
+const StoredDoc = Schema.Struct({
+  fields: Schema.Struct({
+    enabledTools: Schema.Struct({
+      arrayValue: Schema.Struct({
+        values: Schema.optional(
+          Schema.Array(Schema.Struct({ stringValue: Schema.String })),
+        ),
+      }),
+    }),
+    updatedAt: Schema.Struct({ stringValue: Schema.String }),
+  }),
+});
+
+/** `person`'s doc as the server holds it; `undefined` when there is none. */
+const serverDoc = async (request: APIRequestContext, person: Person) => {
+  const lookup = await request.post(
+    `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`,
+    { headers: ADMIN, data: { email: [person.email] } },
+  );
+  const [user] = Schema.decodeUnknownSync(Lookup)(await lookup.json()).users;
+  const response = await request.get(`${DOCS}/users/${user.localId}`, {
+    headers: ADMIN,
+  });
+  if (response.status() === 404) return undefined;
+  const { fields } = Schema.decodeUnknownSync(StoredDoc)(await response.json());
+  return {
+    enabledTools: (fields.enabledTools.arrayValue.values ?? []).map(
+      (value) => value.stringValue,
+    ),
+    updatedAt: fields.updatedAt.stringValue,
+  };
+};
+
+/** In-app links only: a page load would drop what the SDK has not sent yet. */
+const goTo = async (page: Page, name: 'All tools' | 'User page') => {
+  await page.getByRole('link', { name, exact: true }).click();
+};
+
+/** The nav lists the tool exactly when this device has it enabled. */
+const sampleInNav = (page: Page) =>
+  page
+    .getByRole('navigation', { name: 'Tools' })
+    .getByRole('link', { name: 'Sample tool' });
+
+/** On the tools page: enables or disables the Sample tool. */
+const toggleSample = async (page: Page, action: 'Enable' | 'Disable') => {
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: `${action} Sample tool` })
+    .click();
+};
+
+const syncStatus = (page: Page) =>
+  page.getByRole('region', { name: 'Account' }).getByRole('status');
+const SYNCED = 'Synced across your devices.';
+
+/** Signs in through the Auth emulator's Google popup; adds `person` there on first use. */
+const signIn = async (page: Page, person: Person) => {
+  await goTo(page, 'User page');
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  const popup = await opened;
+  await popup.waitForLoadState();
+  const known = popup.getByRole('listitem').filter({ hasText: person.email });
+  if ((await known.count()) > 0) await known.click();
+  else {
+    await popup.getByRole('button', { name: 'Add new account' }).click();
+    await popup.locator('#email-input').fill(person.email);
+    await popup.locator('#display-name-input').fill(person.name);
+    await popup
+      .getByRole('button', { name: 'Sign in with Google.com' })
+      .click();
+  }
+  await expect(page.getByText(person.name, { exact: true })).toBeVisible();
+  await expect(syncStatus(page)).toHaveText(SYNCED);
+};
+
+test('first sign-in seeds the account, and an edit reaches the other device', async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  await a.goto('/tools');
+  await toggleSample(a, 'Enable');
+  await signIn(a, ALICE);
+  expect((await serverDoc(request, ALICE))?.enabledTools).toEqual(['sample']);
+
+  const b = await device();
+  await b.goto('/');
+  await expect(sampleInNav(b)).toHaveCount(0);
+  await signIn(b, ALICE);
+  await expect(sampleInNav(b)).toBeVisible();
+
+  await goTo(a, 'All tools');
+  await toggleSample(a, 'Disable');
+  await expect(sampleInNav(b)).toHaveCount(0);
+  expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([]);
+});
+
+test('a stale offline write is refused by the rules, and that device takes the newer doc', async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+
+  const seeded = await serverDoc(request, ALICE);
+
+  // B edits offline: the write waits in the SDK.
+  await b.context().setOffline(true);
+  await goTo(b, 'All tools');
+  await toggleSample(b, 'Enable');
+  await goTo(b, 'User page');
+  await expect(syncStatus(b)).toHaveText('Saving…');
+
+  // Later, A enables the tool and disables it again: a newer doc without it. A then closes, so
+  // only the rules stand between B's older write and A's doc.
+  await goTo(a, 'All tools');
+  await toggleSample(a, 'Enable');
+  await toggleSample(a, 'Disable');
+  await expect
+    .poll(async () => (await serverDoc(request, ALICE))?.updatedAt)
+    .not.toBe(seeded?.updatedAt);
+  const newer = await serverDoc(request, ALICE);
+  expect(newer?.enabledTools).toEqual([]);
+  await a.context().close();
+
+  await expect(sampleInNav(b)).toBeVisible();
+  await b.context().setOffline(false);
+  await expect(sampleInNav(b)).toHaveCount(0);
+  await expect(syncStatus(b)).toHaveText(SYNCED);
+  expect(await serverDoc(request, ALICE)).toEqual(newer);
+  // B's refused edit is kept aside, not lost.
+  const backups = await b.evaluate(() =>
+    localStorage.getItem('aiom.user.replaced'),
+  );
+  expect(JSON.parse(backups ?? '[]')).toMatchObject([
+    { reason: 'newer-remote', doc: { enabledTools: ['sample'] } },
+  ]);
+});
+
+test('signing in to a second, empty account does not bring the first account data', async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  await a.goto('/tools');
+  await toggleSample(a, 'Enable');
+  await signIn(a, ALICE);
+
+  await a.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(a, BOB);
+  await expect(sampleInNav(a)).toHaveCount(0);
+  expect((await serverDoc(request, BOB))?.enabledTools ?? []).toEqual([]);
+  expect((await serverDoc(request, ALICE))?.enabledTools).toEqual(['sample']);
+});
