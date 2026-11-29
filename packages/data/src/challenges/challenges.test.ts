@@ -79,6 +79,12 @@ describe('challenges data', () => {
     ]);
   });
 
+  it('targets Spell Power Multi with the Arcanist Spell Power reward (Stats/Arcanist rev 30619)', () => {
+    expect(
+      reward.get('divine_arcanist_spell_power')?.effects.map((e) => e.stat),
+    ).toEqual(['Spell Power Multi']);
+  });
+
   it('rejects a reward that costs no coins', () => {
     expect(() =>
       Schema.decodeUnknownSync(ChallengeReward)({

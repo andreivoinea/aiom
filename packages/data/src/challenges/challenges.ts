@@ -1473,7 +1473,7 @@ export const challengeRewards = [
     minChallenges: 24,
     effects: [
       {
-        stat: 'Arcanist Spell Power',
+        stat: 'Spell Power Multi',
         operation: 'multiply',
         group: 'Challenges',
         gain: 0.04,
