@@ -130,6 +130,19 @@ describe('construct data', () => {
     expect(monuments[2].costs[0]).toEqual({ resource: 'Gems', amount: 1e6 });
   });
 
+  it('keys all 42 vein research rows by their Bucket:Costs source_id', () => {
+    // User:Painezor/Veins/data rev 29614: `<Vein>Research` unlocks, `<Vein>2x` spawn rates.
+    const key = (vein: string) => vein.replaceAll(' ', '');
+    expect(veinUnlockResearch.map((r) => r.sourceId)).toEqual(
+      veinUnlockResearch.map((r) => `${key(r.vein)}Research`),
+    );
+    expect(veinSpawnResearch.map((r) => r.sourceId)).toEqual(
+      veinSpawnResearch.map((r) => `${key(r.vein)}2x`),
+    );
+    expect(veinUnlockResearch[0].sourceId).toBe('StoneVeinResearch');
+    expect(veinSpawnResearch[0].sourceId).toBe('StoneVein2x');
+  });
+
   it('takes every World 1 vein unlock row from the data page (D27)', () => {
     // Construct's outdated table has Magma 425 + 925k / 925k; User:Painezor/Veins/data rev 29614.
     expect(veinUnlockResearch[1].costs).toEqual([

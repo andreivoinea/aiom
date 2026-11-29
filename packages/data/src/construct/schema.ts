@@ -64,6 +64,8 @@ export type StatueCost = typeof StatueCost.Type;
 /** One Construct research row for a vein; `index` is its row in the Research table. */
 export const VeinResearch = Schema.Struct({
   index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  /** Bucket:Costs `source_id`, e.g. `StoneVeinResearch` (unlock) or `StoneVein2x` (spawn rate). */
+  sourceId: Schema.NonEmptyString,
   vein: Schema.NonEmptyString,
   costs: Costs,
 });
