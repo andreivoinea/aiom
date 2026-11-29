@@ -15,6 +15,7 @@ import {
   archSkills,
   archUnlock,
   archUpgrades,
+  geoduckFragmentCaps,
   idolTokenWeights,
 } from './archaeology';
 import {
@@ -35,6 +36,7 @@ import {
   BlockSpawnChance,
   BlockStatMultiplier,
   BossStage,
+  GeoduckFragmentCap,
   IdolTokenWeight,
 } from './schema';
 import {
@@ -74,6 +76,11 @@ describe('archaeology data decodes', () => {
       'ascension cost factors',
       ArchAscensionCostFactors,
       archAscensionCostFactors,
+    ],
+    [
+      'geoduck fragment caps',
+      Schema.Array(GeoduckFragmentCap),
+      geoduckFragmentCaps,
     ],
     [
       'unlocks',
@@ -181,6 +188,14 @@ describe('archaeology spot checks', () => {
     );
     expect(arch).not.toContain('Experience Gain');
     expect(arch).not.toContain('Exp Gain');
+  });
+
+  it('caps the Glimmering Geoduck fragment bonus from Ascension 1', () => {
+    // Archaeology rev 32882, Ascension 1 and 2 lists: +50% (200 Mythic Chests), +75% (300).
+    expect(geoduckFragmentCaps).toEqual([
+      { ascension: 1, percent: 50, mythicChests: 200 },
+      { ascension: 2, percent: 75, mythicChests: 300 },
+    ]);
   });
 
   it('reads idols with their item and gates', () => {

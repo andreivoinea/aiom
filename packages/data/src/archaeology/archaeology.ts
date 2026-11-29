@@ -10,6 +10,7 @@ import type {
   ArchMod,
   ArchSkill,
   ArchUpgrade,
+  GeoduckFragmentCap,
   IdolTokenWeight,
 } from './schema';
 
@@ -2755,6 +2756,12 @@ export const archAscensionCostFactors = {
   fragments: [1, 5, 10],
   gemMaxCostAtAscension0: 1000,
 } as const satisfies ArchAscensionCostFactors;
+
+/** Caps on the Glimmering Geoduck fragment bonus, by ascension. */
+export const geoduckFragmentCaps = [
+  { ascension: 1, percent: 50, mythicChests: 200 },
+  { ascension: 2, percent: 75, mythicChests: 300 },
+] as const satisfies readonly GeoduckFragmentCap[];
 
 /** Opening the Archaeology menu. */
 export const archUnlock = {

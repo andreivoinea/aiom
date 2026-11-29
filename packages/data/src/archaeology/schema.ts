@@ -142,6 +142,17 @@ export const ArchAscensionCostFactors = Schema.Struct({
 });
 export type ArchAscensionCostFactors = typeof ArchAscensionCostFactors.Type;
 
+/**
+ * From an ascension on, the Glimmering Geoduck tribute's fragment bonus per Mythic Chest owned
+ * (Fishing) stops at `percent`, reached at `mythicChests` chests. Ascension 0 states no cap.
+ */
+export const GeoduckFragmentCap = Schema.Struct({
+  ascension: ArchAscension,
+  percent: Positive,
+  mythicChests: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+});
+export type GeoduckFragmentCap = typeof GeoduckFragmentCap.Type;
+
 /** A cost series of one upgrade at one ascension (Archaeology/Costs). */
 export const ArchUpgradeCost = Schema.Struct({
   upgrade: EntityId,
