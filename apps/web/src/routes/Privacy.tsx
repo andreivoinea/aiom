@@ -83,9 +83,9 @@ export function Privacy() {
         <ul class={list}>
           <li>the tools you enabled;</li>
           <li>
-            the game export you pasted or picked as a file, stored exactly as
-            given, and when you imported it. Anything the export contains is
-            stored with it;
+            the game export you pasted or picked as a file, and when you
+            imported it. Only outer whitespace and a leading byte order mark are
+            trimmed from its text, so every field in the export is stored;
           </li>
           <li>
             the stats you entered by hand, including values AIOM can't use;
