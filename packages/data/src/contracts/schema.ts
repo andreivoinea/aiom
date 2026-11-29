@@ -1,11 +1,12 @@
 import { Schema } from 'effect';
 import { CostSpecShape } from '../schema/cost';
+import { EntityId } from '../schema/id';
 import { StatEffect } from '../schema/stat';
 
 /** One Contract upgrade. Effects are per level; levels cost Contract Points. */
 export const ContractUpgrade = Schema.Struct({
   /** `w<world>_<name>`, from the Contracts anchor `Upgrades_W<world>_<Name>`. */
-  id: Schema.String.check(Schema.isPattern(/^w[1-4]_[a-z0-9_]+$/)),
+  id: EntityId.check(Schema.isPattern(/^w[1-4]_/)),
   /**
    * Index in the export's `contracts_array`: the Contracts page order. No page states it; the
    * example export fits it (no level above its cap, 19 of 34 at it).
