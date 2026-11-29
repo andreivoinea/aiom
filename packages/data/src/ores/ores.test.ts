@@ -118,4 +118,33 @@ describe('ores', () => {
     expect(oreStatListings).toHaveLength(19);
     expect(craftingStatListings).toHaveLength(10);
   });
+
+  it('keeps the parenthesised source groups as written', () => {
+    // Stats/Ore rev 32127: Ore Sell Price Multiplier › Skill-Tree is
+    // (Easy Progressor + I Have Wares If You Have Coin)× Polychrome Power, and Golden Floor
+    // Multiplier › Pets is Penguin× (Leprechaun +? Penguin Quest).
+    const listings: readonly StatListing[] = oreStatListings;
+    const menu = (stat: string, name: string) =>
+      listings.find((l) => l.stat === stat)?.menus.find((m) => m.menu === name)
+        ?.sources;
+    expect(menu('Ore Sell Price Multiplier', 'Skill-Tree')).toEqual([
+      {
+        group: [
+          { refs: ['Skill-Tree#EasyProgressor'], stacking: 'add' },
+          { refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'] },
+        ],
+        stacking: 'multiply',
+      },
+      { refs: ['Skill-Tree#PolychromePower'] },
+    ]);
+    expect(menu('Golden Floor Multiplier', 'Pets')).toEqual([
+      { refs: ['Pets#tabber-Penguin_2'], stacking: 'multiply' },
+      {
+        group: [
+          { refs: ['Pets#tabber-Leprechaun_2'], stacking: 'unknown' },
+          { refs: ['Pets#tabber-tabber-Penguin_2'] },
+        ],
+      },
+    ]);
+  });
 });

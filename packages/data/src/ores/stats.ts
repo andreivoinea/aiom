@@ -54,9 +54,11 @@ export const oreStatListings = [
         menu: 'Skill-Tree',
         stacking: 'multiply',
         sources: [
-          { refs: ['Skill-Tree#EasyProgressor'], stacking: 'add' },
           {
-            refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'],
+            group: [
+              { refs: ['Skill-Tree#EasyProgressor'], stacking: 'add' },
+              { refs: ['Skill-Tree#IHaveWaresIfYouHaveCoin'] },
+            ],
             stacking: 'multiply',
           },
           { refs: ['Skill-Tree#PolychromePower'] },
@@ -361,8 +363,12 @@ export const oreStatListings = [
         stacking: 'multiply',
         sources: [
           { refs: ['Pets#tabber-Penguin_2'], stacking: 'multiply' },
-          { refs: ['Pets#tabber-Leprechaun_2'] },
-          { refs: ['Pets#tabber-tabber-Penguin_2'] },
+          {
+            group: [
+              { refs: ['Pets#tabber-Leprechaun_2'], stacking: 'unknown' },
+              { refs: ['Pets#tabber-tabber-Penguin_2'] },
+            ],
+          },
         ],
       },
       {
