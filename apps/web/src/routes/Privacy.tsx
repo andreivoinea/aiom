@@ -246,10 +246,11 @@ export function Privacy() {
 
       <Part title="Get a copy">
         <p>
-          Your user page shows your stats, and your export is the text you
-          pasted from the game. For a full copy of your cloud data, write to{' '}
-          <Owner text="contact address" />. You get it as a JSON file within one
-          month.
+          Your user page shows your stats, and your export is the text you took
+          from the game. For a copy of the data AIOM holds about you, write to{' '}
+          <Owner text="contact address" />. You get{' '}
+          <Owner text="what a copy covers" /> as <Owner text="format" />,{' '}
+          <Owner text="how it is sent" />, within <Owner text="time limit" />.
         </p>
       </Part>
 
