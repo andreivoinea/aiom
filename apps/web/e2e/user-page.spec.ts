@@ -340,3 +340,17 @@ test('a file read that a later paste overtook is dropped', async ({ page }) => {
   await expect(input).toHaveValue(pasted);
   await expect(summary).toContainText('v2.2.21');
 });
+
+test('Clear pressed while a draft is pending clears the stat with no conflict', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const row = await statRow(page, 'Player Level');
+  const input = row.getByLabel('Player Level', { exact: true });
+  await input.fill('100');
+  await input.press('Enter');
+  await input.fill('120');
+  await row.getByRole('button', { name: 'Clear Player Level' }).click();
+  await expect(row).toContainText('— (missing)');
+  await expect(row.getByRole('alert')).toHaveCount(0);
+});

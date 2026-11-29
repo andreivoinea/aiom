@@ -311,3 +311,62 @@ test('a draft begun before another device saved the stat asks before replacing i
   await expect(rowA).toContainText('120 (manual)');
   await expect(conflict).toHaveCount(0);
 });
+
+test('a key held on Clear does not erase a value another device saved meanwhile', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await inputA.fill('100');
+  await inputA.press('Enter');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  // B holds Space on Clear; A saves 150 meanwhile.
+  await rowB.getByRole('button', { name: 'Clear Player Level' }).focus();
+  await b.keyboard.down(' ');
+  await inputA.fill('150');
+  await inputA.press('Enter');
+  await expect(rowB).toContainText('150 (manual)');
+  await b.keyboard.up(' ');
+  await expect(rowB.getByRole('alert')).toContainText(
+    'Saved: 150. Yours: not set.',
+  );
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(rowA).toContainText('150 (manual)');
+});
+
+test('a yes/no pick begun before another device saved the stat asks before replacing it', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const label = 'Auto-Bomber Unlocked';
+  const rowA = await statRow(a, label);
+  const selectA = rowA.getByLabel(label, { exact: true });
+  await selectA.selectOption('Yes');
+  const rowB = await statRow(b, label);
+  await expect(rowB).toContainText('Yes (manual)');
+
+  // B opens its select, whose picker can stay open for as long as B takes; A picks No meanwhile.
+  const selectB = rowB.getByLabel(label, { exact: true });
+  await selectB.dispatchEvent('pointerdown');
+  await selectA.selectOption('No');
+  await expect(rowB).toContainText('No (manual)');
+  await selectB.selectOption('Not set');
+  await expect(rowB.getByRole('alert')).toContainText(
+    'Saved: No. Yours: not set.',
+  );
+  await expect(rowB).toContainText('No (manual)');
+  await expect(rowA).toContainText('No (manual)');
+});

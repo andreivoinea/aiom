@@ -83,7 +83,20 @@ function StatRow(props: {
   const [conflict, setConflict] = createSignal<StatChange>();
   /** The manual value in use when the draft started: its commit is checked against it. */
   let base: { readonly value: StatValue | undefined } | undefined;
+  /** The same for a press of Clear or a pick in the select, from when the press started. */
+  let press: { readonly value: StatValue | undefined } | undefined;
   const inUse = () => manualValue(props.stat);
+  const startPress = (event: PointerEvent | KeyboardEvent) => {
+    // A held key repeats; its press started with the first keydown.
+    if (event instanceof KeyboardEvent && event.repeat) return;
+    press = { value: inUse() };
+  };
+  /** The value the press that just ended started from; the value in use without one. */
+  const endPress = () => {
+    const started = press;
+    press = undefined;
+    return started === undefined ? inUse() : started.value;
+  };
   const stored = () =>
     props.stat.source === 'manual' ? inputText(props.stat.value) : '';
   const source = () =>
@@ -134,14 +147,17 @@ function StatRow(props: {
     );
     setConflict(refused === MANUAL_CHANGED ? change : undefined);
     if (refused !== MANUAL_CHANGED) edit(refused);
+    // A draft saved as Clear is pressed (focus leaves the field) is the user's own value.
+    if (refused === undefined && press !== undefined)
+      press = { value: change.kind === 'set' ? change.value : undefined };
   };
-  const commit = (raw: string) => {
+  const commit = (raw: string, expected: StatValue | undefined) => {
     const input = parseStatInput(props.definition, raw);
     if (input.kind === 'error') {
       setError(input.message);
       return;
     }
-    save(input, base === undefined ? inUse() : base.value);
+    save(input, expected);
   };
   /** Settles a conflict: `change` against the value in use now, or none to keep that value. */
   const settle = (change?: StatChange) => {
@@ -201,7 +217,10 @@ function StatRow(props: {
                   setDraft(event.currentTarget.value);
                 }}
                 onChange={(event) => {
-                  commit(event.currentTarget.value);
+                  commit(
+                    event.currentTarget.value,
+                    base === undefined ? inUse() : base.value,
+                  );
                 }}
                 aria-invalid={error() === undefined ? 'false' : 'true'}
                 aria-describedby={describedBy()}
@@ -215,8 +234,10 @@ function StatRow(props: {
               }}
               id={id}
               value={stored()}
+              onPointerDown={startPress}
+              onKeyDown={startPress}
               onChange={(event) => {
-                commit(event.currentTarget.value);
+                commit(event.currentTarget.value, endPress());
               }}
               aria-invalid={error() === undefined ? 'false' : 'true'}
               aria-describedby={describedBy()}
@@ -232,8 +253,13 @@ function StatRow(props: {
               type="button"
               class={clearButton}
               aria-label={`Clear ${props.definition.label}`}
+              onPointerDown={startPress}
+              onKeyDown={(event) => {
+                if (event.key === ' ' || event.key === 'Enter')
+                  startPress(event);
+              }}
               onClick={() => {
-                save({ kind: 'clear' }, inUse());
+                save({ kind: 'clear' }, endPress());
                 // The clicked button goes away: keep focus in this row.
                 field?.focus();
               }}
