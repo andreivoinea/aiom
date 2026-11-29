@@ -10,7 +10,7 @@ export const statusText: Record<SyncStatus, string> = {
   error:
     'Sync failed. Your changes stay in this browser; your next change or a reload tries again.',
   paused:
-    'Sync paused: AIOM must save to this browser first, and that failed, maybe because storage is full. Nothing was replaced or uploaded. Free up storage in this browser; your next change or a reload then tries again. If your account has newer data, it then replaces what is here, and this version is kept as a backup.',
+    "Sync paused: AIOM must save to this browser first, and that failed, maybe because storage is full. Nothing was replaced or uploaded. Your next change or a reload tries again. If your account has newer data, it then replaces what is here, and this version is kept as a backup. AIOM keeps a few backup copies of your data in this browser, so its own data can fill the storage. Clearing this site's data deletes everything AIOM saved here, backups included.",
   disconnected:
     'Not receiving updates from your other devices. Your changes stay in this browser; reload the page to reconnect.',
 };
