@@ -109,6 +109,12 @@ describe('archLevelUpXp', () => {
     expect(archLevelUpXp(1)).toBe(14);
     expect(archLevelUpXp(20)).toBe(Math.round(10 * 1.2 ** 21));
   });
+
+  it("matches the owner's level 71: 5,024,001 XP to level 72", () => {
+    // Owner in-game, 2026-11-29. Row L (round(10 × 1.2^L)) would give 4,186,667, so level 1 → 2
+    // costs 14, not 12.
+    expect(archLevelUpXp(71)).toBe(5_024_001);
+  });
 });
 
 describe('idolCost', () => {

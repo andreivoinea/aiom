@@ -44,6 +44,20 @@ describe('skill tree', () => {
     );
   });
 
+  it('puts All-Round Bomber outside Arsenal, with PP Go Up below it', () => {
+    // Owner in-game, 2026-11-29: in the row under Swing Harder, All-Round Bomber is on the outer
+    // edge and PP Go Up hangs below it. Sandbox2's layout; Skill-Tree rev 32714 puts Arsenal
+    // outside.
+    const centre = skill('lucky_strikes').position.column;
+    const out = (id: string) => Math.abs(skill(id).position.column - centre);
+    const bomber = skill('all_round_bomber').position;
+    expect(skill('arsenal_advancement').position.row).toBe(bomber.row);
+    expect(bomber.row).toBeGreaterThan(skill('swing_harder').position.row);
+    expect(out('all_round_bomber')).toBeGreaterThan(out('arsenal_advancement'));
+    expect(skill('pp_go_up').position.column).toBe(bomber.column);
+    expect(skill('pp_go_up').position.row).toBeGreaterThan(bomber.row);
+  });
+
   it('takes costs, obelisk levels and values from the article', () => {
     // Skill-Tree rev 32714: All-Round Bomber costs 2 (the data pages say 3).
     expect(skill('all_round_bomber').cost.resources).toEqual([

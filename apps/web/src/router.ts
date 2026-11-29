@@ -3,6 +3,7 @@ import { Catalog } from './routes/Catalog';
 import { Home } from './routes/Home';
 import { UserPage } from './routes/me/UserPage';
 import { NotFound } from './routes/NotFound';
+import { Privacy } from './routes/Privacy';
 import { ToolPage } from './routes/ToolPage';
 
 export const Router = createRouter({
@@ -11,6 +12,7 @@ export const Router = createRouter({
     { path: '/tools', component: Catalog },
     defineRoute({ path: '/tools/:id', component: ToolPage }),
     { path: '/me', component: UserPage },
+    { path: '/privacy', component: Privacy },
     { path: '*404', component: NotFound },
   ],
 });
