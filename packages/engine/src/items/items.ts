@@ -29,13 +29,17 @@ export function itemUpgradeBonus(upgrade: ItemUpgrade, level: number): number {
  * upgrade's capped bonus at `level` (`itemUpgradeBonus`). Only the Aphrodite Idol's `Rainbow
  * Lollipop Effect` works this way, with `level` = idols owned (Archaeology "1.002x"): Rainbow
  * Lollipop's +3% chance and 3.00x multi become 3 × 2.72 = 8.16 at 860 idols (Items) and 3 × 4.72
- * = 14.16 at 1,860, not 3 + 3.72. Other upgrades add `itemUpgradeBonus` to the effect.
+ * = 14.16 at 1,860, not 3 + 3.72. Other upgrades add `itemUpgradeBonus` to the effect. A
+ * non-finite `level` throws a RangeError, as in `effectAt`.
  */
 export function itemEffectTimesUpgrade(
   effect: StatEffect,
   upgrade: ItemUpgrade,
   level: number,
 ): StatSource {
+  if (!Number.isFinite(level)) {
+    throw new RangeError(`level ${String(level)} must be finite`);
+  }
   const source = effectAt(effect, 1);
   if (source === undefined) {
     throw new Error(`${effect.stat} has no source at level 1`);

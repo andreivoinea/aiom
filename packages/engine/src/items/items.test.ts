@@ -97,6 +97,15 @@ describe('items and stickers', () => {
     }
   });
 
+  it('itemEffectTimesUpgrade rejects a non-finite idol count', () => {
+    const rainbow = itemData.items.find((i) => i.id === 'rainbow_lollipop');
+    const chance = nth(rainbow?.effects ?? [], 0).effect;
+    const aphrodite = upgradeOf('rainbow_lollipop');
+    expect(() => itemEffectTimesUpgrade(chance, aphrodite, NaN)).toThrow(
+      RangeError,
+    );
+  });
+
   it('relics count up to their cap (Chests rev 32677)', () => {
     const pickaxe = nth(relicData.relics, 0); // uncapped
     const critChance = relicData.relics.find(
