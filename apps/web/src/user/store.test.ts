@@ -1,6 +1,6 @@
 import { flush } from 'solid-js';
-import { describe, expect, it } from 'vitest';
-import { STORAGE_KEY, UNREADABLE_KEY } from './storage';
+import { describe, expect, it, vi } from 'vitest';
+import { REPLACED_KEY, STORAGE_KEY, UNREADABLE_KEY } from './storage';
 import { createUserStore } from './store';
 import { type UserDoc, withToolEnabled } from './userDoc';
 
@@ -54,7 +54,11 @@ describe('createUserStore', () => {
       updatedAt: '2026-11-02T10:00:00.000Z',
     };
     expect(user.doc).toEqual(expected);
-    expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toEqual(expected);
+    expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toEqual({
+      owner: null,
+      synced: false,
+      doc: expected,
+    });
   });
 
   it('builds each change on the previous one within a tick', () => {
@@ -109,7 +113,7 @@ describe('saving', () => {
     flush();
     expect(user.saving()).toBe('saved');
     expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toMatchObject({
-      enabledTools: ['a', 'b'],
+      doc: { enabledTools: ['a', 'b'] },
     });
   });
 });
@@ -141,6 +145,155 @@ describe('unreadable saved data', () => {
     expect(user.doc.enabledTools).toEqual(['a']);
     expect(storage.map.get(STORAGE_KEY)).toBe(raw);
     expect(user.saving()).toBe('kept');
+  });
+});
+
+/** Records the key of every write after creation. */
+const recordingStorage = (entries: Record<string, string> = {}) => {
+  const storage = memoryStorage(entries);
+  const keys: string[] = [];
+  return {
+    ...storage,
+    keys,
+    setItem: (key: string, value: string) => {
+      keys.push(key);
+      storage.setItem(key, value);
+    },
+  };
+};
+const stored = (storage: { map: Map<string, string> }, key: string): unknown =>
+  JSON.parse(storage.map.get(key) ?? '');
+
+describe('replace and claim', () => {
+  const cloud: UserDoc = {
+    ...saved,
+    enabledTools: ['cloud'],
+    updatedAt: '2026-11-03T10:00:00.000Z',
+  };
+  const savedEntries = { [STORAGE_KEY]: JSON.stringify(saved) };
+
+  it('replace saves the doc and its owner in one write, as synced, without reporting it', () => {
+    const storage = recordingStorage(savedEntries);
+    const user = createUserStore(storage, now);
+    const listener = vi.fn();
+    user.onUpdate(listener);
+    storage.keys.length = 0;
+    user.replace(cloud, 'uid-1', false);
+    expect(storage.keys).toEqual([STORAGE_KEY]);
+    expect(stored(storage, STORAGE_KEY)).toEqual({
+      owner: 'uid-1',
+      synced: true,
+      doc: cloud,
+    });
+    expect(listener).not.toHaveBeenCalled();
+    expect([user.owner(), user.synced()]).toEqual(['uid-1', true]);
+  });
+
+  it('an edit keeps the owner and is no longer synced', () => {
+    const storage = memoryStorage(savedEntries);
+    const user = createUserStore(storage, now);
+    user.replace(cloud, 'uid-1', false);
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    expect(stored(storage, STORAGE_KEY)).toMatchObject({
+      owner: 'uid-1',
+      synced: false,
+    });
+  });
+
+  it('replace with backup copies the replaced doc, its owner and why aside first', () => {
+    const storage = recordingStorage(savedEntries);
+    const user = createUserStore(storage, now);
+    storage.keys.length = 0;
+    expect(user.replace(cloud, 'uid-1', true)).toBe(true);
+    expect(storage.keys).toEqual([REPLACED_KEY, STORAGE_KEY]);
+    expect(stored(storage, REPLACED_KEY)).toEqual([
+      {
+        owner: null,
+        replacedAt: now().toISOString(),
+        reason: 'first-sign-in',
+        doc: saved,
+      },
+    ]);
+  });
+
+  it('when the backup fails, nothing is replaced and edits are still saved', () => {
+    const storage = memoryStorage(savedEntries);
+    const user = createUserStore(
+      {
+        getItem: storage.getItem,
+        setItem: (key, value) => {
+          if (key === REPLACED_KEY)
+            throw new DOMException('full', 'QuotaExceededError');
+          storage.setItem(key, value);
+        },
+      },
+      now,
+    );
+    expect(user.replace(cloud, 'uid-1', true)).toBe(false);
+    expect([user.current(), user.owner()]).toEqual([saved, null]);
+    expect(storage.map.get(STORAGE_KEY)).toBe(JSON.stringify(saved));
+
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    expect(stored(storage, STORAGE_KEY)).toMatchObject({
+      owner: null,
+      doc: { enabledTools: ['sample', 'a'] },
+    });
+    expect(user.saving()).toBe('saved');
+  });
+
+  it('marks an owned doc behind while its backup fails, and a replace that works clears it', () => {
+    const owned = { owner: 'uid-1', synced: false, doc: saved };
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(owned) });
+    const state = { full: true };
+    const user = createUserStore(
+      {
+        getItem: storage.getItem,
+        setItem: (key, value) => {
+          if (key === REPLACED_KEY && state.full)
+            throw new DOMException('full', 'QuotaExceededError');
+          storage.setItem(key, value);
+        },
+      },
+      now,
+    );
+    expect(user.replace(cloud, 'uid-1', true)).toBe(false);
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    expect(user.behind()).toBe(true);
+    expect(stored(storage, STORAGE_KEY)).toMatchObject({ behind: true });
+
+    state.full = false;
+    expect(user.replace(cloud, 'uid-1', true)).toBe(true);
+    expect(user.behind()).toBe(false);
+    expect(stored(storage, STORAGE_KEY)).toEqual({
+      owner: 'uid-1',
+      synced: true,
+      doc: cloud,
+    });
+    expect(createUserStore(storage, now).behind()).toBe(false);
+  });
+
+  it('turns the single backup of a version before the list into a list at startup', () => {
+    const single = {
+      owner: 'uid-1',
+      doc: saved,
+      replacedAt: '2026-11-01T12:00:00.000Z',
+    };
+    const storage = memoryStorage({ [REPLACED_KEY]: JSON.stringify(single) });
+    createUserStore(storage, now);
+    expect(stored(storage, REPLACED_KEY)).toEqual([
+      { ...single, reason: 'unknown' },
+    ]);
+  });
+
+  it("claim makes the doc an account's without changing it", () => {
+    const storage = memoryStorage(savedEntries);
+    const user = createUserStore(storage, now);
+    user.claim('uid-1');
+    expect(stored(storage, STORAGE_KEY)).toEqual({
+      owner: 'uid-1',
+      synced: false,
+      doc: saved,
+    });
   });
 });
 

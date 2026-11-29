@@ -1,6 +1,8 @@
-import { createMemo, For, useContext, type ParentProps } from 'solid-js';
+import { createMemo, For, Show, useContext, type ParentProps } from 'solid-js';
 import { enabledTools } from './modules/registry';
-import { StorageWarning } from './user/StorageWarning';
+import { accountOf, SyncContext } from './sync/session';
+import { syncWarning } from './sync/status';
+import { StorageWarning, Warning } from './user/StorageWarning';
 import { UserContext } from './user/store';
 
 const navLink =
@@ -8,7 +10,9 @@ const navLink =
 
 export function Layout(props: ParentProps) {
   const user = useContext(UserContext);
+  const sync = useContext(SyncContext);
   const enabled = createMemo(() => enabledTools(user.doc.enabledTools));
+  const photo = () => accountOf(sync.state())?.photoUrl;
   return (
     <div class="flex min-h-dvh flex-col">
       <header class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
@@ -38,25 +42,40 @@ export function Layout(props: ParentProps) {
           <a
             href="/me"
             aria-label="User page"
-            class="ml-auto flex size-9 items-center justify-center rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            class="ml-auto flex size-9 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              aria-hidden="true"
-              class="size-5"
+            <Show
+              when={photo()}
+              fallback={
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  class="size-5"
+                >
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
+              }
             >
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21a8 8 0 0 1 16 0" />
-            </svg>
+              {(url) => (
+                <img
+                  src={url()}
+                  alt=""
+                  referrerpolicy="no-referrer"
+                  class="size-full object-cover"
+                />
+              )}
+            </Show>
           </a>
         </div>
       </header>
       <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         <StorageWarning />
+        <Warning text={syncWarning(sync.state())} />
         {props.children}
       </main>
     </div>

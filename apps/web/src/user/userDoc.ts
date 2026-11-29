@@ -68,3 +68,17 @@ export const withToolEnabled = (
   const others = doc.enabledTools.filter((tool) => tool !== id);
   return { ...doc, enabledTools: enabled ? [...others, id] : others };
 };
+
+/** JSON with object keys sorted, so key order never matters. */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_key, field: unknown) =>
+    field !== null && typeof field === 'object' && !Array.isArray(field)
+      ? Object.fromEntries(
+          Object.entries(field).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : field,
+  );
+
+/** The same data apart from `updatedAt`. Key order is ignored: Firestore does not keep it. */
+export const sameContent = (a: UserDoc, b: UserDoc): boolean =>
+  canonical({ ...a, updatedAt: null }) === canonical({ ...b, updatedAt: null });

@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  backupLocal,
+  emptyRecord,
   type KeyValueStore,
-  loadUserDoc,
+  loadLocal,
+  loadSignedIn,
+  type LocalRecord,
   openStorage,
   probeStorage,
-  saveUserDoc,
+  REPLACED_KEY,
+  saveLocal,
+  saveSignedIn,
   STORAGE_KEY,
   UNREADABLE_KEY,
 } from './storage';
@@ -37,6 +43,8 @@ const doc: UserDoc = {
   updatedAt: '2026-11-01T10:00:00.000Z',
   addedByNewerVersion: [1, 2],
 };
+const record: LocalRecord = { owner: 'uid-1', synced: true, doc };
+const empty = { owner: null, synced: false, doc: emptyUserDoc() };
 
 describe('openStorage', () => {
   it('gives the storage it opened', () => {
@@ -64,37 +72,47 @@ describe('probeStorage', () => {
   });
 });
 
-describe('loadUserDoc', () => {
+describe('loadLocal', () => {
   it('starts empty when nothing is saved', () => {
-    expect(loadUserDoc(memoryStorage())).toEqual(emptyUserDoc());
+    expect(loadLocal(memoryStorage())).toEqual(empty);
   });
 
   it('starts empty without storage', () => {
-    expect(loadUserDoc(undefined)).toEqual(emptyUserDoc());
+    expect(loadLocal(undefined)).toEqual(empty);
   });
 
   it('starts empty when storage throws', () => {
-    expect(loadUserDoc(blockedStorage)).toEqual(emptyUserDoc());
+    expect(loadLocal(blockedStorage)).toEqual(empty);
   });
 
-  it('reads back what saveUserDoc wrote, unknown fields included', () => {
+  it('reads back what saveLocal wrote, unknown fields included', () => {
     const storage = memoryStorage();
-    saveUserDoc(storage, doc);
-    expect(loadUserDoc(storage)).toEqual(doc);
+    saveLocal(storage, record);
+    expect(loadLocal(storage)).toEqual(record);
+  });
+
+  it('reads a bare doc saved before records existed as never synced', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(doc) });
+    expect(loadLocal(storage)).toEqual({ owner: null, synced: false, doc });
   });
 
   it.each([
     ['invalid JSON', '{"schemaVersion":1,'],
     ['a newer schema version', JSON.stringify({ ...doc, schemaVersion: 2 })],
+    [
+      'a record with a newer doc',
+      JSON.stringify({ ...record, doc: { ...doc, schemaVersion: 2 } }),
+    ],
+    ['a record without an owner', JSON.stringify({ synced: false, doc })],
   ])('keeps a copy of %s before starting empty', (_, raw) => {
     const storage = memoryStorage({ [STORAGE_KEY]: raw });
-    expect(loadUserDoc(storage)).toEqual(emptyUserDoc());
+    expect(loadLocal(storage)).toEqual(empty);
     expect(storage.map.get(UNREADABLE_KEY)).toBe(raw);
     expect(storage.map.get(STORAGE_KEY)).toBe(raw);
   });
 });
 
-describe('loadUserDoc when the copy fails', () => {
+describe('loadLocal when the copy fails', () => {
   it('leaves unreadable data in place and says so', () => {
     const raw = JSON.stringify({ ...doc, schemaVersion: 2 });
     const storage = memoryStorage({ [STORAGE_KEY]: raw });
@@ -104,35 +122,104 @@ describe('loadUserDoc when the copy fails', () => {
         throw new DOMException('full', 'QuotaExceededError');
       },
     };
-    expect(loadUserDoc(full)).toBeUndefined();
+    expect(loadLocal(full)).toBeUndefined();
     expect([...storage.map]).toEqual([[STORAGE_KEY, raw]]);
   });
 });
 
-describe('saveUserDoc', () => {
-  it('writes JSON under the storage key', () => {
+describe('saveLocal', () => {
+  it('writes the doc and its owner as one JSON value under the storage key', () => {
     const storage = memoryStorage();
-    saveUserDoc(storage, doc);
-    expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toEqual(doc);
+    saveLocal(storage, record);
+    expect([...storage.map.keys()]).toEqual([STORAGE_KEY]);
+    expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toEqual(record);
   });
 
   it('does not throw when storage throws or is missing', () => {
     expect(() => {
-      saveUserDoc(blockedStorage, doc);
-      saveUserDoc(undefined, doc);
+      saveLocal(blockedStorage, record);
+      saveLocal(undefined, record);
     }).not.toThrow();
   });
 });
 
-describe('saveUserDoc result', () => {
-  it('is true only when the doc was written', () => {
-    expect(saveUserDoc(memoryStorage(), doc)).toBe(true);
-    expect(saveUserDoc(blockedStorage, doc)).toBe(false);
-    expect(saveUserDoc(undefined, doc)).toBe(false);
+describe('saveLocal result', () => {
+  it('is true only when the record was written', () => {
+    expect(saveLocal(memoryStorage(), record)).toBe(true);
+    expect(saveLocal(blockedStorage, record)).toBe(false);
+    expect(saveLocal(undefined, record)).toBe(false);
   });
 });
 
-describe('loadUserDoc when an earlier copy is kept', () => {
+describe('backupLocal', () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 10, day, 8));
+
+  it('adds the doc, its owner, the reason and when, newest first', () => {
+    const storage = memoryStorage();
+    expect(backupLocal(storage, record, 'newer-remote', at(1))).toBe(true);
+    expect(backupLocal(storage, empty, 'first-sign-in', at(2))).toBe(true);
+    expect(JSON.parse(storage.map.get(REPLACED_KEY) ?? '')).toEqual([
+      {
+        owner: null,
+        replacedAt: '2026-11-02T08:00:00.000Z',
+        reason: 'first-sign-in',
+        doc: emptyUserDoc(),
+      },
+      {
+        owner: 'uid-1',
+        replacedAt: '2026-11-01T08:00:00.000Z',
+        reason: 'newer-remote',
+        doc,
+      },
+    ]);
+  });
+
+  it('keeps the newest 5', () => {
+    const storage = memoryStorage();
+    for (const day of [1, 2, 3, 4, 5, 6])
+      backupLocal(storage, record, 'newer-remote', at(day));
+    expect(JSON.parse(storage.map.get(REPLACED_KEY) ?? '')).toMatchObject(
+      [6, 5, 4, 3, 2].map((day) => ({ replacedAt: at(day).toISOString() })),
+    );
+  });
+
+  it('is false, and writes nothing, over a saved value it cannot read', () => {
+    const storage = memoryStorage({ [REPLACED_KEY]: '{"owner":' });
+    expect(backupLocal(storage, record, 'newer-remote', at(1))).toBe(false);
+    expect(storage.map.get(REPLACED_KEY)).toBe('{"owner":');
+  });
+
+  it('is false when the write fails', () => {
+    expect(
+      backupLocal(blockedStorage, emptyRecord(), 'first-sign-in', new Date()),
+    ).toBe(false);
+  });
+});
+
+describe('signed in', () => {
+  it('is false until saved, and false again once cleared', () => {
+    const storage = memoryStorage();
+    expect(loadSignedIn(storage)).toBe(false);
+    saveSignedIn(storage, true);
+    expect(loadSignedIn(storage)).toBe(true);
+    saveSignedIn(storage, false);
+    expect(loadSignedIn(storage)).toBe(false);
+  });
+
+  it('is false without storage or when storage throws', () => {
+    expect(loadSignedIn(undefined)).toBe(false);
+    expect(loadSignedIn(blockedStorage)).toBe(false);
+  });
+
+  it('is kept apart from the saved doc', () => {
+    const storage = memoryStorage();
+    saveLocal(storage, record);
+    saveSignedIn(storage, false);
+    expect(loadLocal(storage)).toEqual(record);
+  });
+});
+
+describe('loadLocal when an earlier copy is kept', () => {
   const earlier = JSON.stringify({ ...doc, schemaVersion: 2 });
 
   it('never writes over a different unreadable doc', () => {
@@ -141,7 +228,7 @@ describe('loadUserDoc when an earlier copy is kept', () => {
       [STORAGE_KEY]: raw,
       [UNREADABLE_KEY]: earlier,
     });
-    expect(loadUserDoc(storage)).toBeUndefined();
+    expect(loadLocal(storage)).toBeUndefined();
     expect(storage.map.get(UNREADABLE_KEY)).toBe(earlier);
     expect(storage.map.get(STORAGE_KEY)).toBe(raw);
   });
@@ -151,6 +238,6 @@ describe('loadUserDoc when an earlier copy is kept', () => {
       [STORAGE_KEY]: earlier,
       [UNREADABLE_KEY]: earlier,
     });
-    expect(loadUserDoc(storage)).toEqual(emptyUserDoc());
+    expect(loadLocal(storage)).toEqual(empty);
   });
 });
