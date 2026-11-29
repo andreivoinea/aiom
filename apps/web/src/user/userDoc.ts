@@ -1,0 +1,84 @@
+import { Result, Schema } from 'effect';
+
+/** A UTC timestamp as produced by `Date.prototype.toISOString`. */
+const IsoTimestamp = Schema.String.check(
+  Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/, {
+    expected: 'an ISO 8601 UTC timestamp',
+  }),
+  // Date.parse rolls impossible dates over (Feb 30 is Mar 2): only a round trip proves it real.
+  Schema.makeFilter(
+    (value) => {
+      const date = new Date(value);
+      return !Number.isNaN(date.getTime()) && date.toISOString() === value;
+    },
+    { expected: 'a real date' },
+  ),
+);
+
+/** Any value but `undefined`, which JSON drops: the key would be missing after a save. */
+const Present = Schema.Unknown.check(
+  Schema.makeFilter((value) => value !== undefined, {
+    expected: 'a value other than undefined',
+  }),
+);
+
+/**
+ * Everything AIOM keeps for one user, in this browser and (signed in) in the cloud.
+ * Keys this version does not know are kept: a newer app on another device must not lose data.
+ */
+export const UserDoc = Schema.StructWithRest(
+  Schema.Struct({
+    schemaVersion: Schema.Literal(1),
+    /** Tool ids. Ids this version does not ship are kept and ignored. */
+    enabledTools: Schema.Array(Schema.String),
+    /** Owned by @aiom/engine; opaque here. `null` until the user adds stats. */
+    profile: Present,
+    updatedAt: IsoTimestamp,
+  }),
+  [Schema.Record(Schema.String, Schema.Unknown)],
+);
+export type UserDoc = typeof UserDoc.Type;
+
+/** `undefined` when the input is not a UserDoc this version can read. */
+export const decodeUserDoc = (input: unknown): UserDoc | undefined =>
+  Result.getOrUndefined(Schema.decodeUnknownResult(UserDoc)(input));
+
+/** Dated at the epoch so it never wins against saved data. */
+export const emptyUserDoc = (): UserDoc => ({
+  schemaVersion: 1,
+  enabledTools: [],
+  profile: null,
+  updatedAt: new Date(0).toISOString(),
+});
+
+/**
+ * The `updatedAt` for a change made at `now`. Always later than `previous`, so an edit wins
+ * against the data it was based on even when this device's clock runs behind.
+ */
+export const nextUpdatedAt = (previous: string, now: Date): string =>
+  new Date(Math.max(now.getTime(), Date.parse(previous) + 1)).toISOString();
+
+/** Returns `doc` itself when nothing changes. */
+export const withToolEnabled = (
+  doc: UserDoc,
+  id: string,
+  enabled: boolean,
+): UserDoc => {
+  if (doc.enabledTools.includes(id) === enabled) return doc;
+  const others = doc.enabledTools.filter((tool) => tool !== id);
+  return { ...doc, enabledTools: enabled ? [...others, id] : others };
+};
+
+/** JSON with object keys sorted, so key order never matters. */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_key, field: unknown) =>
+    field !== null && typeof field === 'object' && !Array.isArray(field)
+      ? Object.fromEntries(
+          Object.entries(field).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : field,
+  );
+
+/** The same data apart from `updatedAt`. Key order is ignored: Firestore does not keep it. */
+export const sameContent = (a: UserDoc, b: UserDoc): boolean =>
+  canonical({ ...a, updatedAt: null }) === canonical({ ...b, updatedAt: null });
