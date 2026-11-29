@@ -1004,6 +1004,14 @@ export const statues = [
             gain: 0.2,
           },
         },
+        {
+          effect: {
+            stat: 'Super Star Radiant Multiplier',
+            operation: 'multiply',
+            group: 'Construct',
+            gain: 0.2,
+          },
+        },
         { effect: { stat: 'Hercules Cap', operation: 'add', gain: 20 } },
       ],
       gilded: [
@@ -1018,6 +1026,14 @@ export const statues = [
         {
           effect: {
             stat: 'Star Radiant Multiplier',
+            operation: 'multiply',
+            group: 'Construct',
+            gain: 0.3,
+          },
+        },
+        {
+          effect: {
+            stat: 'Super Star Radiant Multiplier',
             operation: 'multiply',
             group: 'Construct',
             gain: 0.3,

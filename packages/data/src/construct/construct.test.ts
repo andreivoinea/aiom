@@ -66,6 +66,19 @@ describe('construct data', () => {
     ]);
   });
 
+  it('applies All Radiant Multis to both radiant multipliers (Stats/Stars rev 30612)', () => {
+    const timekeeping = statues.find((s) => s.name === 'Statue of Timekeeping');
+    const radiant = (timekeeping?.bonuses.gilded ?? []).flatMap((b) =>
+      'effect' in b && b.effect.stat.endsWith('Radiant Multiplier')
+        ? [b.effect]
+        : [],
+    );
+    expect(radiant.map((e) => [e.stat, e.gain])).toEqual([
+      ['Star Radiant Multiplier', 0.3],
+      ['Super Star Radiant Multiplier', 0.3],
+    ]);
+  });
+
   it('has 9 cost rows per world and state (World 4: normal, gilded)', () => {
     expect(statueCosts).toHaveLength(72);
     expect(statueCosts[0].costs).toEqual([
