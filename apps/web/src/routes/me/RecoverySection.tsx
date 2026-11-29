@@ -86,13 +86,27 @@ export function RecoverySection() {
         <button type="button" class={button} onClick={save}>
           Download saved data
         </button>
+        <p class={muted}>To start over:</p>
+        {/* Another tab can still save, or hold changes only in memory: its download comes first. */}
+        <ol class="list-decimal space-y-1 pl-5 text-sm">
+          <li>
+            Download on the user page of every other AIOM tab where you changed
+            something.
+          </li>
+          <li>Close AIOM's other tabs.</li>
+          <li>
+            Download once more in this tab, and check that the file is in your
+            downloads.
+          </li>
+          <li>
+            Clear this site's data in your browser's settings, then reload this
+            page before you change anything: an open tab saves what it holds
+            again.
+          </li>
+        </ol>
         <p class={muted}>
-          To start over, download first and check that the file is in your
-          downloads. Then close AIOM's other tabs, clear this site's data in
-          your browser's settings, and reload this page before you change
-          anything: an open tab saves what it holds again. Clearing deletes
-          everything AIOM saved in this browser, your tools and backups too; the
-          download holds them.
+          Clearing deletes everything AIOM saved in this browser, your tools and
+          backups too; the downloads hold them.
         </p>
         <Show when={accountOf(sync.state())}>
           <p class={muted}>
