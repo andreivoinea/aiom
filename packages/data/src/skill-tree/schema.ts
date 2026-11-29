@@ -38,5 +38,12 @@ export const Skill = Schema.Struct({
    * Golden Frogs).
    */
   perCap: Schema.optionalKey(Count.check(Schema.isGreaterThan(0))),
+  /**
+   * The game version that added the skill, newer than its page's `gameVersion` tag (Look Mom, No
+   * Hands! since 2.2.50, D36).
+   */
+  since: Schema.optionalKey(
+    Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/)),
+  ),
 });
 export type Skill = typeof Skill.Type;

@@ -5,12 +5,13 @@ import type { Skill } from './schema';
 /**
  * Costs, obelisk levels and values: Skill-Tree. Ids, json indices, parents, positions, caps and
  * effect lines: User:Painezor/sandbox2 (the Module:SkillTree form, D10). Cost scaling and the
- * skill point's gem price: Module:SkillTree.
+ * skill point's gem price: Module:SkillTree. `since` markers: Update:V2.2.50 (D36).
  */
 export const skillTreeSources = [
   wikiSource('Skill-Tree', 32714, '2.2.23'),
   wikiSource('User:Painezor/sandbox2', 32024, '2.2.23'),
   wikiSource('Module:SkillTree', 32018, null),
+  wikiSource('Update:V2.2.50', 30526, null),
 ] as const;
 
 /** Gems one skill point costs in the Store (Skill-Tree; Module:SkillTree prices every level so). */
@@ -1796,5 +1797,6 @@ export const skills: readonly Skill[] = [
     },
     effects: [],
     unlocks: 'Unlocks Spell Auto-Casting',
+    since: '2.2.50',
   },
 ];

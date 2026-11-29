@@ -108,4 +108,12 @@ describe('skill tree', () => {
       skills.filter((s) => s.perCap !== undefined).map((s) => s.id),
     ).toEqual(['block_bonker', 'pond_yield']);
   });
+
+  it('marks the node v2.2.50 added (D36, Update:V2.2.50 rev 30526)', () => {
+    // Skill-Tree rev 32714 is tagged 2.2.23; 2.2.50 added the spell auto-casting node.
+    expect(skillTreeSources.map((s) => s.gameVersion)).toContain('2.2.23');
+    expect(
+      skills.filter((s) => s.since !== undefined).map((s) => [s.id, s.since]),
+    ).toEqual([['look_mom_no_hands', '2.2.50']]);
+  });
 });
