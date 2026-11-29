@@ -2,7 +2,7 @@ import { flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 import { REPLACED_KEY, STORAGE_KEY, UNREADABLE_KEY } from './storage';
 import { createUserStore } from './store';
-import { type UserDoc, withToolEnabled } from './userDoc';
+import { emptyUserDoc, type UserDoc, withToolEnabled } from './userDoc';
 
 const memoryStorage = (entries: Record<string, string> = {}) => {
   const map = new Map(Object.entries(entries));
@@ -315,5 +315,80 @@ describe('a second unreadable doc', () => {
     expect(user.doc.enabledTools).toEqual(['b']);
     expect(storage.map.get(UNREADABLE_KEY)).toBe(v2);
     expect(storage.map.get(STORAGE_KEY)).toBe(v3);
+  });
+});
+
+describe('saveOverUnreadable', () => {
+  const v2 = JSON.stringify({ ...saved, schemaVersion: 2 });
+  const v3 = JSON.stringify({ ...saved, schemaVersion: 3 });
+
+  it('with a full recovery slot, saves this session over the unreadable doc and leaves kept', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: v3, [UNREADABLE_KEY]: v2 });
+    const user = createUserStore(storage, now);
+    expect(user.saving()).toBe('kept');
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+
+    expect(user.saveOverUnreadable(v3)).toBe(true);
+    flush();
+    expect(user.saving()).toBe('saved');
+    expect(stored(storage, STORAGE_KEY)).toEqual({
+      owner: null,
+      synced: false,
+      doc: {
+        ...emptyUserDoc(),
+        enabledTools: ['a'],
+        updatedAt: now().toISOString(),
+      },
+    });
+    // The store never deletes the copy set aside.
+    expect(storage.map.get(UNREADABLE_KEY)).toBe(v2);
+
+    user.update((doc) => withToolEnabled(doc, 'b', true));
+    expect(stored(storage, STORAGE_KEY)).toMatchObject({
+      doc: { enabledTools: ['a', 'b'] },
+    });
+  });
+
+  it('is false, and stays kept, when the saved doc changed since', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: v3, [UNREADABLE_KEY]: v2 });
+    const user = createUserStore(storage, now);
+    const v4 = JSON.stringify({ ...saved, schemaVersion: 4 });
+    storage.setItem(STORAGE_KEY, v4); // Another tab, running a newer version.
+
+    expect(user.saveOverUnreadable(v3)).toBe(false);
+    flush();
+    expect(user.saving()).toBe('kept');
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    expect(storage.map.get(STORAGE_KEY)).toBe(v4);
+  });
+
+  it('turns the single backup of a version before the list into a list when it leaves kept', () => {
+    const single = {
+      owner: 'uid-1',
+      doc: saved,
+      replacedAt: '2026-11-01T12:00:00.000Z',
+    };
+    const storage = memoryStorage({
+      [STORAGE_KEY]: v3,
+      [UNREADABLE_KEY]: v2,
+      [REPLACED_KEY]: JSON.stringify(single),
+    });
+    const user = createUserStore(storage, now);
+    expect(user.saveOverUnreadable(v3)).toBe(true);
+    expect(stored(storage, REPLACED_KEY)).toEqual([
+      { ...single, reason: 'unknown' },
+    ]);
+  });
+
+  it('saves over an unreadable doc that was copied aside but not yet written over', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: v2, [UNREADABLE_KEY]: v2 });
+    const user = createUserStore(storage, now);
+    expect(user.saving()).toBe('saved');
+    expect(user.saveOverUnreadable(v2)).toBe(true);
+    expect(stored(storage, STORAGE_KEY)).toEqual({
+      owner: null,
+      synced: false,
+      doc: emptyUserDoc(),
+    });
   });
 });
