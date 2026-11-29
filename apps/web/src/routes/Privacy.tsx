@@ -106,10 +106,6 @@ export function Privacy() {
           in. These requests send Google your IP address and browser details,
           and Google's cookies where your browser allows them.
         </p>
-        <p>
-          Firebase also uses your IP address and browser details (user agent) to
-          keep sign-in secure and prevent abuse.
-        </p>
       </Part>
 
       <Part title="What stays in your browser">
@@ -169,16 +165,40 @@ export function Privacy() {
       </Part>
 
       <Part title="Why">
+        <ul class={list}>
+          <li>
+            Sync: your cloud document and your sign-in account, to sync your
+            tools and stats across your devices.
+          </li>
+          <li>
+            Sign-in and security: Firebase Authentication uses your IP address
+            and browser details (user agent) to keep sign-in secure and prevent
+            abuse.
+          </li>
+          <li>
+            Serving this site: Firebase Hosting receives the IP address of every
+            visitor, signed in or not. Google uses it to detect abuse and to
+            give site owners detailed usage analysis.
+          </li>
+          <li>
+            Firebase telemetry: the usage record above, which Firebase sends to
+            Google with its requests.
+          </li>
+        </ul>
         <p>
-          Only to sync your tools and stats across your devices. Legal basis:{' '}
-          <Owner text="legal basis, e.g. Art. 6(1)(b) GDPR" />.
+          Legal basis: <Owner text="legal basis, e.g. Art. 6(1)(b) GDPR" />.
+        </p>
+        <p>
+          AIOM's own code has no analytics, ads or tracking, and AIOM doesn't
+          sell your data.
         </p>
       </Part>
 
       <Part title="Who processes it">
         <p>
-          Google stores and processes this data for AIOM through Firebase, as a
-          processor. See{' '}
+          AIOM shares your data with no one except Google, which processes it
+          for AIOM through Firebase as a processor, together with Google's
+          subprocessors. See{' '}
           <a href="https://policies.google.com/privacy" class="text-link">
             Google's privacy policy
           </a>{' '}
@@ -190,10 +210,6 @@ export function Privacy() {
             Privacy and Security in Firebase
           </a>
           .
-        </p>
-        <p>
-          This site is served by Firebase Hosting, which uses visitors' IP
-          addresses to detect abuse.
         </p>
       </Part>
 
@@ -210,13 +226,6 @@ export function Privacy() {
           </li>
           <li>Firebase Hosting: Google's global network.</li>
         </ul>
-      </Part>
-
-      <Part title="Sharing">
-        <p>
-          Nobody else gets your data. AIOM doesn't sell or share it, shows no
-          ads, and uses no analytics or tracking.
-        </p>
       </Part>
 
       <Part title="How long">
