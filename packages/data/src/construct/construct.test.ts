@@ -1,0 +1,104 @@
+import { Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { WikiSource } from '../schema/source';
+import { monuments, veinSpawnResearch, veinUnlockResearch } from './research';
+import { Monument, Statue, StatueCost, VeinResearch } from './schema';
+import { sources, statueCosts, statues } from './statues';
+
+const costRows: readonly StatueCost[] = statueCosts;
+const total = (world: number, state: string, resource: string) =>
+  costRows
+    .filter((c) => c.world === world && c.state === state)
+    .flatMap((c) => c.costs)
+    .filter((c) => c.resource === resource)
+    .reduce((sum, c) => sum + c.amount, 0);
+
+describe('construct data', () => {
+  it('decodes with its schemas', () => {
+    expect(() =>
+      Schema.decodeUnknownSync(Schema.Array(WikiSource))(sources),
+    ).not.toThrow();
+    expect(() =>
+      Schema.decodeUnknownSync(Schema.Array(Statue))(statues),
+    ).not.toThrow();
+    expect(() =>
+      Schema.decodeUnknownSync(Schema.Array(StatueCost))(statueCosts),
+    ).not.toThrow();
+    for (const research of [veinUnlockResearch, veinSpawnResearch]) {
+      expect(() =>
+        Schema.decodeUnknownSync(Schema.Array(VeinResearch))(research),
+      ).not.toThrow();
+    }
+    expect(() =>
+      Schema.decodeUnknownSync(Schema.Array(Monument))(monuments),
+    ).not.toThrow();
+  });
+
+  it('has 27 statues with unique export keys; World 4 cannot be platinized', () => {
+    expect(statues.map((s) => s.number)).toEqual(
+      Array.from({ length: 27 }, (_, i) => i + 1),
+    );
+    expect(new Set(statues.map((s) => s.exportKey)).size).toBe(27);
+    expect(
+      statues.filter((s) => 'platinized' in s.bonuses).map((s) => s.world),
+    ).toEqual(Array<number>(9).fill(1).concat(Array<number>(9).fill(3)));
+  });
+
+  it('keeps stated bonuses (Construct rev 32710)', () => {
+    const rhythm = statues[0];
+    expect(rhythm.exportKey).toBe('statue_0_set1');
+    expect(rhythm.designer).toBe('Xanz');
+    // "Pickaxe Damage 3x" is an ungrouped ×3.
+    expect(rhythm.bonuses.normal[0]).toEqual({
+      effect: { stat: 'Pickaxe Damage', operation: 'multiply', gain: 2 },
+    });
+    expect(statues[18].bonuses.normal[0]).toEqual({
+      effect: {
+        stat: 'All Damage',
+        operation: 'multiply',
+        group: 'Construct',
+        gain: 0.5,
+      },
+      per: 'W4 Statue',
+    });
+  });
+
+  it('has 9 cost rows per world and state (World 4: normal, gilded)', () => {
+    expect(statueCosts).toHaveLength(72);
+    expect(statueCosts[0].costs).toEqual([
+      { resource: 'Stone Vein', amount: 500 },
+      { resource: 'Runite Bar', amount: 10_000_000 },
+      { resource: 'Gems', amount: 300 },
+    ]);
+  });
+
+  it('sums to the platinize checklist (Guides/Platinize Statues rev 32984)', () => {
+    expect(total(1, 'platinized', 'Tin Bar')).toBeCloseTo(10.018e15, -9);
+    expect(total(1, 'platinized', 'Valley Vein')).toBe(850_000);
+  });
+
+  it('sums to the World 3 gilded checklist (World 3 gilded statue cost rev 29874)', () => {
+    const checklist: Record<string, number> = {
+      'Volcano Vein': 2.05e9,
+      'Warfront Vein': 6.5e9,
+      'Infernite Bar': 8.75e18,
+      'Tricerastone Bar': 50.8e18,
+      'Duelysium Bar': 825.5e15,
+      'Phalanxite Bar': 645.9e18,
+      'Dynamite Bar': 3.65e21,
+      'MVPD-1988 Bar': 9.99e21,
+    };
+    for (const [resource, amount] of Object.entries(checklist)) {
+      expect(total(3, 'gilded', resource) / amount).toBeCloseTo(1, 3);
+    }
+  });
+
+  it('lists 21 veins per research tab, Stone Vein unlock costs left out', () => {
+    expect(veinUnlockResearch.map((r) => r.vein)).toEqual(
+      veinSpawnResearch.map((r) => r.vein),
+    );
+    expect(veinUnlockResearch).toHaveLength(21);
+    expect('costs' in veinUnlockResearch[0]).toBe(false);
+    expect(monuments[2].costs[0]).toEqual({ resource: 'Gems', amount: 1e6 });
+  });
+});

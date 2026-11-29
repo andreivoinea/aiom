@@ -5,3 +5,4 @@ export * from './schema/requirement';
 export * from './schema/source';
 export * from './obelisk';
 export * from './prestige';
+export * from './construct';
