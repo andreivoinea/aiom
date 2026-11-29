@@ -1,21 +1,16 @@
-import {
-  CostRounding,
-  CostScaling,
-  CostSpec as StructuralCostSpec,
-} from '@aiom/data';
+import { CostRounding, CostScaling, CostSpecShape } from '@aiom/data';
 import { Schema } from 'effect';
 import { roundHalfUp } from './round';
 
 export { CostRounding, CostScaling };
 
 /**
- * One upgrade's cost series: `@aiom/data`'s `CostSpec` plus the check that every generated cost
- * is finite and at least 0. Decode cost data with this one.
+ * One upgrade's cost series: `@aiom/data`'s `CostSpecShape` plus the check that every generated
+ * cost is finite and at least 0. Decode cost data with this one. The type is `@aiom/data`'s
+ * `CostSpec`.
  */
-export const CostSpec = StructuralCostSpec.check(
-  Schema.makeFilter(checkAmounts),
-);
-export type CostSpec = typeof CostSpec.Type;
+export const CostSpec = CostSpecShape.check(Schema.makeFilter(checkAmounts));
+export type CostSpec = typeof CostSpecShape.Type;
 
 export interface CostAmount {
   readonly resource: string;
@@ -28,12 +23,12 @@ export interface CostRow {
   readonly costs: readonly CostAmount[];
 }
 
-function firstLevel(spec: StructuralCostSpec): number {
+function firstLevel(spec: CostSpec): number {
   return (spec.startingLevelOffset ?? 0) + 1;
 }
 
 /** Every generated cost must be a finite amount ≥ 0; a decreasing series is fine. */
-function checkAmounts(spec: StructuralCostSpec): string | undefined {
+function checkAmounts(spec: CostSpec): string | undefined {
   for (const { level, costs } of costTable(spec)) {
     const bad = costs.find((c) => !Number.isFinite(c.amount) || c.amount < 0);
     if (bad !== undefined) {
@@ -161,10 +156,11 @@ export function cumulativeCost(
 }
 
 /**
- * Relative slack when comparing a `raw` cost total with a budget. Compounding a raw series leaves
- * float noise (Events "2x Gifts" level 2 is 6 × 1.35 = 8.100000000000001 h). 1e-12 is far above
+ * Relative slack when comparing a cost total with a budget. Compounding a raw series leaves float
+ * noise (Events "2x Gifts" level 2 is 6 × 1.35 = 8.100000000000001 h), and so does summing
+ * fractional charges (three `maxCost` 0.1 charges are 0.30000000000000004). 1e-12 is far above
  * that noise (about 1e-16 per step, so below 1e-13 after 255 levels) and below anything a 3-digit
- * display can show. Rounded totals are sums of whole amounts and are compared exactly.
+ * display can show. A rounded spec's whole-number total is compared exactly.
  */
 const BUDGET_TOLERANCE = 1e-12;
 
@@ -173,7 +169,9 @@ function exceeds(
   spent: number,
   budget: number,
 ): boolean {
-  if (rounding !== 'raw') return spent > budget;
+  // Finite charges can still sum past the float range; an overflowed total is never affordable.
+  if (!Number.isFinite(spent)) return true;
+  if (rounding !== 'raw' && Number.isInteger(spent)) return spent > budget;
   return (
     spent - budget >
     BUDGET_TOLERANCE * Math.max(Math.abs(spent), Math.abs(budget))
@@ -182,9 +180,9 @@ function exceeds(
 
 /**
  * Highest level reachable from `fromLevel` without any resource total exceeding the budget
- * (exactly for rounded specs, within `BUDGET_TOLERANCE` for `raw`). A resource missing from the
- * budget counts as 0. Returns `fromLevel` if nothing is affordable. Throws a RangeError for a
- * non-finite budget entry.
+ * (exactly for a rounded spec's whole-number total, otherwise within `BUDGET_TOLERANCE`). A
+ * resource missing from the budget counts as 0. Returns `fromLevel` if nothing is affordable.
+ * Throws a RangeError for a non-finite budget entry.
  */
 export function maxAffordableLevel(
   spec: CostSpec,
