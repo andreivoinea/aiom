@@ -32,10 +32,19 @@ export function giftDropMultiplier(
   );
 }
 
-/** A stacking roll's chance; the sticker roll is 0.5 % per sticker, counting at most 150. */
-export function giftRollChance(roll: GiftStackableRoll, stickers = 0): number {
+/**
+ * A stacking roll's chance; the sticker roll is 0.5 % per sticker, counting at most 150.
+ * `matchingStickers` counts only the stickers of the drop's type: each sticker raises its own
+ * `10x … from Gifts Chance` (the Gem Sticker for Gems, the Relic Sticker for Relic Chests; Stickers
+ * rev 31650, Stats/Stickers-Unlisted rev 28486). A drop with no sticker (Item Chests, Tier 2
+ * Items, Idol Tokens, Gifts) passes 0, never the total sticker count.
+ */
+export function giftRollChance(
+  roll: GiftStackableRoll,
+  matchingStickers = 0,
+): number {
   if (roll.chance !== undefined) return roll.chance;
-  const counted = Math.min(stickers, roll.maxStickers ?? Infinity);
+  const counted = Math.min(matchingStickers, roll.maxStickers ?? Infinity);
   return counted * (roll.chancePerSticker ?? 0);
 }
 
@@ -51,12 +60,14 @@ export function giftLootMultiplier(hit: readonly string[]): number {
 }
 
 /**
- * Expected loot multiplier with `stickers` stickers: the rolls are independent, so it is the
- * product of 1 + p(m − 1). Every roll hitting gives exactly the 1500x cap, so the cap never cuts.
+ * Expected loot multiplier of a drop with `matchingStickers` stickers of its type (see
+ * `giftRollChance`): the rolls are independent, so it is the product of 1 + p(m − 1). Every roll
+ * hitting gives exactly the 1500x cap, so the cap never cuts.
  */
-export function giftExpectedLootMultiplier(stickers = 0): number {
+export function giftExpectedLootMultiplier(matchingStickers = 0): number {
   return giftStackableRolls.reduce(
-    (m, r) => m * (1 + giftRollChance(r, stickers) * (r.multiplier - 1)),
+    (m, r) =>
+      m * (1 + giftRollChance(r, matchingStickers) * (r.multiplier - 1)),
     1,
   );
 }
