@@ -1,5 +1,15 @@
-import type { Stacking, StatFormat } from '@aiom/data';
+import {
+  bombStatListings,
+  chestStats,
+  oreStatListings,
+  type Stacking,
+  type StatFormat,
+  type StatListing,
+  type StatListingTerm,
+  type StatScope,
+} from '@aiom/data';
 import { describe, expect, it } from 'vitest';
+import { resolveStat } from '../core/stat-key';
 import {
   evaluateListing,
   type LineValue,
@@ -26,6 +36,101 @@ const value = (format: StatFormat, menus: ListingMenu[], base?: number) => {
   });
   return 'value' in result ? result.value : result.unresolved;
 };
+
+/**
+ * The value of the committed listing of `stat` in `scope`, in its registry format, with each line
+ * given the values `values` holds for its name or a ref. Lines without one are left out: sources
+ * the player doesn't have.
+ */
+const committed = (
+  listings: readonly StatListing[],
+  stat: string,
+  scope: StatScope,
+  values: Readonly<Record<string, LineValue>>,
+) => {
+  const listing = listings.find((l) => l.stat === stat);
+  const format = resolveStat(stat, scope)?.format;
+  if (listing === undefined || format === undefined) {
+    throw new Error(`no listing or key for ${stat}`);
+  }
+  const terms = (sources: readonly StatListingTerm[]): ListingTerm[] =>
+    sources.flatMap((term): ListingTerm[] => {
+      const marked =
+        term.stacking === undefined ? {} : { stacking: term.stacking };
+      if ('group' in term) {
+        const group = terms(term.group);
+        return group.length === 0 ? [] : [{ group, ...marked }];
+      }
+      const ids = [
+        ...(term.name === undefined ? [] : [term.name]),
+        ...(term.refs ?? []),
+      ];
+      const own = ids.flatMap((id) => values[id] ?? []);
+      if (own.length === 0) return [];
+      return [
+        {
+          label: ids[0] ?? '',
+          values: own,
+          ...marked,
+          ...(term.everything === undefined
+            ? {}
+            : { everything: term.everything }),
+        },
+      ];
+    });
+  const result = evaluateListing({
+    format,
+    ...(listing.base === undefined ? {} : { base: listing.base.value }),
+    menus: listing.menus.map(({ menu, stacking, sources }) => ({
+      menu,
+      stacking,
+      terms: terms(sources),
+    })),
+  });
+  return 'value' in result ? result.value : result.unresolved;
+};
+
+describe('the committed listings', () => {
+  it('applies the 21st Miner Skin Reward to all of Banked Freebie Cap: 13.2', () => {
+    // Stats/Chests rev 30618: base 2, and the 21st reward "Multiplies ALL Freebie Cap". Bigger
+    // Banker's Bundle +5 (Store rev 31921), Chronokeeper +1 and Saving For A Rainy Day +2
+    // (Skill-Tree rev 32714), the 14th reward +2 and the 21st +10% (Skins rev 32935):
+    // (2 + 5 + 1 + 2 + 2) × 1.10. Within the Skins menu alone it would be 12.2.
+    expect(
+      committed(chestStats.chestStatMenus, 'Banked Freebie Cap', 'chests', {
+        "Bigger Banker's Bundle": { amount: 5 },
+        'Chronokeeper Skill': { amount: 1 },
+        'Saving For A Rainy Day Skill': { amount: 2 },
+        '14th Miner Skin Reward': { amount: 2 },
+        '21st Miner Skin Reward (Multiplies ALL Freebie Cap)': { factor: 1.1 },
+      }),
+    ).toBeCloseTo(13.2, 12);
+  });
+
+  it('gives Transmuter Bomb Multi no base of its own: (5 + 1) × 2 = 12', () => {
+    // Stats/Bombs-Unlisted rev 31416 footnote: all sources add into the base multi, which the
+    // Golden Transmuter Bomb doubles. Craftmaster Bundle +5x (Store rev 31921), normal Tor +1x
+    // (Construct rev 32710), the golden bomb's 2x (User:Painezor/Bombs/Data rev 29636): 12, as in
+    // bombs.test.ts. A multiplier's implicit base 1 would give (1 + 5 + 1) × 2 = 14.
+    expect(
+      committed(bombStatListings, 'Transmuter Bomb Multi', 'bombs', {
+        'Store#CraftmasterBundle': { toBase: 5 },
+        'Construct#Tor': { toBase: 1 },
+        'Bombs#tabber-Golden_3': { factor: 2 },
+      }),
+    ).toBe(12);
+  });
+
+  it('adds Perfect Gold to the Golden Floor Multiplier base: 5 + 2 = 7', () => {
+    // Stats/Ore rev 32127: the Perfect Gold line "Adds to the 5x base multiplier", though it is
+    // marked ×. Its Golden Floor Ore Multiplier +2x (Skill-Tree rev 32714) is a base add.
+    expect(
+      committed(oreStatListings, 'Golden Floor Multiplier', 'ores', {
+        'Skill-Tree#PerfectGold': { toBase: 2 },
+      }),
+    ).toBe(7);
+  });
+});
 
 describe('evaluateListing (D32)', () => {
   it('multiplies the menus of Bar Upgrade Cost: 0.85 × 0.40 = 0.34', () => {
@@ -239,6 +344,25 @@ describe('evaluateListing (D32)', () => {
       );
     expect(value('multiplier', [relics('Relics', 'Relics')])).toBe(2);
     expect(value('multiplier', [relics('Relics', 'Other')])).toBe(2.25);
+  });
+
+  it('adds the bonuses of everything factors in one group first', () => {
+    // As within a menu: two ×1.5 factors of one group are ×2, so base 10 gives 20, not 22.5.
+    const stargazing = (a: string, b: string) =>
+      menu(
+        'Stargazing',
+        'add',
+        line(
+          'Black Hole',
+          [
+            { factor: 1.5, group: a },
+            { factor: 1.5, group: b },
+          ],
+          { everything: true },
+        ),
+      );
+    expect(value('flat', [stargazing('Relics', 'Relics')], 10)).toBe(20);
+    expect(value('flat', [stargazing('Relics', 'Other')], 10)).toBe(22.5);
   });
 
   it('evaluates a group first and counts it by its own marker', () => {

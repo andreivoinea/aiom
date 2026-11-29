@@ -231,10 +231,11 @@ const parts = (terms: readonly Term[]): TermPart[] =>
  * whatever their marker (Stats rev 32987). The base is an add term; a multiplier without a `Base`
  * entry has base 1 (Module:StatSource). Lines added to the base (`toBase`) join it whatever their
  * menu. The result is the sum of the add terms (0 when there is nothing) times the menu factors,
- * times the `everything` lines. A stat that is not a multiplier, with factors or `everything` lines
- * but no base or add term, is unresolved: a bare product of factors is not in the stat's units
- * (Pickaxe Radius, percentage points in the exports). Menus without sources are left out. A line or
- * menu marked `unknown` that a rule must read leaves the stat unresolved.
+ * times the `everything` lines, whose factors of one group add their bonuses first, as in a menu
+ * (`fold`). A stat that is not a multiplier, with factors or `everything` lines but no base or add
+ * term, is unresolved: a bare product of factors is not in the stat's units (Pickaxe Radius,
+ * percentage points in the exports). Menus without sources are left out. A line or menu marked
+ * `unknown` that a rule must read leaves the stat unresolved.
  */
 export function evaluateListing(listing: ValuedListing): ListingEvaluation {
   const { format } = listing;
@@ -282,10 +283,11 @@ export function evaluateListing(listing: ValuedListing): ListingEvaluation {
         `no base or add term: a product of factors is not in ${format} units`,
       );
     }
-    const value = [...factors, ...stat.everything].reduce(
-      (v, f) => v * f.value,
-      added.reduce((a, b) => a + b, 0),
-    );
+    const value =
+      factors.reduce(
+        (v, f) => v * f.value,
+        added.reduce((a, b) => a + b, 0),
+      ) * fold(stat.everything).value;
     return {
       value,
       ...(base === undefined ? {} : { base }),

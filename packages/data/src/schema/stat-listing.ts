@@ -56,7 +56,10 @@ import { Schema } from 'effect';
 export const Stacking = Schema.Literals(['add', 'multiply', 'unknown']);
 export type Stacking = typeof Stacking.Type;
 
-/** A group's own fields, rejected on a source line so a malformed term is never half-read. */
+/**
+ * A field the term must not have: a group's on a source line, a line's on a group, so a malformed
+ * term is never half-read.
+ */
 const notGroup = Schema.optionalKey(Schema.Never);
 
 /**
@@ -91,6 +94,8 @@ export interface StatListingGroup {
   readonly stacking?: Stacking;
   readonly name?: never;
   readonly refs?: never;
+  /** `everything` marks a line; on a group it would be dropped. */
+  readonly everything?: never;
 }
 /** One entry of a menu's source list: a source line or a group. */
 export type StatListingTerm = StatListingSource | StatListingGroup;
@@ -102,6 +107,7 @@ const StatListingGroup = Schema.Struct({
   stacking: Schema.optionalKey(Stacking),
   name: notGroup,
   refs: notGroup,
+  everything: notGroup,
 });
 
 const StatListingTerm = Schema.Union([StatListingSource, StatListingGroup]);

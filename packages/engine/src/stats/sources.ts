@@ -128,7 +128,8 @@ function statueLines(stats: ExportStats): SourceLine[] {
  * (the owner's Leprechaun quest at rank 0 gives Transmuter BoP Mark Chance's +2%, 27 = 25 + 2;
  * the example export's at rank 11 gives (25 + 24) × 2 = 98; the owner's Starfish quest at rank 0
  * gives Novagiant Combo Multi 1.03). The owner confirmed in-game that a quest at rank 0 already
- * gives its bonus (2026-11-29).
+ * gives its bonus (2026-11-29). Without its skin a quest counts nothing (Pets rev 32896: the quest
+ * bonus needs the skin), so its rank isn't needed then.
  */
 function petLines(stats: ExportStats): SourceLine[] {
   const index = new Map(pets.map((pet) => [pet.id, pet.jsonIndex]));
@@ -160,10 +161,12 @@ function petLines(stats: ExportStats): SourceLine[] {
       const skin = owned(true, quest.pet);
       const rank = at(stats.pet_quest_array, index.get(quest.pet) ?? -1);
       const level =
-        skin === undefined || rank === undefined
+        skin === undefined
           ? undefined
           : skin > 0
-            ? rank + 1
+            ? rank === undefined
+              ? undefined
+              : rank + 1
             : 0;
       return lines('pets', 'Pets', named(quest), quest.effects, level);
     }),
