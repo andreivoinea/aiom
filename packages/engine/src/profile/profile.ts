@@ -1,0 +1,467 @@
+import { statDefinitions, type StatDefinition } from '@aiom/data';
+import { Effect, Result, Schema } from 'effect';
+import {
+  readExport,
+  statValue,
+  type ExportParseError,
+  type ExportStats,
+  type ParsedExport,
+} from './export';
+import {
+  capLength,
+  decodeOptions,
+  describeIssues,
+  Issue,
+  toIssues,
+} from './issues';
+
+/** A UTC timestamp as produced by `Date.prototype.toISOString`. */
+const IsoTimestamp = Schema.String.check(
+  Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/, {
+    expected: 'an ISO 8601 UTC timestamp',
+  }),
+);
+
+/** The value of a (non-array) stat. */
+export const StatValue = Schema.Union([Schema.Finite, Schema.Boolean]);
+export type StatValue = typeof StatValue.Type;
+
+/**
+ * Fields this version does not know, from a newer AIOM version on another device. Decoding keeps
+ * them on the object, so an edited copy made with a spread still saves them. The `Profile` and
+ * `StoredExport` types leave them out, so code cannot use a misspelled field. The schemas' own
+ * types keep them as an index signature, so the schemas stay private; `decodeProfile` decodes.
+ */
+const newerFields = [Schema.Record(Schema.String, Schema.Unknown)] as const;
+
+const KnownExport = Schema.Struct({
+  /** The export JSON as pasted (trimmed); see `ParsedExport.text`. */
+  text: Schema.String,
+  importedAt: IsoTimestamp,
+});
+
+/** The stored export: the pasted text. Everything else about it is derived on load. */
+const StoredExport = Schema.StructWithRest(KnownExport, newerFields);
+export type StoredExport = typeof KnownExport.Type;
+
+const KnownProfile = Schema.Struct({
+  schemaVersion: Schema.Literal(1),
+  export: Schema.optionalKey(StoredExport),
+  /**
+   * Manual stat values by stat id. Saved values are decoded as opaque, so one bad value cannot
+   * fail the whole profile; `decodeProfile` then sorts them. Unknown ids are kept.
+   */
+  manual: Schema.Record(Schema.String, Schema.Unknown),
+  /**
+   * Saved manual values that were not a {@link ManualValue}, as JSON text by id. Not used.
+   * Decoded as opaque like `manual`; `decodeProfile` turns a non-string back into text.
+   */
+  quarantinedManual: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.Unknown),
+  ),
+  updatedAt: IsoTimestamp,
+});
+
+/** A profile as saved, before `decodeProfile` sorts its manual values. */
+const SavedProfile = Schema.StructWithRest(KnownProfile, newerFields);
+
+/**
+ * A stored manual value. A string is kept although no stat is a string: it is reported and not
+ * used, like a value of the wrong kind.
+ */
+const ManualValue = Schema.Union([StatValue, Schema.String]);
+const isManualValue = Schema.is(ManualValue);
+
+/**
+ * Everything AIOM stores for one player: strings, finite numbers, booleans and maps only, so it
+ * saves to Firestore or JSON (localStorage) as-is and loads back the same.
+ */
+export type Profile = Omit<
+  typeof KnownProfile.Type,
+  'export' | 'manual' | 'quarantinedManual'
+> & {
+  readonly export?: StoredExport;
+  readonly manual: Readonly<Record<string, typeof ManualValue.Type>>;
+  readonly quarantinedManual?: Readonly<Record<string, string>>;
+};
+
+/** A stored profile plus what this version derives from it. */
+export interface LoadedProfile {
+  /** The profile as stored. Edit and save this, never the derived fields. */
+  readonly stored: Profile;
+  /** The stored export, parsed. Undefined when there is none or it no longer parses. */
+  readonly export: ParsedExport | undefined;
+  /**
+   * Stored values this version cannot use: `export.text` (the export no longer parses),
+   * `manual.<id>` (wrong type or kind, or out of range) or `quarantinedManual.<id>`. They stay in
+   * `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it quarantined
+   * under another id, `quarantinedManual.<id>` values it re-encoded as text, and `manual.<id>` or
+   * `quarantinedManual.<id>` values it dropped. Only the dropped ones are not in `stored`.
+   */
+  readonly issues: readonly Issue[];
+}
+
+export class ProfileDecodeError extends Schema.TaggedError<ProfileDecodeError>()(
+  'ProfileDecodeError',
+  { message: Schema.String, issues: Schema.Array(Issue) },
+) {}
+
+export class ManualStatError extends Schema.TaggedError<ManualStatError>()(
+  'ManualStatError',
+  { statId: Schema.String, message: Schema.String },
+) {}
+
+export const emptyProfile = (now: Date): Profile => ({
+  schemaVersion: 1,
+  manual: {},
+  updatedAt: now.toISOString(),
+});
+
+/**
+ * Stores `parsed` as the export: sets its `text` and `importedAt`. Fields of the stored export
+ * written by a newer AIOM version, manual stats and other profile fields are kept.
+ */
+export const applyImport = (
+  profile: Profile,
+  parsed: ParsedExport,
+  now: Date,
+): Profile => ({
+  ...profile,
+  export: {
+    ...profile.export,
+    text: parsed.text,
+    importedAt: now.toISOString(),
+  },
+  updatedAt: now.toISOString(),
+});
+
+const definitionById = new Map(statDefinitions.map((d) => [d.id, d]));
+
+/** The export's value for a stat, if it has a usable one. */
+const exportedValue = (
+  stats: ExportStats | undefined,
+  id: string,
+): StatValue | undefined => {
+  const byId: Readonly<Record<string, unknown>> = stats ?? {};
+  const value = Object.hasOwn(byId, id) ? byId[id] : undefined;
+  return typeof value === 'number' || typeof value === 'boolean'
+    ? value
+    : undefined;
+};
+
+/** Checks a value against its stat's kind and range; setManualStat and loading share it. */
+const checkValue = (
+  definition: StatDefinition,
+  value: unknown,
+): Result.Result<StatValue, Schema.SchemaError> =>
+  Schema.decodeUnknownResult(statValue(definition))(value, decodeOptions);
+
+const omitKey = <V>(
+  record: Readonly<Record<string, V>>,
+  id: string,
+): Record<string, V> =>
+  Object.fromEntries(Object.entries(record).filter(([key]) => key !== id));
+
+/** `quarantinedManual` without `id`, to spread into an edited profile. */
+const withoutQuarantined = ({ quarantinedManual }: Profile, id: string) =>
+  quarantinedManual === undefined
+    ? {}
+    : { quarantinedManual: omitKey(quarantinedManual, id) };
+
+/**
+ * Sets a stat by hand after checking its kind and range, replacing a quarantined value of the
+ * same id. Allowed for every known stat that the stored export has no usable value for (older
+ * game versions lack newer keys).
+ */
+export const setManualStat = (
+  profile: Profile,
+  id: string,
+  value: StatValue,
+  now: Date,
+): Effect.Effect<Profile, ManualStatError> => {
+  const definition = definitionById.get(id);
+  if (definition === undefined) {
+    const message = `Unknown manual stat "${id}".`;
+    return Effect.fail(new ManualStatError({ statId: id, message }));
+  }
+  if (exportedValue(loadProfile(profile).export?.stats, id) !== undefined) {
+    const message = `"${id}" comes from the stats export; import a new export to change it.`;
+    return Effect.fail(new ManualStatError({ statId: id, message }));
+  }
+  return Effect.fromResult(checkValue(definition, value)).pipe(
+    Effect.mapError(
+      (error) =>
+        new ManualStatError({
+          statId: id,
+          message: `${definition.label}: ${toIssues(error)
+            .map((issue) => issue.message)
+            .join('; ')}`,
+        }),
+    ),
+    Effect.map((checked) => ({
+      ...profile,
+      ...withoutQuarantined(profile, id),
+      manual: { ...profile.manual, [id]: checked },
+      updatedAt: now.toISOString(),
+    })),
+  );
+};
+
+/** Removes a stored manual value, including shadowed, invalid, quarantined and unknown ones. */
+export const clearManualStat = (
+  profile: Profile,
+  id: string,
+  now: Date,
+): Profile =>
+  Object.hasOwn(profile.manual, id) ||
+  Object.hasOwn(profile.quarantinedManual ?? {}, id)
+    ? {
+        ...profile,
+        ...withoutQuarantined(profile, id),
+        manual: omitKey(profile.manual, id),
+        updatedAt: now.toISOString(),
+      }
+    : profile;
+
+const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
+  issues.length === 0
+    ? [{ path: 'export.text', message }]
+    : issues.map((issue) => ({
+        path: issue.path === '' ? 'export.text' : `export.text.${issue.path}`,
+        message: issue.message,
+      }));
+
+/**
+ * Splits stored manual values of known stats into valid ones and `manual.<id>` issues. Unknown
+ * ids are kept in storage but not checked or used.
+ */
+const checkManual = (manual: Profile['manual']) => {
+  const valid = new Map<string, StatValue>();
+  const issues: Issue[] = [];
+  for (const [id, value] of Object.entries(manual)) {
+    const definition = definitionById.get(id);
+    if (definition === undefined) continue;
+    const checked = checkValue(definition, value);
+    if (Result.isSuccess(checked)) valid.set(id, checked.success);
+    else {
+      for (const { message } of toIssues(checked.failure)) {
+        issues.push({ path: `manual.${id}`, message });
+      }
+    }
+  }
+  return { valid, issues };
+};
+
+/** `moved`: ids `decodeProfile` just moved out of `manual`. Only their issue says why. */
+const quarantineIssues = (
+  quarantined: Readonly<Record<string, string>>,
+  moved: ReadonlySet<string>,
+) =>
+  Object.entries(quarantined).map(([id, text]) => {
+    const why = moved.has(id) ? ' (not a number, boolean or string)' : '';
+    return {
+      path: `quarantinedManual.${id}`,
+      message: capLength(`Kept as JSON text and not used${why}: ${text}`),
+    };
+  });
+
+const load = (stored: Profile, moved: ReadonlySet<string>): LoadedProfile => {
+  const parsed =
+    stored.export === undefined ? undefined : readExport(stored.export.text);
+  const exported =
+    parsed !== undefined && Result.isSuccess(parsed)
+      ? parsed.success
+      : undefined;
+  return {
+    stored,
+    export: exported,
+    issues: [
+      ...(parsed !== undefined && Result.isFailure(parsed)
+        ? exportIssues(parsed.failure)
+        : []),
+      ...checkManual(stored.manual).issues,
+      ...quarantineIssues(stored.quarantinedManual ?? {}, moved),
+    ],
+  };
+};
+
+/** Derives the view of a stored profile with this version's registry. */
+export const loadProfile = (stored: Profile): LoadedProfile =>
+  load(stored, new Set());
+
+/** JSON holds these exactly; `JSON.stringify` writes others as `null` or leaves them out. */
+const fitsJson = (value: unknown): boolean =>
+  typeof value === 'string' ||
+  typeof value === 'boolean' ||
+  typeof value === 'object' ||
+  Number.isFinite(value);
+
+/**
+ * `value` as JSON text, or undefined when JSON cannot hold all of it exactly: it is or contains
+ * a non-finite number, `undefined` or a bigint, or it is circular or too deeply nested.
+ */
+const exactJson = (value: unknown): string | undefined => {
+  const lost: unknown[] = [];
+  const text = Result.try(() =>
+    JSON.stringify(value, (_key, inner: unknown) => {
+      if (!fitsJson(inner)) lost.push(inner);
+      return inner;
+    }),
+  );
+  return Result.isSuccess(text) && lost.length === 0 ? text.success : undefined;
+};
+
+const droppedIssue = (path: string, value: unknown): Issue => {
+  const what = typeof value === 'number' ? String(value) : 'this value exactly';
+  return { path, message: `Dropped: JSON cannot store ${what}` };
+};
+
+/**
+ * The first of `id~2`, `id~3`, ... that neither `taken` nor a saved manual value uses, so clearing
+ * the copy cannot remove another value. No stat id holds "~".
+ */
+const freeId = (
+  taken: ReadonlyMap<string, string>,
+  manual: Readonly<Record<string, unknown>>,
+  id: string,
+): string => {
+  for (let n = 2; ; n += 1) {
+    const candidate = `${id}~${String(n)}`;
+    if (!taken.has(candidate) && !Object.hasOwn(manual, candidate)) {
+      return candidate;
+    }
+  }
+};
+
+/** Whether `id` or one of its `id~<n>` copies already holds `text`. */
+const isKept = (
+  taken: ReadonlyMap<string, string>,
+  id: string,
+  text: string,
+): boolean =>
+  [...taken].some(
+    ([key, kept]) =>
+      kept === text && (key === id || key.replace(/~\d+$/u, '') === id),
+  );
+
+/**
+ * Moves saved manual values that are not a {@link ManualValue} to `quarantinedManual` as JSON
+ * text: `manual` holds only those in every version, and text saves to Firestore and JSON. A
+ * value JSON cannot hold exactly is dropped with an issue: saving it would change it anyway.
+ * Text the id or one of its copies already holds is kept once. When the id is quarantined with
+ * other text, both are kept: the new text under a free `<id>~<n>`. A saved quarantined value
+ * that is not a string is turned into its JSON text, or dropped likewise.
+ */
+const sortManual = ({
+  quarantinedManual: savedQuarantined,
+  ...saved
+}: typeof SavedProfile.Type) => {
+  const entries = Object.entries(saved.manual);
+  // A Map keeps a "__proto__" id as plain data.
+  const quarantined = new Map<string, string>();
+  const moved = new Set<string>();
+  const issues: Issue[] = [];
+  for (const [id, value] of Object.entries(savedQuarantined ?? {})) {
+    const path = `quarantinedManual.${id}`;
+    if (typeof value === 'string') {
+      quarantined.set(id, value);
+      continue;
+    }
+    const text = exactJson(value);
+    if (text === undefined) issues.push(droppedIssue(path, value));
+    else {
+      quarantined.set(id, text);
+      const message = 'Expected a string; kept as its JSON text';
+      issues.push({ path, message });
+    }
+  }
+  for (const [id, value] of entries) {
+    if (isManualValue(value)) continue;
+    const text = exactJson(value);
+    if (text === undefined) issues.push(droppedIssue(`manual.${id}`, value));
+    else if (isKept(quarantined, id, text)) continue;
+    else if (!quarantined.has(id)) {
+      quarantined.set(id, text);
+      moved.add(id);
+    } else {
+      const free = freeId(quarantined, saved.manual, id);
+      quarantined.set(free, text);
+      moved.add(free);
+      const message = `Kept as quarantinedManual.${free}: quarantinedManual.${id} holds another value`;
+      issues.push({ path: `manual.${id}`, message: capLength(message) });
+    }
+  }
+  const profile: Profile = {
+    ...saved,
+    // fromEntries defines own properties, so a "__proto__" id stays plain data.
+    manual: Object.fromEntries(
+      entries.filter((entry): entry is [string, typeof ManualValue.Type] =>
+        isManualValue(entry[1]),
+      ),
+    ),
+    ...(savedQuarantined === undefined && quarantined.size === 0
+      ? {}
+      : { quarantinedManual: Object.fromEntries(quarantined) }),
+  };
+  return { profile, issues, moved };
+};
+
+const decodeSaved = Schema.decodeUnknownEffect(SavedProfile);
+
+/**
+ * Loads a persisted profile (e.g. from Firestore or localStorage). Manual values that are not a
+ * number, boolean or string move to `quarantinedManual`, so `stored` saves to either as-is.
+ */
+export const decodeProfile = (
+  input: unknown,
+): Effect.Effect<LoadedProfile, ProfileDecodeError> =>
+  decodeSaved(input, decodeOptions).pipe(
+    Effect.mapError((error) => {
+      const issues = toIssues(error);
+      return new ProfileDecodeError({
+        message: describeIssues('The saved profile is invalid:', issues),
+        issues,
+      });
+    }),
+    Effect.map((saved) => {
+      const { profile, issues, moved } = sortManual(saved);
+      const loaded = load(profile, moved);
+      return { ...loaded, issues: [...loaded.issues, ...issues] };
+    }),
+  );
+
+/** Where a stat's effective value comes from, for one profile. */
+export type EffectiveStat =
+  | {
+      readonly source: 'export';
+      readonly value: StatValue;
+      /** A valid manual value the export now hides; the UI can offer to clear it. */
+      readonly shadowed?: StatValue;
+    }
+  | { readonly source: 'manual'; readonly value: StatValue }
+  | { readonly source: 'missing' };
+
+/**
+ * The effective value of every known stat, by id: the stored export's value when it has a usable
+ * one, otherwise the valid manual value, otherwise missing. Array fields are not stats; read
+ * them from `loaded.export?.stats`.
+ */
+export const effectiveStats = (
+  loaded: LoadedProfile,
+): Readonly<Record<string, EffectiveStat>> => {
+  const manual = checkManual(loaded.stored.manual).valid;
+  return Object.fromEntries(
+    statDefinitions.map(({ id }): [string, EffectiveStat] => {
+      const exported = exportedValue(loaded.export?.stats, id);
+      const entered = manual.get(id);
+      if (exported !== undefined) {
+        const shadowed = entered === undefined ? {} : { shadowed: entered };
+        return [id, { source: 'export', value: exported, ...shadowed }];
+      }
+      if (entered !== undefined) {
+        return [id, { source: 'manual', value: entered }];
+      }
+      return [id, { source: 'missing' }];
+    }),
+  );
+};
