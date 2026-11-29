@@ -85,6 +85,16 @@ describe('settleConflict', () => {
     expect(inUse(user)).toBe(120);
   });
 
+  it("closes on Keep saved when the value saved since is the user's own", () => {
+    const user = fakeUser(100);
+    saveElsewhere(user, 150);
+    const opened = conflictOf(saveStat(user, id, mine, 100));
+    // The other device saves 120 too: Use mine would change nothing.
+    saveElsewhere(user, 120);
+    expect(settleConflict(user, id, opened, 'saved')).toEqual({ kind: 'done' });
+    expect(inUse(user)).toBe(120);
+  });
+
   it('counts a saved manual value the export hides', () => {
     const user = fakeUser(100);
     const clear: StatChange = { kind: 'clear' };

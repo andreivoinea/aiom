@@ -1,6 +1,8 @@
 import type { StatValue } from '@aiom/engine';
+import { Result } from 'effect';
 import {
   clearManual,
+  editProfile,
   ifManualIs,
   MANUAL_CHANGED,
   readProfile,
@@ -38,6 +40,18 @@ type User = Pick<UserStore, 'update' | 'current'>;
 const savedValue = (user: User, id: string) =>
   savedManual(statsOf(readProfile(user.current().profile))?.[id]);
 
+/** `change` to stat `id`, unless its saved manual value is no longer `expected`. */
+const guarded = (
+  id: string,
+  change: StatChange,
+  expected: StatValue | undefined,
+) =>
+  ifManualIs(
+    id,
+    expected,
+    change.kind === 'set' ? setManual(id, change.value) : clearManual(id),
+  );
+
 /** Saves `change` to stat `id` unless its saved manual value is no longer `expected`. */
 export const saveStat = (
   user: User,
@@ -45,14 +59,7 @@ export const saveStat = (
   change: StatChange,
   expected: StatValue | undefined,
 ): SaveResult => {
-  const refused = updateProfile(
-    user,
-    ifManualIs(
-      id,
-      expected,
-      change.kind === 'set' ? setManual(id, change.value) : clearManual(id),
-    ),
-  );
+  const refused = updateProfile(user, guarded(id, change, expected));
   if (refused === undefined) return { kind: 'done' };
   return refused === MANUAL_CHANGED
     ? { kind: 'conflict', mine: change, saved: savedValue(user, id) }
@@ -61,7 +68,8 @@ export const saveStat = (
 
 /**
  * Settles `conflict`: Use mine (`mine`) or Keep saved (`saved`). Both act on the value the prompt
- * shows: when another device saved a newer one since, nothing changes and it asks again.
+ * shows: when another device saved a newer one since, nothing changes and it asks again. Keep
+ * saved asks again exactly when Use mine would, so not for a newer value that is the user's own.
  */
 export const settleConflict = (
   user: User,
@@ -71,8 +79,15 @@ export const settleConflict = (
 ): SaveResult => {
   if (choice === 'mine')
     return saveStat(user, id, conflict.mine, conflict.saved);
-  const saved = savedValue(user, id);
-  return saved === conflict.saved ? { kind: 'done' } : { ...conflict, saved };
+  // Keep saved writes nothing: Use mine's edit is only checked.
+  const mine = editProfile(
+    user.current(),
+    guarded(id, conflict.mine, conflict.saved),
+    new Date(),
+  );
+  return Result.isFailure(mine) && mine.failure === MANUAL_CHANGED
+    ? { ...conflict, saved: savedValue(user, id) }
+    : { kind: 'done' };
 };
 
 /** A press of a button or a pick in a select, checked against the value in use when it started. */
