@@ -7,7 +7,6 @@ import {
   probeStorage,
   type ReplaceReason,
   saveLocal,
-  saveOverUnreadable,
   type KeyValueStore,
   upgradeBackups,
 } from './storage';
@@ -54,12 +53,6 @@ export interface UserStore {
   readonly confirm: (owner: string, doc: UserDoc) => void;
   /** Calls `listener` after every `update` that changed the doc. Returns an unsubscribe. */
   readonly onUpdate: (listener: () => void) => () => void;
-  /**
-   * Saves this session's record over the saved value this version cannot read, while that is
-   * still `expected`; from then on changes are saved, also after `kept`. False when the saved
-   * value changed, or the write failed: nothing changes.
-   */
-  readonly saveOverUnreadable: (expected: string) => boolean;
 }
 
 const reasonFor = (from: string | null, to: string): ReplaceReason => {
@@ -82,7 +75,7 @@ export const createUserStore = (
 ): UserStore => {
   const loaded = loadLocal(storage);
   // Saved data that could not be copied aside is never written over: this session stays in memory.
-  let target = loaded === undefined ? undefined : storage;
+  const target = loaded === undefined ? undefined : storage;
   if (target !== undefined) upgradeBackups(target);
   // The latest record as plain data: store reads can lag behind writes until Solid flushes.
   let record = loaded ?? emptyRecord();
@@ -149,17 +142,6 @@ export const createUserStore = (
     onUpdate: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
-    },
-    saveOverUnreadable: (expected) => {
-      if (
-        storage === undefined ||
-        !saveOverUnreadable(storage, expected, record)
-      )
-        return false;
-      if (target === undefined) upgradeBackups(storage);
-      target = storage;
-      setSaving('saved');
-      return true;
     },
   };
 };

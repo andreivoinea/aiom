@@ -380,17 +380,11 @@ test('a second quarantined copy of a stat shows in its row with its own Clear', 
 const recoverySection = (page: Page) =>
   page.getByRole('main').getByRole('region', { name: 'Recover saved data' });
 
-const RESET_DONE = 'Reset done: the data AIOM could not use is deleted.';
-
-test('stats this version cannot read are downloaded, then reset', async ({
-  page,
-}) => {
+test('stats this version cannot read are downloaded', async ({ page }) => {
   const profile = { schemaVersion: 2, manual: { player_level: 9 } };
   await seedProfile(page, profile);
   const recovery = recoverySection(page);
   await expect(recovery).toContainText('Your saved stats');
-  const reset = recovery.getByRole('button', { name: 'Delete and start over' });
-  await expect(reset).toBeDisabled();
 
   const raw = await page.evaluate(() => localStorage.getItem('aiom.user'));
   const downloading = page.waitForEvent('download');
@@ -403,64 +397,4 @@ test('stats this version cannot read are downloaded, then reset', async ({
     doc: { profile },
     saved: { 'aiom.user': raw },
   });
-
-  await reset.click();
-  await expect(recovery.getByRole('status')).toHaveText(RESET_DONE);
-  await expect(recovery.getByRole('status')).toBeFocused();
-  await expect(importSection(page).getByLabel('Export text')).toBeVisible();
-  await page.reload();
-  await expect(recoverySection(page)).toHaveCount(0);
-  await expect(await statRow(page, 'Player Level')).toContainText(
-    '— (missing)',
-  );
-});
-
-test('a full recovery slot is reset without a copy only once the box is ticked', async ({
-  page,
-}) => {
-  const unreadable = (schemaVersion: number) =>
-    JSON.stringify({
-      schemaVersion,
-      enabledTools: [],
-      profile: null,
-      updatedAt: '2026-11-01T10:00:00.000Z',
-    });
-  await page.goto('/me');
-  await page.evaluate(
-    ({ doc, copy }) => {
-      localStorage.setItem('aiom.user', doc);
-      localStorage.setItem('aiom.user.unreadable', copy);
-    },
-    { doc: unreadable(3), copy: unreadable(2) },
-  );
-  await page.reload();
-  const kept = page
-    .getByRole('main')
-    .getByRole('alert')
-    .filter({ hasText: 'could not back up' });
-  await expect(kept).toBeVisible();
-  const recovery = recoverySection(page);
-  await expect(recovery).toContainText('Data saved in this browser');
-  const reset = recovery.getByRole('button', { name: 'Delete and start over' });
-  await expect(reset).toBeDisabled();
-
-  await recovery.getByLabel('Reset without downloading a copy').check();
-  await reset.click();
-  await expect(recovery.getByRole('status')).toHaveText(RESET_DONE);
-  await expect(kept).toHaveCount(0);
-  expect(
-    await page.evaluate(() => localStorage.getItem('aiom.user.unreadable')),
-  ).toBeNull();
-
-  // This browser saves again: an edit is still there after a reload.
-  const row = await statRow(page, 'Player Level');
-  const input = row.getByLabel('Player Level', { exact: true });
-  await input.fill('250');
-  await input.press('Enter');
-  await expect(row).toContainText('250 (manual)');
-  await page.reload();
-  await expect(await statRow(page, 'Player Level')).toContainText(
-    '250 (manual)',
-  );
-  await expect(recoverySection(page)).toHaveCount(0);
 });
