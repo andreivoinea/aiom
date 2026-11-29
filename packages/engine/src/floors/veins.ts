@@ -21,14 +21,18 @@ export function veinsPerScreen(
 
 /**
  * Chance (0-1) for one ore to become a vein: the average veins per screen spread over the ores on
- * screen, so the screen size does not change the average.
+ * screen, so the screen size does not change the average. Capped at 1: at most every ore on screen
+ * becomes a vein, so above `oresOnScreen` veins per screen the average is no longer reached.
  */
 export function veinChancePerOre(
   averageVeinsPerScreen: number,
   oresOnScreen: number,
 ): number {
+  if (!Number.isFinite(averageVeinsPerScreen) || averageVeinsPerScreen < 0) {
+    throw new RangeError('averageVeinsPerScreen must be finite and >= 0');
+  }
   if (!Number.isInteger(oresOnScreen) || oresOnScreen < 1) {
     throw new RangeError('oresOnScreen must be an integer >= 1');
   }
-  return averageVeinsPerScreen / oresOnScreen;
+  return Math.min(averageVeinsPerScreen / oresOnScreen, 1);
 }

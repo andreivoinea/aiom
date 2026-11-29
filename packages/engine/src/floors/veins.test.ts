@@ -18,4 +18,15 @@ describe('veins per screen', () => {
     expect(() => veinsPerScreen(100, 0)).toThrow(RangeError);
     expect(() => veinChancePerOre(5, 0)).toThrow(RangeError);
   });
+
+  it('caps the chance per ore at 100% and rejects a negative average', () => {
+    // The Veins example's 100x in Stone (rarity 15) with the 2x research: 13.33 veins per screen
+    // over 10 ores would be 133% per ore; every ore becomes a vein at most.
+    const perScreen = veinsPerScreen(100, 15, true);
+    expect(perScreen).toBeCloseTo(13.33, 2);
+    expect(veinChancePerOre(perScreen, 10)).toBe(1);
+    expect(veinChancePerOre(10, 10)).toBe(1);
+    expect(veinChancePerOre(9, 10)).toBe(0.9);
+    expect(() => veinChancePerOre(-1, 10)).toThrow(RangeError);
+  });
 });
