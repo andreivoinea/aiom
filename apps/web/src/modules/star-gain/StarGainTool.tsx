@@ -100,6 +100,12 @@ export function StarGainTool() {
       ? current.missing
       : undefined;
   };
+  const tooLarge = () => {
+    const current = read();
+    return current !== undefined && 'tooLarge' in current
+      ? current.tooLarge
+      : undefined;
+  };
   const [choice, setChoice] = createSignal<StarFollowing>('none');
   const [unlockedFloors, setUnlockedFloors] = createSignal<number>();
   const followName = createUniqueId();
@@ -171,6 +177,19 @@ export function StarGainTool() {
             <div class="space-y-1">
               <p>
                 Set these stats on your <UserPageLink /> first:
+              </p>
+              <ul class="list-disc pl-5 text-sm">
+                <For each={ids()}>{(id) => <li>{label(id)}</li>}</For>
+              </ul>
+            </div>
+          )}
+        </Match>
+        <Match when={tooLarge()}>
+          {(ids) => (
+            <div class="space-y-1">
+              <p>
+                Your stats give more stars than this tool can count. One of
+                these is far too large; check it on your <UserPageLink />:
               </p>
               <ul class="list-disc pl-5 text-sm">
                 <For each={ids()}>{(id) => <li>{label(id)}</li>}</For>
