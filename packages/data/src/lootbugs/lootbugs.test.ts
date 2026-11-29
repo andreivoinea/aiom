@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { StatMenuEntry } from '../schema/stat-menu';
-import { WikiSource } from '../schema/wiki';
+import { StatListing } from '../schema/stat-listing';
+import { WikiSource } from '../schema/source';
 import * as bugs from './lootbugs';
 import * as frogs from './lootfrogs';
 import {
@@ -43,8 +43,8 @@ describe('lootbug and lootfrog data decodes', () => {
     decodes(LootbugConstants, bugs.lootbugConstants);
     decodes(Schema.Array(LootfrogReward), frogs.lootfrogRewards);
     decodes(LootfrogConstants, frogs.lootfrogConstants);
-    decodes(Schema.Array(StatMenuEntry), bugStats.lootbugStatMenus);
-    decodes(Schema.Array(StatMenuEntry), frogStats.lootfrogStatMenus);
+    decodes(Schema.Array(StatListing), bugStats.lootbugStatMenus);
+    decodes(Schema.Array(StatListing), frogStats.lootfrogStatMenus);
   });
 
   it('rejects a reward range that runs backwards', () => {

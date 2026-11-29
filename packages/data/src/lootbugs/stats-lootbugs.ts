@@ -1,5 +1,5 @@
-import type { StatMenuEntry } from '../schema/stat-menu';
-import type { WikiSource } from '../schema/wiki';
+import type { StatListing } from '../schema/stat-listing';
+import type { WikiSource } from '../schema/source';
 
 // Extracted from the {{Stat}} source lists on Stats/Lootbugs (descriptions left out).
 
@@ -244,4 +244,4 @@ export const lootbugStatMenus = [
       },
     ],
   },
-] satisfies readonly StatMenuEntry[];
+] satisfies readonly StatListing[];
