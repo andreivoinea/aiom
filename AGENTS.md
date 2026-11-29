@@ -60,7 +60,6 @@ pnpm e2e         # playwright smoke; builds and serves apps/web itself
 - A formula is a pure function with typed inputs and a unit test that reproduces a value stated on the wiki.
 - Unknown or ambiguous values: leave them out and list them in the PR body. Never invent numbers.
 - Local wiki dump (outside git): `/home/t3agent/aiom-wiki/` — `raw/` (wikitext, `raw/index.json` maps titles to files), `inventory.md|json` (every table/formula), `player-stats.md` (export format), `work-packages.md`. Read it; never copy files or prose into the repo.
-- Wiki-derived bulk tables stay on local branches (not pushed) until the owner settles licensing. Code, formulas as functions, and a few wiki-stated test values are fine to push.
 
 ## Commits: Conventional Commits 1.0.0
 
