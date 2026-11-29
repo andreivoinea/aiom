@@ -86,22 +86,49 @@ describe('unusedManual', () => {
       }),
     );
     expect(Object.fromEntries(unusedManual(view))).toEqual({
-      player_level: {
-        saved: '0',
-        reason: 'Expected at least 1, got 0',
-        field: 'manual',
-      },
-      obelisk_level: {
-        saved: '"abc"',
-        reason: 'Expected number, got "abc"',
-        field: 'manual',
-      },
-      pickaxe_damage: {
-        saved: '{"a":1}',
-        reason: 'Kept as JSON text and not used: {"a":1}',
-        field: 'quarantinedManual',
-      },
+      player_level: [
+        {
+          saved: '0',
+          reason: 'Expected at least 1, got 0',
+          field: 'manual',
+          key: 'player_level',
+        },
+      ],
+      obelisk_level: [
+        {
+          saved: '"abc"',
+          reason: 'Expected number, got "abc"',
+          field: 'manual',
+          key: 'obelisk_level',
+        },
+      ],
+      pickaxe_damage: [
+        {
+          saved: '{"a":1}',
+          reason: 'Kept as JSON text and not used: {"a":1}',
+          field: 'quarantinedManual',
+          key: 'pickaxe_damage',
+        },
+      ],
     });
+  });
+
+  it('lists every unused value of a stat under its id, with the key that holds it', () => {
+    const view = readProfile(
+      profileWith({
+        manual: { player_level: 0 },
+        quarantinedManual: { player_level: '[7]', 'player_level~2': '[8]' },
+      }),
+    );
+    expect(
+      unusedManual(view)
+        .get('player_level')
+        ?.map(({ field, key }) => `${field}.${key}`),
+    ).toEqual([
+      'manual.player_level',
+      'quarantinedManual.player_level',
+      'quarantinedManual.player_level~2',
+    ]);
   });
 
   it('lists nothing for an empty or invalid profile', () => {
@@ -131,7 +158,7 @@ describe('clearManual', () => {
     );
     const view = readProfile(doc.profile);
     const unused = unusedManual(view).get('player_level');
-    expect(unused?.field).toBe('quarantinedManual');
+    expect(unused?.map(({ field }) => field)).toEqual(['quarantinedManual']);
     const kept = Result.getOrThrow(
       editProfile(doc, clearManual('player_level', 'quarantinedManual'), now),
     );

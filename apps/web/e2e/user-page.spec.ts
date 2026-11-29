@@ -354,3 +354,24 @@ test('Clear pressed while a draft is pending clears the stat with no conflict', 
   await expect(row).toContainText('— (missing)');
   await expect(row.getByRole('alert')).toHaveCount(0);
 });
+
+test('a second quarantined copy of a stat shows in its row with its own Clear', async ({
+  page,
+}) => {
+  await seedProfile(page, {
+    ...rejectedProfile,
+    manual: {},
+    quarantinedManual: { player_level: '[7]', 'player_level~2': '[8]' },
+  });
+  const row = await statRow(page, 'Player Level');
+  await expect(row).toContainText('Your manual value [7] is not used');
+  const copy = row
+    .locator('p')
+    .filter({ hasText: 'Your manual value [8] is not used' });
+  await copy.getByRole('button', { name: 'Clear manual Player Level' }).click();
+  await expect(copy).toHaveCount(0);
+  await page.reload();
+  const reloaded = await statRow(page, 'Player Level');
+  await expect(reloaded).toContainText('Your manual value [7] is not used');
+  await expect(reloaded).not.toContainText('[8]');
+});

@@ -4,7 +4,6 @@ import {
   type StatDefinition,
   statDefinitions,
   type StatValue,
-  type StoredStatField,
 } from '@aiom/engine';
 import {
   createMemo,
@@ -67,8 +66,8 @@ const byCategory = statCategories
 function StatRow(props: {
   readonly definition: StatDefinition;
   readonly stat: EffectiveStat;
-  /** A saved manual value the engine rejects. */
-  readonly unused: UnusedManual | undefined;
+  /** Saved manual values of this stat the engine rejects. */
+  readonly unused: readonly UnusedManual[];
   readonly hidden: boolean;
 }) {
   const user = useContext(UserContext);
@@ -100,28 +99,26 @@ function StatRow(props: {
   const stored = () =>
     props.stat.source === 'manual' ? inputText(props.stat.value) : '';
   const source = () =>
-    props.stat.source === 'missing' && props.unused !== undefined
+    props.stat.source === 'missing' && props.unused.length > 0
       ? 'invalid'
       : props.stat.source;
-  /** A saved manual value that is not used, and why. */
-  const notUsed = () => {
-    if (props.stat.source === 'export' && props.stat.shadowed !== undefined)
-      return {
-        value: formatStat(props.stat.shadowed),
-        why: 'the export has this stat',
-        field: 'manual' as const,
-      };
-    return props.unused === undefined
-      ? undefined
-      : {
-          value: props.unused.saved,
-          why: props.unused.reason,
-          field: props.unused.field,
-        };
-  };
+  /** Saved manual values that are not used, and why. */
+  const notUsed = (): readonly UnusedManual[] =>
+    props.stat.source === 'export' && props.stat.shadowed !== undefined
+      ? [
+          {
+            saved: formatStat(props.stat.shadowed),
+            reason: 'the export has this stat',
+            field: 'manual',
+            key: props.definition.id,
+          },
+          ...props.unused,
+        ]
+      : props.unused;
+  const noteIdAt = (index: number) => `${noteId}-${String(index)}`;
   const describedBy = () => {
     const ids = [
-      ...(notUsed() === undefined ? [] : [noteId]),
+      ...notUsed().map((_, index) => noteIdAt(index)),
       ...(error() === undefined ? [] : [errorId]),
     ];
     return ids.length === 0 ? undefined : ids.join(' ');
@@ -170,10 +167,10 @@ function StatRow(props: {
     field?.focus();
   };
   /** Clears the unused value a note names. */
-  const clear = (entry: StoredStatField) => {
+  const clear = ({ key, field: saved }: UnusedManual) => {
     // Clearing never adds the stat to the export, so the row keeps or lacks its input.
     const next = props.stat.source === 'export' ? row : field;
-    edit(updateProfile(user, clearManual(props.definition.id, entry)));
+    edit(updateProfile(user, clearManual(key, saved)));
     // The clicked button goes away: keep focus in this row.
     next?.focus();
   };
@@ -271,25 +268,26 @@ function StatRow(props: {
           </Show>
         </div>
       </Show>
-      <Show when={notUsed()}>
-        {(saved) => (
+      <For each={notUsed()}>
+        {(unused, index) => (
           <p class="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-            <span id={noteId} class="wrap-anywhere">
-              Your manual value {saved().value} is not used: {saved().why}.
+            <span id={noteIdAt(index())} class="wrap-anywhere">
+              Your manual value {unused.saved} is not used: {unused.reason}.
             </span>
             <button
               type="button"
               class={clearButton}
               aria-label={`Clear manual ${props.definition.label}`}
+              aria-describedby={noteIdAt(index())}
               onClick={() => {
-                clear(saved().field);
+                clear(unused);
               }}
             >
               Clear
             </button>
           </p>
         )}
-      </Show>
+      </For>
       <Show when={conflict()}>
         {(mine) => (
           <div
@@ -431,7 +429,7 @@ export function ManualStatsSection() {
                           stat={
                             effective()[definition.id] ?? { source: 'missing' }
                           }
-                          unused={unused().get(definition.id)}
+                          unused={unused().get(definition.id) ?? []}
                           hidden={!shown().has(definition)}
                         />
                       )}

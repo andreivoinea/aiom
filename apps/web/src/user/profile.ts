@@ -51,31 +51,31 @@ export interface UnusedManual {
   readonly saved: string;
   /** Why it is not used: the engine's messages. */
   readonly reason: string;
-  /** Where it is saved: pass it to `clearManual` to remove only this value. */
+  /** Where it is saved, and under which key: pass both to `clearManual` to remove only it. */
   readonly field: StoredStatField;
+  /** The stat id, or `<id>~<n>` for another quarantined text of that stat (`decodeProfile`). */
+  readonly key: string;
 }
 
 /** Saved manual values the engine does not use, by stat id. `clearManual` removes them. */
 export const unusedManual = (
   view: ProfileView,
-): ReadonlyMap<string, UnusedManual> => {
-  const unused = new Map<string, UnusedManual>();
+): ReadonlyMap<string, readonly UnusedManual[]> => {
+  const unused = new Map<string, readonly UnusedManual[]>();
   if (view.kind !== 'loaded') return unused;
   const { stored, issues } = view.loaded;
   const reasons = Map.groupBy(issues, ({ path }) => path);
-  const add = (id: string, saved: string, field: StoredStatField) => {
-    const found = reasons.get(`${field}.${id}`);
-    if (found === undefined || unused.has(id)) return;
-    unused.set(id, {
-      saved,
-      reason: found.map(({ message }) => message).join('; '),
-      field,
-    });
+  const add = (key: string, saved: string, field: StoredStatField) => {
+    const found = reasons.get(`${field}.${key}`);
+    if (found === undefined) return;
+    const id = key.replace(/~\d+$/u, '');
+    const reason = found.map(({ message }) => message).join('; ');
+    unused.set(id, [...(unused.get(id) ?? []), { saved, reason, field, key }]);
   };
-  for (const [id, value] of Object.entries(stored.manual))
-    add(id, JSON.stringify(value), 'manual');
-  for (const [id, text] of Object.entries(stored.quarantinedManual ?? {}))
-    add(id, text, 'quarantinedManual');
+  for (const [key, value] of Object.entries(stored.manual))
+    add(key, JSON.stringify(value), 'manual');
+  for (const [key, text] of Object.entries(stored.quarantinedManual ?? {}))
+    add(key, text, 'quarantinedManual');
   return unused;
 };
 
@@ -148,12 +148,12 @@ export const setManual =
 
 /**
  * Removes one stored value of a stat: by default its manual value (valid, shadowed or invalid),
- * or its quarantined text. The other one stays.
+ * or its quarantined text. The other one stays. `key`: the stat id, or an `UnusedManual`'s key.
  */
 export const clearManual =
-  (id: string, field: StoredStatField = 'manual'): ProfileEdit =>
+  (key: string, field: StoredStatField = 'manual'): ProfileEdit =>
   (profile, now) =>
-    Result.succeed(clearStoredValue(profile, field, id, now));
+    Result.succeed(clearStoredValue(profile, field, key, now));
 
 export const MANUAL_CHANGED = 'changed elsewhere while you edited it';
 
