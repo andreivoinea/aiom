@@ -39,3 +39,4 @@ export * from './items';
 export * from './chests';
 export * from './events';
 export * from './store';
+export * from './archaeology';

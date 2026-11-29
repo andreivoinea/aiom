@@ -65,3 +65,4 @@ export * from './lootbugs/lootbugs';
 export * from './items/items';
 export * from './events/events';
 export * from './store/store';
+export * from './archaeology/archaeology';
