@@ -222,6 +222,24 @@ describe('starGainFits', () => {
     expect(starGainFits({ ...base, starSpawnRate: 1e307 })).toBe(false);
     expect(() => estimate({ gameSpeed: 1e308 })).toThrow(RangeError);
   });
+
+  it('gives every rate of stats that fit a goal time, in every following mode', () => {
+    // 5,000 clears an hour pass the largest number past 3.6e304x game speed. Just below, 2e306
+    // stars spawn an hour, and the offline counts must fit too, wherever the spawned ones do.
+    for (const gameSpeed of [1e303, 1e304, 2e304, 3e304, 4e304]) {
+      for (const autoCatchChance of [1, 50, 100]) {
+        const stats = { ...base, gameSpeed, autoCatchChance };
+        if (!starGainFits(stats)) continue;
+        for (const following of ['wish', 'follow', 'none'] as const) {
+          const gain = starGainEstimate({ ...stats, following });
+          for (const rates of [gain.spawned, gain.online, gain.offline]) {
+            expect(hoursToGoal(5000, rates.stars)).toBeGreaterThan(0);
+            expect(hoursToGoal(5000, rates.superStars)).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
+  });
 });
 
 describe('hoursToGoal', () => {

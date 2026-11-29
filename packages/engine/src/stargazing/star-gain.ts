@@ -191,15 +191,31 @@ function spawns(stats: StarGainStats) {
   };
 }
 
-const fits = ({ stars, superStars }: StarRates) =>
-  Number.isFinite(stars) && Number.isFinite(superStars);
+const followings: readonly StarFollowing[] = ['wish', 'follow', 'none'];
+
+/**
+ * Whether the counts an estimate returns are finite: the spawned ones, and the offline ones in
+ * every following mode, which can pass the largest number on the way. Online counts are at most
+ * the spawned ones, and offline ones for fewer than 5 unlocked floors at most those for 5.
+ */
+const fits = (stats: StarGainStats, spawned: StarRates) =>
+  [spawned.stars, spawned.superStars].every(
+    (count) =>
+      Number.isFinite(count) &&
+      followings.every((following) =>
+        Number.isFinite(
+          offlineStarGain(count, stats.autoCatchChance, following),
+        ),
+      ),
+  );
 
 /**
  * Whether `starGainEstimate` can count the gain of these stats: false when the rates are so large
- * that the counts per hour pass the largest number, e.g. a Game Speed Multiplier of 1e308.
+ * that a count per hour, spawned or offline, passes the largest number, e.g. a Game Speed
+ * Multiplier of 1e308.
  */
 export function starGainFits(stats: StarGainStats): boolean {
-  return fits(spawns(stats).spawned);
+  return fits(stats, spawns(stats).spawned);
 }
 
 /**
@@ -224,7 +240,7 @@ export function starGainFits(stats: StarGainStats): boolean {
 export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
   const steps = spawns(inputs);
   const { spawnChance, superSpawnChance, spawned } = steps;
-  if (!fits(spawned)) {
+  if (!fits(inputs, spawned)) {
     throw new RangeError(
       'The star gain is too large to count; check starGainFits first',
     );

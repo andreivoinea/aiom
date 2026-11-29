@@ -121,6 +121,22 @@ describe('readStarGainInputs', () => {
     });
   });
 
+  it('says which rates to check when only the offline gain is too large to count', () => {
+    // The owner's rates at 1e304x game speed spawn 1.72e307 stars an hour, too many to count
+    // offline.
+    const profile = withManual(
+      imported({ ...ownerExport.stats, game_speed_multi: 1e304 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toEqual({
+      tooLarge: [
+        'game_speed_multi',
+        'star_spawn_rate',
+        'super_star_spawn_multi',
+      ],
+    });
+  });
+
   it('reads a stat at 0 as 0, not as missing', () => {
     const profile = withManual(
       imported({ ...ownerExport.stats, star_triple_spawn_chance: 0 }),
