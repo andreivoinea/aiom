@@ -218,7 +218,14 @@ export function Privacy() {
             Cloud Data Processing Addendum
           </a>
           , part of the Google Cloud terms that cover Cloud Firestore and
-          Firebase Authentication.
+          Firebase Authentication. Firebase Hosting is covered by the{' '}
+          <a
+            href="https://firebase.google.com/terms/data-processing-terms"
+            class="text-link"
+          >
+            Firebase Data Processing and Security Terms
+          </a>
+          .
         </p>
         <p>
           Google handles its own service data, such as Firebase Hosting's
