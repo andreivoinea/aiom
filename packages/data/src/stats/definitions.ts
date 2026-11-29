@@ -29,11 +29,15 @@ export const statCategories = [
 
 export type StatCategory = (typeof statCategories)[number];
 export type StatKind = 'number' | 'integer' | 'boolean';
-/** `export`: read from the stats export. `manual`: shown in-game but missing from the export. */
+/**
+ * Where the v2.2.20 export has the stat: `export` (it has the key) or `manual` (entered by hand).
+ * Per import, an export that has the key supplies the value either way; a manual value is used
+ * only when it does not.
+ */
 export type StatSource = 'export' | 'manual';
 
 export interface StatDefinition {
-  /** Stable lowercase snake_case id; equals the export key for export stats. */
+  /** Stable lowercase snake_case id; an export key equal to it supplies this stat. */
   readonly id: string;
   readonly label: string;
   readonly category: StatCategory;

@@ -12,15 +12,18 @@ export {
 export type { Issue } from './profile/issues';
 export {
   applyImport,
+  clearManualStat,
   decodeProfile,
+  type EffectiveStat,
+  effectiveStats,
   emptyProfile,
   loadProfile,
   type LoadedProfile,
   ManualStatError,
-  ManualValue,
   Profile,
   ProfileDecodeError,
   setManualStat,
+  StatValue,
   StoredExport,
 } from './profile/profile';
 // Re-exported so the web app reads the registry next to the profile API.

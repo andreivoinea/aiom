@@ -1,11 +1,11 @@
-import {
-  exportStatDefinitions,
-  manualStatDefinitions,
-  statDefinitions,
-  type StatDefinition,
-} from '@aiom/data';
+import { statDefinitions, type StatDefinition } from '@aiom/data';
 import { Effect, Result, Schema } from 'effect';
-import { readExport, type ExportParseError, type ParsedExport } from './export';
+import {
+  readExport,
+  type ExportParseError,
+  type ExportStats,
+  type ParsedExport,
+} from './export';
 import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
 
 /** A UTC timestamp as produced by `Date.prototype.toISOString`. */
@@ -15,8 +15,9 @@ const IsoTimestamp = Schema.String.check(
   }),
 );
 
-export const ManualValue = Schema.Union([Schema.Finite, Schema.Boolean]);
-export type ManualValue = typeof ManualValue.Type;
+/** The value of a (non-array) stat. */
+export const StatValue = Schema.Union([Schema.Finite, Schema.Boolean]);
+export type StatValue = typeof StatValue.Type;
 
 /** The stored export: the pasted text. Everything else about it is derived on load. */
 export const StoredExport = Schema.Struct({
@@ -34,7 +35,7 @@ export const Profile = Schema.Struct({
   schemaVersion: Schema.Literal(1),
   export: Schema.optionalKey(StoredExport),
   /** Manual stat values by stat id. Ids unknown to this version are kept. */
-  manual: Schema.Record(Schema.String, ManualValue),
+  manual: Schema.Record(Schema.String, StatValue),
   updatedAt: IsoTimestamp,
 });
 export type Profile = typeof Profile.Type;
@@ -79,8 +80,19 @@ export const applyImport = (
   updatedAt: now.toISOString(),
 });
 
-const manualById = new Map(manualStatDefinitions.map((d) => [d.id, d]));
-const exportIds = new Set(exportStatDefinitions.map((d) => d.id));
+const definitionById = new Map(statDefinitions.map((d) => [d.id, d]));
+
+/** The export's value for a stat, if it has a usable one. */
+const exportedValue = (
+  stats: ExportStats | undefined,
+  id: string,
+): StatValue | undefined => {
+  const byId: Readonly<Record<string, unknown>> = stats ?? {};
+  const value = Object.hasOwn(byId, id) ? byId[id] : undefined;
+  return typeof value === 'number' || typeof value === 'boolean'
+    ? value
+    : undefined;
+};
 
 const numberValue = ({ kind, min, max }: StatDefinition) =>
   Schema.Finite.check(
@@ -98,23 +110,28 @@ const numberValue = ({ kind, min, max }: StatDefinition) =>
 const checkValue = (
   definition: StatDefinition,
   value: unknown,
-): Result.Result<ManualValue, Schema.SchemaError> =>
+): Result.Result<StatValue, Schema.SchemaError> =>
   definition.kind === 'boolean'
     ? Schema.decodeUnknownResult(Schema.Boolean)(value, decodeOptions)
     : Schema.decodeUnknownResult(numberValue(definition))(value, decodeOptions);
 
-/** Sets a `source: 'manual'` stat after checking its kind and range. */
+/**
+ * Sets a stat by hand after checking its kind and range. Allowed for every known stat that the
+ * stored export has no usable value for (older game versions lack newer keys).
+ */
 export const setManualStat = (
   profile: Profile,
   id: string,
-  value: ManualValue,
+  value: StatValue,
   now: Date,
 ): Effect.Effect<Profile, ManualStatError> => {
-  const definition = manualById.get(id);
+  const definition = definitionById.get(id);
   if (definition === undefined) {
-    const message = exportIds.has(id)
-      ? `"${id}" comes from the stats export; import a new export to change it.`
-      : `Unknown manual stat "${id}".`;
+    const message = `Unknown manual stat "${id}".`;
+    return Effect.fail(new ManualStatError({ statId: id, message }));
+  }
+  if (exportedValue(loadProfile(profile).export?.stats, id) !== undefined) {
+    const message = `"${id}" comes from the stats export; import a new export to change it.`;
     return Effect.fail(new ManualStatError({ statId: id, message }));
   }
   return Effect.fromResult(checkValue(definition, value)).pipe(
@@ -135,6 +152,22 @@ export const setManualStat = (
   );
 };
 
+/** Removes a stored manual value, including shadowed, invalid and unknown ones. */
+export const clearManualStat = (
+  profile: Profile,
+  id: string,
+  now: Date,
+): Profile =>
+  Object.hasOwn(profile.manual, id)
+    ? {
+        ...profile,
+        manual: Object.fromEntries(
+          Object.entries(profile.manual).filter(([key]) => key !== id),
+        ),
+        updatedAt: now.toISOString(),
+      }
+    : profile;
+
 const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
   issues.length === 0
     ? [{ path: 'export.text', message }]
@@ -143,21 +176,26 @@ const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
         message: issue.message,
       }));
 
-const definitionById = new Map(statDefinitions.map((d) => [d.id, d]));
-
-/** `manual.<id>` issues for stored values of known stats that fail their check. */
-const manualIssues = (manual: Profile['manual']): Issue[] =>
-  Object.entries(manual).flatMap(([id, value]) => {
+/**
+ * Splits stored manual values of known stats into valid ones and `manual.<id>` issues. Unknown
+ * ids are kept in storage but not checked or used.
+ */
+const checkManual = (manual: Profile['manual']) => {
+  const valid = new Map<string, StatValue>();
+  const issues: Issue[] = [];
+  for (const [id, value] of Object.entries(manual)) {
     const definition = definitionById.get(id);
-    if (definition === undefined) return []; // unknown ids are kept, not checked
+    if (definition === undefined) continue;
     const checked = checkValue(definition, value);
-    return Result.isSuccess(checked)
-      ? []
-      : toIssues(checked.failure).map(({ message }) => ({
-          path: `manual.${id}`,
-          message,
-        }));
-  });
+    if (Result.isSuccess(checked)) valid.set(id, checked.success);
+    else {
+      for (const { message } of toIssues(checked.failure)) {
+        issues.push({ path: `manual.${id}`, message });
+      }
+    }
+  }
+  return { valid, issues };
+};
 
 /** Derives the view of a stored profile with this version's registry. */
 export const loadProfile = (stored: Profile): LoadedProfile => {
@@ -174,7 +212,7 @@ export const loadProfile = (stored: Profile): LoadedProfile => {
       ...(parsed !== undefined && Result.isFailure(parsed)
         ? exportIssues(parsed.failure)
         : []),
-      ...manualIssues(stored.manual),
+      ...checkManual(stored.manual).issues,
     ],
   };
 };
@@ -195,3 +233,39 @@ export const decodeProfile = (
     }),
     Effect.map(loadProfile),
   );
+
+/** Where a stat's effective value comes from, for one profile. */
+export type EffectiveStat =
+  | {
+      readonly source: 'export';
+      readonly value: StatValue;
+      /** A valid manual value the export now hides; the UI can offer to clear it. */
+      readonly shadowed?: StatValue;
+    }
+  | { readonly source: 'manual'; readonly value: StatValue }
+  | { readonly source: 'missing' };
+
+/**
+ * The effective value of every known stat, by id: the stored export's value when it has a usable
+ * one, otherwise the valid manual value, otherwise missing. Array fields are not stats; read
+ * them from `loaded.export?.stats`.
+ */
+export const effectiveStats = (
+  loaded: LoadedProfile,
+): Readonly<Record<string, EffectiveStat>> => {
+  const manual = checkManual(loaded.stored.manual).valid;
+  return Object.fromEntries(
+    statDefinitions.map(({ id }): [string, EffectiveStat] => {
+      const exported = exportedValue(loaded.export?.stats, id);
+      const entered = manual.get(id);
+      if (exported !== undefined) {
+        const shadowed = entered === undefined ? {} : { shadowed: entered };
+        return [id, { source: 'export', value: exported, ...shadowed }];
+      }
+      if (entered !== undefined) {
+        return [id, { source: 'manual', value: entered }];
+      }
+      return [id, { source: 'missing' }];
+    }),
+  );
+};

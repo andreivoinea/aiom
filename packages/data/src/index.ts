@@ -9,3 +9,4 @@ export {
   type StatSource,
 } from './stats/definitions';
 export { exportArrayLengths, exportStatTable } from './stats/export-stats';
+export { manualStatTable } from './stats/manual-stats';

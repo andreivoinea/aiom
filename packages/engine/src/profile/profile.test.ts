@@ -1,9 +1,12 @@
+import { statDefinitions } from '@aiom/data';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { parseExport } from './export';
 import {
   applyImport,
+  clearManualStat,
   decodeProfile,
+  effectiveStats,
   emptyProfile,
   loadProfile,
   type Profile,
@@ -72,12 +75,27 @@ describe('setManualStat', () => {
     expect(profile.updatedAt).toBe('2026-11-02T10:00:00.000Z');
   });
 
-  it('rejects unknown ids and export stats', () => {
+  it('rejects unknown ids and stats the stored export has', () => {
     expect(setError('no_such_stat', 1).message).toBe(
       'Unknown manual stat "no_such_stat".',
     );
-    expect(setError('obelisk_level', 70).message).toMatch(
-      /comes from the stats export/,
+    const imported = applyImport(
+      emptyProfile(t0),
+      exportData({ obelisk_level: 71 }),
+      t0,
+    );
+    const error = Effect.runSync(
+      Effect.flip(setManualStat(imported, 'obelisk_level', 70, t1)),
+    );
+    expect(error.message).toMatch(/comes from the stats export/);
+  });
+
+  it('accepts export stats the stored export lacks (older game versions)', () => {
+    const imported = applyImport(emptyProfile(t0), exportData({}), t0);
+    const profile = set(imported, 'is_drone_chain_equipped', true);
+    expect(profile.manual).toEqual({ is_drone_chain_equipped: true });
+    expect(setError('is_drone_chain_equipped', 1).message).toBe(
+      'Chain Drone Equipped: Expected boolean, got 1',
     );
   });
 
@@ -100,6 +118,65 @@ describe('setManualStat', () => {
     expect(setError('fishing_rod_multi', Number.NaN).statId).toBe(
       'fishing_rod_multi',
     );
+  });
+});
+
+describe('clearManualStat', () => {
+  it('removes a stored value and leaves a profile without it as is', () => {
+    const profile = set(emptyProfile(t0), 'player_level', 120);
+    const cleared = clearManualStat(profile, 'player_level', t2);
+    expect(cleared.manual).toEqual({});
+    expect(cleared.updatedAt).toBe('2026-11-03T10:00:00.000Z');
+    expect(clearManualStat(cleared, 'player_level', t2)).toBe(cleared);
+  });
+});
+
+describe('effectiveStats', () => {
+  it('takes the export value, else the valid manual value, else missing', () => {
+    let profile = applyImport(
+      emptyProfile(t0),
+      exportData({ obelisk_level: 71, bomb_damage: 'x' }),
+      t0,
+    );
+    profile = set(profile, 'is_drone_chain_equipped', true);
+    profile = set(profile, 'bomb_damage', 5);
+    profile = { ...profile, manual: { ...profile.manual, player_level: 0 } };
+    const stats = effectiveStats(loadProfile(profile));
+    expect(stats.obelisk_level).toEqual({ source: 'export', value: 71 });
+    expect(stats.is_drone_chain_equipped).toEqual({
+      source: 'manual',
+      value: true,
+    });
+    // The export's bomb_damage is unusable, so the manual value applies.
+    expect(stats.bomb_damage).toEqual({ source: 'manual', value: 5 });
+    // player_level 0 fails its check (min 1), so it is not used.
+    expect(stats.player_level).toEqual({ source: 'missing' });
+    expect(Object.keys(stats)).toHaveLength(statDefinitions.length);
+  });
+
+  it('lets a newer export win and reports the manual value it hides', () => {
+    let profile = applyImport(emptyProfile(t0), exportData({}), t0);
+    profile = set(profile, 'is_drone_chain_equipped', true);
+    profile = set(profile, 'mana_regen_per_minute', 4);
+    const newer = exportData({
+      is_drone_chain_equipped: false,
+      mana_regen_per_minute: 6,
+    });
+    profile = applyImport(profile, newer, t2);
+    const loaded = loadProfile(profile);
+    expect(loaded.export?.unknownKeys).toEqual([]);
+    expect(effectiveStats(loaded)).toMatchObject({
+      is_drone_chain_equipped: {
+        source: 'export',
+        value: false,
+        shadowed: true,
+      },
+      mana_regen_per_minute: { source: 'export', value: 6, shadowed: 4 },
+    });
+    expect(profile.manual).toEqual({
+      is_drone_chain_equipped: true,
+      mana_regen_per_minute: 4,
+    });
   });
 });
 

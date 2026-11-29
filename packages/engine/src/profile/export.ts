@@ -1,21 +1,21 @@
 import {
   exportArrayLengths,
-  exportStatDefinitions,
+  statDefinitions,
   type exportStatTable,
+  type manualStatTable,
 } from '@aiom/data';
 import { Effect, Predicate, Result, Schema } from 'effect';
 import { decodeOptions, describeIssues, Issue, toIssues } from './issues';
 
-type Table = typeof exportStatTable;
-type ScalarKey = { [C in keyof Table]: keyof Table[C] }[keyof Table];
-type EntryOf<K> = {
-  [C in keyof Table]: K extends keyof Table[C] ? Table[C][K] : never;
-}[keyof Table];
+type Keys<T> = { [C in keyof T]: keyof T[C] }[keyof T];
+type EntryOf<T, K> = {
+  [C in keyof T]: K extends keyof T[C] ? T[C][K] : never;
+}[keyof T];
 type ScalarSchema<E> = E extends readonly [string, { kind: 'boolean' }]
   ? Schema.Boolean
   : Schema.Finite;
-type ScalarFields = {
-  readonly [K in ScalarKey]: Schema.optionalKey<ScalarSchema<EntryOf<K>>>;
+type ScalarFields<T> = {
+  readonly [K in Keys<T>]: Schema.optionalKey<ScalarSchema<EntryOf<T, K>>>;
 };
 type ArrayFields = {
   readonly [K in keyof typeof exportArrayLengths]: Schema.optionalKey<
@@ -24,12 +24,14 @@ type ArrayFields = {
 };
 
 // Object.fromEntries loses the literal keys; the types above restore them from the same tables.
+// Manual stats are matched too: a newer export that has one of their ids supplies the value.
 const scalarFields = Object.fromEntries(
-  exportStatDefinitions.map(({ id, kind }) => [
+  statDefinitions.map(({ id, kind }) => [
     id,
     Schema.optionalKey(kind === 'boolean' ? Schema.Boolean : Schema.Finite),
   ]),
-) as ScalarFields;
+) as ScalarFields<typeof exportStatTable> &
+  ScalarFields<typeof manualStatTable>;
 const arrayFields = Object.fromEntries(
   Object.keys(exportArrayLengths).map((key) => [
     key,
@@ -38,8 +40,8 @@ const arrayFields = Object.fromEntries(
 ) as ArrayFields;
 
 /**
- * Known `stats` of an export, typed. Every key is optional: older or newer game versions may lack
- * some.
+ * Known `stats` of an export (every registry stat plus the array fields), typed. Every key is
+ * optional: older or newer game versions may lack some.
  */
 export const ExportStats = Schema.Struct({ ...scalarFields, ...arrayFields });
 export type ExportStats = typeof ExportStats.Type;
