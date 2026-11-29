@@ -91,8 +91,10 @@ export function Privacy() {
           You sign in with Google through Firebase Authentication. It keeps your
           user ID, email address, display name, profile photo URL, your Google
           account ID, and when you created the account and last signed in. AIOM
-          shows your name and photo and doesn't use your email address. Your
-          photo loads from Google's servers.
+          shows your name and photo, and its own code never reads your email
+          address. AIOM uses the address only to check that a request you email
+          comes from your account, and to answer it. Your photo loads from
+          Google's servers.
         </p>
         <p>
           To sign you in, Firebase also loads a script from Google
@@ -161,13 +163,14 @@ export function Privacy() {
         <p>
           Signing out first tries to send any change still waiting to be saved,
           but doesn't wait for it. A change that doesn't get through stays in
-          this browser. It is sent the next time you sign in here with the same
-          account. If that account has a newer change by then, or you sign in
-          with another account, it is kept as one of the backups above instead.
-          AIOM shows you as signed out only after Firebase has removed your
-          sign-in session from this browser. If that fails, AIOM says so and you
-          can try again. Your tools, stats and backups stay in this browser. To
-          remove them, clear this site's data in your browser settings.
+          this browser, unless AIOM could not save it there. It is usually sent
+          the next time you sign in here with the same account. If that account
+          has a newer change by then, or you sign in with another account, it is
+          usually kept as one of the backups above instead. AIOM shows you as
+          signed out only after Firebase has removed your sign-in session from
+          this browser. If that fails, AIOM says so and you can try again. Your
+          tools, stats and backups stay in this browser. To remove them, clear
+          this site's data in your browser settings.
         </p>
       </Part>
 
@@ -261,8 +264,11 @@ export function Privacy() {
         <p>
           Google LLC is certified under the EU-U.S. Data Privacy Framework and
           its Swiss and UK counterparts, which Google relies on for transfers to
-          the United States. Where no such framework can be used, Google's data
-          processing terms apply standard contractual clauses. See{' '}
+          the United States. For the data Google processes for AIOM, Google's
+          data processing terms apply standard contractual clauses where it goes
+          to a country that European data protection law doesn't recognize as
+          adequate and no such framework or other transfer solution can be used.
+          See{' '}
           <a
             href="https://firebase.google.com/support/privacy"
             class="text-link"
