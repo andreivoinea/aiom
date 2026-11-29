@@ -277,7 +277,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   bar_upgrade_cost_reduction: [
     'Bar Upgrade Cost Reduction',
-    'percent',
+    'multiplier',
     'Bar Cost Reduction',
     'Bar Upgrade Costs',
   ],
@@ -1686,7 +1686,8 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
 
 /**
  * Per-entity labels: `<entity> <suffix>` (Copper Ore Gain, a card's bonus to its own entity), or,
- * `unnamed`, the suffix alone on a card for its own entity (a bomb card's Bomb Recharge Bonus Chance).
+ * `unnamed`, the suffix alone on a card of that category for its own entity (a bomb card's Bomb
+ * Recharge Bonus Chance).
  */
 export const statKeyFamilies: readonly StatKeyFamily[] = [
   {
@@ -1694,35 +1695,35 @@ export const statKeyFamilies: readonly StatKeyFamily[] = [
     suffix: 'Bomb Recharge Bonus Chance',
     format: 'chance',
     scope: 'cards',
-    unnamed: true,
+    unnamed: 'bomb',
   },
   {
     key: 'bomb_recharge_bonus_count',
     suffix: 'Bomb Recharge Bonus Count',
     format: 'flat',
     scope: 'cards',
-    unnamed: true,
+    unnamed: 'bomb',
   },
   {
     key: 'archaeology_block_health',
     suffix: 'Health',
     format: 'percent',
     scope: 'cards',
-    unnamed: true,
+    unnamed: 'arch',
   },
   {
     key: 'archaeology_block_exp',
     suffix: 'Exp',
     format: 'percent',
     scope: 'cards',
-    unnamed: true,
+    unnamed: 'arch',
   },
   {
     key: 'archaeology_block_loot',
     suffix: 'Loot',
     format: 'percent',
     scope: 'cards',
-    unnamed: true,
+    unnamed: 'arch',
   },
   { key: 'ore_gain', suffix: 'Ore Gain', format: 'multiplier', scope: 'cards' },
   { key: 'bar_gain', suffix: 'Bar Gain', format: 'multiplier', scope: 'cards' },
