@@ -60,7 +60,7 @@ export function RecoverySection() {
     setMessage(
       file.complete
         ? `Your browser is saving ${file.name}. Check that it is in your downloads.`
-        : `Your browser is saving ${file.name}, but without the data this tab uses: AIOM could not write it. Check that the file is in your downloads. If you need changes this tab could not save, stop here: do not clear this site's data.`,
+        : `Your browser is saving ${file.name}, but without the data this tab uses: AIOM could not write it. Check that the file is in your downloads. If you need changes this tab could not save, stop here: do not reload, close AIOM's tabs or clear this site's data.`,
     );
   };
   return (
