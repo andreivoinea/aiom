@@ -235,6 +235,18 @@ export function ManualStatsSection() {
   const stats = createMemo(() => statsOf(view()));
   const unused = createMemo(() => unusedManual(view()));
   const [query, setQuery] = createSignal('');
+  // Groups the user opened. A filter opens every group, only while it is active.
+  const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set());
+  const isOpen = (category: string) =>
+    query().trim() !== '' || opened().has(category);
+  const toggled = (category: string, open: boolean) => {
+    // The page's own toggles match isOpen(); any other one is the user's.
+    if (open === isOpen(category)) return;
+    const next = new Set(opened());
+    if (open) next.add(category);
+    else next.delete(category);
+    setOpened(next);
+  };
   // Rows are filtered by hiding them, so their inputs and the open categories stay as they are.
   const shown = createMemo(() => {
     const words = query().trim();
@@ -273,7 +285,10 @@ export function ManualStatsSection() {
             <For each={byCategory}>
               {(group) => (
                 <details
-                  open={query().trim() !== ''}
+                  open={isOpen(group.category)}
+                  onToggle={(event) => {
+                    toggled(group.category, event.currentTarget.open);
+                  }}
                   hidden={!group.stats.some((stat) => shown().has(stat))}
                   class="rounded-md border border-slate-200 px-3 dark:border-slate-700"
                 >

@@ -211,3 +211,25 @@ test('a note or an inline error describes its input', async ({ page }) => {
     `${rejectedNote} Player Level: Expected at least 1, got 0`,
   );
 });
+
+test('clearing the filter keeps the groups the user opened open', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const stats = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Manual stats' });
+  const group = (category: string) =>
+    stats
+      .locator('details')
+      .filter({ has: page.locator('summary', { hasText: category }) });
+  await group('Pickaxe').locator('summary').click();
+  await expect(group('Pickaxe')).toHaveJSProperty('open', true);
+
+  const filter = stats.getByLabel('Filter stats');
+  await filter.fill('player level');
+  await expect(group('Progress')).toHaveJSProperty('open', true);
+  await filter.fill('');
+  await expect(group('Pickaxe')).toHaveJSProperty('open', true);
+  await expect(group('Progress')).toHaveJSProperty('open', false);
+});
