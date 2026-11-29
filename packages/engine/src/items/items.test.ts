@@ -74,7 +74,7 @@ describe('items and stickers', () => {
     // Items rev 32059: Rainbow +3.00-8.16% chance and 3.00-8.16x multi, the top at 860 idols, from
     // before the Arcanist +1,000 idol-cap raise (rev 32861); Golden +6-28.32% and 6-28.32x at the
     // 1,860 idol cap (Archaeology rev 32882). Rainbow at 1,860 is 3 × 4.72 = 14.16; adding the
-    // bonus would give 3 + 3.72 = 6.72.
+    // bonus would give 3 + 3.72 = 6.72. Past the cap, 2,000 idols stay at 14.16 (uncapped: 15).
     const aphrodite = upgradeOf('rainbow_lollipop');
     const rainbow = itemData.items.find((i) => i.id === 'rainbow_lollipop');
     const golden = itemData.goldenItems.find((i) => i.id === 'golden_lollipop');
@@ -82,6 +82,7 @@ describe('items and stickers', () => {
       [rainbow?.effects, 0, 3],
       [rainbow?.effects, 860, 8.16],
       [rainbow?.effects, 1860, 14.16],
+      [rainbow?.effects, 2000, 14.16],
       [golden?.effects, 1860, 28.32],
     ];
     for (const [effects = [], idols, shown] of cases) {
