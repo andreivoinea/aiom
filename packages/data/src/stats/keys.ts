@@ -11,7 +11,8 @@ export type StatFormat = (typeof statFormats)[number];
 /**
  * How a label's value maps onto its key, where the label carries a unit or direction (D34 (4)):
  * - `inverse`: the label is a speed or rate of a time stat, so its factor divides: Elixir's
- *   `3x Fishing Tick Speed` makes Tick Speed (seconds) ×1/3.
+ *   `3x Fishing Tick Speed` makes Tick Speed (seconds) ×1/3. Only a factor inverts: a `+N%` speed
+ *   line (`Coal Production +9%`) gets a percent key of its own (`coal_production_bonus`).
  * - `minutes`: the label counts minutes of a seconds stat: `Freebie Pack Cooldown Minutes -1` is
  *   −60 s.
  * - `negate`: the label names the opposite direction: `Lootbug Gem Price -1` is Lootbug Gem Cost

@@ -214,6 +214,26 @@ describe('resolveStat', () => {
     );
   });
 
+  it('keeps percent Coal Production apart from the generation time', () => {
+    // Bug Magnet's +9% (Arcanist rev 32861) and Drone Juice's +0.015% (Items rev 32059) are percent
+    // bonuses; Gasoline Guzzler's -10s (Skill-Tree rev 32714) and the Elixir's 3x speed (Drones
+    // rev 32997) change the time.
+    expect(resolveStat('Coal Production', 'arcanist')).toEqual({
+      key: 'coal_production_bonus',
+      format: 'percent',
+    });
+    expect(resolveStat('Coal Production', 'items')?.key).toBe(
+      'coal_production_bonus',
+    );
+    expect(resolveStat('Coal Production', 'skill-tree')).toEqual({
+      key: 'coal_generation_seconds',
+      format: 'flat',
+    });
+    expect(resolveStat('Coal Production Speed', 'drones')?.transform).toBe(
+      'inverse',
+    );
+  });
+
   it('reads the Zeus idol caps as relic caps', () => {
     // Archaeology rev 32882: "Legendary Vein and Star, Mythic Pet and Supernova Relic Caps +1".
     const zeus = [

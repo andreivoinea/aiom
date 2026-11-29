@@ -435,9 +435,9 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Coal Generation (s)',
     'Coal Generation Time',
     { label: 'Coal Production', scope: 'skill-tree' },
-    { label: 'Coal Production', transform: 'inverse' },
     { label: 'Coal Production Speed', transform: 'inverse' },
   ],
+  coal_production_bonus: ['Coal Production', 'percent'],
   coal_upgrade_cap: ['Coal Upgrade Cap', 'flat'],
   contract_10x_points_chance: [
     'Contract 10x Points Chance',
