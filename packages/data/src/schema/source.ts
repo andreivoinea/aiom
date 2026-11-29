@@ -1,18 +1,43 @@
 import { Schema } from 'effect';
 
-/** One wiki page revision a data module takes values from. */
+const PERMALINK = 'https://shminer.miraheze.org/w/index.php?oldid=';
+
+/**
+ * Where a data module's values come from: one wiki page at one revision. `gameVersion` is the
+ * page's `{{Version}}` tag, or `null` when the page has none (D9).
+ */
 export const WikiSource = Schema.Struct({
   page: Schema.NonEmptyString,
-  revid: Schema.Int.check(Schema.isGreaterThan(0)),
-  /** `https://shminer.miraheze.org/w/index.php?oldid=<revid>` */
-  permalink: Schema.String.check(
-    Schema.isPattern(
-      /^https:\/\/shminer\.miraheze\.org\/w\/index\.php\?oldid=\d+$/,
-    ),
-  ),
-  /** Day the dump was fetched, `YYYY-MM-DD`. */
+  revid: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+  permalink: Schema.String,
+  /** Fetch date, `YYYY-MM-DD`. */
   fetched: Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/)),
-  /** The page's `{{Version}}` (decision D9); null when the page has none. */
-  gameVersion: Schema.NullOr(Schema.NonEmptyString),
-});
+  gameVersion: Schema.NullOr(
+    Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/)),
+  ),
+}).check(
+  Schema.makeFilter((source) =>
+    source.permalink === `${PERMALINK}${String(source.revid)}`
+      ? undefined
+      : `permalink must be ${PERMALINK}${String(source.revid)}`,
+  ),
+);
 export type WikiSource = typeof WikiSource.Type;
+
+/** Every page in the local wiki dump was fetched on this day. */
+export const WIKI_FETCHED = '2026-11-28';
+
+/** A `WikiSource` for `page` at `revid`, fetched on `WIKI_FETCHED`. */
+export function wikiSource(
+  page: string,
+  revid: number,
+  gameVersion: string | null,
+): WikiSource {
+  return {
+    page,
+    revid,
+    permalink: `${PERMALINK}${String(revid)}`,
+    fetched: WIKI_FETCHED,
+    gameVersion,
+  };
+}
