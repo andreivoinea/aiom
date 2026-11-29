@@ -440,7 +440,7 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
   await expect(conflict).toContainText('Saved: 150. Yours: 120.');
 
   // A saves a newer value; B holds Enter on a button. Its first keydown asks again with that
-  // value, and the repeated keydown does not answer the new prompt.
+  // value, and the repeated keydown does not answer the new prompt, even once the pause is over.
   for (const [button, value] of [
     ['Use mine for Player Level', '200'],
     ['Keep saved Player Level', '250'],
@@ -449,6 +449,7 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
     await expect(rowB).toContainText(`${value} (manual)`);
     await conflict.getByRole('button', { name: button }).focus();
     await b.keyboard.down('Enter');
+    await b.waitForTimeout(REASKED_PAUSE_MS);
     await b.keyboard.down('Enter');
     await b.keyboard.up('Enter');
     await expect(conflict).toContainText(`Saved: ${value}. Yours: 120.`);
