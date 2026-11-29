@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { WikiSource } from '../schema/wiki';
+import { WikiSource } from '../schema/source';
 import * as codes from './codes';
 import * as founder from './founder';
 import {

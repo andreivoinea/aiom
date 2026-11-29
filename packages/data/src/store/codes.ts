@@ -1,4 +1,4 @@
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 import type { RewardCode } from './schema';
 
 // Extracted from the Codes article (reward codes table).

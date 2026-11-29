@@ -1,4 +1,4 @@
-import type { WikiSource } from '../schema/wiki';
+import type { WikiSource } from '../schema/source';
 import type { FounderJackpot, FounderTier, SupplyDrop } from './schema';
 
 // Extracted from the Founder article (VIP tiers, drops per hour, supply drops, jackpots).

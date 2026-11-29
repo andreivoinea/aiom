@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Requirement } from '../schema/requirement';
-import { EntityId } from '../schema/wiki';
+import { EntityId } from '../schema/id';
 
 const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
 /** A probability, 0–1. */
