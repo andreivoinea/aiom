@@ -335,6 +335,14 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
     if (extra.length > 0) {
       reasons.push(`${menu}: ${extra.join(', ')} not among its listed lines`);
     }
+    // Each menu of the name would get all its data lines (Stats/Bombs-Unlisted rev 31416,
+    // Transmuter Bomb Multi: the Golden Transmuter's own Construct menu).
+    const split = listing.menus.filter((m) => m.menu === menu).length;
+    if (split > 1) {
+      reasons.push(
+        `${menu}: the listing has ${String(split)} ${menu} menus, whose lines need line links`,
+      );
+    }
   }
   for (const [menu, terms] of byMenu) {
     const sources = listedLines.get(menu);

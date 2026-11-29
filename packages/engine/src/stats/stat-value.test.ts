@@ -215,6 +215,17 @@ describe('unresolved stats', () => {
     );
   });
 
+  it('refuses a menu that the listing splits in two', () => {
+    // Stats/Bombs-Unlisted rev 31416, Transmuter Bomb Multi: the generator moves the Golden
+    // Transmuter to a second Construct menu that doubles the sum. Both would get every Construct
+    // data line.
+    expect(valueOf('bomb_transmuter_multi', owner)).toEqual(
+      expect.arrayContaining([
+        'Construct: the listing has 2 Construct menus, whose lines need line links',
+      ]),
+    );
+  });
+
   it('needs a listing and every level the stat reads', () => {
     expect(valueOf('game_speed_multi', owner)).toEqual([
       'no Stats listing names game_speed_multi',
