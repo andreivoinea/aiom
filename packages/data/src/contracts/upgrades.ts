@@ -137,12 +137,7 @@ export const contractUpgrades = [
     name: 'Pickaxe Crit Damage',
     baseMaxLevel: 5,
     effects: [
-      {
-        stat: 'Pickaxe Crit Damage',
-        operation: 'multiply',
-        group: 'Contracts',
-        gain: 0.08,
-      },
+      { stat: 'Pickaxe Crit Damage', operation: 'multiply', gain: 0.08 },
     ],
     cost: {
       maxLevel: 19,
@@ -224,14 +219,7 @@ export const contractUpgrades = [
     world: 2,
     name: 'Bomb Damage Per Contract Complete',
     baseMaxLevel: 1,
-    effects: [
-      {
-        stat: 'Bomb Damage',
-        operation: 'multiply',
-        group: 'Contracts',
-        gain: 0.01,
-      },
-    ],
+    effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.01 }],
     per: 'Contract Complete',
     cost: {
       maxLevel: 15,
