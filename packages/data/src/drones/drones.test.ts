@@ -191,6 +191,10 @@ describe('drone values match the wiki', () => {
       .find((s) => s.id === 'gasoline_guzzler')
       ?.effects.find((e) => e.stat === 'Coal Production');
     const buff: ElixirBuff = byId(data.elixirBuffs, '3x_coal_production_speed');
+    // The buff must multiply Coal Production Speed (×(1 + 2) = 3x), not add or target another stat.
+    expect(buff.effects).toEqual([
+      { stat: 'Coal Production Speed', operation: 'multiply', gain: 2 },
+    ]);
     const seconds =
       (time?.base?.value ?? 0) +
       upgrade.maxLevel * (upgrade.perLevel[0]?.gain ?? 0) +
