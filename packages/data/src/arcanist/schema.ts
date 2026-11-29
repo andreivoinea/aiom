@@ -13,11 +13,10 @@ const Percent = Schema.Finite.check(
 );
 
 /** An amount of one resource, e.g. 1000 Ash Rune. */
-export const ResourceAmount = Schema.Struct({
+const ResourceAmount = Schema.Struct({
   resource: Schema.NonEmptyString,
   amount: Positive,
 });
-export type ResourceAmount = typeof ResourceAmount.Type;
 
 /**
  * A debuff an essence block can put on the player: `chance` in percent per hit, `duration` in
