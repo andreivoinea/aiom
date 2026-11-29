@@ -68,3 +68,4 @@ export * from './store/store';
 export * from './archaeology/archaeology';
 export * from './arcanist/arcanist';
 export * from './fishing/fishing';
+export * from './stargazing/stargazing';
