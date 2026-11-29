@@ -9,3 +9,5 @@ blob-report/
 .env.*
 !.env.example
 *.tsbuildinfo
+# Firebase emulator logs
+*-debug.log
