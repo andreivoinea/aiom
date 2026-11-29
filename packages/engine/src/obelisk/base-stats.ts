@@ -2,8 +2,8 @@ import { roundHalfUp } from '../core/round';
 
 // Obelisk rev 32644, "Obelisk Base Armor/Health Calculation": both grow ×2.8 per level up to
 // OB60; from OB61 a second factor joins (armor ×9.5, health ×30 per level), so OB61 is the first
-// level with both. The article's formulas round; its CostTables floor, which differs on some
-// levels (OB4 armor: 219.52 → formula 220, table 219). The formulas are used here.
+// level with both. The article's formulas round (OB4 armor: 219.52 → 220); its CostTables render
+// floored. The formulas are used here.
 
 const LAST_EARLY_LEVEL = 60;
 

@@ -1,7 +1,8 @@
-import { artifactCapIncrease, artifacts } from '@aiom/data';
+import { type Artifact, artifactCapIncrease, artifacts } from '@aiom/data';
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { CostSpec, costAt } from '../core/cost';
+import { effectAt, statTotal } from '../core/stat';
 import { artifactMaxLevel } from './artifacts';
 
 // Prestige/Costs rev 29004: [level, Prestige Points] rows as Module:CostTable rev 30599 renders
@@ -82,5 +83,18 @@ describe('artifact max level', () => {
   it('adds the Tier 4 increase only to Tier 4', () => {
     const t3 = byId.get('t3_bomb_capacity');
     expect(t3 && artifactMaxLevel(t3, { all: 0, tier4: 5 })).toBe(10);
+  });
+});
+
+describe('artifact stacking', () => {
+  it('multiplies the Bomb Damage artifacts with each other (Stats/Bombs rev 30608)', () => {
+    // `T1× T2× T3× T4`: at the rendered cap of 32, 10.6 × 17 × 26.6 = ×4793.32.
+    const ids = new Set(['t1_bomb_damage', 't2_bomb_damage', 't3_bomb_damage']);
+    const all: readonly Artifact[] = artifacts;
+    const sources = all
+      .filter((a) => ids.has(a.id))
+      .flatMap((a) => a.effects)
+      .flatMap((e) => effectAt(e, 32) ?? []);
+    expect(statTotal('Bomb Damage', 1, sources)).toBeCloseTo(4793.32, 9);
   });
 });

@@ -134,7 +134,7 @@ export const artifacts = [
     tier: 1,
     name: 'Pickaxe Radius',
     baseMaxLevel: 5,
-    effects: [{ stat: 'Pickaxe Radius', operation: 'add', gain: 12 }],
+    effects: [{ stat: 'Pickaxe Radius', operation: 'multiply', gain: 0.12 }],
     cost: {
       maxLevel: 12,
       resources: [{ resource: 'Prestige Points', base: 65 }],
@@ -187,14 +187,7 @@ export const artifacts = [
     tier: 1,
     name: 'Bomb Damage',
     baseMaxLevel: 25,
-    effects: [
-      {
-        stat: 'Bomb Damage',
-        operation: 'multiply',
-        group: 'Prestige',
-        gain: 0.3,
-      },
-    ],
+    effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.3 }],
     cost: {
       maxLevel: 32,
       resources: [{ resource: 'Prestige Points', base: 35 }],
@@ -247,14 +240,7 @@ export const artifacts = [
     tier: 2,
     name: 'Bomb Damage',
     baseMaxLevel: 25,
-    effects: [
-      {
-        stat: 'Bomb Damage',
-        operation: 'multiply',
-        group: 'Prestige',
-        gain: 0.5,
-      },
-    ],
+    effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.5 }],
     cost: {
       maxLevel: 32,
       resources: [{ resource: 'Prestige Points', base: 300 }],
@@ -340,14 +326,7 @@ export const artifacts = [
     tier: 3,
     name: 'Bomb Damage',
     baseMaxLevel: 25,
-    effects: [
-      {
-        stat: 'Bomb Damage',
-        operation: 'multiply',
-        group: 'Prestige',
-        gain: 0.8,
-      },
-    ],
+    effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.8 }],
     cost: {
       maxLevel: 32,
       resources: [{ resource: 'Prestige Points', base: 12500 }],
@@ -373,7 +352,7 @@ export const artifacts = [
     tier: 3,
     name: 'Obelisk Armor Reduction',
     baseMaxLevel: 10,
-    effects: [{ stat: 'Obelisk Armor Reduction', operation: 'add', gain: -2 }],
+    effects: [{ stat: 'Obelisk Armor Reduction', operation: 'add', gain: 2 }],
     cost: {
       maxLevel: 17,
       resources: [{ resource: 'Prestige Points', base: 200000 }],
@@ -420,14 +399,7 @@ export const artifacts = [
     tier: 4,
     name: 'Bomb Damage Per Statue Owned',
     baseMaxLevel: 25,
-    effects: [
-      {
-        stat: 'Bomb Damage',
-        operation: 'multiply',
-        group: 'Prestige',
-        gain: 0.15,
-      },
-    ],
+    effects: [{ stat: 'Bomb Damage', operation: 'multiply', gain: 0.15 }],
     per: 'Statue Owned',
     cost: {
       maxLevel: 52,
