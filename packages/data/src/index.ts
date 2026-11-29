@@ -47,3 +47,5 @@ export * from './stargazing';
 export * from './cards';
 
 export * from './pets';
+
+export * from './skill-tree';
