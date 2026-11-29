@@ -129,4 +129,18 @@ describe('construct data', () => {
     ]);
     expect(monuments[2].costs[0]).toEqual({ resource: 'Gems', amount: 1e6 });
   });
+
+  it('takes every World 1 vein unlock row from the data page (D27)', () => {
+    // Construct's outdated table has Magma 425 + 925k / 925k; User:Painezor/Veins/data rev 29614.
+    expect(veinUnlockResearch[1].costs).toEqual([
+      { resource: 'Stone Vein', amount: 1000 },
+      { resource: 'Obsidian Bar', amount: 11_250_000 },
+      { resource: 'Demonite Bar', amount: 11_250_000 },
+    ]);
+    expect(veinUnlockResearch[5].costs).toEqual([
+      { resource: 'Cloud Vein', amount: 5060 },
+      { resource: 'Radion-73 Bar', amount: 56_650_000 },
+      { resource: 'Cranium Bar', amount: 56_650_000 },
+    ]);
+  });
 });

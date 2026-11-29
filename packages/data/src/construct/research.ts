@@ -21,8 +21,8 @@ export const sources = [
 ] as const satisfies readonly WikiSource[];
 
 /**
- * Research "Vein unlocks": cost to unlock each of the 21 veins, in table order. Stone Vein's costs
- * come from User:Painezor/Veins/data: Construct marks its own outdated (D27).
+ * Research "Vein unlocks": cost to unlock each of the 21 veins, in table order. The costs come
+ * from User:Painezor/Veins/data: Construct marks its own table outdated (D27).
  */
 export const veinUnlockResearch = [
   {
@@ -37,45 +37,45 @@ export const veinUnlockResearch = [
     index: 1,
     vein: 'Magma Vein',
     costs: [
-      { resource: 'Stone Vein', amount: 425 },
-      { resource: 'Obsidian Bar', amount: 925000 },
-      { resource: 'Demonite Bar', amount: 925000 },
+      { resource: 'Stone Vein', amount: 1000 },
+      { resource: 'Obsidian Bar', amount: 11250000 },
+      { resource: 'Demonite Bar', amount: 11250000 },
     ],
   },
   {
     index: 2,
     vein: 'Virtual Vein',
     costs: [
-      { resource: 'Magma Vein', amount: 745 },
-      { resource: 'VR-Demonite Bar', amount: 2950000 },
-      { resource: 'VR-ERROR Bar', amount: 2950000 },
+      { resource: 'Magma Vein', amount: 1500 },
+      { resource: 'VR-Demonite Bar', amount: 16850000 },
+      { resource: 'VR-ERROR Bar', amount: 16850000 },
     ],
   },
   {
     index: 3,
     vein: 'Space Vein',
     costs: [
-      { resource: 'Virtual Vein', amount: 1050 },
-      { resource: 'Meteorite Bar', amount: 5850000 },
-      { resource: 'Singularity Bar', amount: 5850000 },
+      { resource: 'Virtual Vein', amount: 2250 },
+      { resource: 'Meteorite Bar', amount: 25250000 },
+      { resource: 'Singularity Bar', amount: 25250000 },
     ],
   },
   {
     index: 4,
     vein: 'Cloud Vein',
     costs: [
-      { resource: 'Space Vein', amount: 1350 },
-      { resource: 'Angelite Bar', amount: 9500000 },
-      { resource: 'Elysium Bar', amount: 9500000 },
+      { resource: 'Space Vein', amount: 3300 },
+      { resource: 'Angelite Bar', amount: 37750000 },
+      { resource: 'Elysium Bar', amount: 37750000 },
     ],
   },
   {
     index: 5,
     vein: 'Atomic Vein',
     costs: [
-      { resource: 'Cloud Vein', amount: 1850 },
-      { resource: 'Radion-73 Bar', amount: 14700000 },
-      { resource: 'Cranium Bar', amount: 14700000 },
+      { resource: 'Cloud Vein', amount: 5060 },
+      { resource: 'Radion-73 Bar', amount: 56650000 },
+      { resource: 'Cranium Bar', amount: 56650000 },
     ],
   },
   {
