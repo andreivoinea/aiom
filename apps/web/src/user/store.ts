@@ -51,9 +51,14 @@ export interface UserStore {
   readonly claim: (owner: string) => boolean;
   /** The server has `doc`: marks it synced if it is still the doc and still `owner`'s. */
   readonly confirm: (owner: string, doc: UserDoc) => void;
-  /** Calls `listener` after every `update` that changed the doc. Returns an unsubscribe. */
-  readonly onUpdate: (listener: () => void) => () => void;
+  /**
+   * Calls `listener` after every `update` that changed the doc, with the doc that update saved and
+   * the one before it. An earlier listener may have replaced the doc since. Returns an unsubscribe.
+   */
+  readonly onUpdate: (listener: UpdateListener) => () => void;
 }
+
+export type UpdateListener = (saved: UserDoc, previous: UserDoc) => void;
 
 const reasonFor = (from: string | null, to: string): ReplaceReason => {
   if (from === null) return 'first-sign-in';
@@ -83,7 +88,7 @@ export const createUserStore = (
   const [saving, setSaving] = createSignal(
     startState(storage, loaded === undefined),
   );
-  const listeners = new Set<() => void>();
+  const listeners = new Set<UpdateListener>();
   /** True when saved, or when this session has no storage to save to. */
   const write = (next: LocalRecord) => {
     if (target === undefined) return true;
@@ -100,17 +105,19 @@ export const createUserStore = (
     doc,
     saving,
     update: (change) => {
-      const changed = change(record.doc);
-      if (changed === record.doc) return;
+      const previous = record.doc;
+      const changed = change(previous);
+      if (changed === previous) return;
       save({
         ...record,
         synced: false,
         doc: {
           ...changed,
-          updatedAt: nextUpdatedAt(record.doc.updatedAt, now()),
+          updatedAt: nextUpdatedAt(previous.updatedAt, now()),
         },
       });
-      for (const listener of listeners) listener();
+      const saved = record.doc;
+      for (const listener of listeners) listener(saved, previous);
     },
     current: () => record.doc,
     owner: () => record.owner,

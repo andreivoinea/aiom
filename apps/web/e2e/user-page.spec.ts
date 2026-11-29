@@ -147,6 +147,12 @@ const seedProfile = async (page: Page, profile: unknown) => {
   await page.reload();
 };
 
+/**
+ * Lets the values on screen count as seen. Clear and the select ask first until a value has
+ * been on screen for 2 s, and a page load starts with none seen (D46). Needs `page.clock.install()`.
+ */
+const letSee = (page: Page) => page.clock.fastForward(2000);
+
 /** A profile with a manual value out of range, and how its row explains it. */
 const rejectedProfile = {
   schemaVersion: 1,
@@ -159,11 +165,13 @@ const rejectedNote =
 test('a saved value the engine rejects shows as invalid and can be cleared', async ({
   page,
 }) => {
+  await page.clock.install();
   await seedProfile(page, rejectedProfile);
   const row = await statRow(page, 'Player Level');
   await expect(row).toContainText('— (invalid)');
   await expect(row).toContainText(rejectedNote);
 
+  await letSee(page);
   await row.getByRole('button', { name: 'Clear manual Player Level' }).click();
   await expect(row).toContainText('— (missing)');
   await expect(row).not.toContainText('is not used');
@@ -180,9 +188,11 @@ test('each Clear removes only the value it is next to', async ({ page }) => {
     quarantinedManual: { player_level: '[7]' },
   };
   const note = 'Your manual value [7] is not used';
+  await page.clock.install();
   await seedProfile(page, profile);
   let row = await statRow(page, 'Player Level');
   await expect(row).toContainText('100 (manual)');
+  await letSee(page);
   await row.getByRole('button', { name: 'Clear manual Player Level' }).click();
   await expect(row).not.toContainText(note);
   await page.reload();
@@ -192,14 +202,64 @@ test('each Clear removes only the value it is next to', async ({ page }) => {
 
   await seedProfile(page, profile);
   row = await statRow(page, 'Player Level');
+  await letSee(page);
   await row.getByRole('button', { name: 'Clear Player Level' }).click();
   await expect(row).toContainText('— (invalid)');
   await expect(row).toContainText(note);
 });
 
+test('Clear asks until the row has shown the value for 2 s: category open, not filtered out, tab visible', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await seedProfile(page, {
+    ...rejectedProfile,
+    manual: { player_level: 100 },
+  });
+  const stats = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Manual stats' });
+  const row = stats
+    .locator('li')
+    .filter({ has: page.getByText('Player Level', { exact: true }) });
+  const clear = row.getByRole('button', { name: 'Clear Player Level' });
+  /** Keep saved writes nothing, so 100 stays unseen for the next step. */
+  const clearAsks = async () => {
+    await clear.click();
+    await expect(row.getByRole('alert')).toContainText('Saved: 100.');
+    await row.getByRole('button', { name: 'Keep saved Player Level' }).click();
+  };
+  const setTab = (state: string) =>
+    page.evaluate((visibility) => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: visibility,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  // Each step keeps the row off screen in one way for 3 s, then shows it again.
+  await page.clock.fastForward(3000); // Progress starts closed.
+  await stats.locator('summary', { hasText: 'Progress' }).click();
+  await clearAsks();
+  const filter = stats.getByLabel('Filter stats');
+  await filter.fill('Obelisk Level');
+  await expect(row).toBeHidden();
+  await page.clock.fastForward(3000);
+  await filter.fill('');
+  await clearAsks();
+  await setTab('hidden');
+  await page.clock.fastForward(3000);
+  await setTab('visible');
+  await clearAsks();
+  await letSee(page);
+  await clear.click();
+  await expect(row).toContainText('— (missing)');
+});
+
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('/me');
   let row = await statRow(page, 'Obelisk Level');
   const input = row.getByLabel('Obelisk Level', { exact: true });
@@ -217,6 +277,8 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
   await expect(row).toContainText(
     'Your manual value 5 is not used: the export has this stat.',
   );
+  // 5 was saved before the import's page load, and the import hides it rather than saving it.
+  await letSee(page);
   await row.getByRole('button', { name: 'Clear manual Obelisk Level' }).click();
   await expect(row).not.toContainText('is not used');
   await expect(row).toContainText('12 (from export)');
@@ -288,11 +350,13 @@ test('a new filter opens the matching groups the user closed', async ({
 test('a yes/no stat is set from its select, kept after a reload and unset', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('/me');
   const label = 'Auto-Bomber Unlocked';
   const select = (await statRow(page, label)).getByLabel(label, {
     exact: true,
   });
+  await letSee(page);
   await select.selectOption('Yes');
   await expect(await statRow(page, label)).toContainText('Yes (manual)');
 
@@ -301,6 +365,7 @@ test('a yes/no stat is set from its select, kept after a reload and unset', asyn
   await expect(row).toContainText('Yes (manual)');
   const reloaded = row.getByLabel(label, { exact: true });
   await expect(reloaded).toHaveValue('true');
+  await letSee(page);
   await reloaded.selectOption('No');
   await expect(row).toContainText('No (manual)');
   await reloaded.selectOption('Not set');
@@ -359,6 +424,7 @@ test('Clear pressed while a draft is pending clears the stat with no conflict', 
 test('a second quarantined copy of a stat shows in its row with its own Clear', async ({
   page,
 }) => {
+  await page.clock.install();
   await seedProfile(page, {
     ...rejectedProfile,
     manual: {},
@@ -369,6 +435,7 @@ test('a second quarantined copy of a stat shows in its row with its own Clear', 
   const copy = row
     .locator('p')
     .filter({ hasText: 'Your manual value [8] is not used' });
+  await letSee(page);
   await copy.getByRole('button', { name: 'Clear manual Player Level' }).click();
   await expect(copy).toHaveCount(0);
   await page.reload();
