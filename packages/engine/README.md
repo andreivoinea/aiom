@@ -14,7 +14,7 @@ Numbers are plain `number` (float64). Schemas are `effect/Schema`; decode data w
 | `cost`        | `CostSpec`, `costTable`, `costAt`, `cumulativeCost`, `maxAffordableLevel` | Upgrade cost series: exponential / linear / formula scaling, per-resource bases, cost / resource / scaling overrides, `startingLevelOffset`, `maxCost`. |
 | `piecewise`   | `parsePiecewise`, `piecewiseAt`, `Piecewise`                              | The wiki's `i:v`, `i:a:b`, `i:a:r:o`, `i:` index encoding (card costs and odds).                                                                        |
 | `stat`        | `StatEffect`, `StatSource`, `effectAt`, `statTotal`                       | Stat sources (add / multiply / set) and their total: `(base + Σ add) × Π groups (1 + Σ bonus) × Π ungrouped`, first `set` wins.                         |
-| `requirement` | `Requirement`, `requirementMet`                                           | Criteria (`=` `!=` `>` `>=` `<` `<=`) folded with `AND` / `OR` / `XOR`.                                                                                 |
+| `requirement` | `Requirement`, `requirementMet`                                           | Criteria keyed by menu + id (`=` `!=` `>` `>=` `<` `<=`, `75%` → 75) folded with `AND` / `OR` / `XOR`.                                                  |
 
 ### Cost rounding
 
@@ -27,3 +27,10 @@ numbers at higher levels:
 
 Levels in a spec are the levels the wiki shows. A row's cost is the price of buying that level
 from the one below. `cumulativeCost(spec, from, to)` sums levels `from + 1 … to`.
+
+### Stat model
+
+`stat` follows the Module:StatSource code (rev 32016), not the work-in-progress model in its
+/doc and the Module:Cards / Module:Fishing callers (per-level gain lists, a `post` op). Callers
+resolve gain-list tiers into a `StatSource` themselves. Effects also take `times`, the wiki's
+`x` operator (`x1` at level 100 → ×100), which resolves to an ungrouped `multiply`.

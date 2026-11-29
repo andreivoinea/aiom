@@ -1,5 +1,11 @@
 import { Schema } from 'effect';
 
+// The model follows the Module:StatSource code (rev 32016: `value`, `Source:resolve`,
+// `Stat:resolve`). Its /doc (rev 29859) and the Module:Cards / Module:Fishing callers describe a
+// different, unfinished model: per-level gain lists (card tiers `1.5x, 2x, 4x`) and ops
+// base/add/mul/post/set. Gain-list tiers must be resolved into a StatSource by the caller
+// (bypassing effectAt); `post` is not supported.
+
 /**
  * - `add`: added to the stat's base.
  * - `multiply`: multiplies the total. Multipliers sharing a `group` (a game menu) add their
