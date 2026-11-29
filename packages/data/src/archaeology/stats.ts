@@ -9,7 +9,7 @@ import type {
 
 export const archStatsSource = wikiSource('Archaeology/Stats', 25585, null);
 
-export const blockStatMultipliers = [
+export const blockStatMultipliers: readonly BlockStatMultiplier[] = [
   { stage: 100, hp: 2, armor: 1.5 },
   { stage: 150, hp: 2, armor: 1 },
   { stage: 200, hp: 2, armor: 1.5 },
@@ -19,9 +19,9 @@ export const blockStatMultipliers = [
   { stage: 400, hp: 2, armor: 1.5 },
   { stage: 450, hp: 2, armor: 1.5 },
   { stage: 500, hp: 2, armor: 1.5 },
-] as const satisfies readonly BlockStatMultiplier[];
+];
 
-export const blockSpawnChances = [
+export const blockSpawnChances: readonly BlockSpawnChance[] = [
   { fromStage: 1, toStage: 2, percent: { dirt: 28.57, common: 14.29 } },
   {
     fromStage: 3,
@@ -166,9 +166,9 @@ export const blockSpawnChances = [
       divine: 6.67,
     },
   },
-] as const satisfies readonly BlockSpawnChance[];
+];
 
-export const bossStages = [
+export const bossStages: readonly BossStage[] = [
   { stage: 11, blocks: { dirt: 24 } },
   { stage: 17, blocks: { common: 24 } },
   { stage: 23, blocks: { dirt: 24 } },
@@ -192,4 +192,4 @@ export const bossStages = [
   { stage: 135, blocks: { legendary: 24 } },
   { stage: 140, blocks: { mythic: 24 } },
   { stage: 149, blocks: { divine: 24 } },
-] as const satisfies readonly BossStage[];
+];

@@ -32,7 +32,7 @@ export const noticeCapT2Source = wikiSource(
   null,
 );
 
-export const docks = [
+export const docks: readonly Dock[] = [
   {
     id: 'lake',
     sourceId: 'Lake',
@@ -162,9 +162,9 @@ export const docks = [
       criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
     },
   },
-] as const satisfies readonly Dock[];
+];
 
-export const fish = [
+export const fish: readonly Fish[] = [
   { id: 'guppy', sourceId: 'Guppy', jsonIndex: 0, dock: 'lake', power: 100 },
   { id: 'bass', sourceId: 'Bass', jsonIndex: 1, dock: 'lake', power: 170 },
   {
@@ -455,9 +455,9 @@ export const fish = [
     dock: 'galaxy',
     power: 4410000,
   },
-] as const satisfies readonly Fish[];
+];
 
-export const legendaryFish = [
+export const legendaryFish: readonly LegendaryFish[] = [
   {
     id: 'rainbow_trout',
     sourceId: 'Rainbow Trout',
@@ -741,10 +741,10 @@ export const legendaryFish = [
     },
     tributes: ['d11_t1', 'd11_t2'],
   },
-] as const satisfies readonly LegendaryFish[];
+];
 
 /** Tier 1 and 2 upgrades, bought with fish. */
-export const fishingUpgrades = [
+export const fishingUpgrades: readonly FishingUpgrade[] = [
   {
     id: 'fish_upgrade_0',
     sourceId: 'FishUpgrade0',
@@ -986,10 +986,10 @@ export const fishingUpgrades = [
       criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
     },
   },
-] as const satisfies readonly FishingUpgrade[];
+];
 
 /** Tier 1 and 2 enhancements, bought with gems. */
-export const fishingEnhancements = [
+export const fishingEnhancements: readonly FishingUpgrade[] = [
   {
     id: 'enhance_0',
     sourceId: 'Enhance0',
@@ -1197,9 +1197,9 @@ export const fishingEnhancements = [
       criteria: [{ criteriaId: 'FishUpgrade12', operator: '>=', criterion: 5 }],
     },
   },
-] as const satisfies readonly FishingUpgrade[];
+];
 
-export const noticeUpgrades = [
+export const noticeUpgrades: readonly NoticeUpgrade[] = [
   {
     id: 'notice_reward_0',
     sourceId: 'NoticeReward0',
@@ -1611,9 +1611,9 @@ export const noticeUpgrades = [
       ],
     },
   },
-] as const satisfies readonly NoticeUpgrade[];
+];
 
-export const noticeDifficulties = [
+export const noticeDifficulties: readonly NoticeDifficulty[] = [
   {
     id: 'easy_fishing_notice',
     sourceId: 'Easy Fishing Notice',
@@ -1650,14 +1650,11 @@ export const noticeDifficulties = [
     baseTokens: 100,
     baseItemCount: 4,
   },
-] as const satisfies readonly NoticeDifficulty[];
+];
 
-export const noticeCapIncrease = {
-  tier1: 20,
-  tier2: 5,
-} as const satisfies NoticeCapIncrease;
+export const noticeCapIncrease: NoticeCapIncrease = { tier1: 20, tier2: 5 };
 
-export const tributes = [
+export const tributes: readonly Tribute[] = [
   {
     id: 'd1_t1',
     sourceId: 'D1T1',
@@ -2262,4 +2259,4 @@ export const tributes = [
       ],
     },
   },
-] as const satisfies readonly Tribute[];
+];

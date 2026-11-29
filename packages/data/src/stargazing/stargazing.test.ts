@@ -113,12 +113,12 @@ describe('stargazing spot checks', () => {
 
   it('takes upgrade values from the article', () => {
     // The data page has +4% and +1.25%; the article +3% and +0.75% (D10).
-    expect(stargazingUpgrades[1].effects[0].value).toBe(3);
-    expect(stargazingUpgrades[15].effects[0].value).toBe(0.75);
+    expect(stargazingUpgrades[1]?.effects[0]?.value).toBe(3);
+    expect(stargazingUpgrades[15]?.effects[0]?.value).toBe(0.75);
   });
 
   it('gates super star upgrades on the telescope and the upgrade before', () => {
-    expect(superStarUpgrades[1].unlock.criteria).toEqual([
+    expect(superStarUpgrades[1]?.unlock.criteria).toEqual([
       { criteriaId: 'SuperStarUpgrade0', operator: '>=', criterion: 5 },
     ]);
   });
@@ -128,7 +128,7 @@ describe('stargazing spot checks', () => {
       veinCost: { min: 212.5e9, max: 287.5e9 },
       starCost: { min: 850e6, max: 1.15e9 },
     });
-    expect(blackHoleBonuses[17].veinCost.min).toBe(1.16458220727927e16);
+    expect(blackHoleBonuses[17]?.veinCost.min).toBe(1.16458220727927e16);
   });
 
   it('names the pool of each black hole cost slot', () => {

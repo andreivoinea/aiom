@@ -10,7 +10,7 @@ export const noticeWeightsSource = wikiSource(
 );
 
 /** Work in progress on the wiki; tier 1 notices only. */
-export const noticeFishWeights = [
+export const noticeFishWeights: readonly NoticeFishWeights[] = [
   { fromNotices: 0, percent: { guppy: 50, bass: 50 } },
   { fromNotices: 20, percent: { guppy: 33.33, bass: 33.33, catfish: 33.33 } },
   {
@@ -519,4 +519,4 @@ export const noticeFishWeights = [
       wreckshell_pilferer: 6.42,
     },
   },
-] as const satisfies readonly NoticeFishWeights[];
+];

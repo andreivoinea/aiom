@@ -7,7 +7,7 @@ import type { ArchUpgradeCost } from './schema';
 export const archCostsSource = wikiSource('Archaeology/Costs', 30870, null);
 
 /** Every upgrade's cost series at every ascension it is sold in, by upgrade then ascension. */
-export const archUpgradeCosts = [
+export const archUpgradeCosts: readonly ArchUpgradeCost[] = [
   {
     upgrade: 'arch_upgrade_0',
     ascension: 0,
@@ -1340,10 +1340,10 @@ export const archUpgradeCosts = [
       rounding: 'raw',
     },
   },
-] as const satisfies readonly ArchUpgradeCost[];
+];
 
 /** Fragments of the idol's rarity for the n-th idol of that rarity; the same at every ascension. */
-export const idolCraftingCost = {
+export const idolCraftingCost: CostSpec = {
   maxLevel: 108,
   resources: [{ resource: 'Fragment', base: 1 }],
   scaling: {
@@ -1354,10 +1354,10 @@ export const idolCraftingCost = {
   },
   rounding: 'raw',
   maxCost: 999,
-} as const satisfies CostSpec;
+};
 
 /** Experience to reach each Archaeology level. */
-export const archLevelXp = {
+export const archLevelXp: CostSpec = {
   maxLevel: 255,
   resources: [{ resource: 'Archaeology Exp', base: 10 }],
   scaling: {
@@ -1367,4 +1367,4 @@ export const archLevelXp = {
     exponentOffset: 1,
   },
   rounding: 'round',
-} as const satisfies CostSpec;
+};

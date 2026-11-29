@@ -26,11 +26,13 @@ describe('fishing cost data', () => {
 
   it('applies the overrides and the enhancement cap', () => {
     // Fishing/Fishing Upgrade Costs rev 29898: Fishing Rod level 51 is 1564000 Sturgem.
-    const rod = fishingUpgradeCosts[0].cost;
+    const rod = fishingUpgradeCosts[0]?.cost;
+    if (rod === undefined) throw new Error('no fishing upgrade costs');
     expect(costAt(rod, 51)).toEqual([{ resource: 'Sturgem', amount: 1564000 }]);
     expect(costAt(rod, 3)[0]?.resource).toBe('Bass');
     // Fishing/Enhance Upgrade Costs rev 29896: Fish Multiplier 500 + 500 per level, at most 99999.
-    const fishMultiplier = enhancementCosts[0].cost;
+    const fishMultiplier = enhancementCosts[0]?.cost;
+    if (fishMultiplier === undefined) throw new Error('no enhancement costs');
     expect(costAt(fishMultiplier, 2)).toEqual([
       { resource: 'Gems', amount: 1000 },
     ]);
