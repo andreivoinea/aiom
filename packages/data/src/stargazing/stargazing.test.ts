@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { WikiSource } from '../schema/source';
 import {
   BlackHoleBonus,
@@ -44,7 +44,7 @@ describe('stargazing data decodes', () => {
       Schema.Array(StargazingCost),
       [...starCosts, ...stargazingUpgradeCosts, ...superStarUpgradeCosts],
     ],
-    ['star discovery', CostSpec, starDiscoveryCost],
+    ['star discovery', CostSpecShape, starDiscoveryCost],
   ] as const)('%s', (_, schema, value) => {
     decodes(schema, value);
   });

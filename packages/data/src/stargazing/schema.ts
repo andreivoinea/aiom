@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { CostSpec } from '../schema/cost';
+import { CostSpecShape } from '../schema/cost';
 import { WikiEffect } from '../schema/effect';
 import { Requirement } from '../schema/requirement';
 
@@ -60,5 +60,5 @@ export const BlackHoleBonus = Schema.Struct({
 export type BlackHoleBonus = typeof BlackHoleBonus.Type;
 
 /** A cost series keyed by the star or upgrade it prices. */
-export const StargazingCost = Schema.Struct({ for: Id, cost: CostSpec });
+export const StargazingCost = Schema.Struct({ for: Id, cost: CostSpecShape });
 export type StargazingCost = typeof StargazingCost.Type;
