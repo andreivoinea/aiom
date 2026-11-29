@@ -166,6 +166,30 @@ describe('effectiveStats', () => {
     expect(set(profile, 'player_level', 121).manual.player_level).toBe(121);
   });
 
+  it("uses an export value outside its stat's range; manual entry still checks it", () => {
+    const profile = applyImport(emptyProfile(t0), exportData({}), t0);
+    expect(
+      Effect.runSync(
+        Effect.flip(setManualStat(profile, 'archaeology_ascension', 3, t1)),
+      ).message,
+    ).toBe('Archaeology Ascension: Expected at most 2, got 3');
+    const newer = applyImport(
+      profile,
+      exportData({ archaeology_ascension: 3, statue_0_set1: 4 }),
+      t2,
+    );
+    const loaded = loadProfile(newer);
+    expect(loaded.export?.warnings.map((w) => w.path)).toEqual([
+      'stats.archaeology_ascension',
+      'stats.statue_0_set1',
+    ]);
+    expect(loaded.issues).toEqual([]);
+    expect(effectiveStats(loaded)).toMatchObject({
+      archaeology_ascension: { source: 'export', value: 3 },
+      statue_0_set1: { source: 'export', value: 4 },
+    });
+  });
+
   it('lets a newer export win and reports the manual value it hides', () => {
     let profile = applyImport(emptyProfile(t0), exportData({}), t0);
     profile = set(profile, 'is_drone_chain_equipped', true);

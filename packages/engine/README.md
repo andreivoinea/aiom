@@ -62,8 +62,10 @@ own dependency to do that (it is in our stack).
   One bad value never hides the others or the export. Fields written by a newer AIOM version are
   kept through load, edit and save. The `Profile` type leaves them out; they stay on the decoded
   object, so edit it with a spread as the functions above do.
-- **Effective value**: the stored export's value when it has a usable one (the stat's kind and
-  min/max are checked as for manual values), otherwise a valid manual value. A manual value the
+- **Effective value**: the stored export's value when it has a usable one, otherwise a valid
+  manual value. An export value must be of the stat's kind (e.g. an integer); one outside the
+  stat's min/max is still used, with a warning, because the export is the game's own data and
+  our bounds come from the wiki. A manual value must pass both (typo guard). A manual value the
   export hides is returned as `shadowed`, so the UI can offer `clearManualStat`.
 - Array fields (`pet_array`, `drones_suit_level_array`, ...) are not stats. Read them from
   `loaded.export?.stats`. Their index meanings are documented in

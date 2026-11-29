@@ -42,16 +42,27 @@ const numberValue = ({ kind, min, max }: StatDefinition) =>
     ...(kind === 'integer' ? [Schema.isInt()] : []),
   );
 
-/** A stat's value: its kind and range. Export values and manual values are checked with it. */
+/** A stat's value: its kind and range. A manual value must pass it; an export value, its kind. */
 export const statValue = (definition: StatDefinition) =>
   definition.kind === 'boolean' ? Schema.Boolean : numberValue(definition);
+
+/**
+ * A stat's kind. An export value of the right kind is used even outside the stat's min/max,
+ * with a warning: the export is the game's own data, and our bounds come from the wiki.
+ */
+const statKind = ({ kind }: StatDefinition) => {
+  if (kind === 'boolean') return Schema.Boolean;
+  return kind === 'integer'
+    ? Schema.Finite.check(Schema.isInt())
+    : Schema.Finite;
+};
 
 // Object.fromEntries loses the literal keys; the types above restore them from the same tables.
 // Manual stats are matched too: a newer export that has one of their ids supplies the value.
 const scalarFields = Object.fromEntries(
   statDefinitions.map((definition) => [
     definition.id,
-    Schema.optionalKey(statValue(definition)),
+    Schema.optionalKey(statKind(definition)),
   ]),
 ) as ScalarFields<typeof exportStatTable> &
   ScalarFields<typeof manualStatTable>;
@@ -63,8 +74,8 @@ const arrayFields = Object.fromEntries(
 ) as ArrayFields;
 
 /**
- * Known `stats` of an export (every registry stat plus the array fields), typed. Every key is
- * optional: older or newer game versions may lack some.
+ * Known `stats` of an export (every registry stat plus the array fields), typed by their kind.
+ * Every key is optional: older or newer game versions may lack some.
  */
 export const ExportStats = Schema.Struct({ ...scalarFields, ...arrayFields });
 export type ExportStats = typeof ExportStats.Type;
@@ -118,9 +129,9 @@ export interface ParsedExport {
    */
   readonly unknownKeys: readonly string[];
   /**
-   * Known keys left out of `stats` because their value is unusable (wrong type, not a finite
-   * number, outside the stat's kind or range, or the key appears twice), one per key. `text`
-   * keeps them.
+   * One per known key with a problem. Most leave the key out of `stats`: a wrong type, not a
+   * finite number, not the stat's kind (an integer), or the key appears twice. A value outside
+   * the stat's min/max is used anyway; its message says so. `text` keeps them all.
    */
   readonly warnings: readonly Issue[];
 }
@@ -149,6 +160,8 @@ const TOO_LONG = `This is too long to be a stats export (more than ${String(MAX_
 
 const DUPLICATE = 'Key appears twice (keys are not case-sensitive)';
 
+const USED_ANYWAY = '; used as exported, newer game versions may allow it';
+
 /** Lowercases an object's keys. Keys that differ only by case are left out and returned. */
 const lowercaseKeys = (value: Readonly<Record<string, unknown>>) => {
   const entries = Object.entries(value).map(
@@ -170,20 +183,32 @@ const decodeJson = Schema.decodeUnknownResult(
 );
 const decodeEnvelope = Schema.decodeUnknownResult(Envelope);
 const decodeStats = Schema.decodeUnknownResult(ExportStats);
-const decodeField = new Map(
-  Object.entries(ExportStats.fields).map(([key, field]) => [
-    key,
-    Schema.decodeUnknownResult(field.schema),
-  ]),
+const definitionById = new Map(statDefinitions.map((d) => [d.id, d]));
+
+/** Per known key: its full check (with the stat's range), and the kind a value needs to be used. */
+const fieldChecks = new Map(
+  Object.entries(ExportStats.fields).map(([key, field]) => {
+    const kind = Schema.decodeUnknownResult(field.schema);
+    const definition = definitionById.get(key);
+    const full =
+      definition === undefined
+        ? kind
+        : Schema.decodeUnknownResult(statValue(definition));
+    return [key, { full, kind }];
+  }),
 );
 
 const knownTopKeys = new Set(Object.keys(Envelope.fields));
 
 /**
  * One warning for a known key whose value failed. Issue paths here are "" or an index like "[3]":
- * one path gives its problems; several give their count and the first one.
+ * one path gives its problems; several give their count and the first one. `note` is appended.
  */
-const keyWarning = (key: string, issues: readonly Issue[]): Issue => {
+const keyWarning = (
+  key: string,
+  issues: readonly Issue[],
+  note = '',
+): Issue => {
   const paths = [...new Set(issues.map((issue) => issue.path))];
   const first = paths[0] ?? '';
   const problems = issues
@@ -194,10 +219,10 @@ const keyWarning = (key: string, issues: readonly Issue[]): Issue => {
     ? {
         path: `stats.${key}`,
         message: capLength(
-          `${String(paths.length)} unusable values, first ${first}: ${problems}`,
+          `${String(paths.length)} unusable values, first ${first}: ${problems}${note}`,
         ),
       }
-    : { path: `stats.${key}${first}`, message: capLength(problems) };
+    : { path: `stats.${key}${first}`, message: capLength(problems + note) };
 };
 
 /** Splits `stats` into usable known values, unknown keys and warnings (one per key). */
@@ -210,11 +235,21 @@ const sortStats = (stats: Readonly<Record<string, unknown>>) => {
     message: DUPLICATE,
   }));
   for (const [key, value] of Object.entries(object)) {
-    const decode = decodeField.get(key);
-    const checked = decode?.(value, decodeOptions);
-    if (checked === undefined) unknown.push(`stats.${key}`);
-    else if (Result.isSuccess(checked)) usable[key] = checked.success;
-    else warnings.push(keyWarning(key, toIssues(checked.failure)));
+    const checks = fieldChecks.get(key);
+    if (checks === undefined) {
+      unknown.push(`stats.${key}`);
+      continue;
+    }
+    const checked = checks.full(value, decodeOptions);
+    if (Result.isSuccess(checked)) {
+      usable[key] = checked.success;
+      continue;
+    }
+    // A value of the right kind is used although it is outside the range; the warning says so.
+    const kind = checks.kind(value, decodeOptions);
+    if (Result.isSuccess(kind)) usable[key] = kind.success;
+    const note = Result.isSuccess(kind) ? USED_ANYWAY : '';
+    warnings.push(keyWarning(key, toIssues(checked.failure), note));
   }
   return { usable, unknown, warnings };
 };
@@ -248,7 +283,7 @@ export const readExport = (
       (error) => shapeError(toIssues(error)),
     );
     const { usable, unknown, warnings } = sortStats(envelope.stats);
-    // Cannot fail: sortStats kept only values that passed their field's schema.
+    // Cannot fail: sortStats kept only values that passed their field's (kind) schema.
     const stats = yield* Result.mapError(decodeStats(usable), (error) =>
       shapeError(toIssues(error)),
     );
