@@ -371,24 +371,25 @@ export const clearNote = (
 };
 
 /**
- * After a prompt asks again, Use mine and Keep saved do nothing this long, so the second click of
- * a double-click can't answer the prompt the first one changed (D46).
+ * Use mine and Keep saved answer only a press that began this long after the prompt appeared: new,
+ * replacing another or asking again. A press can put a prompt up, and the second click of a
+ * double-click can land on one the first put up (D46).
  */
-export const REASKED_PAUSE_MS = 500;
+export const PROMPT_PAUSE_MS = 500;
 
 /**
- * Use mine or Keep saved at `now` (`settleConflict`), on a prompt that last asked again at
- * `askedAgain` (`undefined`: it has not). Less than `REASKED_PAUSE_MS` after that it does nothing
- * and returns `undefined`.
+ * Use mine or Keep saved (`settleConflict`), pressed at `pressed` on a prompt that appeared at
+ * `shown` (`undefined`: no pause). Less than `PROMPT_PAUSE_MS` after that it does nothing and
+ * returns `undefined`.
  */
 export const answer = (
   user: User,
   id: string,
   held: Conflict,
   choice: 'mine' | 'saved',
-  askedAgain: number | undefined,
-  now: number,
+  shown: number | undefined,
+  pressed: number,
 ): SaveResult | undefined =>
-  askedAgain !== undefined && now - askedAgain < REASKED_PAUSE_MS
+  shown !== undefined && pressed - shown < PROMPT_PAUSE_MS
     ? undefined
     : settleConflict(user, id, held, choice);

@@ -27,7 +27,7 @@ import {
   isOnScreen,
   type NoteConflict,
   notesOf,
-  REASKED_PAUSE_MS,
+  PROMPT_PAUSE_MS,
   rowParts,
   rowValues,
   saveDraft,
@@ -615,10 +615,10 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     const reasked = conflictOf(again ?? done);
     expect(row.answer(4100, reasked, 'mine')).toBeUndefined();
     expect(
-      row.answer(4000 + REASKED_PAUSE_MS - 1, reasked, 'saved'),
+      row.answer(4000 + PROMPT_PAUSE_MS - 1, reasked, 'saved'),
     ).toBeUndefined();
     expect(inUseOf(row.user, id)).toBe(170);
-    expect(row.answer(4000 + REASKED_PAUSE_MS, reasked, 'mine')).toEqual(done);
+    expect(row.answer(4000 + PROMPT_PAUSE_MS, reasked, 'mine')).toEqual(done);
     expect(inUseOf(row.user, id)).toBeUndefined();
 
     // The same for a note's prompt.
