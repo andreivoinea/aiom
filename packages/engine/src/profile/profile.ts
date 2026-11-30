@@ -124,6 +124,17 @@ export const emptyProfile = (now: Date): Profile => ({
 });
 
 /**
+ * `now` as an import time, 1 ms later when the stored export has that same time, so ticks tied to
+ * the previous import (`activeBuffs.importedAt`) never match a replacement.
+ */
+const importTime = (profile: Profile, now: Date): string => {
+  const at = now.toISOString();
+  return profile.export?.importedAt === at
+    ? new Date(now.getTime() + 1).toISOString()
+    : at;
+};
+
+/**
  * Stores `parsed` as the export: sets its `text` and `importedAt`. Fields of the stored export
  * written by a newer AIOM version, manual stats and other profile fields are kept.
  */
@@ -136,7 +147,7 @@ export const applyImport = (
   export: {
     ...profile.export,
     text: parsed.text,
-    importedAt: now.toISOString(),
+    importedAt: importTime(profile, now),
   },
   updatedAt: now.toISOString(),
 });

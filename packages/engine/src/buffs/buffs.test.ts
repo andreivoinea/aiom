@@ -184,6 +184,27 @@ describe('toolStats', () => {
     });
   });
 
+  it('ignores ticks of a replaced export imported at the same millisecond', () => {
+    const first = ticked(imported({ game_speed_multi: 3 }), ['2x_game_speed']);
+    const replaced = applyImport(
+      first,
+      Effect.runSync(
+        parseExport(
+          JSON.stringify({
+            version: 'v2.2.61',
+            time: 46357,
+            stats: { game_speed_multi: 3 },
+          }),
+        ),
+      ),
+      t0,
+    );
+    expect(replaced.export?.importedAt).toBe('2026-11-30T10:00:00.001Z');
+    const loaded = loadProfile(replaced);
+    expect(ids(activeBuffs(loaded))).toEqual([]);
+    expect(toolStats(loaded).game_speed_multi).toMatchObject({ value: 3 });
+  });
+
   it('uses manual values as entered', () => {
     let profile = ticked(imported({}), ['3x_super_star_spawn_rate']);
     profile = permanent(profile, '2x_game_speed');
