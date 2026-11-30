@@ -7,7 +7,7 @@ import { UserContext } from './user/store';
 import { WikiCredit } from './WikiCredit';
 
 const navLink =
-  'relative flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-medium text-slate-600 transition-colors duration-150 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-sky-600 after:transition-transform after:duration-200 after:ease-ui hover:text-slate-900 aria-[current=page]:text-slate-900 aria-[current=page]:after:scale-x-100 motion-reduce:after:transition-none sm:h-14 dark:text-slate-400 dark:after:bg-sky-400 dark:hover:text-white dark:aria-[current=page]:text-white';
+  'relative flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-medium text-slate-600 transition-colors duration-150 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-sky-600 after:transition-transform after:duration-200 after:ease-ui hover:text-slate-900 aria-[current=page]:text-slate-900 aria-[current=page]:after:scale-x-100 motion-reduce:after:transition-none focus-visible:-outline-offset-2 focus-visible:animate-none sm:h-14 dark:text-slate-400 dark:after:bg-sky-400 dark:hover:text-white dark:aria-[current=page]:text-white';
 
 const footerLink =
   'inline-flex h-11 items-center text-slate-600 transition-colors duration-150 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white';
