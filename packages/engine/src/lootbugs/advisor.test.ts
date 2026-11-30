@@ -155,6 +155,7 @@ describe('lootbugAdvice gems back', () => {
 
 describe("lootbugAdvice without an estimate's stats", () => {
   it('prices every gem buff from the reduction alone, and says which estimates it left out', () => {
+    // In-game check, 2026-11-30: the reduction of 3 comes off every gem buff, 12, 22 and 32 gems.
     const advice = lootbugAdvice({ gemCostReduction: 3 });
     expect(advice.options.map((o) => o.price)).toEqual([
       12, 12, 12, 12, 12, 12, 12, 22, 22, 22, 32,
@@ -170,7 +171,7 @@ describe("lootbugAdvice without an estimate's stats", () => {
     });
     expect(advice).not.toHaveProperty('speed');
     expect(advice).not.toHaveProperty('itemChests');
-    expect(advice.assumptions).toEqual(['reduction-on-every-cost']);
+    expect(advice.assumptions).toEqual([]);
   });
 
   it('estimates 2x Game Speed without the Item Chests stats', () => {
@@ -204,7 +205,6 @@ describe('lootbugAdvice assumptions', () => {
         lootbugLootMulti: 1.91664,
       }).assumptions,
     ).toEqual([
-      'reduction-on-every-cost',
       'rates-as-given',
       'game-time-timers',
       'freebies-only',

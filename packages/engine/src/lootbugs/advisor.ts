@@ -119,8 +119,6 @@ export interface LootbugAdvisorInputs {
 
 /**
  * What a lootbug advice assumes where the wiki states nothing and no in-game check has settled it:
- * - `reduction-on-every-cost`: Lootbug Gem Cost Reduction comes off every gem buff's cost, the 25
- *   and 35 gem ones too. The wiki's example is the 15 gem buff.
  * - `rates-as-given`: the freebie stats hold as they are: an export may count a buff, such as a 2x
  *   Game Speed, that was running at export time.
  * - `game-time-timers`: a 2x Game Speed's timer, a lootbug's or a Blue Cow's, runs in game time,
@@ -148,7 +146,6 @@ export interface LootbugAdvisorInputs {
  *   wiki says the integer on either side is picked at random, not with which chance.
  */
 export type LootbugAdvisorAssumption =
-  | 'reduction-on-every-cost'
   | 'rates-as-given'
   | 'game-time-timers'
   | 'freebies-only'
@@ -303,7 +300,8 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *
  * - Price: the buff's cost (Lootbugs rev 31651) − Lootbug Gem Cost Reduction, the amount the
  *   reduction takes off (Stats/Lootbugs rev 30615; Guides/Gem Spending Guide rev 32980: 15 − 2 − 1
- *   − 1). Assumption `reduction-on-every-cost`.
+ *   − 1). It comes off every gem buff's cost: 12, 22 and 32 gems at a reduction of 3 (in-game
+ *   check, 2026-11-30).
  * - 2x Game Speed: 600 s × Lootbug Loot Multiplier per freebie cooldown × `gemsPerFreebieCooldown`
  *   (Calculator:LootbugSpeed rev 30835). Assumptions `rates-as-given`, `game-time-timers`,
  *   `freebies-only`, `one-speed-buff`, `stonks-as-calculator`.
@@ -353,7 +351,6 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
   const speed = computed.speed !== undefined;
   const chests = computed.itemChests;
   const used: readonly (readonly [LootbugAdvisorAssumption, boolean])[] = [
-    ['reduction-on-every-cost', inputs.gemCostReduction > 0],
     ['rates-as-given', speed],
     ['game-time-timers', speed],
     ['freebies-only', speed],
