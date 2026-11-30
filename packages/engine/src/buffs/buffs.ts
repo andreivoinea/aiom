@@ -219,7 +219,7 @@ export function toolStats(
       const off = removed.filter(touches);
       const on = reapplied.filter(touches);
       const value =
-        typeof stat.value === 'number'
+        typeof stat.value === 'number' && off.length + on.length > 0
           ? rebuffed(stat.value, id, off, on)
           : stat.value;
       const buffs = { exported: stat.value, removed: off, reapplied: on };
