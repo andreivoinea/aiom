@@ -68,10 +68,10 @@ describe('readLootbugAdvisorInputs', () => {
     expect(advice.gemsPerFreebieCooldown).toBeCloseTo(50.4516129, 6);
     // 600 s × 1.92 / 414 s = 2.78 freebies.
     expect(advice.speed?.gems).toBeCloseTo(140.141419, 5);
-    // 3 × 1.92 chests × 15 items × 0.2% = 0.172 Blue Cows, each 600 s × 3.25 / 414 s = 4.71
-    // freebies.
-    expect(advice.itemChests?.blueCows).toBeCloseTo(0.1724976, 9);
-    expect(advice.itemChests?.gems).toBeCloseTo(41.0253005, 6);
+    // floor(3 × 1.92) = 5 chests × 15 items × 0.2% = 0.15 Blue Cows, each 600 s × 3.25 / 414 s
+    // = 4.71 freebies.
+    expect(advice.itemChests?.blueCows).toBeCloseTo(0.15, 9);
+    expect(advice.itemChests?.gems).toBeCloseTo(35.6746707, 6);
   });
 
   it('leaves Stonks out, and does not read its multiplier, while the skill is locked', () => {
