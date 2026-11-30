@@ -10,7 +10,8 @@ import type { StatTable } from './definitions';
  * "Template:GetTier4ArtifactCap" rev 8826 (artifact caps), "Archaeology" rev 32882 (ascension 0-2),
  * "Floors" rev 31647 (floor clears: the game checks once per second, so at most 60 per minute),
  * "Challenges" rev 32089 (100 challenges, for the count Pickaxe Damage Per Challenge Complete
- * reads). Prestige rev 29989 also says prestige resets contract completions.
+ * reads). Prestige rev 29989 also says prestige resets contract completions. Floor clears scaling
+ * with game speed: in-game check, 2026-11-30 (not from the wiki).
  * Ids below are ours, except the Arcanist ids marked "wiki json_name": those copy the export key
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
  *
@@ -186,7 +187,7 @@ export const manualStatTable = {
         min: 0,
         max: 60,
         description:
-          'Floor clears per minute at 1x game speed. The wiki gives at most 60, or 48 with bombs or drones, without saying at which game speed. The star gain estimator assumes clears scale with Game Speed Multiplier and multiplies this by it.',
+          'Floor clears per minute at 1x game speed, at most 60: up to about 48 on auto with bombs or drones, more when tapping by hand. Enter the 1x rate, not what you see at your game speed; the star gain estimator multiplies it by your Game Speed Multiplier. E.g. at 4.05x, 195 a minute on auto is 48 at 1x, and 238 by hand is about 58.8.',
       },
     ],
   },
