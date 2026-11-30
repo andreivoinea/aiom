@@ -89,9 +89,6 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await gain.getByLabel('Follow', { exact: true }).check();
   await expect(offline).toHaveText(/Offline\s*5\.89k\s*142/);
   const assumptions = main.getByRole('region', { name: 'Assumptions' });
-  await expect(assumptions).toContainText(
-    "Floor clears scale with your 4.03x Game Speed Multiplier. If they don't, divide every rate by 4.03.",
-  );
   await expect(assumptions).toContainText("All 5 of the star's floors");
 
   const goal = main.getByRole('region', { name: 'Star goal' });

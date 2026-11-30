@@ -26,9 +26,9 @@ function check(name: string, value: number): void {
 }
 
 /**
- * Floor clears per hour from clears per minute at 1x game speed: × 60 × `gameSpeed`.
- * Assumption (`game-speed`; the wiki states no clear rate per game speed): the clear rate scales
- * linearly with Game Speed Multiplier.
+ * Floor clears per hour from clears per minute at 1x game speed: × 60 × `gameSpeed`. The clear
+ * rate scales linearly with Game Speed Multiplier (owner in-game, 2026-11-30, D45: 195 floors a
+ * minute on auto at 4.05x, 48 × 4.05 = 194.4).
  */
 export function floorsPerHour(
   floorsPerMinute: number,
@@ -92,7 +92,6 @@ export interface StarGainInputs extends StarGainStats {
 /**
  * What a star gain estimate assumes where the wiki states nothing and no in-game check has settled
  * it yet:
- * - `game-speed`: floor clears scale linearly with Game Speed Multiplier (`floorsPerHour`).
  * - `rates-as-given`: every rate but the floor clears holds on the star's floor the whole time:
  *   Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Rate, the double, triple, Super Star
  *   triple and 10x chances, and auto-catch. Read from an export as they are, they may leave out a
@@ -106,7 +105,6 @@ export interface StarGainInputs extends StarGainStats {
  * - `super-stars-offline`: Super Stars take the stars' offline factors.
  */
 export type StarGainAssumption =
-  | 'game-speed'
   | 'rates-as-given'
   | 'all-floors-unlocked'
   | 'roll-order'
@@ -226,7 +224,7 @@ export function starGainFits(stats: StarGainStats): boolean {
  * stacking is unknown. `assumptions` lists what the numbers rest on beyond the wiki. Throws a
  * RangeError for an input that isn't a finite number ≥ 0, or stats that don't `starGainFits`.
  *
- * - Floors: `floorsPerHour`. Assumption `game-speed`; the rates themselves: `rates-as-given`.
+ * - Floors: `floorsPerHour`. The rates themselves: assumption `rates-as-given`.
  * - Spawns: a clear spawns the star at 1/50 × Star Spawn Rate (Stargazing; Stats/Stars: the rate
  *   multiplies that chance). Assumption `spawn-chance-uncapped`.
  * - Stars per spawn: a spawn is 3 stars at the triple chance, else 2 at the double chance, else 1
@@ -257,7 +255,6 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
     ) * OFFLINE_STAR_FACTOR;
   const both = (a: number, b: number) => a > 0 && b > 0;
   const used: readonly (readonly [StarGainAssumption, boolean])[] = [
-    ['game-speed', inputs.gameSpeed !== 1],
     ['rates-as-given', true],
     [
       'all-floors-unlocked',
