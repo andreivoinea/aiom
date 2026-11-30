@@ -618,18 +618,18 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   await expect(rowA).toContainText('130 (manual)');
   await expect(conflict).toHaveCount(0);
 
-  // A prompt where none was: B's draft began on 130, and A saves 170 once it has seen 130. B
-  // double-clicks: the first press, beside the field, puts the prompt up, and the second lands on
-  // Use mine.
+  // A prompt where none was: B's draft began on 130, and A saves 170 once it has seen 130. A press
+  // beside the field puts the prompt up, and Use mine answers it after the pause. The smoke test
+  // pins a double-click whose second press lands on Use mine within the pause.
   await inputB.fill('160');
   await a.waitForTimeout(SEEN_AFTER_MS);
   await saveA('170');
   await expect(rowB).toContainText('170 (manual)');
   await rowB.getByText('(manual)').click();
-  await useMine.hover();
-  await b.mouse.down({ clickCount: 2 });
-  await b.mouse.up({ clickCount: 2 });
   await expect(conflict).toContainText('Saved: 170. Yours: 160.');
-  await expect(rowB).toContainText('170 (manual)');
   await expect(rowA).toContainText('170 (manual)');
+  await b.waitForTimeout(PROMPT_PAUSE_MS);
+  await useMine.click();
+  await expect(rowA).toContainText('160 (manual)');
+  await expect(conflict).toHaveCount(0);
 });

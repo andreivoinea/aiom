@@ -360,6 +360,30 @@ test('a left press on Use mine while the right button is held counts from that p
   await expect(row).toContainText('100 (manual)');
 });
 
+test('a double-click whose first press puts up a prompt answers nothing', async ({
+  page,
+}) => {
+  const row = await pausedRow(page);
+  // The draft begins before 100 has been seen, so its commit asks.
+  await row.getByLabel('Player Level', { exact: true }).fill('120');
+  // The first press, beside the field, puts the prompt up, and the second lands on Use mine.
+  await row.getByText('(manual)').click();
+  const conflict = row.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: 120.');
+  const useMine = conflict.getByRole('button', {
+    name: 'Use mine for Player Level',
+  });
+  await useMine.hover();
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await expect(conflict).toContainText('Saved: 100. Yours: 120.');
+  await expect(row).toContainText('100 (manual)');
+  await page.clock.fastForward(500);
+  await useMine.click();
+  await expect(row).toContainText('120 (manual)');
+  await expect(conflict).toHaveCount(0);
+});
+
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
   page,
 }) => {
