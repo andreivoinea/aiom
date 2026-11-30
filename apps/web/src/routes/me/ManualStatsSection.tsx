@@ -36,13 +36,14 @@ import {
   clearNote,
   type Conflict,
   createSeenStats,
+  type DraftBase,
   isOnScreen,
   notesOf,
   rowParts,
   rowValues,
+  saveDraft,
   type SaveResult,
   saveShown,
-  saveStat,
   type StatChange,
 } from './statSave';
 import { Section } from './Section';
@@ -104,7 +105,7 @@ function StatRow(props: {
   const [error, setError] = createSignal<string>();
   const [conflict, setConflict] = createSignal<Conflict>();
   /** The manual value in use when the draft started: its commit is checked against it. */
-  let base: { readonly value: StatValue | undefined } | undefined;
+  let base: DraftBase | undefined;
   /** When the prompt last asked again: Use mine and Keep saved pause after it. */
   let askedAgain: number | undefined;
   const inUse = () => manualValue(props.stat);
@@ -235,17 +236,18 @@ function StatRow(props: {
                 placeholder={rangeHint(props.definition)}
                 value={draft() ?? stored()}
                 onInput={(event) => {
-                  base ??= { value: inUse() };
+                  base ??= { value: inUse(), seen: isSeen() };
                   setDraft(event.currentTarget.value);
                 }}
                 onChange={(event) => {
-                  // Saved unless the value in use is no longer the one the draft started from.
                   commit(event.currentTarget.value, (change) =>
-                    saveStat(
+                    saveDraft(
                       user,
                       props.definition.id,
                       change,
-                      base === undefined ? inUse() : base.value,
+                      base,
+                      inUse(),
+                      isSeen(),
                     ),
                   );
                 }}

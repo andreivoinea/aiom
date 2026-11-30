@@ -23,12 +23,14 @@ import {
   clearNote,
   type Conflict,
   createSeenStats,
+  type DraftBase,
   isOnScreen,
   type NoteConflict,
   notesOf,
   REASKED_PAUSE_MS,
   rowParts,
   rowValues,
+  saveDraft,
   type SaveResult,
   saveShown,
   saveStat,
@@ -206,6 +208,12 @@ const rowOn = (user: UserStore, stat = id) => {
     render(now);
     return result;
   };
+  /**
+   * A typed draft of `change`, saved, as the field saves it: it began while `base` was in use;
+   * without one, no input was tracked.
+   */
+  const typed = (now: number, change: StatChange, base?: DraftBase) =>
+    step(now, saveDraft(user, stat, change, base, shown().inUse, isSeen(now)));
   return {
     user,
     /** Sync brings in another device's `next` doc. */
@@ -223,9 +231,10 @@ const rowOn = (user: UserStore, stat = id) => {
       if (note === undefined) throw new Error(`no note ${String(index)}`);
       return step(now, clearNote(user, stat, note, on, isSeen(now)));
     },
-    /** A draft of `value` that began while `base` was in use, saved. */
+    typed,
+    /** A draft of `value` that began, long seen, while `base` was in use, saved. */
     draft: (now: number, value: number, base: number | undefined) =>
-      step(now, saveStat(user, stat, { kind: 'set', value }, base)),
+      typed(now, { kind: 'set', value }, { value: base, seen: true }),
     settle: (now: number, held: Conflict, choice: 'mine' | 'saved') =>
       step(now, settleConflict(user, stat, held, choice)),
     /** Use mine or Keep saved, clicked: it pauses after the prompt asks again. */
@@ -657,5 +666,30 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     });
     expect(row.clearNote(7000)).toEqual(done);
     expect(unusedManual(readProfile(row.user.current().profile)).size).toBe(0);
+  });
+
+  // Muse's post-merge review of #65.
+  it('a typed draft asks less than 2 s after sync changed the value, also when it began after that (Muse 1)', () => {
+    // 100 was on screen for 5 s in B's focused field. A's 150 comes in and shows there; B's first
+    // keystroke takes 150 as the draft's base, then B empties the field and tabs away.
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.synced(5000, docWith({ [id]: 150 }));
+    expect(row.typed(5500, clear, { value: 150, seen: false })).toEqual(
+      asked(150),
+    );
+    expect(inUseOf(row.user, id)).toBe(150);
+    // A commit with no input tracked asks too.
+    const set: StatChange = { kind: 'set', value: 120 };
+    expect(row.typed(5600, set)).toEqual(asked(150, set));
+    expect(inUseOf(row.user, id)).toBe(150);
+    // A draft that began before 150 had been on screen for 2 s still asks when its commit comes
+    // later: typing can outlast the 2 s (Opus, #90 round 1).
+    expect(row.typed(7000, clear, { value: 150, seen: false })).toEqual(
+      asked(150),
+    );
+    expect(inUseOf(row.user, id)).toBe(150);
+    // One that began after 150 had been on screen for 2 s is saved.
+    expect(row.typed(7000, clear, { value: 150, seen: true })).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
   });
 });
