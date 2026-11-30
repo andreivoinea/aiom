@@ -206,6 +206,22 @@ describe('toolStats', () => {
     const loaded = loadProfile(replaced);
     expect(ids(activeBuffs(loaded))).toEqual([]);
     expect(toolStats(loaded).game_speed_multi).toMatchObject({ value: 3 });
+    // A third import in that millisecond moves on again, so the first ticks stay stale.
+    const third = applyImport(
+      replaced,
+      Effect.runSync(
+        parseExport(
+          JSON.stringify({
+            version: 'v2.2.61',
+            time: 46358,
+            stats: { game_speed_multi: 3 },
+          }),
+        ),
+      ),
+      t0,
+    );
+    expect(third.export?.importedAt).toBe('2026-11-30T10:00:00.002Z');
+    expect(ids(activeBuffs(loadProfile(third)))).toEqual([]);
   });
 
   it('passes an export value no buff touches through unchanged, -0 included', () => {

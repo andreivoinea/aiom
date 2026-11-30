@@ -92,7 +92,7 @@ own dependency to do that (it is in our stack).
 | `parseExport(text)`                      | Text → `ParsedExport { text, version, time, exportedAt, stats, unknownKeys, warnings }`. Keys are lowercased; a BOM and surrounding whitespace are ignored. Fails only on the outer shape. |
 | `excelSerialToIso(serial)`               | Export `time` → ISO timestamp (read as UTC).                                                                                                                                               |
 | `emptyProfile(now)`                      | New `Profile`.                                                                                                                                                                             |
-| `applyImport(profile, parsed, now)`      | Sets `profile.export.text` to `parsed.text` and `importedAt` to `now`. Keeps `manual` and other fields of the stored export.                                                               |
+| `applyImport(profile, parsed, now)`      | Sets `profile.export.text` to `parsed.text` and `importedAt` to `now`, kept strictly later than the stored export's. Keeps `manual` and other fields of the stored export.                 |
 | `setManualStat(profile, id, value, now)` | Sets any known stat that the stored export has no usable value for. Checks kind/min/max. Replaces a quarantined value of the id. Fails with `ManualStatError`.                             |
 | `clearManualStat(profile, id, now)`      | Removes a stored manual value (shadowed, invalid, quarantined or unknown ids too).                                                                                                         |
 | `decodeProfile(input)`                   | Persisted JSON (Firestore, localStorage) → `LoadedProfile`, with manual values sorted (see below). Fails with `ProfileDecodeError` only on a broken profile shape.                         |
@@ -101,8 +101,8 @@ own dependency to do that (it is in our stack).
 | `statDefinitions`, ...                   | Stat registry from `@aiom/data`, re-exported: `{ id, label, category, kind, min?, max?, source, exportKey?, description? }`.                                                               |
 
 - **Store only `Profile`**:
-  `{ schemaVersion: 1, export?: { text, importedAt }, manual, quarantinedManual?, updatedAt }`.
-  Its own fields hold strings, finite numbers, booleans and maps, so it saves to Firestore or
+  `{ schemaVersion: 1, export?: { text, importedAt, activeBuffs? }, manual, quarantinedManual?, updatedAt }`.
+  Its own fields hold strings, finite numbers, booleans, lists and maps, so it saves to Firestore or
   JSON as-is and loads back the same (fields from a newer AIOM version are kept unchecked);
   export text over 250,000 characters is rejected so the document stays under Firestore's 1 MiB
   limit. Everything else (`ParsedExport`, `issues`, effective stats) is derived on load with the
