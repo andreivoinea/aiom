@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 /**
  * How a bonus combines, from the markers of a `Stats/*` page: `+` add, `×` multiply, `?` unknown.
  * Stats rev 32987: different menus multiply and one menu's bonuses add unless a marker says
- * otherwise. No value maps any other marker, and the extraction stops on one: Stats/Stars rev
+ * otherwise. No value maps any other menu marker, and the extraction stops on one: Stats/Stars rev
  * 30612 writes `=` after Star Auto-Catch Chance › Drones, so that page needs a rule for it before
  * it is extracted.
  *
