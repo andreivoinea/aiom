@@ -253,6 +253,13 @@ export function LootbugAdvisorTool() {
                   and Chaos Totems bring gems only through extra bomb shots and
                   are left out.
                 </p>
+                <p class={muted}>
+                  If your 2x Game Speed already runs all the time and its timer
+                  keeps growing, for example because the Elixir gives you more
+                  than you use, buying more adds time you never reach. Then 2x
+                  Game Speed and Item Chests bring you no gems. Your export
+                  doesn't show this, so the estimates above don't allow for it.
+                </p>
                 <Show when={current().stonks === 'no-skill-tree'}>
                   <p class={muted}>
                     Your export has no skill tree, so Stonks counts as locked

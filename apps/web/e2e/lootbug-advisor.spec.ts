@@ -72,6 +72,14 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
     "which count only while your banked freebies aren't at their cap",
   );
   await expect(main).not.toContainText('higher');
+  // In-game check, 2026-11-30: a second 2x Game Speed adds its time, so a 2x that never runs out
+  // makes more of it worth nothing. The export can't show that.
+  await expect(gems).toContainText(
+    'If your 2x Game Speed already runs all the time and its timer keeps growing',
+  );
+  await expect(gems).toContainText(
+    'Then 2x Game Speed and Item Chests bring you no gems.',
+  );
   // 15 gems − the owner's Lootbug Gem Cost Reduction of 3. 2x Game Speed: 600 s × 1.92 / 414 s
   // × 50.5 gems a freebie cooldown. Item Chests: 5.75 chests × 15 items × 0.2% Blue Cows × 238.
   const itemChests = gems.getByRole('row', { name: /^Item Chests/ });
