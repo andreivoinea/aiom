@@ -38,8 +38,8 @@ export interface UserStore {
   /** True while the doc lost to a newer doc of its owner's account but is not replaced yet. */
   readonly behind: () => boolean;
   /**
-   * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped and
-   * reported to `onReplace`, not `onUpdate`. With `backup`, the doc it replaces is first added to
+   * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped, and
+   * reported to `onReplace` instead of `onUpdate`. With `backup`, the doc it replaces is first added to
    * the backups.
    * False when that backup failed or this session has no storage to keep it in: nothing is
    * replaced, and an `owner`'s doc is marked `behind` (saved with the next write).
