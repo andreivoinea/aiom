@@ -53,12 +53,13 @@ export type LootbugAdvisorRead =
  * The player's `lootbugAdvice` inputs, from the export and manual stats. Prices need only the
  * Lootbug Gem Cost Reduction; each estimate is left out, with its gap, when its own stats aren't
  * usable or are too large to count. Item Chests need the 2x Game Speed stats too. Stonks counts
- * only when the export's skill tree has the Stonks skill; then Stonks Multiplier is read too. An
- * export without a skill tree counts Stonks as locked: no manual stat can stand in for the tree.
+ * only when the export's skill tree has the Stonks skill; then Stonks Chance and Multiplier are
+ * read too. An export without a skill tree counts Stonks as locked: no manual stat can stand in
+ * for the tree.
  *
  * A value outside what the stat allows isn't usable: below 0, a Lootbug Gem Cost Reduction of
- * `lowestLootbugGemCost` or more, a freebie cooldown of 0, a jackpot chance above 100, or a
- * refresh chance of 100 or more.
+ * `lowestLootbugGemCost` or more, a freebie cooldown of 0, a jackpot or Stonks chance above 100, or
+ * a refresh chance of 100 or more.
  */
 export function readLootbugAdvisorInputs(
   loaded: LoadedProfile,
@@ -102,6 +103,9 @@ export function readLootbugAdvisorInputs(
     freebieCooldown: number('speed', 'freebie_cooldown_seconds', (v) => v > 0),
     jackpotChance: number('speed', 'freebie_5x_chance', (v) => v <= 100),
     refreshChance: number('speed', 'freebie_refresh_chance', (v) => v < 100),
+    stonksChance: stonksUnlocked
+      ? number('speed', 'stonks_chance', (v) => v <= 100)
+      : undefined,
     stonksMulti: stonksUnlocked ? number('speed', 'stonks_multi') : undefined,
   };
   const unusableIn = (

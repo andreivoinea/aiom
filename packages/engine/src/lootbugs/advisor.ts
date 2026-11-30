@@ -127,8 +127,8 @@ export interface LootbugAdvisorInputs {
  *   left out, so the numbers are low.
  * - `one-speed-buff`: each 2x Game Speed, from the lootbug or a Blue Cow, runs while no other one
  *   does. The wiki doesn't say whether two stack or wait for each other.
- * - `stonks-as-calculator`: Stonks counts as Calculator:LootbugSpeed counts it, a 1% chance of 200
- *   gems × Stonks Multiplier. A higher Stonks Chance and Super or Ultra Stonks are left out.
+ * - `stonks-as-calculator`: Stonks counts as Calculator:LootbugSpeed counts it, 200 gems × Stonks
+ *   Multiplier, at the player's Stonks Chance. Super and Ultra Stonks are left out.
  * - `blue-cow-duration`: a Blue Cow's 2x Game Speed lasts 10:00 × Item Duration Multiplier and
  *   brings the freebies a lootbug 2x Game Speed of that length does. Items says the base duration
  *   leaves out game speed; if game speed shortens it, Item Chests bring fewer gems.

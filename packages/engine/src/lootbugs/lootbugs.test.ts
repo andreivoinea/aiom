@@ -109,6 +109,24 @@ describe('gemsPerFreebieCooldown', () => {
   });
 });
 
+describe('gemsPerFreebieCooldown Stonks Chance', () => {
+  it("counts Stonks' 200 gems at the given chance, 1% when none is given", () => {
+    const stonks = {
+      freebieGems: 5,
+      freebieCooldown: 600,
+      jackpotChance: 0,
+      refreshChance: 0,
+      stonksMulti: 1,
+    };
+    // Store rev 31921: 1% for +200 gems by default.
+    expect(gemsPerFreebieCooldown(stonks)).toBe(5 + 2);
+    expect(gemsPerFreebieCooldown({ ...stonks, stonksChance: 3 })).toBe(5 + 6);
+    expect(() =>
+      gemsPerFreebieCooldown({ ...stonks, stonksChance: 100.5 }),
+    ).toThrow(RangeError);
+  });
+});
+
 describe('gemsPerFreebieCooldown too large to count', () => {
   it('refuses, rather than return Infinity, gems a cooldown past the largest number', () => {
     // 1e308 gems a freebie, every freebie a jackpot: 5 × 1e308 gems.

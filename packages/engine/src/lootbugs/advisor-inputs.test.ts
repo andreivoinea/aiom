@@ -46,6 +46,7 @@ describe('readLootbugAdvisorInputs', () => {
           freebieCooldown: 414,
           jackpotChance: 14,
           refreshChance: 7,
+          stonksChance: 1,
           stonksMulti: 2.4,
         },
         itemChests: { itemsPerChest: 15, itemDurationMulti: 3.25269056 },
@@ -85,6 +86,15 @@ describe('readLootbugAdvisorInputs', () => {
     ).toMatchObject({
       inputs: { speed: { stonksMulti: undefined } },
       stonks: 'locked',
+    });
+  });
+
+  it('reads Stonks Chance with the skill, and refuses one above 100', () => {
+    expect(withStats({ stonks_chance: 3 })).toMatchObject({
+      inputs: { speed: { stonksChance: 3 } },
+    });
+    expect(withStats({ stonks_chance: 101 })).toMatchObject({
+      gaps: { speed: { missing: [], invalid: ['stonks_chance'] } },
     });
   });
 
