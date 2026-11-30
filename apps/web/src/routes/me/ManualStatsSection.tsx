@@ -68,11 +68,6 @@ const changeText = (change: StatChange) =>
 const savedText = (held: Conflict) =>
   'note' in held ? held.note.saved : valueText(held.saved);
 
-/** A held Enter clicks again on each repeat: a prompt that asks again needs a new press. */
-const ignoreRepeat = (event: KeyboardEvent) => {
-  if (event.key === 'Enter' && event.repeat) event.preventDefault();
-};
-
 /** A press on Use mine (`mine`) or Keep saved (`saved`), and when it began. */
 interface Press {
   readonly choice: 'mine' | 'saved';
@@ -200,11 +195,14 @@ function StatRow(props: {
   const pressPointer = (choice: 'mine' | 'saved') => {
     pointer = { choice, at: performance.now() };
   };
-  /** Only a first Enter or Space keydown presses: not a repeat, nor Shift, Tab and the like. */
+  /**
+   * Only a first Enter or Space keydown presses, not Shift, Tab and the like. A repeat does nothing:
+   * a held Enter would click again, and a held Space would arm the button that focus moved to.
+   */
   const pressKey = (choice: 'mine' | 'saved', event: KeyboardEvent) => {
-    ignoreRepeat(event);
-    if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
-    key = { choice, at: performance.now() };
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.repeat) event.preventDefault();
+    else key = { choice, at: performance.now() };
   };
   /** Use mine or Keep saved: it records its presses for `settle`. */
   const promptButton = (
@@ -221,6 +219,11 @@ function StatRow(props: {
       }}
       onKeyDown={(event) => {
         pressKey(choice, event);
+      }}
+      // A key press belongs to the button it began on. Its key is released elsewhere only once
+      // focus has left.
+      onBlur={() => {
+        key = undefined;
       }}
       onClick={(event) => {
         settle(choice, event);

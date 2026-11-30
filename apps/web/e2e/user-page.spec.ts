@@ -319,6 +319,26 @@ test('Use mine takes a click with no press, as from assistive tech, 500 ms after
   await expect(conflict).toHaveCount(0);
 });
 
+test('Space pressed on Keep saved and released on Use mine after a Tab answers nothing', async ({
+  page,
+}) => {
+  const row = await pausedRow(page);
+  await row.getByRole('button', { name: 'Clear Player Level' }).click();
+  const conflict = row.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  await conflict
+    .getByRole('button', { name: 'Keep saved Player Level' })
+    .focus();
+  await page.keyboard.down(' ');
+  await page.keyboard.press('Tab');
+  await page.clock.fastForward(500);
+  // Space still held: it repeats on Use mine and is released there.
+  await page.keyboard.down(' ');
+  await page.keyboard.up(' ');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  await expect(row).toContainText('100 (manual)');
+});
+
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
   page,
 }) => {
