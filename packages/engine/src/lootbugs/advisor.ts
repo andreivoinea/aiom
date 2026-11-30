@@ -119,8 +119,8 @@ export interface LootbugAdvisorInputs {
 
 /**
  * What a lootbug advice assumes where the wiki states nothing and no in-game check has settled it:
- * - `rates-as-given`: the freebie stats hold as they are: an export may count a buff, such as a 2x
- *   Game Speed, that was running at export time.
+ * - `rates-as-given`: the freebie stats hold as they are: an export may count a buff that was
+ *   running at export time. A 2x Game Speed isn't one: the cooldown is in game seconds.
  * - `freebies-only`: 2x Game Speed brings gems only through extra freebies, as
  *   Calculator:LootbugSpeed counts them. Left out: faster Gem and Cherry Bomb shots; the extra
  *   lootbugs that spawn meanwhile, each with its gem roll (Lootbugs rev 31651); each extra
