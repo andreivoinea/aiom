@@ -133,17 +133,6 @@ describe('lootbugAdvice gems back', () => {
     expect(itemChests?.gems).toBeCloseTo(2.16, 12);
   });
 
-  it('rounds the chests down: 5 of 5.75 at a Loot Multiplier of 1.92', () => {
-    // In-game check, 2026-11-30: 3 × 1.92 = 5.75 chests gave 5.
-    const { itemChests } = advise({
-      lootbugLootMulti: 1.91664,
-      itemsPerChest: 15,
-    });
-    expect(itemChests?.chests).toBe(5);
-    expect(itemChests?.items).toBe(75);
-    expect(advise({ lootbugLootMulti: 1.5 }).itemChests?.chests).toBe(4);
-  });
-
   it('gives no gems back for buffs whose gems the wiki gives no way to count, and says why', () => {
     const gems = new Map(advise({}).options.map((o) => [o.id, o.gems]));
     expect(gems.get('gem_10x_bomb_recharge')).toEqual({
@@ -218,6 +207,7 @@ describe('lootbugAdvice assumptions', () => {
       'stonks-as-calculator',
       'blue-cow-duration',
       'chest-chance-rounded',
+      'loot-rounding',
     ]);
   });
 
@@ -231,6 +221,15 @@ describe('lootbugAdvice assumptions', () => {
       'blue-cow-duration',
       'chest-chance-rounded',
     ]);
+  });
+
+  it('assumes loot rounding only when the chests are not a whole number', () => {
+    expect(advise({ lootbugLootMulti: 2 }).assumptions).not.toContain(
+      'loot-rounding',
+    );
+    expect(advise({ lootbugLootMulti: 1.5 }).assumptions).toContain(
+      'loot-rounding',
+    );
   });
 });
 

@@ -131,13 +131,17 @@ export interface LootbugAdvisorInputs {
  *   gives the 10:00 before the multiplier, but not how the multiplier applies.
  * - `chest-chance-rounded`: Blue Cow comes in 0.2% of items. The wiki rounds chest chances up, so
  *   the real chance may be a little lower.
+ * - `loot-rounding`: a chest count that multiplies to a non-integer averages to that value.
+ *   Stats/Lootbugs rev 30615 says the integer on either side is picked at random, not with which
+ *   chance. Owner check [72] counts more purchases.
  */
 export type LootbugAdvisorAssumption =
   | 'rates-as-given'
   | 'freebies-only'
   | 'stonks-as-calculator'
   | 'blue-cow-duration'
-  | 'chest-chance-rounded';
+  | 'chest-chance-rounded'
+  | 'loot-rounding';
 
 /**
  * Expected gems back per purchase and the net (back − price); or `unestimated`, the estimate whose
@@ -239,7 +243,7 @@ function steps(inputs: LootbugAdvisorInputs): Steps {
   if (itemChests === undefined) {
     return { gemsPerFreebieCooldown: perCooldown, speed: speedEstimate };
   }
-  const chests = Math.floor(ITEM_CHESTS * speed.lootbugLootMulti);
+  const chests = ITEM_CHESTS * speed.lootbugLootMulti;
   const items = chests * itemChests.itemsPerChest;
   const blueCows = items * BLUE_COW.chance;
   const blueCowSeconds = BLUE_COW.seconds * itemChests.itemDurationMulti;
@@ -294,17 +298,18 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *   running 2x Game Speed (in-game check, 2026-11-30); while a player's 2x never runs out, that
  *   time is never reached and brings no gems, which the export can't show. Assumptions
  *   `rates-as-given`, `freebies-only`, `stonks-as-calculator`.
- * - Item Chests: 3 × Lootbug Loot Multiplier chests (Lootbugs: rewards are multiplied by it),
- *   rounded down: 5 chests at 5.75 (in-game check, 2026-11-30). Each holds Items Contained In
- *   Chests items (Stats/Chests rev 30618): the export's Chest Items Bonus is the whole count,
- *   not items on top of the 1 a player starts with (in-game check, 2026-11-30: 15 Items in
- *   Chests, and 15 in the export). No Item Chest item gives gems (Items rev 32059); a Blue Cow's
- *   2x Game Speed brings
- *   freebies, so the gems back are the Blue Cows × the gems of 10:00 × Item Duration Multiplier of
- *   2x Game Speed, counted as above: a Blue Cow's 2x Game Speed adds its time to the same timer as
- *   the lootbug's (in-game check, 2026-11-30). Charge Magnets and Chaos Totems bring gems only
- *   through extra bomb shots and are left out (`bomb-shots`). Assumptions as for 2x Game Speed,
- *   plus `blue-cow-duration`, `chest-chance-rounded`.
+ * - Item Chests: 3 × Lootbug Loot Multiplier chests (Lootbugs: rewards are multiplied by it). A
+ *   count that isn't whole gives the integer on either side at random (Stats/Lootbugs rev 30615),
+ *   so the estimate counts the average, 5.75 at a multiplier of 1.92; one in-game purchase gave 5,
+ *   which fits. Each holds Items Contained In Chests items (Stats/Chests rev 30618): the export's
+ *   Chest Items Bonus is the whole count, not items on top of the 1 a player starts with (in-game
+ *   check, 2026-11-30: 15 Items in Chests, and 15 in the export). No Item Chest item gives gems
+ *   (Items rev 32059); a Blue Cow's 2x Game Speed brings freebies, so the gems back are the Blue
+ *   Cows × the gems of 10:00 × Item Duration Multiplier of 2x Game Speed, counted as above: a Blue
+ *   Cow's 2x Game Speed adds its time to the same timer as the lootbug's (in-game check,
+ *   2026-11-30). Charge Magnets and Chaos Totems bring gems only through extra bomb shots and are
+ *   left out (`bomb-shots`). Assumptions as for 2x Game Speed, plus `blue-cow-duration`,
+ *   `chest-chance-rounded`, `loot-rounding`.
  * - The rest: `LootbugNotComputed`.
  */
 export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
@@ -349,6 +354,7 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
     ['stonks-as-calculator', inputs.speed?.stonksMulti !== undefined],
     ['blue-cow-duration', chests !== undefined],
     ['chest-chance-rounded', chests !== undefined],
+    ['loot-rounding', chests !== undefined && !Number.isInteger(chests.chests)],
   ];
   return {
     ...computed,
