@@ -65,21 +65,22 @@ const BLUE_COW = (() => {
 
 /**
  * Why a gem buff has no expected gem value:
- * - `gem-bomb`: it gives gems only through Gem Bomb shots (10x Bomb Recharge, Cherry Charges). The
- *   export has no Gem Bomb Gem Chance, and the wiki doesn't say how many of the extra charges or
- *   free bombs get fired, or at which bomb.
+ * - `bomb-shots`: it brings gems only through extra bomb shots (10x Bomb Recharge, Cherry Charges):
+ *   a Gem Bomb's gems, or for a Founder a Founders Bomb's 2x Game Speed (Bombs rev 32863). The
+ *   export has no Gem Bomb Gem Chance, and the wiki doesn't say how the extra recharge or charges
+ *   turn into shots of either bomb.
  * - `no-gems`: it gives something other than gems (chests of relics, ore, veins, stars,
  *   Archaeology seconds, Fishing Ticks), and the wiki gives no gem value for it.
  */
-export type LootbugNotComputed = 'gem-bomb' | 'no-gems';
+export type LootbugNotComputed = 'bomb-shots' | 'no-gems';
 
 /** The gem buffs without an expected gem value, by `lootbugBuffs` id. */
 const notComputed: ReadonlyMap<string, LootbugNotComputed> = new Map([
   ['gem_relic_chest', 'no-gems'],
-  ['gem_cherry_bomb', 'gem-bomb'],
+  ['gem_cherry_bomb', 'bomb-shots'],
   ['gem_2x_ore_income', 'no-gems'],
   ['gem_3x_vein_spawn_rate', 'no-gems'],
-  ['gem_10x_bomb_recharge', 'gem-bomb'],
+  ['gem_10x_bomb_recharge', 'bomb-shots'],
   ['gem_2x_star_spawn_rate', 'no-gems'],
   ['gem_100_percent_auto_catch', 'no-gems'],
   ['gem_archaeology_banked_seconds', 'no-gems'],
@@ -309,10 +310,10 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  * - Item Chests: 3 × Lootbug Loot Multiplier chests (Lootbugs: rewards are multiplied by it), each
  *   with Items Contained In Chests items (Stats/Chests rev 30618). No Item Chest item gives gems
  *   (Items rev 32059); a Blue Cow's 2x Game Speed brings freebies, so the gems back are the Blue
- *   Cows × the gems of 10:00 × Item Duration Multiplier of 2x Game Speed, counted as above. Charge Magnets and Chaos Totems
- *   bring gems only through Gem Bomb shots and are left out (`gem-bomb`). Assumptions as for 2x
- *   Game Speed, plus `blue-cow-duration`, `items-per-chest`, `chest-chance-rounded`,
- *   `loot-rounding`.
+ *   Cows × the gems of 10:00 × Item Duration Multiplier of 2x Game Speed, counted as above. Charge
+ *   Magnets and Chaos Totems bring gems only through extra bomb shots and are left out
+ *   (`bomb-shots`). Assumptions as for 2x Game Speed, plus `blue-cow-duration`,
+ *   `items-per-chest`, `chest-chance-rounded`, `loot-rounding`.
  * - The rest: `LootbugNotComputed`.
  */
 export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {

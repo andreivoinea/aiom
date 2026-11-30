@@ -136,9 +136,9 @@ describe('lootbugAdvice gems back', () => {
   it('gives no gems back for buffs whose gems the wiki gives no way to count, and says why', () => {
     const gems = new Map(advise({}).options.map((o) => [o.id, o.gems]));
     expect(gems.get('gem_10x_bomb_recharge')).toEqual({
-      notComputed: 'gem-bomb',
+      notComputed: 'bomb-shots',
     });
-    expect(gems.get('gem_cherry_bomb')).toEqual({ notComputed: 'gem-bomb' });
+    expect(gems.get('gem_cherry_bomb')).toEqual({ notComputed: 'bomb-shots' });
     for (const id of [
       'gem_relic_chest',
       'gem_2x_ore_income',
