@@ -201,7 +201,7 @@ test('a Permanent 2x Game Speed set on the user page brings 0 gems back', async 
   await expect(speed.getByRole('cell')).toHaveText(['12', '0', '-12']);
   // A Blue Cow's 2x Game Speed adds to the same timer (in-game check, 2026-11-30).
   await expect(itemChests.getByRole('rowheader')).toHaveText(
-    'Item Chests (Blue Cows only)Your 2x Game Speed is permanent: its Blue Cows add time you never reach.',
+    'Item Chests (Blue Cows only)Your 2x Game Speed is permanent: the Blue Cows in these chests add time you never reach.',
   );
   await expect(itemChests.getByRole('cell')).toHaveText(['12', '0', '-12']);
   await expect(gems).not.toContainText(fixedNote);

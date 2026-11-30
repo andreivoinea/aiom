@@ -49,7 +49,7 @@ const reasonText: Record<LootbugNotComputed, string> = {
 const permanentText: Record<LootbugPermanent, string> = {
   buff: 'Permanent: buying adds time you never reach.',
   'blue-cows':
-    'Your 2x Game Speed is permanent: its Blue Cows add time you never reach.',
+    'Your 2x Game Speed is permanent: the Blue Cows in these chests add time you never reach.',
 };
 
 /** An option's permanent note, when it has one. */
