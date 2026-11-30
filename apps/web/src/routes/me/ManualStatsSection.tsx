@@ -74,6 +74,12 @@ interface Press {
   readonly at: number;
 }
 
+/**
+ * When an input event happened: its time stamp, not when its handler ran after a busy main thread.
+ * Capped at now, for a browser that stamps on another clock.
+ */
+const timeOf = (event: Event) => Math.min(event.timeStamp, performance.now());
+
 /** A touch or pen by its `pointerId`, and the mouse as `mouse`: a chord's mousedown has no id. */
 type Pointer = number | 'mouse';
 const pointerOf = (event: PointerEvent): Pointer =>
@@ -194,16 +200,20 @@ function StatRow(props: {
       held,
       choice,
       shownAt,
-      press?.choice === choice ? press.at : performance.now(),
+      press?.choice === choice ? press.at : timeOf(event),
     );
     if (result === undefined) return;
     show(result);
     // The prompt goes away: keep focus in this row. A prompt that asks again keeps it.
     if (result.kind !== 'conflict') field?.focus();
   };
-  const pressPointer = (choice: 'mine' | 'saved', id: Pointer) => {
+  const pressPointer = (
+    choice: 'mine' | 'saved',
+    id: Pointer,
+    event: MouseEvent,
+  ) => {
     pointers.delete(id);
-    pointers.set(id, { choice, at: performance.now() });
+    pointers.set(id, { choice, at: timeOf(event) });
   };
   /**
    * The press a pointer's click began with, which the click consumes: its own pointer's, or the
@@ -226,7 +236,7 @@ function StatRow(props: {
   const pressKey = (choice: 'mine' | 'saved', event: KeyboardEvent) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     if (event.repeat) event.preventDefault();
-    else key = { choice, at: performance.now() };
+    else key = { choice, at: timeOf(event) };
   };
   /** Use mine or Keep saved: it records its presses for `settle`. */
   const promptButton = (
@@ -239,10 +249,10 @@ function StatRow(props: {
       class={clearButton}
       aria-label={label}
       onPointerDown={(event) => {
-        pressPointer(choice, pointerOf(event));
+        pressPointer(choice, pointerOf(event), event);
       }}
       onMouseDown={(event) => {
-        if (isChord(event)) pressPointer(choice, 'mouse');
+        if (isChord(event)) pressPointer(choice, 'mouse', event);
       }}
       onPointerCancel={(event) => {
         pointers.delete(pointerOf(event));
