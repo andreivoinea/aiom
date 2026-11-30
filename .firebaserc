@@ -1,6 +1,7 @@
 {
   "projects": {
     "default": "demo-aiom",
-    "prod": "aiom-544da"
+    "prod": "aiom-544da",
+    "preview": "aiom-preview"
   }
 }

@@ -1,0 +1,126 @@
+name: Preview
+
+# Every PR from this repo gets a Hosting preview channel and its Firestore rules in the aiom-preview
+# project, never prod. Open PRs share that project's Firestore: the last push sets the rules.
+on:
+  pull_request:
+    # edited: a stacked PR retargeted to main gets a fresh preview (filtered on base changes below).
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  # One preview run at a time across all PRs: every deploy rewrites the project's whole list of Auth
+  # authorized domains, so two at once can drop each other's domain. FIFO, none cancelled (queue: max
+  # can't be combined with cancel-in-progress); a run whose commit is no longer the PR's head skips
+  # its deploy.
+  group: preview-aiom-preview
+  queue: max
+
+jobs:
+  preview:
+    # Fork PRs get no secrets. An edit only counts when it changed the base branch.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base)
+    runs-on: ubuntu-latest
+    # FIREBASE_SERVICE_ACCOUNT here is the preview environment's secret, which can only touch
+    # aiom-preview. Its VITE_FIREBASE_* variables override the repository's prod values.
+    environment: preview
+    env:
+      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+    steps:
+      # PR code runs in install and build, so no token is left in the git config.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Pinned to a commit: this job holds a deploy key (actions/* stay on tags).
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check preview config
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          missing=0
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID \
+            VITE_FIREBASE_APP_ID FIREBASE_SERVICE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty. All five are set on the preview environment."
+              missing=1
+            fi
+          done
+          if [ "$VITE_FIREBASE_PROJECT_ID" != aiom-preview ]; then
+            echo "::error::VITE_FIREBASE_PROJECT_ID is '$VITE_FIREBASE_PROJECT_ID', not aiom-preview."
+            missing=1
+          fi
+          exit "$missing"
+
+      - run: pnpm build
+
+      - run: pnpm --dir tools/firebase install --frozen-lockfile --ignore-workspace --ignore-scripts
+
+      # A re-run keeps its original commits: never deploy them over a newer push or a new base.
+      - name: Check the run is current
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          now=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json state,headRefOid,baseRefName \
+            -q '"\(.state) \(.headRefOid) \(.baseRefName)"')
+          if [ "$now" != "OPEN $HEAD_SHA $BASE_REF" ]; then
+            echo "::notice::Skipped: this run is for $HEAD_SHA on $BASE_REF, but the PR is now: $now."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy rules and preview channel
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          firebase=tools/firebase/node_modules/.bin/firebase
+          "$firebase" deploy --only firestore:rules --project preview --non-interactive
+          # Also adds the channel's domain to Auth's authorized domains, so sign-in works there. Plain
+          # output, not --json: errors and the auth-domain warning then show in the log.
+          "$firebase" hosting:channel:deploy "pr-$PR" --expires 7d --project preview \
+            --non-interactive 2>&1 | tee "$RUNNER_TEMP/channel.log"
+          mapfile -t urls < <(grep -oE "https://[a-z0-9-]+--pr-$PR-[a-z0-9]+\.web\.app" \
+            "$RUNNER_TEMP/channel.log" | sort -u)
+          if [ "${#urls[@]}" -ne 1 ]; then
+            echo "::error::Expected one preview URL in the deploy output, found ${#urls[@]}."
+            exit 1
+          fi
+          echo "PREVIEW_URL=${urls[0]}" >> "$GITHUB_ENV"
+          echo "::notice::Preview: ${urls[0]}"
+
+      - name: Comment the preview URL
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --edit-last --create-if-none --body \
+            "Preview of $HEAD_SHA (merged into its base): $PREVIEW_URL (expires 7 days after this deploy)"
