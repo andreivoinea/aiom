@@ -131,31 +131,37 @@ export const veinStatListings: readonly StatListing[] = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Store#VeinExtractorBundle'] }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Totem_2'] }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Construct#Jolly'] }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Stargazing#Aries'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W2_GoldenVeinChance'] }],
       },
       {
         menu: 'Contracts',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Contracts#Upgrades_W2_GoldenVeinChance'] }],
       },
     ],
@@ -220,16 +226,19 @@ export const veinStatListings: readonly StatListing[] = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Store#VeinExtractorBundle'] }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Totem_2'] }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Construct#JollyPlatinized'], stacking: 'add' },
           { refs: ['Construct#Fanq'] },
@@ -238,19 +247,27 @@ export const veinStatListings: readonly StatListing[] = [
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Stargazing#RainbowVeinChance_SSUpgrade'] }],
       },
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Arcanist#Veinboyant'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W2_RainbowVeinChance'] }],
       },
-      { menu: 'Floors', stacking: 'add', sources: [{ refs: ['Floors#WQ16'] }] },
+      {
+        menu: 'Floors',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ refs: ['Floors#WQ16'] }],
+      },
     ],
   },
   {
@@ -279,6 +296,7 @@ export const veinStatListings: readonly StatListing[] = [
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Arcanist#Veinboyant'] }],
       },
       {
@@ -299,21 +317,25 @@ export const veinStatListings: readonly StatListing[] = [
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Cards#CardEffects_Pets_Dino'] }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Stargazing#BH14'] }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Fishing#tabber-Glacial_Shellstealer'] }],
       },
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Arcanist#PartyFever'] },
           { refs: ['Arcanist#ExchangeUpgrade_GleamingVeinChance'] },
