@@ -96,7 +96,10 @@ export function AccountSection() {
           </Show>
           <button
             type="button"
-            class={[button, 'bg-fuchsia-700 text-white hover:bg-fuchsia-800 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset']}
+            class={[
+              button,
+              'bg-fuchsia-700 text-white hover:bg-fuchsia-800 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset',
+            ]}
             disabled={kind() === 'connecting'}
             onClick={() => {
               sync.signIn();

@@ -7,7 +7,7 @@ import { UserContext } from './user/store';
 import { WikiCredit } from './WikiCredit';
 
 const navLink =
-  'relative flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-medium text-neutral-600 transition-colors duration-150 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-fuchsia-600 after:glow after:transition-transform after:duration-200 after:ease-ui hover:text-neutral-900 aria-[current=page]:text-neutral-900 aria-[current=page]:after:scale-x-100 motion-reduce:after:transition-none focus-visible:-outline-offset-2 focus-visible:animate-none sm:h-14 dark:text-neutral-400 dark:after:bg-fuchsia-400 dark:hover:text-white dark:aria-[current=page]:text-white';
+  'relative flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-medium text-neutral-600 transition-colors duration-150 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-fuchsia-600 after:drop-shadow-glow after:transition-transform after:duration-200 after:ease-ui hover:text-neutral-900 aria-[current=page]:text-neutral-900 aria-[current=page]:after:scale-x-100 motion-reduce:after:transition-none focus-visible:-outline-offset-2 focus-visible:animate-none sm:h-14 dark:text-neutral-400 dark:after:bg-fuchsia-400 dark:hover:text-white dark:aria-[current=page]:text-white';
 
 const footerLink =
   'inline-flex h-11 items-center text-neutral-600 transition-colors duration-150 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white';
@@ -24,7 +24,7 @@ export function Layout(props: ParentProps) {
         <div class="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 px-4">
           <a
             href="/"
-            class="flex h-14 items-center text-lg font-semibold tracking-tight text-fuchsia-700 glow dark:text-fuchsia-400"
+            class="flex h-14 items-center text-lg font-semibold tracking-tight text-fuchsia-700 drop-shadow-glow dark:text-fuchsia-400"
           >
             AIOM
           </a>

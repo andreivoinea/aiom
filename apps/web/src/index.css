@@ -9,6 +9,9 @@
   --animate-enter: enter 240ms var(--ease-ui) both;
   --animate-fade: fade 240ms var(--ease-ui) both;
   --animate-focus-in: focus-in 100ms var(--ease-ui);
+  /* A faint pink-purple halo, only on accent-coloured parts. */
+  --drop-shadow-glow: 0 0 6px
+    color-mix(in oklab, var(--color-fuchsia-500) 40%, transparent);
 
   @keyframes enter {
     from {
@@ -46,13 +49,6 @@
   }
 }
 
-/* A faint pink-purple halo, only on accent-coloured parts. */
-@utility glow {
-  filter: drop-shadow(
-    0 0 6px color-mix(in oklab, var(--color-fuchsia-500) 40%, transparent)
-  );
-}
-
 @utility text-link {
-  @apply font-medium text-fuchsia-700 underline underline-offset-2 glow dark:text-fuchsia-400;
+  @apply font-medium text-fuchsia-700 underline underline-offset-2 drop-shadow-glow dark:text-fuchsia-400;
 }

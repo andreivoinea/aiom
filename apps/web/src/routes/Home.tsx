@@ -60,7 +60,7 @@ export function Home() {
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         aria-hidden="true"
-                        class="size-4 shrink-0 text-fuchsia-600 glow transition-[translate] duration-[120ms] ease-ui group-hover:translate-x-[3px] group-hover:duration-150 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 dark:text-fuchsia-400"
+                        class="size-4 shrink-0 text-fuchsia-600 drop-shadow-glow transition-[translate] duration-[120ms] ease-ui group-hover:translate-x-[3px] group-hover:duration-150 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 dark:text-fuchsia-400"
                       >
                         <path d="M3 8h10M9 4l4 4-4 4" />
                       </svg>
