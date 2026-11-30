@@ -147,6 +147,16 @@ describe('the example export’s levels', () => {
     expect(valueOf('bomb_workshop_cap_increase', workshopCap(1))).toBe(19);
   });
 
+  it('counts an owned pet skin once, whatever its flag: Workshop Upgrade Cap Increase 22', () => {
+    // parseExport accepts a skin flag of 2 (a newer game's, D23). The Crab skin's +1 counts once,
+    // as a quest skin and a tribute do.
+    const flagged = Schema.decodeUnknownSync(ExportStats)({
+      ...workshopCap(3),
+      ...state({ pet_skin_set_a_array: { [index(pets, 'crab')]: 2 } }),
+    });
+    expect(valueOf('bomb_workshop_cap_increase', flagged)).toBe(22);
+  });
+
   it('gives Transmuter BoP Chance (25 + 2 × 12) × 2 = 98', () => {
     const leprechaun = index(pets, 'leprechaun');
     const stats = state(
@@ -353,6 +363,102 @@ describe('unresolved stats', () => {
     expect(valueOf('bomb_cherry3x_chance', older)).toEqual([
       "w1_chance_for_3x_charges: the player's state has no level for it",
     ]);
+  });
+});
+
+describe('lines counted per something', () => {
+  /** The levels `sourceLines` gives the lines of `source` for `stat`. */
+  const levels = (stats: ExportStats, source: string, stat: string) =>
+    sourceLines(stats)
+      .filter((line) => line.source === source && line.effect.stat === stat)
+      .map((line) => line.level);
+  /** The entries of `list` whose effects scale with a count, with their scope and level array. */
+  const holders = (
+    scope: StatScope,
+    field: ArrayField,
+    list: readonly {
+      id: string;
+      jsonIndex: number;
+      effects: readonly StatEffect[];
+      per?: string;
+    }[],
+  ) =>
+    list.flatMap(({ id, jsonIndex, effects, per }) =>
+      per === undefined ? [] : [{ id, jsonIndex, effects, per, scope, field }],
+    );
+  const perHolders = [
+    ...holders('challenges', 'challenge_upgrades_array', challengeRewards),
+    ...holders('contracts', 'contracts_array', contractUpgrades),
+  ];
+
+  it('finds the five challenge rewards and contract upgrades that scale with a count', () => {
+    // Challenges rev 32089, Contracts rev 30728: the `per` holders the cases below cover.
+    expect(perHolders.map(({ id, per }) => `${id} per ${per}`)).toEqual([
+      'regular_pickaxe_damage_per_challenge_complete per Challenge Complete',
+      'regular_pickaxe_damage_per_skill_tree_node_unlocked per Skill-Tree Node Unlocked',
+      'extreme_pickaxe_damage_per_obelisk_level per Obelisk Level',
+      'w1_pickaxe_damage_per_contract_complete per Contract Complete',
+      'w2_bomb_damage_per_contract_complete per Contract Complete',
+    ]);
+  });
+
+  it.each(perHolders.filter(({ per }) => per !== 'Obelisk Level'))(
+    'leaves the stat of $id unresolved once bought: the export has no $per count',
+    ({ id, jsonIndex, effects, scope, field }) => {
+      const key = resolveStat(effects[0]?.stat ?? '', scope)?.key ?? '';
+      const reason = `${id}: the player's state has no level for it`;
+      expect(valueOf(key, state({ [field]: { [jsonIndex]: 1 } }))).toEqual(
+        expect.arrayContaining([reason]),
+      );
+      // Not bought, it counts nothing, count or not.
+      expect(valueOf(key, state({ [field]: {} }))).not.toEqual(
+        expect.arrayContaining([reason]),
+      );
+    },
+  );
+
+  it('counts Pickaxe Damage per Obelisk Level at its level times the export’s obelisk level', () => {
+    // Module:StatSource rev 32016 `Source:resolve`: a `per` line's level × the count. At level 3
+    // and obelisk level 50 (the owner's): 150. Without `obelisk_level` it has no level.
+    const reward = 'extreme_pickaxe_damage_per_obelisk_level';
+    const bought = {
+      challenge_upgrades_array: { [index(challengeRewards, reward)]: 3 },
+    };
+    expect(
+      levels(state(bought, { obelisk_level: 50 }), reward, 'Pickaxe Damage'),
+    ).toEqual([150]);
+    expect(levels(state(bought), reward, 'Pickaxe Damage')).toEqual([
+      undefined,
+    ]);
+  });
+
+  it('gives a built statue’s per-statue bonus no level, and 0 in a state it is not', () => {
+    // Construct rev 32710, Statue of Nature: Gem Bomb Gem Chance per W4 Statue, normal and gilded.
+    const nature = (value: number) =>
+      levels(
+        state({}, { [exportKey('statue_of_nature')]: value }),
+        'statue_of_nature',
+        'Gem Bomb Gem Chance',
+      );
+    expect(nature(1)).toEqual([undefined, 0]);
+    expect(nature(0)).toEqual([0, 0]);
+  });
+
+  it('gives a done tribute’s per lines no level, and 0 before it is done', () => {
+    // Fishing rev 32306, the Glimmering Geoduck's first tribute: Fragment Gain per Mythic Chests
+    // Owned. 2 = caught with its first tribute, 1 = caught only.
+    const geoduck = (reached: number) =>
+      levels(
+        state({
+          fishing_legendary_tribute_levels_array: {
+            [index(legendaryFish, 'glimmering_geoduck')]: reached,
+          },
+        }),
+        'd7_t1',
+        'Fragment Gain',
+      );
+    expect(geoduck(2)).toEqual([undefined]);
+    expect(geoduck(1)).toEqual([0]);
   });
 });
 

@@ -295,7 +295,8 @@ export type StatEvaluation = { readonly key: string } & (
  * resolves to the key (or to a group key it belongs to) is a source: its menu is its system's
  * (`sourceLines`), its value its level's (`lineValue`). The stat is unresolved, with the reasons,
  * when the key has no listing; when a package has lines for the key that no source reads yet
- * (Store purchases, cards, items: not in the export); when a line has no level or no value; when
+ * (Store purchases, cards, items: not in the export); when a line has no level or no value, or is
+ * a family line, one entity's stat (`<Pet> Level Up Chance`), which `keyedSource` refuses too; when
  * a listing menu with sources gets no data line (its sources' lines name a group key with no
  * members yet, or a system no source reads); when a menu gets a data line its listing doesn't
  * list (`unlisted`); when a source's menu is not in the listing; or when a menu with a source has
@@ -325,6 +326,13 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
     const things = menus.get(menu) ?? new Map<string, readonly string[]>();
     things.set(source, names);
     menus.set(menu, things);
+    // A family line is one entity's stat: filed under the family key, the entities would add up.
+    if (stat.entity !== undefined) {
+      reasons.push(
+        `${source}: "${effect.stat}" is a per-entity stat (${stat.entity}), not one total`,
+      );
+      continue;
+    }
     if (level === undefined) {
       reasons.push(`${source}: the player's state has no level for it`);
       continue;
