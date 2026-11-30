@@ -1,4 +1,5 @@
 import { itemData, type LootbugBuff, lootbugData } from '@aiom/data';
+import type { TimedBuff } from '../buffs/buffs';
 import {
   type FreebieStats,
   gemsPerFreebieCooldown,
@@ -26,6 +27,7 @@ export const lowestLootbugGemCost = Math.min(...gemBuffs.map(baseCost));
 
 const SPEED_ID = 'gem_2x_game_speed';
 const ITEM_CHESTS_ID = 'gem_item_chest';
+const BLUE_COW_ID = 'blue_cow';
 
 /** The 2x Game Speed gem buff's 600 s, before the Lootbug Loot Multiplier. */
 const SPEED_SECONDS = (() => {
@@ -48,7 +50,7 @@ const ITEM_CHESTS = (() => {
  * 10:00 before Item Duration Multiplier, at 0.2% per item (Items rev 32059).
  */
 const BLUE_COW = (() => {
-  const cow = itemData.items.find((item) => item.id === 'blue_cow');
+  const cow = itemData.items.find((item) => item.id === BLUE_COW_ID);
   const speed = cow?.effects.find(
     (e) => e.effect.stat === 'Game Speed Multiplier',
   )?.effect;
@@ -73,6 +75,16 @@ const BLUE_COW = (() => {
  *   Archaeology seconds, Fishing Ticks), and the wiki gives no gem value for it.
  */
 export type LootbugNotComputed = 'bomb-shots' | 'no-gems';
+
+/**
+ * Why a gem buff brings nothing through a timed buff the player marked as always running
+ * (`permanent_<id>`, D49): its timer keeps growing, so a purchase adds time the player never
+ * reaches.
+ * - `buff`: the gem buff's own timed buff (`TimedBuff.lootbugBuffs`).
+ * - `blue-cows`: the 2x Game Speed the Item Chests' Blue Cows add to (`TimedBuff.items`): a Blue
+ *   Cow's 2x Game Speed adds to the same timer (in-game check, 2026-11-30).
+ */
+export type LootbugPermanent = 'buff' | 'blue-cows';
 
 /** The gem buffs without an expected gem value, by `lootbugBuffs` id. */
 const notComputed: ReadonlyMap<string, LootbugNotComputed> = new Map([
@@ -115,6 +127,8 @@ export interface LootbugAdvisorInputs {
   readonly speed?: LootbugSpeedStats | undefined;
   /** Omit to leave out the Item Chests estimate. Counted only together with `speed`. */
   readonly itemChests?: LootbugChestStats | undefined;
+  /** The timed buffs the player marked as always running (`permanentBuffs`). Omit for none. */
+  readonly permanent?: readonly TimedBuff[] | undefined;
 }
 
 /**
@@ -159,6 +173,8 @@ export interface LootbugOption {
   /** Gems one purchase costs. */
   readonly price: number;
   readonly gems: LootbugOptionGems;
+  /** Present when what it gives adds to a timed buff that always runs. */
+  readonly permanent?: LootbugPermanent;
 }
 
 /** 2x Game Speed: its seconds after the Lootbug Loot Multiplier, the freebies they add, gems. */
@@ -182,11 +198,17 @@ export interface LootbugChestsEstimate {
 export interface LootbugAdvice {
   /** Every gem buff a lootbug can offer, in the Lootbugs page's order. */
   readonly options: readonly LootbugOption[];
-  /** Gems per freebie cooldown (`gemsPerFreebieCooldown`); absent without `inputs.speed`. */
+  /**
+   * Gems per freebie cooldown (`gemsPerFreebieCooldown`); absent without `inputs.speed`, or when
+   * both estimates are absent.
+   */
   readonly gemsPerFreebieCooldown?: number;
-  /** The 2x Game Speed estimate; absent without `inputs.speed`. */
+  /** The 2x Game Speed estimate; absent without `inputs.speed`, or while it always runs. */
   readonly speed?: LootbugSpeedEstimate;
-  /** The Item Chests estimate; absent without both `inputs.speed` and `inputs.itemChests`. */
+  /**
+   * The Item Chests estimate; absent without both `inputs.speed` and `inputs.itemChests`, or while
+   * the Blue Cows' 2x Game Speed always runs.
+   */
   readonly itemChests?: LootbugChestsEstimate;
   /** The assumptions that change these numbers, in `LootbugAdvisorAssumption` order. */
   readonly assumptions: readonly LootbugAdvisorAssumption[];
@@ -295,9 +317,8 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *   timer read 64d09h with True Timers off and 31d18h with them on, × 2.03 at 4.05x with the
  *   buff), and the freebie cooldown is in game seconds. So the buff adds its own length in game
  *   time, and Game Speed Multiplier cancels out and isn't read. A purchase adds its time to a
- *   running 2x Game Speed (in-game check, 2026-11-30); while a player's 2x never runs out, that
- *   time is never reached and brings no gems, which the export can't show. Assumptions
- *   `rates-as-given`, `freebies-only`, `stonks-as-calculator`.
+ *   running 2x Game Speed (in-game check, 2026-11-30). Assumptions `rates-as-given`,
+ *   `freebies-only`, `stonks-as-calculator`.
  * - Item Chests: 3 × Lootbug Loot Multiplier chests (Lootbugs: rewards are multiplied by it). A
  *   count that isn't whole gives the integer on either side at random (Stats/Lootbugs rev 30615),
  *   so the estimate counts the average, 5.75 at a multiplier of 1.92; one in-game purchase gave 5,
@@ -311,27 +332,36 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *   left out (`bomb-shots`). Assumptions as for 2x Game Speed, plus `blue-cow-duration`,
  *   `chest-chance-rounded`, `loot-rounding`.
  * - The rest: `LootbugNotComputed`.
+ * - Permanent buffs (`inputs.permanent`, D49): while a timed buff never runs out, the time a
+ *   purchase adds is never reached. A gem buff that adds to one says so in `permanent`; if its
+ *   gems are estimated, they are 0 (a net of −price), its estimate is left out and so are the
+ *   assumptions only it rests on. The export can't show this; the player's flags do.
  */
 export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
-  const computed = steps(inputs);
-  if (!fits(computed)) {
+  const all = steps(inputs);
+  if (!fits(all)) {
     throw new RangeError(
       'The lootbug gems are too large to count; check lootbugAdviceFits first',
     );
   }
+  const permanent = permanence(inputs.permanent ?? []);
+  const computed = counted(all, permanent);
   const estimates = new Map([
-    [SPEED_ID, ['speed', computed.speed?.gems] as const],
-    [ITEM_CHESTS_ID, ['itemChests', computed.itemChests?.gems] as const],
+    [SPEED_ID, ['speed', all.speed?.gems] as const],
+    [ITEM_CHESTS_ID, ['itemChests', all.itemChests?.gems] as const],
   ]);
   const options = gemBuffs.map((buff): LootbugOption => {
+    const runs = permanent.get(buff.id);
     const option = {
       id: buff.id,
       name: buff.name,
       price: baseCost(buff) - inputs.gemCostReduction,
+      ...(runs === undefined ? {} : { permanent: runs }),
     };
     const estimate = estimates.get(buff.id);
     if (estimate !== undefined) {
-      const [name, gems] = estimate;
+      const [name, estimated] = estimate;
+      const gems = runs === undefined ? estimated : 0;
       return {
         ...option,
         gems:
@@ -346,12 +376,15 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
     }
     return { ...option, gems: { notComputed: reason } };
   });
-  const speed = computed.speed !== undefined;
+  const freebies = computed.gemsPerFreebieCooldown !== undefined;
   const chests = computed.itemChests;
   const used: readonly (readonly [LootbugAdvisorAssumption, boolean])[] = [
-    ['rates-as-given', speed],
-    ['freebies-only', speed],
-    ['stonks-as-calculator', inputs.speed?.stonksMulti !== undefined],
+    ['rates-as-given', freebies],
+    ['freebies-only', freebies],
+    [
+      'stonks-as-calculator',
+      freebies && inputs.speed?.stonksMulti !== undefined,
+    ],
     ['blue-cow-duration', chests !== undefined],
     ['chest-chance-rounded', chests !== undefined],
     ['loot-rounding', chests !== undefined && !Number.isInteger(chests.chests)],
@@ -361,4 +394,34 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
     options,
     assumptions: used.filter(([, applies]) => applies).map(([id]) => id),
   };
+}
+
+/** The gem buffs that add to one of these always running buffs, by `lootbugBuffs` id. */
+function permanence(
+  buffs: readonly TimedBuff[],
+): ReadonlyMap<string, LootbugPermanent> {
+  const runs = new Map<string, LootbugPermanent>();
+  for (const buff of buffs) {
+    for (const id of buff.lootbugBuffs) runs.set(id, 'buff');
+    if (buff.items.includes(BLUE_COW_ID)) runs.set(ITEM_CHESTS_ID, 'blue-cows');
+  }
+  return runs;
+}
+
+/** The steps without the estimates of gem buffs that add to an always running buff. */
+function counted(
+  all: Steps,
+  permanent: ReadonlyMap<string, LootbugPermanent>,
+): Steps {
+  const { gemsPerFreebieCooldown: perCooldown, speed, itemChests } = all;
+  const kept: Steps = {
+    ...(speed === undefined || permanent.has(SPEED_ID) ? {} : { speed }),
+    ...(itemChests === undefined || permanent.has(ITEM_CHESTS_ID)
+      ? {}
+      : { itemChests }),
+  };
+  const used = kept.speed !== undefined || kept.itemChests !== undefined;
+  return perCooldown === undefined || !used
+    ? kept
+    : { gemsPerFreebieCooldown: perCooldown, ...kept };
 }
