@@ -198,6 +198,10 @@ function rebuffed(
   );
 }
 
+/** Whether `buff` has an effect on the stat `id`. */
+const touches = (id: string) => (buff: TimedBuff) =>
+  buff.effects.some((effect) => effect.stat === id);
+
 /**
  * Every stat as tools read it (D50), by id: `effectiveStats` with the export's values taken back
  * to the permanent buffs. Buffs ticked at import (`activeBuffs`) come out of them and permanent ones
@@ -214,10 +218,8 @@ export function toolStats(
   return Object.fromEntries(
     Object.entries(stats).map(([id, stat]): [string, ToolStat] => {
       if (stat.source !== 'export') return [id, stat];
-      const touches = (buff: TimedBuff) =>
-        buff.effects.some((effect) => effect.stat === id);
-      const off = removed.filter(touches);
-      const on = reapplied.filter(touches);
+      const off = removed.filter(touches(id));
+      const on = reapplied.filter(touches(id));
       const value =
         typeof stat.value === 'number' && off.length + on.length > 0
           ? rebuffed(stat.value, id, off, on)
@@ -226,4 +228,27 @@ export function toolStats(
       return [id, { ...stat, value, ...buffs }];
     }),
   );
+}
+
+/**
+ * Export stats valid as exported (a number ≥ 0) that taking out every buff ticked at import makes
+ * negative, by id, with the ticked buffs that touch each: the ticks don't fit the export (D50). It
+ * checks the value as exported, so a buff both ticked and permanent counts, though `toolStats`
+ * leaves it in. Without valid ticks the permanent buffs count as running, unchecked: empty.
+ */
+export function conflictingTicks(
+  loaded: LoadedProfile,
+): ReadonlyMap<string, readonly TimedBuff[]> {
+  const conflicts = new Map<string, readonly TimedBuff[]>();
+  const ticked = tickedBuffs(loaded);
+  if (ticked === undefined) return conflicts;
+  for (const [id, stat] of Object.entries(effectiveStats(loaded))) {
+    const exported = stat.source === 'export' ? stat.value : undefined;
+    if (typeof exported !== 'number' || exported < 0) continue;
+    const on = ticked.filter(touches(id));
+    if (on.length > 0 && rebuffed(exported, id, on, []) < 0) {
+      conflicts.set(id, on);
+    }
+  }
+  return conflicts;
 }

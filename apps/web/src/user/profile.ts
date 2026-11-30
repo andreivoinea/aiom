@@ -1,5 +1,6 @@
 import {
   applyImport,
+  checkActiveBuffs,
   clearStoredValue,
   decodeProfile,
   type EffectiveStat,
@@ -129,16 +130,45 @@ export const SAVED_EXPORT_CHANGED =
   'Your saved export changed after this summary was made. Check the summary again, then apply.';
 
 /**
- * Which saved export a check compared with. Every import gets a later `importedAt`, so it also
- * tells the same text imported again (e.g. with other buffs ticked) apart.
+ * Which saved export a check compared with. An import gets a later `importedAt` than the copy it
+ * replaces, but two devices importing the same text again from one copy can get the same one (their
+ * clocks tie or run behind it): only the buffs they ticked tell those apart.
  */
-export type SavedExport = Pick<StoredExport, 'text' | 'importedAt'>;
+export interface SavedExport {
+  readonly text: string;
+  readonly importedAt: string;
+  /** The ids ticked at this import (`checkActiveBuffs`); `undefined` without valid ticks. */
+  readonly ticks: readonly string[] | undefined;
+}
+
+const savedExportOf = (
+  stored: StoredExport | undefined,
+): SavedExport | undefined =>
+  stored === undefined
+    ? undefined
+    : {
+        text: stored.text,
+        importedAt: stored.importedAt,
+        ticks: checkActiveBuffs(stored).ids,
+      };
+
+/** No ticks recorded is not the same as an empty list ticked. */
+const sameTicks = (
+  a: readonly string[] | undefined,
+  b: readonly string[] | undefined,
+) =>
+  a === undefined || b === undefined
+    ? a === b
+    : a.length === b.length && a.every((id, i) => id === b[i]);
 
 /** Whether `a` and `b` are the same saved export (or both no export). */
 export const sameSavedExport = (
   a: SavedExport | undefined,
   b: SavedExport | undefined,
-): boolean => a?.text === b?.text && a?.importedAt === b?.importedAt;
+): boolean =>
+  a?.text === b?.text &&
+  a?.importedAt === b?.importedAt &&
+  sameTicks(a?.ticks, b?.ticks);
 
 /**
  * Stores `parsed` as the profile's export, with `activeBuffs` (the ids of the timed buffs ticked
@@ -153,7 +183,7 @@ export const importExport =
     activeBuffs?: readonly string[],
   ): ProfileEdit =>
   (profile, now) =>
-    sameSavedExport(profile.export, saved)
+    sameSavedExport(savedExportOf(profile.export), saved)
       ? Result.succeed(applyImport(profile, parsed, now, activeBuffs))
       : Result.fail(SAVED_EXPORT_CHANGED);
 
@@ -261,15 +291,13 @@ export const checkImport = (text: string, view: ProfileView): ImportCheck => {
     Object.hasOwn(parsed.stats, id),
   ).length;
   const confirm = confirmFor(view, parsed);
-  const stored = view.kind === 'loaded' ? view.loaded.stored.export : undefined;
   return {
     kind: 'ready',
     parsed,
     statsRead,
-    saved:
-      stored === undefined
-        ? undefined
-        : { text: stored.text, importedAt: stored.importedAt },
+    saved: savedExportOf(
+      view.kind === 'loaded' ? view.loaded.stored.export : undefined,
+    ),
     ...(confirm === undefined ? {} : { confirm }),
   };
 };

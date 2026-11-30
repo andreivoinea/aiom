@@ -237,11 +237,49 @@ describe('readStarGainInputs', () => {
     });
   });
 
+  it('reports a conflicting tick that is also permanent, from the rate as exported', () => {
+    // 100% Star Auto-Catch on a 4% export, ticked and marked permanent: taking it out and putting
+    // it back cancel, but the export can't have had it running.
+    const profile = withManual(
+      imported({ ...ownerExport.stats, star_auto_catch_chance: 4 }),
+      {
+        floors_cleared_per_minute: 48,
+        permanent_100_percent_star_autocatch: true,
+      },
+    );
+    expect(read(ticked(profile, ['100_percent_star_autocatch']))).toEqual({
+      ticksConflicts: [
+        {
+          stat: 'star_auto_catch_chance',
+          buffs: ['100_percent_star_autocatch'],
+        },
+      ],
+    });
+    // Without ticks the permanent buffs count as running, unchecked: the export's 4% is used.
+    expect(inputsOf(profile).autoCatchChance).toBe(4);
+  });
+
   it('treats a negative export value as missing', () => {
     const profile = withManual(
       imported({ ...ownerExport.stats, star_spawn_rate: -1 }),
       { floors_cleared_per_minute: 48 },
     );
     expect(read(profile)).toEqual({ missing: ['star_spawn_rate'] });
+  });
+
+  it('treats a negative export value as missing when a permanent buff is put back', () => {
+    // −1% Auto-Catch, nothing ticked, 100% Star Auto-Catch permanent: −1 + 100 is 99, but the
+    // export's −1 is no chance.
+    const profile = withManual(
+      ticked(
+        imported({ ...ownerExport.stats, star_auto_catch_chance: -1 }),
+        [],
+      ),
+      {
+        floors_cleared_per_minute: 48,
+        permanent_100_percent_star_autocatch: true,
+      },
+    );
+    expect(read(profile)).toEqual({ missing: ['star_auto_catch_chance'] });
   });
 });

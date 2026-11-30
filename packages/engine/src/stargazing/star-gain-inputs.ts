@@ -1,6 +1,6 @@
 import { skills } from '@aiom/data';
-import { type ToolStat, toolStats } from '../buffs/buffs';
-import type { LoadedProfile } from '../profile/profile';
+import { conflictingTicks, type ToolStat, toolStats } from '../buffs/buffs';
+import type { LoadedProfile, StatValue } from '../profile/profile';
 import { type StarGainStats, starGainFits } from './star-gain';
 
 /** Ctrl+F 'Stars' (follows a star) in the export's `skill_tree_nodes_array`. */
@@ -32,6 +32,10 @@ const unproven = (stat: ToolStat | undefined) =>
         .filter((id) => !provenFactors.has(id))
     : [];
 
+/** A usable rate: a number ≥ 0. */
+const isRate = (value: StatValue | undefined): value is number =>
+  typeof value === 'number' && value >= 0;
+
 /** Stats that change star income but that `starGainEstimate` leaves out: their stacking is unknown. */
 export const starGainExcluded = [
   'all_star_multi',
@@ -53,7 +57,7 @@ export const starGainExcluded = [
 /** An export stat that taking out the ticked `buffs` would make negative. */
 export interface TicksConflict {
   readonly stat: string;
-  /** Ids of the ticked buffs (`timedBuffs`) taken out of it. */
+  /** Ids of the ticked buffs (`timedBuffs`) that touch it, permanent ones included. */
   readonly buffs: readonly string[];
 }
 
@@ -63,7 +67,7 @@ export type StarGainRead =
    * ticks don't fit the export, so it must be imported again with the right ones.
    */
   | { readonly ticksConflicts: readonly TicksConflict[] }
-  /** Stat ids with no usable value: missing, or not a number ≥ 0. */
+  /** Stat ids with no usable value: missing, or not a number ≥ 0, as exported or as read. */
   | { readonly missing: readonly string[] }
   /** Stat ids of the rates that scale the counts, when the gain is too large to count. */
   | { readonly tooLarge: readonly string[] }
@@ -92,10 +96,13 @@ export type StarGainRead =
  * running buff that wasn't ticked stays in, so it counts as running.
  * Assumption `buff-factors`: `unprovenBuffs` lists the buffs taken out or reapplied whose factors
  * aren't proven. A rate that taking out the ticked buffs makes negative is a `ticksConflicts`
- * entry, not a missing stat: the export has it, so only importing again can fix it.
+ * entry, not a missing stat: the export has it, so only importing again can fix it. That is checked
+ * against the rate as exported (`conflictingTicks`), so a ticked buff that is also permanent can't
+ * hide it.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const stats = toolStats(loaded);
+  const conflicts = conflictingTicks(loaded);
   const missing: string[] = [];
   const ticksConflicts: TicksConflict[] = [];
   const unprovenBuffs = new Set<string>();
@@ -108,16 +115,16 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const number = (id: string): number => {
     const stat = stats[id];
     for (const buff of unproven(stat)) unprovenBuffs.add(buff);
+    const ticked = conflicts.get(id);
+    if (ticked !== undefined) {
+      ticksConflicts.push({ stat: id, buffs: ticked.map((b) => b.id) });
+      return 0;
+    }
     const found = value(id);
-    if (typeof found === 'number' && found >= 0) return found;
-    if (
-      stat?.source === 'export' &&
-      typeof stat.exported === 'number' &&
-      stat.exported >= 0 &&
-      stat.removed.length > 0
-    ) {
-      ticksConflicts.push({ stat: id, buffs: stat.removed.map((b) => b.id) });
-    } else missing.push(id);
+    // A permanent buff put back must not hide an exported value that is no rate.
+    const given = stat?.source === 'export' ? stat.exported : found;
+    if (isRate(found) && isRate(given)) return found;
+    missing.push(id);
     return 0;
   };
   const rates = {
