@@ -1,6 +1,8 @@
 import {
   bombs,
+  type ChallengeReward,
   challengeRewards,
+  type ContractUpgrade,
   contractUpgrades,
   legendaryFish,
   petQuests,
@@ -70,18 +72,40 @@ const upgrade = (u: { id: string; world: number; name: string }): Thing => ({
 });
 
 /**
+ * A `per` count in the player's state. Skill-tree nodes unlocked are the nodes at level 1 or more:
+ * a multi-level node is one node (User:Painezor/sandbox rev 24515 counts "Skill Tree Nodes Bought";
+ * Skill-Tree rev 32714 has nodes of up to 3 levels). Challenges and contracts completed are manual
+ * stats: the export has neither.
+ */
+function perCount(
+  per: NonNullable<ChallengeReward['per'] | ContractUpgrade['per']>,
+  stats: ExportStats,
+): number | undefined {
+  switch (per) {
+    case 'Obelisk Level':
+      return stats.obelisk_level;
+    case 'Skill-Tree Node Unlocked':
+      return stats.skill_tree_nodes_array?.filter((level) => level > 0).length;
+    case 'Challenge Complete':
+      return stats.challenges_completed;
+    case 'Contract Complete':
+      return stats.contracts_completed;
+  }
+}
+
+/**
  * The level of a holder whose effects scale with a count too (`ChallengeReward.per`,
- * `ContractUpgrade.per`): level × count, as Module:StatSource rev 32016 `Source:resolve` reads
- * `per`. Of those counts the export holds only `obelisk_level`; an owned holder of any other has no
- * level. Level 0 counts nothing, count or not.
+ * `ContractUpgrade.per`): level × count (`perCount`), as Module:StatSource rev 32016
+ * `Source:resolve` reads `per`. An owned holder whose count the state lacks has no level. Level 0
+ * counts nothing, count or not.
  */
 function perLevel(
   level: number | undefined,
-  per: string | undefined,
+  per: ChallengeReward['per'] | ContractUpgrade['per'],
   stats: ExportStats,
 ): number | undefined {
   if (per === undefined || level === undefined || level <= 0) return level;
-  const count = per === 'Obelisk Level' ? stats.obelisk_level : undefined;
+  const count = perCount(per, stats);
   return count === undefined ? undefined : level * count;
 }
 

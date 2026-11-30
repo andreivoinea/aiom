@@ -432,6 +432,35 @@ describe('lines counted per something', () => {
     ]);
   });
 
+  it('counts Pickaxe Damage per Skill-Tree Node Unlocked once per node bought, not per level', () => {
+    // The owner's skill_tree_nodes_array has 47 nodes above 0 (0–42, 44, 46, 47 and 55; node 42
+    // is at level 3, so 49 levels), and the reward is at level 3: 3 × 47 = 141.
+    expect(
+      levels(
+        owner,
+        'regular_pickaxe_damage_per_skill_tree_node_unlocked',
+        'Pickaxe Damage',
+      ),
+    ).toEqual([141]);
+  });
+
+  it.each(
+    perHolders.filter(
+      ({ per }) => per === 'Challenge Complete' || per === 'Contract Complete',
+    ),
+  )(
+    'counts $id at its level times the manual $per count',
+    ({ id, jsonIndex, effects, per, field }) => {
+      const stats = state(
+        { [field]: { [jsonIndex]: 2 } },
+        { challenges_completed: 60, contracts_completed: 400 },
+      );
+      expect(levels(stats, id, effects[0]?.stat ?? '')).toEqual([
+        per === 'Challenge Complete' ? 120 : 800,
+      ]);
+    },
+  );
+
   it('gives a built statue’s per-statue bonus no level, and 0 in a state it is not', () => {
     // Construct rev 32710, Statue of Nature: Gem Bomb Gem Chance per W4 Statue, normal and gilded.
     const nature = (value: number) =>
