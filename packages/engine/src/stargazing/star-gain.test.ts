@@ -290,6 +290,19 @@ describe('starGainEstimate', () => {
     ).toEqual(superStars);
   });
 
+  it('lists buff factors only when a buff with an unproven factor changed a rate', () => {
+    const quiet: Partial<StarGainInputs> = {
+      following: 'wish',
+      superStarSpawnRate: 0,
+    };
+    expect(estimate({ ...quiet, unprovenBuffs: [] }).assumptions).toEqual([
+      'rates-as-given',
+    ]);
+    expect(
+      estimate({ ...quiet, unprovenBuffs: ['2x_star_spawn_rate'] }).assumptions,
+    ).toEqual(['rates-as-given', 'buff-factors']);
+  });
+
   it('rejects impossible inputs', () => {
     expect(() => estimate({ floorsPerMinute: -1 })).toThrow(RangeError);
     expect(() => estimate({ starSpawnRate: Number.NaN })).toThrow(RangeError);

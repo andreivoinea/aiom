@@ -27,6 +27,20 @@ const withManual = (
     profile,
   );
 const read = (profile: Profile) => readStarGainInputs(loadProfile(profile));
+const inputsOf = (profile: Profile) => {
+  const result = read(profile);
+  if (!('inputs' in result)) throw new Error('no inputs');
+  return result.inputs;
+};
+/** `profile` with `ids` ticked as running at its export. */
+const ticked = (profile: Profile, ids: readonly string[]): Profile => {
+  if (profile.export === undefined) throw new Error('no export');
+  const { importedAt } = profile.export;
+  return {
+    ...profile,
+    export: { ...profile.export, activeBuffs: { importedAt, ids } },
+  };
+};
 
 const { skill_tree_nodes_array: skillTree, ...withoutSkillTree } =
   ownerExport.stats;
@@ -59,6 +73,65 @@ describe('readStarGainInputs', () => {
       followUnlocked: true,
       followFrom: 'skill_tree_nodes_array',
     });
+  });
+
+  it('divides a buff ticked as running at export out of its rate', () => {
+    // The owner's v2.2.61 export (2026-11-30) with 3x Super Star Spawn Rate running, not
+    // permanent: 8.96268186 = 3 × 2.98756062, the export without it.
+    const profile = withManual(
+      ticked(
+        imported({ ...ownerExport.stats, super_star_spawn_multi: 8.96268186 }),
+        ['3x_super_star_spawn_rate'],
+      ),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(inputsOf(profile).superStarSpawnRate).toBe(2.98756062);
+  });
+
+  it('keeps a permanent buff in the exported rate when no buffs were ticked', () => {
+    // Without ticks, the permanent buffs are the ones running in the export: nothing to reapply.
+    const permanent = withManual(imported(ownerExport.stats), {
+      floors_cleared_per_minute: 48,
+      permanent_2x_star_spawn_rate: true,
+    });
+    expect(inputsOf(permanent).starSpawnRate).toBe(12.138809760000001);
+    // Ticks without it say it wasn't running at export, so it is put back.
+    expect(inputsOf(ticked(permanent, [])).starSpawnRate).toBe(
+      2 * 12.138809760000001,
+    );
+  });
+
+  it('lists the buffs divided out or reapplied whose factors no export has proven', () => {
+    // Ticked: 3x Super Star Spawn Rate (proven), 100% Star Auto-Catch, and 2x Ore, which changes
+    // no star rate. Permanent, not ticked: 2x Star Spawn Rate, and 2x Game Speed (proven).
+    const profile = withManual(
+      ticked(imported(ownerExport.stats), [
+        '3x_super_star_spawn_rate',
+        '100_percent_star_autocatch',
+        '2x_ore',
+      ]),
+      {
+        floors_cleared_per_minute: 48,
+        permanent_2x_star_spawn_rate: true,
+        permanent_2x_game_speed: true,
+      },
+    );
+    expect(inputsOf(profile).unprovenBuffs).toEqual([
+      '2x_star_spawn_rate',
+      '100_percent_star_autocatch',
+    ]);
+    // Only proven factors divided out or reapplied: none.
+    const proven = withManual(
+      ticked(imported(ownerExport.stats), ['3x_super_star_spawn_rate']),
+      { floors_cleared_per_minute: 48, permanent_2x_game_speed: true },
+    );
+    expect(inputsOf(proven).unprovenBuffs).toBeUndefined();
+    // Without ticks, a permanent buff stays as exported, so its factor isn't used: none.
+    const stays = withManual(imported(ownerExport.stats), {
+      floors_cleared_per_minute: 48,
+      permanent_2x_star_spawn_rate: true,
+    });
+    expect(inputsOf(stays).unprovenBuffs).toBeUndefined();
   });
 
   it('reads the Ctrl+F unlock only from the skill tree, whatever the manual stat says', () => {
@@ -143,6 +216,25 @@ describe('readStarGainInputs', () => {
       { floors_cleared_per_minute: 48 },
     );
     expect(read(profile)).toMatchObject({ inputs: { tripleSpawnChance: 0 } });
+  });
+
+  it('reports ticks that take an export rate below 0 as a conflict, not as missing', () => {
+    // 100% Star Auto-Catch ticked on a 4% export: 4 − 100 = −96. The export has the stat, so it
+    // can't be set by hand; only importing again with the right ticks fixes it.
+    const profile = withManual(
+      ticked(imported({ ...ownerExport.stats, star_auto_catch_chance: 4 }), [
+        '100_percent_star_autocatch',
+      ]),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toEqual({
+      ticksConflicts: [
+        {
+          stat: 'star_auto_catch_chance',
+          buffs: ['100_percent_star_autocatch'],
+        },
+      ],
+    });
   });
 
   it('treats a negative export value as missing', () => {

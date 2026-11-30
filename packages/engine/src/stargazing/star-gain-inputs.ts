@@ -1,5 +1,6 @@
 import { skills } from '@aiom/data';
-import { effectiveStats, type LoadedProfile } from '../profile/profile';
+import { type ToolStat, toolStats } from '../buffs/buffs';
+import type { LoadedProfile } from '../profile/profile';
 import { type StarGainStats, starGainFits } from './star-gain';
 
 /** Ctrl+F 'Stars' (follows a star) in the export's `skill_tree_nodes_array`. */
@@ -10,6 +11,26 @@ const CTRL_F_INDEX = (() => {
   }
   return skill.jsonIndex;
 })();
+
+/**
+ * Buffs whose factors are proven exact (D50): 3x Super Star Spawn Rate, 3x Coal Production Speed
+ * and 10x Bomb Recharge by the owner's exports with and without them, 2x Game Speed by the owner's
+ * in-game check. Every other buff's factor is assumed (`buff-factors`).
+ */
+const provenFactors: ReadonlySet<string> = new Set([
+  '3x_super_star_spawn_rate',
+  '3x_coal_production_speed',
+  '10x_bomb_recharge',
+  '2x_game_speed',
+]);
+
+/** The buffs `toolStats` took out of `stat` or reapplied to it whose factors aren't proven. */
+const unproven = (stat: ToolStat | undefined) =>
+  stat?.source === 'export'
+    ? [...stat.removed, ...stat.reapplied]
+        .map((buff) => buff.id)
+        .filter((id) => !provenFactors.has(id))
+    : [];
 
 /** Stats that change star income but that `starGainEstimate` leaves out: their stacking is unknown. */
 export const starGainExcluded = [
@@ -29,7 +50,19 @@ export const starGainExcluded = [
   'super_star_radiant_multi',
 ] as const;
 
+/** An export stat that taking out the ticked `buffs` would make negative. */
+export interface TicksConflict {
+  readonly stat: string;
+  /** Ids of the ticked buffs (`timedBuffs`) taken out of it. */
+  readonly buffs: readonly string[];
+}
+
 export type StarGainRead =
+  /**
+   * Export stats valid as exported that taking out the buffs ticked at import makes negative: the
+   * ticks don't fit the export, so it must be imported again with the right ones.
+   */
+  | { readonly ticksConflicts: readonly TicksConflict[] }
   /** Stat ids with no usable value: missing, or not a number ≥ 0. */
   | { readonly missing: readonly string[] }
   /** Stat ids of the rates that scale the counts, when the gain is too large to count. */
@@ -51,14 +84,21 @@ export type StarGainRead =
  *   skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
  * - `unlockedFloors`: the export doesn't say which of the star's floors are unlocked.
  *
- * Assumption `rates-as-given`: every rate read from the export is used as it is, with the world's
- * speed penalty and the running buffs it includes (in-game check, 2026-11-30): Game Speed
+ * Assumption `rates-as-given`: every rate is read as `toolStats` gives it (D50): Game Speed
  * Multiplier, Star Spawn Rate, Super Star Spawn Rate, the double, triple, Super Star triple and 10x
- * chances, and auto-catch.
+ * chances, and auto-catch. An export's rates keep the world's speed penalty, so they fit an export
+ * made on the star's world. The buffs ticked as running at export are taken out of them (a
+ * factor divided out, 100% Star Auto-Catch's +100 subtracted) and the permanent ones reapplied; a
+ * running buff that wasn't ticked stays in, so it counts as running.
+ * Assumption `buff-factors`: `unprovenBuffs` lists the buffs taken out or reapplied whose factors
+ * aren't proven. A rate that taking out the ticked buffs makes negative is a `ticksConflicts`
+ * entry, not a missing stat: the export has it, so only importing again can fix it.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
-  const stats = effectiveStats(loaded);
+  const stats = toolStats(loaded);
   const missing: string[] = [];
+  const ticksConflicts: TicksConflict[] = [];
+  const unprovenBuffs = new Set<string>();
   const value = (id: string) => {
     const stat = stats[id];
     return stat === undefined || stat.source === 'missing'
@@ -66,12 +106,21 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
       : stat.value;
   };
   const number = (id: string): number => {
+    const stat = stats[id];
+    for (const buff of unproven(stat)) unprovenBuffs.add(buff);
     const found = value(id);
     if (typeof found === 'number' && found >= 0) return found;
-    missing.push(id);
+    if (
+      stat?.source === 'export' &&
+      typeof stat.exported === 'number' &&
+      stat.exported >= 0 &&
+      stat.removed.length > 0
+    ) {
+      ticksConflicts.push({ stat: id, buffs: stat.removed.map((b) => b.id) });
+    } else missing.push(id);
     return 0;
   };
-  const inputs = {
+  const rates = {
     floorsPerMinute: number('floors_cleared_per_minute'),
     gameSpeed: number('game_speed_multi'),
     starSpawnRate: number('star_spawn_rate'),
@@ -82,6 +131,10 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
     superTenChance: number('super_star_10x_chance'),
     autoCatchChance: number('star_auto_catch_chance'),
   };
+  const inputs = {
+    ...rates,
+    unprovenBuffs: unprovenBuffs.size > 0 ? [...unprovenBuffs] : undefined,
+  };
   const node = loaded.export?.stats.skill_tree_nodes_array?.[CTRL_F_INDEX];
   const unlocked = value('follow_stars_unlocked');
   const follow =
@@ -90,6 +143,7 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
         ? { unlocked, from: 'follow_stars_unlocked' as const }
         : undefined
       : { unlocked: node >= 1, from: 'skill_tree_nodes_array' as const };
+  if (ticksConflicts.length > 0) return { ticksConflicts };
   if (follow === undefined) missing.push('follow_stars_unlocked');
   if (follow === undefined || missing.length > 0) return { missing };
   if (!starGainFits(inputs)) {
