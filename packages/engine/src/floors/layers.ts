@@ -5,8 +5,13 @@ export type LayerStats = Readonly<
   Record<string, { readonly chance: number; readonly multiplier?: number }>
 >;
 
+/** The layer's multiplier stat, else its base. Like the base, it must be finite and > 0. */
 function multiplierOf(layer: MultiplierLayer, stats: LayerStats): number {
-  return stats[layer.id]?.multiplier ?? layer.baseMultiplier;
+  const multiplier = stats[layer.id]?.multiplier ?? layer.baseMultiplier;
+  if (!Number.isFinite(multiplier) || multiplier <= 0) {
+    throw new RangeError(`${layer.id} multiplier must be finite and > 0`);
+  }
+  return multiplier;
 }
 
 /** Rejects unknown ids and a layer whose `requires` is not in `layers`, e.g. a filtered list. */

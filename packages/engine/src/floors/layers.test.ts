@@ -58,4 +58,17 @@ describe('expectedLayeredMultiplier', () => {
       expectedLayeredMultiplier(rainbow, { rainbow: { chance: 100 } }),
     ).toThrow(RangeError);
   });
+
+  it('rejects a non-finite or non-positive multiplier', () => {
+    expect(() =>
+      expectedLayeredMultiplier(floorLayers, {
+        golden: { chance: 100, multiplier: NaN },
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      layeredMultiplier(floorLayers, new Set(['golden']), {
+        golden: { chance: 0, multiplier: -5 },
+      }),
+    ).toThrow(RangeError);
+  });
 });
