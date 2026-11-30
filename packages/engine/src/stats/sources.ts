@@ -72,10 +72,10 @@ const upgrade = (u: { id: string; world: number; name: string }): Thing => ({
 });
 
 /**
- * A `per` count in the player's state. Skill-tree nodes unlocked are the nodes at level 1 or more:
- * a multi-level node is one node (User:Painezor/sandbox rev 24515 counts "Skill Tree Nodes Bought";
- * Skill-Tree rev 32714 has nodes of up to 3 levels). Challenges and contracts completed are manual
- * stats: the export has neither.
+ * A `per` count in the player's state. Skill-tree nodes unlocked are the nodes at level 1 or more.
+ * Assumption (D47, owner check pending): a multi-level node counts once (User:Painezor/sandbox rev
+ * 24515 counts "Skill Tree Nodes Bought"; Skill-Tree rev 32714 has nodes of up to 3 levels).
+ * Challenges and contracts completed are manual stats: the export has neither.
  */
 function perCount(
   per: NonNullable<ChallengeReward['per'] | ContractUpgrade['per']>,
@@ -85,7 +85,7 @@ function perCount(
     case 'Obelisk Level':
       return stats.obelisk_level;
     case 'Skill-Tree Node Unlocked':
-      return stats.skill_tree_nodes_array?.filter((level) => level > 0).length;
+      return stats.skill_tree_nodes_array?.filter((level) => level >= 1).length;
     case 'Challenge Complete':
       return stats.challenges_completed;
     case 'Contract Complete':
