@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The checks run as parallel jobs. The production ruleset requires the checks `ci` and `emulators`:
-# the two jobs of those names at the end pass only when every job they need passed, or was skipped for a licence/text-only diff.
+# the two jobs of those names at the end pass only when every job they need passed, or was skipped
+# for a licence/text-only diff.
 jobs:
   # Licences and .txt files feed no lint, build or test: a diff of only those skips every job but
   # lint. When the diff can't be computed, everything runs.
