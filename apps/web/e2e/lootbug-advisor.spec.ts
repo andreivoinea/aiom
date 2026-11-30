@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 
@@ -62,4 +63,46 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
     "Your Lootbug Gem Cost Reduction of 3 comes off every buff's cost",
   );
   await expect(assumptions).toContainText('2.4x Stonks Multiplier');
+});
+
+test('the lootbug advisor asks for a new export when an imported value is out of range', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Enable Lootbug advisor' }).click();
+
+  // A jackpot chance above 100% can't be right; the user page can't edit an imported stat.
+  const text = readFileSync(ownerExport, 'utf8');
+  const invalid = text.replace(
+    '"freebie_5x_chance": 14.0',
+    '"freebie_5x_chance": 101',
+  );
+  expect(invalid).not.toBe(text);
+  await page.goto('/me');
+  const importer = main.getByRole('region', { name: 'Import game export' });
+  await importer.getByLabel('Or pick a file').setInputFiles({
+    name: 'export.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(invalid),
+  });
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toContainText(
+    'Imported the v2.2.52 export.',
+  );
+  await openTool(page);
+
+  // The prices still show; both estimates need the jackpot chance.
+  const gems = main.getByRole('region', { name: 'Gems back' });
+  await expect(
+    gems.getByRole('row', { name: /^2x Game Speed/ }).getByRole('cell'),
+  ).toHaveText(['12', 'Not estimated']);
+  await expect(gems).toContainText(
+    'Your imported export has these out of their range',
+  );
+  await expect(gems).toContainText('Import an export with a valid value');
+  await expect(
+    gems.getByRole('listitem').filter({ hasText: 'Freebie 5x Chance' }),
+  ).toHaveCount(2);
+  await expect(gems).not.toContainText('Set these on your');
 });

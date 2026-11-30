@@ -3,7 +3,10 @@ import {
   type LootbugAdvisorAssumption,
   type LootbugAdvisorInputs,
   lootbugAdvice,
+  type LootbugEstimateGap,
   type LootbugNotComputed,
+  type LootbugOptionGems,
+  type LootbugUnusableStats,
   readLootbugAdvisorInputs,
   statDefinitions,
 } from '@aiom/engine';
@@ -24,41 +27,108 @@ const label = (id: string) => labels.get(id) ?? id;
 const formatNet = (net: number) =>
   net > 0 ? `+${formatAmount(net)}` : formatAmount(net);
 
+/** A value an assumption's estimate always has, when the assumption applies. */
+const amountOf = (value: number | undefined) =>
+  value === undefined ? '?' : formatAmount(value);
+
 /** Why an option has no gems back, for the player. */
 const reasonText: Record<LootbugNotComputed, string> = {
-  'gem-bomb':
-    "Brings gems only when a Gem Bomb fires. Your export has no Gem Bomb Gem Chance, and the wiki doesn't say how many extra Gem Bomb shots it gives.",
+  'bomb-shots':
+    "Brings gems only through extra bomb shots: a Gem Bomb's gems or, for a Founder, a Founders Bomb's 2x Game Speed. Your export has no Gem Bomb Gem Chance, and the wiki doesn't say how the extra recharge or charges turn into shots of either bomb.",
   'no-gems':
     'Gives no gems, and the wiki puts no gem value on what it gives instead.',
 };
 
+interface Current {
+  readonly inputs: LootbugAdvisorInputs;
+  readonly advice: LootbugAdvice;
+}
+
 /** What each assumption means for the player, worded from their stats. */
 const assumptionText: Record<
   LootbugAdvisorAssumption,
-  (current: { inputs: LootbugAdvisorInputs; advice: LootbugAdvice }) => string
+  (current: Current) => string
 > = {
   'reduction-on-every-cost': ({ inputs }) =>
     `Your Lootbug Gem Cost Reduction of ${formatAmount(inputs.gemCostReduction)} comes off every buff's cost, the 25 and 35 gem ones too. The wiki's example is a 15 gem buff.`,
   'rates-as-given': () =>
-    "Your export's freebie stats hold as they are: gems, cooldown, jackpot and refresh chances. An export may count a buff that was running when you exported.",
+    "Your export's freebie stats hold as they are: gems, cooldown, jackpot, refresh and Stonks. An export may count a buff that was running when you exported.",
+  'game-time-timers': () =>
+    "A 2x Game Speed's timer, a lootbug's or a Blue Cow's, runs in game time but isn't sped up by its own 2x, as the wiki says of the Elixir's 2x Game Speed. Then the buff adds its own length in game time, the freebie cooldown counts in game time too, and your Game Speed Multiplier doesn't change the estimate.",
   'freebies-only': () =>
-    "2x Game Speed brings gems only through extra freebies, as the wiki's Lootbug Speed calculator counts them. Gem and Cherry Bombs also fire faster meanwhile, so the real gain is higher.",
+    "2x Game Speed brings gems only through extra freebies, as the wiki's Lootbug Speed calculator counts them. Left out: faster Gem and Cherry Bomb shots, the extra lootbugs that spawn meanwhile with their gem rolls, each extra freebie's own Item Chest with its Blue Cows, and Stonks' Item Chests.",
   'one-speed-buff': () =>
     "Each 2x Game Speed, from a lootbug or a Blue Cow, runs while no other one does. The wiki doesn't say whether two stack.",
   'stonks-as-calculator': ({ inputs }) =>
-    `Stonks counts as the calculator counts it: 1% for 200 gems × your ${formatAmount(inputs.stonksMulti ?? 1)}x Stonks Multiplier. A higher Stonks Chance and Super or Ultra Stonks are left out.`,
+    `Stonks counts as the calculator counts it: your ${amountOf(inputs.speed?.stonksChance)}% Stonks Chance of 200 gems × your ${amountOf(inputs.speed?.stonksMulti)}x Stonks Multiplier. Super and Ultra Stonks are left out.`,
   'blue-cow-duration': ({ inputs, advice }) =>
-    `A Blue Cow's 2x Game Speed lasts its base time × your ${formatAmount(inputs.itemDurationMulti)}x Item Duration Multiplier (${formatAmount(advice.itemChests.blueCowSeconds)} s) and brings freebies as a lootbug's does. The wiki says item base times leave out game speed; if game speed shortens them, Item Chests bring fewer gems.`,
+    `A Blue Cow's 2x Game Speed lasts its base time × your ${amountOf(inputs.itemChests?.itemDurationMulti)}x Item Duration Multiplier: ${amountOf(advice.itemChests?.blueCowSeconds)} s. The wiki doesn't say how the multiplier applies.`,
+  'items-per-chest': ({ inputs }) =>
+    `An Item Chest holds your Chest Items Bonus of ${amountOf(inputs.itemChests?.itemsPerChest)} items in all, not that many on top of the 1 you start with.`,
   'chest-chance-rounded': () =>
     "The wiki rounds Item Chest chances up, so Blue Cow's real chance may be a little lower.",
   'loot-rounding': ({ advice }) =>
-    `Your ${formatAmount(advice.itemChests.chests)} Item Chests a purchase average out: the game gives the whole number on either side at random, and the wiki doesn't say with which chance.`,
+    `Your ${amountOf(advice.itemChests?.chests)} Item Chests a purchase average out: the game gives the whole number on either side at random, and the wiki doesn't say with which chance.`,
 };
 
 const UserPageLink = () => (
   <a href="/me" class="text-link">
     user page
   </a>
+);
+
+const StatList = (props: { ids: readonly string[] }) => (
+  <ul class="list-disc pl-5 text-sm">
+    <For each={props.ids}>{(id) => <li>{label(id)}</li>}</For>
+  </ul>
+);
+
+/** Stats without a usable value: the ones to set by hand, and the imported ones to re-import. */
+const UnusableStats = (props: { stats: LootbugUnusableStats }) => (
+  <>
+    <Show when={props.stats.missing.length > 0}>
+      <p>
+        Set these on your <UserPageLink />; a value you entered out of its range
+        counts as not set:
+      </p>
+      <StatList ids={props.stats.missing} />
+    </Show>
+    <Show when={props.stats.invalid.length > 0}>
+      <p>
+        Your imported export has these out of their range, and the{' '}
+        <UserPageLink /> can't change an imported stat. Import an export with a
+        valid value:
+      </p>
+      <StatList ids={props.stats.invalid} />
+    </Show>
+  </>
+);
+
+const tooLargeOf = (gap: LootbugEstimateGap) =>
+  'tooLarge' in gap ? gap.tooLarge : undefined;
+const unusableOf = (gap: LootbugEstimateGap) =>
+  'tooLarge' in gap ? undefined : gap;
+const backOf = (gems: LootbugOptionGems) => ('back' in gems ? gems : undefined);
+
+/** Why an estimate is left out, and what the player can do. */
+const GapText = (props: { gap: LootbugEstimateGap }) => (
+  <Switch>
+    <Match when={tooLargeOf(props.gap)}>
+      {(ids) => (
+        <>
+          <p>
+            Your stats give more gems than this tool can count. One of these is
+            far too large, or the cooldown far too small; check them on your{' '}
+            <UserPageLink />:
+          </p>
+          <StatList ids={ids()} />
+        </>
+      )}
+    </Match>
+    <Match when={unusableOf(props.gap)}>
+      {(stats) => <UnusableStats stats={stats()} />}
+    </Match>
+  </Switch>
 );
 
 /** What each lootbug gem buff costs the player, and the gems it brings back. */
@@ -71,31 +141,31 @@ export function LootbugAdvisorTool() {
       ? readLootbugAdvisorInputs(current.loaded)
       : undefined;
   });
-  const missing = () => {
+  const unpriced = () => {
     const current = read();
-    return current !== undefined && 'missing' in current
-      ? current.missing
-      : undefined;
-  };
-  const tooLarge = () => {
-    const current = read();
-    return current !== undefined && 'tooLarge' in current
-      ? current.tooLarge
+    return current !== undefined && !('inputs' in current)
+      ? current
       : undefined;
   };
   const ready = createMemo(() => {
     const current = read();
     if (current === undefined || !('inputs' in current)) return undefined;
     const advice = lootbugAdvice(current.inputs);
-    const computed = advice.options.flatMap((option) => {
+    const estimated = advice.options.flatMap((option) => {
       const { gems } = option;
-      return 'back' in gems ? [{ ...option, gems }] : [];
+      return 'notComputed' in gems ? [] : [{ ...option, gems }];
+    });
+    const unestimated = advice.options.flatMap((option) => {
+      const { gems } = option;
+      const gap =
+        'unestimated' in gems ? current.gaps[gems.unestimated] : undefined;
+      return gap === undefined ? [] : [{ name: option.name, gap }];
     });
     const skipped = advice.options.flatMap((option) => {
       const { gems } = option;
       return 'notComputed' in gems ? [{ ...option, gems }] : [];
     });
-    return { ...current, advice, computed, skipped };
+    return { ...current, advice, estimated, unestimated, skipped };
   });
   return (
     <div class="space-y-4">
@@ -116,29 +186,11 @@ export function LootbugAdvisorTool() {
             lootbug buffs cost you.
           </p>
         </Match>
-        <Match when={missing()}>
-          {(ids) => (
+        <Match when={unpriced()}>
+          {(stats) => (
             <div class="space-y-1">
-              <p>
-                Set these stats on your <UserPageLink /> first; a value out of
-                its range counts as not set:
-              </p>
-              <ul class="list-disc pl-5 text-sm">
-                <For each={ids()}>{(id) => <li>{label(id)}</li>}</For>
-              </ul>
-            </div>
-          )}
-        </Match>
-        <Match when={tooLarge()}>
-          {(ids) => (
-            <div class="space-y-1">
-              <p>
-                Your stats give more gems than this tool can count. One of these
-                is far too large; check it on your <UserPageLink />:
-              </p>
-              <ul class="list-disc pl-5 text-sm">
-                <For each={ids()}>{(id) => <li>{label(id)}</li>}</For>
-              </ul>
+              <p>The prices need your Lootbug Gem Cost Reduction.</p>
+              <UnusableStats stats={stats()} />
             </div>
           )}
         </Match>
@@ -164,15 +216,30 @@ export function LootbugAdvisorTool() {
                     </tr>
                   </thead>
                   <tbody>
-                    <For each={current().computed}>
+                    <For each={current().estimated}>
                       {(option) => (
                         <tr>
                           <th scope="row" class="pr-3 text-left font-normal">
                             {option.name}
                           </th>
                           <td class={cell}>{formatAmount(option.price)}</td>
-                          <td class={cell}>{formatAmount(option.gems.back)}</td>
-                          <td class={cell}>{formatNet(option.gems.net)}</td>
+                          <Show
+                            when={backOf(option.gems)}
+                            fallback={
+                              <td colspan={2} class={`${cell} ${muted}`}>
+                                Not estimated
+                              </td>
+                            }
+                          >
+                            {(gems) => (
+                              <>
+                                <td class={cell}>
+                                  {formatAmount(gems().back)}
+                                </td>
+                                <td class={cell}>{formatNet(gems().net)}</td>
+                              </>
+                            )}
+                          </Show>
                         </tr>
                       )}
                     </For>
@@ -181,7 +248,8 @@ export function LootbugAdvisorTool() {
                 <p class={muted}>
                   Gems per purchase. Item Chests count only their Blue Cows,
                   whose 2x Game Speed brings freebies; Charge Magnets and Chaos
-                  Totems bring gems only when a Gem Bomb fires and are left out.
+                  Totems bring gems only through extra bomb shots and are left
+                  out.
                 </p>
                 <Show when={current().stonks === 'no-skill-tree'}>
                   <p class={muted}>
@@ -189,6 +257,14 @@ export function LootbugAdvisorTool() {
                     Stonks unlocked, both bring back a little more.
                   </p>
                 </Show>
+                <For each={current().unestimated}>
+                  {(option) => (
+                    <div class="space-y-1">
+                      <p class="font-medium">{option.name}: not estimated</p>
+                      <GapText gap={option.gap} />
+                    </div>
+                  )}
+                </For>
               </section>
 
               <section aria-label="Not computed" class={card}>
@@ -238,34 +314,40 @@ export function LootbugAdvisorTool() {
                     {formatAmount(current().inputs.gemCostReduction)} Lootbug
                     Gem Cost Reduction
                   </li>
-                  <li>
-                    A freebie cooldown brings{' '}
-                    {formatAmount(current().advice.gemsPerFreebieCooldown)}{' '}
-                    gems: {formatAmount(current().inputs.freebieGems)} a
-                    freebie, {formatAmount(current().inputs.jackpotChance)}%
-                    jackpots, {formatAmount(current().inputs.refreshChance)}%
-                    refreshes
-                    {current().stonks === 'unlocked' ? ' and Stonks' : ''}
-                  </li>
-                  <li>
-                    2x Game Speed:{' '}
-                    {formatAmount(current().advice.speed.seconds)} s ÷{' '}
-                    {formatAmount(current().inputs.freebieCooldown)} s cooldown
-                    = {formatAmount(current().advice.speed.freebies)} extra
-                    freebie cooldowns ={' '}
-                    {formatAmount(current().advice.speed.gems)} gems
-                  </li>
-                  <li>
-                    Item Chests:{' '}
-                    {formatAmount(current().advice.itemChests.chests)} chests ×{' '}
-                    {formatAmount(current().inputs.itemsPerChest)} items ={' '}
-                    {formatAmount(current().advice.itemChests.items)} items, of
-                    them {formatAmount(current().advice.itemChests.blueCows)}{' '}
-                    Blue Cows ×{' '}
-                    {formatAmount(current().advice.itemChests.gemsPerBlueCow)}{' '}
-                    gems each = {formatAmount(current().advice.itemChests.gems)}{' '}
-                    gems
-                  </li>
+                  <Show when={current().inputs.speed}>
+                    {(speed) => (
+                      <li>
+                        A freebie cooldown brings{' '}
+                        {amountOf(current().advice.gemsPerFreebieCooldown)}{' '}
+                        gems: {formatAmount(speed().freebieGems)} a freebie,{' '}
+                        {formatAmount(speed().jackpotChance)}% jackpots,{' '}
+                        {formatAmount(speed().refreshChance)}% refreshes
+                        {current().stonks === 'unlocked' ? ' and Stonks' : ''}
+                      </li>
+                    )}
+                  </Show>
+                  <Show when={current().advice.speed}>
+                    {(estimate) => (
+                      <li>
+                        2x Game Speed: {formatAmount(estimate().seconds)} s ÷{' '}
+                        {amountOf(current().inputs.speed?.freebieCooldown)} s
+                        cooldown = {formatAmount(estimate().freebies)} extra
+                        freebie cooldowns = {formatAmount(estimate().gems)} gems
+                      </li>
+                    )}
+                  </Show>
+                  <Show when={current().advice.itemChests}>
+                    {(estimate) => (
+                      <li>
+                        Item Chests: {formatAmount(estimate().chests)} chests ×{' '}
+                        {amountOf(current().inputs.itemChests?.itemsPerChest)}{' '}
+                        items = {formatAmount(estimate().items)} items, of them{' '}
+                        {formatAmount(estimate().blueCows)} Blue Cows ×{' '}
+                        {formatAmount(estimate().gemsPerBlueCow)} gems each ={' '}
+                        {formatAmount(estimate().gems)} gems
+                      </li>
+                    )}
+                  </Show>
                 </ul>
               </details>
             </>
