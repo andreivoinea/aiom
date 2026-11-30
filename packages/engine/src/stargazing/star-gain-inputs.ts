@@ -13,8 +13,9 @@ const CTRL_F_INDEX = (() => {
 })();
 
 /**
- * Buffs whose factors the owner's exports proved exact (D50): the exports with and without each
- * one differ by exactly its factor. Every other buff's factor is assumed (`buff-factors`).
+ * Buffs whose factors are proven exact (D50): 3x Super Star Spawn Rate, 3x Coal Production Speed
+ * and 10x Bomb Recharge by the owner's exports with and without them, 2x Game Speed by the owner's
+ * in-game check. Every other buff's factor is assumed (`buff-factors`).
  */
 const provenFactors: ReadonlySet<string> = new Set([
   '3x_super_star_spawn_rate',
