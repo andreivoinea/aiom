@@ -120,7 +120,8 @@ describe('toolStats', () => {
   });
 
   it('subtracts a ticked add', () => {
-    // The owner's updated example export: 4% auto-catch plus 100% Star Auto-Catch.
+    // A made-up 104 that checks the subtraction. No export shows Star Auto-Catch's +100 yet, so
+    // the add itself is an assumption (D50).
     const profile = ticked(imported({ star_auto_catch_chance: 104 }), [
       '100_percent_star_autocatch',
     ]);
@@ -130,6 +131,8 @@ describe('toolStats', () => {
   });
 
   it('reapplies a permanent buff that was not ticked', () => {
+    // A made-up 2.026129248, half the owner's 4.052258496: their 2x Game Speed never runs out, so
+    // no export holds it without the buff. The ×2 is owner-confirmed.
     const profile = permanent(
       ticked(imported({ game_speed_multi: 2.026129248 }), []),
       '2x_game_speed',
@@ -219,6 +222,17 @@ describe('toolStats', () => {
     ).toMatchObject({
       value: -0,
     });
+  });
+
+  it('never has one stat with both an add and a multiply (D50: the order is unsettled)', () => {
+    // When a data refresh gives a stat both, settle the order with an export before using it.
+    const operations = new Map<string, Set<string>>();
+    for (const effect of timedBuffs.flatMap((buff) => buff.effects)) {
+      const seen = operations.get(effect.stat) ?? new Set<string>();
+      seen.add(effect.operation);
+      operations.set(effect.stat, seen);
+    }
+    expect([...operations].filter(([, ops]) => ops.size > 1)).toEqual([]);
   });
 
   it('uses manual values as entered', () => {
