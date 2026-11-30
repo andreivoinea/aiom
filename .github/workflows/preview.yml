@@ -123,4 +123,4 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --edit-last --create-if-none --body \
-            "Preview of $HEAD_SHA (merged into its base): $PREVIEW_URL (expires 7 days after the last push)"
+            "Preview of $HEAD_SHA (merged into its base): $PREVIEW_URL (expires 7 days after this deploy)"
