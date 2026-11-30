@@ -40,9 +40,22 @@ export function floorsPerHour(
 }
 
 /**
+ * A chance in percentage points (D17) as a share. Assumption (`chance-cap`): a chance above 100
+ * counts as 100.
+ */
+const share = (chance: number) => Math.min(chance, 100) / 100;
+
+/**
+ * Expected stars per star spawn. The double and triple chances roll independently and multiply,
+ * so a spawn gives 1, 2, 3 or 6 stars: (1 + double) × (1 + 2 × triple) (owner in-game,
+ * 2026-11-30, D45 check [65]: a spawn gives 2x, 3x or 6x, never more).
+ */
+const starsPerStarSpawn = (doubleChance: number, tripleChance: number) =>
+  (1 + share(doubleChance)) * (1 + 2 * share(tripleChance));
+
+/**
  * Expected count per spawn when each outcome `[count, chance]` is rolled in order, the first hit
- * wins, and no hit gives 1. Chances are percentage points (D17). Assumption (`chance-cap`): a
- * chance above 100 counts as 100.
+ * wins, and no hit gives 1 (assumption `roll-order`).
  */
 function expectedCount(
   outcomes: readonly (readonly [count: number, chance: number])[],
@@ -50,7 +63,7 @@ function expectedCount(
   let rest = 1;
   let total = 0;
   for (const [count, chance] of outcomes) {
-    const hit = (rest * Math.min(chance, 100)) / 100;
+    const hit = rest * share(chance);
     total += hit * count;
     rest -= hit;
   }
@@ -101,10 +114,9 @@ export interface StarGainInputs extends StarGainStats {
  *   with the player's usual buffs.
  * - `all-floors-unlocked`: following, with `unlockedFloors` left out, all 5 of the star's floors
  *   are unlocked.
- * - `roll-order`: a triple spawn replaces a double (stars), and a 10x Super Star spawn replaces a
- *   triple (Super Stars). At least one of these undercounts: one star spawn can give more than 3
- *   stars, or one Super Star spawn 13 (in-game check, 2026-11-30). How the chances combine isn't
- *   known yet.
+ * - `roll-order`: a 10x Super Star spawn replaces a triple. It may undercount: one Super Star
+ *   spawn can give 13 (in-game check, 2026-11-30), and how the two chances combine isn't known
+ *   yet. Star doubles and triples multiply (in-game check, 2026-11-30), so they need no reading.
  * - `chance-cap`: a double, triple, Super Star triple or 10x chance above 100% counts as 100%.
  * - `spawn-chance-uncapped`: a spawn chance above 100% (1/50 × Star Spawn Rate, 1/100 × Super
  *   Star Spawn Rate) isn't capped and gives more than one spawn per clear or per star spawn.
@@ -131,7 +143,7 @@ export interface StarGainEstimate {
   readonly spawnChance: number;
   /** Star spawns per hour: floors per hour × `spawnChance`. */
   readonly spawnsPerHour: number;
-  /** Expected stars per spawn from the double and triple chances. */
+  /** Expected stars per spawn from the double and triple chances, which multiply. */
   readonly starsPerSpawn: number;
   /** Chance a star spawn brings a Super Star: 1/100 × Super Star Spawn Rate. */
   readonly superSpawnChance: number;
@@ -170,10 +182,10 @@ function spawns(stats: StarGainStats) {
   const floors = floorsPerHour(stats.floorsPerMinute, stats.gameSpeed);
   const spawnChance = STAR_CHANCE_PER_CLEAR * stats.starSpawnRate;
   const spawnsPerHour = floors * spawnChance;
-  const starsPerSpawn = expectedCount([
-    [3, stats.tripleSpawnChance],
-    [2, stats.doubleSpawnChance],
-  ]);
+  const starsPerSpawn = starsPerStarSpawn(
+    stats.doubleSpawnChance,
+    stats.tripleSpawnChance,
+  );
   const superSpawnChance =
     SUPER_STAR_CHANCE_PER_SPAWN * stats.superStarSpawnRate;
   const superSpawnsPerHour = spawnsPerHour * superSpawnChance;
@@ -233,8 +245,9 @@ export function starGainFits(stats: StarGainStats): boolean {
  * - Floors: `floorsPerHour`. The rates themselves: assumption `rates-as-given`.
  * - Spawns: a clear spawns the star at 1/50 × Star Spawn Rate (Stargazing; Stats/Stars: the rate
  *   multiplies that chance). Assumption `spawn-chance-uncapped`.
- * - Stars per spawn: a spawn is 3 stars at the triple chance, else 2 at the double chance, else 1
- *   (Stats/Stars: two or three stars appear). Assumptions `roll-order`, `chance-cap`.
+ * - Stars per spawn: the double chance doubles a spawn's stars and the triple chance triples them,
+ *   rolled independently, so a spawn is 1, 2, 3 or 6 stars (Stats/Stars: two or three stars
+ *   appear; owner in-game, 2026-11-30: never more than 6). Assumption `chance-cap`.
  * - Super Stars: each spawn, not each star, rolls 1/100 × Super Star Spawn Rate, so the double
  *   and triple chances add none (Stargazing). A Super Star spawn is 10 at the 10x chance, else 3
  *   at the triple chance, else 1 (Stats/Stars). Assumptions `roll-order`, `chance-cap`.
@@ -259,18 +272,13 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
       inputs.following,
       unlockedFloors,
     ) * OFFLINE_STAR_FACTOR;
-  const both = (a: number, b: number) => a > 0 && b > 0;
   const used: readonly (readonly [StarGainAssumption, boolean])[] = [
     ['rates-as-given', true],
     [
       'all-floors-unlocked',
       inputs.following === 'follow' && inputs.unlockedFloors === undefined,
     ],
-    [
-      'roll-order',
-      both(inputs.doubleSpawnChance, inputs.tripleSpawnChance) ||
-        both(inputs.superTripleChance, inputs.superTenChance),
-    ],
+    ['roll-order', inputs.superTripleChance > 0 && inputs.superTenChance > 0],
     [
       'chance-cap',
       [
