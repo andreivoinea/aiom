@@ -29,7 +29,7 @@ export interface LootbugUnusableStats {
 /** Why an estimate is left out of the inputs. */
 export type LootbugEstimateGap =
   | LootbugUnusableStats
-  /** Stat ids of the multipliers that scale the count, when it is too large to count. */
+  /** Stat ids of the stats that scale the count, when it is too large to count. */
   | { readonly tooLarge: readonly string[] };
 
 export type LootbugAdvisorRead =
@@ -120,7 +120,12 @@ export function readLootbugAdvisorInputs(
   const speedGap = gap(
     unusableIn(['speed']),
     () => lootbugAdviceFits({ gemCostReduction, speed }),
-    ['lootbug_loot_multi', 'freebie_gems_bonus', ...stonksScales],
+    [
+      'lootbug_loot_multi',
+      'freebie_gems_bonus',
+      'freebie_cooldown_seconds',
+      ...stonksScales,
+    ],
   );
   const chestsGap = gap(
     unusableIn(['speed', 'itemChests']),
@@ -130,6 +135,7 @@ export function readLootbugAdvisorInputs(
       'chest_items_bonus',
       'item_duration_multi',
       'freebie_gems_bonus',
+      'freebie_cooldown_seconds',
       ...stonksScales,
     ],
   );

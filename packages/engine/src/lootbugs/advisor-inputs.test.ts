@@ -175,26 +175,34 @@ describe('readLootbugAdvisorInputs', () => {
     });
   });
 
-  it('says which multipliers to check when the gems are too large to count', () => {
+  it('says which stats to check when the gems are too large to count', () => {
+    const speed = [
+      'lootbug_loot_multi',
+      'freebie_gems_bonus',
+      'freebie_cooldown_seconds',
+      'stonks_multi',
+    ];
+    const itemChests = [
+      'lootbug_loot_multi',
+      'chest_items_bonus',
+      'item_duration_multi',
+      'freebie_gems_bonus',
+      'freebie_cooldown_seconds',
+      'stonks_multi',
+    ];
     expect(withStats({ lootbug_loot_multi: 1e308 })).toMatchObject({
       inputs: { gemCostReduction: 3 },
       gaps: {
-        speed: {
-          tooLarge: [
-            'lootbug_loot_multi',
-            'freebie_gems_bonus',
-            'stonks_multi',
-          ],
-        },
-        itemChests: {
-          tooLarge: [
-            'lootbug_loot_multi',
-            'chest_items_bonus',
-            'item_duration_multi',
-            'freebie_gems_bonus',
-            'stonks_multi',
-          ],
-        },
+        speed: { tooLarge: speed },
+        itemChests: { tooLarge: itemChests },
+      },
+    });
+    // A cooldown just above 0 makes the freebies too many to count: 600 s / 1e-310 s.
+    expect(withStats({ freebie_cooldown_seconds: 1e-310 })).toMatchObject({
+      inputs: { gemCostReduction: 3 },
+      gaps: {
+        speed: { tooLarge: speed },
+        itemChests: { tooLarge: itemChests },
       },
     });
     // Item Chests can be too large while 2x Game Speed still counts.
@@ -203,15 +211,7 @@ describe('readLootbugAdvisorInputs', () => {
       inputs: { speed: { freebieGems: 27 } },
     });
     expect(chestsOnly).toHaveProperty('gaps', {
-      itemChests: {
-        tooLarge: [
-          'lootbug_loot_multi',
-          'chest_items_bonus',
-          'item_duration_multi',
-          'freebie_gems_bonus',
-          'stonks_multi',
-        ],
-      },
+      itemChests: { tooLarge: itemChests },
     });
   });
 });
