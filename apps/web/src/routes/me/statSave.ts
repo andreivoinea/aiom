@@ -321,16 +321,18 @@ export const saveShown = (
     ? saveStat(user, id, change, shown)
     : { kind: 'conflict', mine: change, saved: savedValue(user, id) };
 
-/** The manual value in use when a typed draft started. */
+/** The manual value in use when a typed draft started, and whether the row was seen then. */
 export interface DraftBase {
   readonly value: StatValue | undefined;
+  readonly seen: boolean;
 }
 
 /**
  * A typed draft's commit, on the value in use when it started (`base`; without one, the value the
  * row shows): saved unless the latest doc no longer has it. Like Clear (`saveShown`), it asks first
- * while the row's values are not `seen`: sync may have changed the value just before the draft
- * started, which then took the newer value as its base (D46).
+ * while the row's values are not `seen`, and also when they weren't seen as the draft started:
+ * sync may have changed the value just before the first keystroke, which then took the newer value
+ * as its base, and typing can outlast the 2 s (D46).
  */
 export const saveDraft = (
   user: User,
@@ -340,7 +342,13 @@ export const saveDraft = (
   shown: StatValue | undefined,
   seen: boolean,
 ): SaveResult =>
-  saveShown(user, id, change, base === undefined ? shown : base.value, seen);
+  saveShown(
+    user,
+    id,
+    change,
+    base === undefined ? shown : base.value,
+    seen && (base === undefined || base.seen),
+  );
 
 /**
  * A note's Clear, on the note and the row values (`rowValues`) shown: cleared unless the latest

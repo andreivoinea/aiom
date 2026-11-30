@@ -232,9 +232,9 @@ const rowOn = (user: UserStore, stat = id) => {
       return step(now, clearNote(user, stat, note, on, isSeen(now)));
     },
     typed,
-    /** A draft of `value` that began while `base` was in use, saved. */
+    /** A draft of `value` that began, long seen, while `base` was in use, saved. */
     draft: (now: number, value: number, base: number | undefined) =>
-      typed(now, { kind: 'set', value }, { value: base }),
+      typed(now, { kind: 'set', value }, { value: base, seen: true }),
     settle: (now: number, held: Conflict, choice: 'mine' | 'saved') =>
       step(now, settleConflict(user, stat, held, choice)),
     /** Use mine or Keep saved, clicked: it pauses after the prompt asks again. */
@@ -674,14 +674,22 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     // keystroke takes 150 as the draft's base, then B empties the field and tabs away.
     const row = rowWith(docWith({ [id]: 100 }));
     row.synced(5000, docWith({ [id]: 150 }));
-    expect(row.typed(5500, clear, { value: 150 })).toEqual(asked(150));
+    expect(row.typed(5500, clear, { value: 150, seen: false })).toEqual(
+      asked(150),
+    );
     expect(inUseOf(row.user, id)).toBe(150);
     // A commit with no input tracked asks too.
     const set: StatChange = { kind: 'set', value: 120 };
     expect(row.typed(5600, set)).toEqual(asked(150, set));
     expect(inUseOf(row.user, id)).toBe(150);
-    // Once 150 has been on screen for 2 s, the draft is saved.
-    expect(row.typed(7000, clear, { value: 150 })).toEqual(done);
+    // A draft that began before 150 had been on screen for 2 s still asks when its commit comes
+    // later: typing can outlast the 2 s (Opus, #90 round 1).
+    expect(row.typed(7000, clear, { value: 150, seen: false })).toEqual(
+      asked(150),
+    );
+    expect(inUseOf(row.user, id)).toBe(150);
+    // One that began after 150 had been on screen for 2 s is saved.
+    expect(row.typed(7000, clear, { value: 150, seen: true })).toEqual(done);
     expect(inUseOf(row.user, id)).toBeUndefined();
   });
 });

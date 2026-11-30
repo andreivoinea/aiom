@@ -236,7 +236,7 @@ function StatRow(props: {
                 placeholder={rangeHint(props.definition)}
                 value={draft() ?? stored()}
                 onInput={(event) => {
-                  base ??= { value: inUse() };
+                  base ??= { value: inUse(), seen: isSeen() };
                   setDraft(event.currentTarget.value);
                 }}
                 onChange={(event) => {
