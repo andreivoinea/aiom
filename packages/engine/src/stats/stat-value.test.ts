@@ -356,6 +356,73 @@ describe('unresolved stats', () => {
   });
 });
 
+describe('lines counted per something', () => {
+  /** The levels `sourceLines` gives the lines of `source` for `stat`. */
+  const levels = (stats: ExportStats, source: string, stat: string) =>
+    sourceLines(stats)
+      .filter((line) => line.source === source && line.effect.stat === stat)
+      .map((line) => line.level);
+  /** The entries of `list` whose effects scale with a count, with their scope and level array. */
+  const holders = (
+    scope: StatScope,
+    field: ArrayField,
+    list: readonly {
+      id: string;
+      jsonIndex: number;
+      effects: readonly StatEffect[];
+      per?: string;
+    }[],
+  ) =>
+    list.flatMap(({ id, jsonIndex, effects, per }) =>
+      per === undefined ? [] : [{ id, jsonIndex, effects, per, scope, field }],
+    );
+  const perHolders = [
+    ...holders('challenges', 'challenge_upgrades_array', challengeRewards),
+    ...holders('contracts', 'contracts_array', contractUpgrades),
+  ];
+
+  it('finds the five challenge rewards and contract upgrades that scale with a count', () => {
+    // Challenges rev 32089, Contracts rev 30728: the `per` holders the cases below cover.
+    expect(perHolders.map(({ id, per }) => `${id} per ${per}`)).toEqual([
+      'regular_pickaxe_damage_per_challenge_complete per Challenge Complete',
+      'regular_pickaxe_damage_per_skill_tree_node_unlocked per Skill-Tree Node Unlocked',
+      'extreme_pickaxe_damage_per_obelisk_level per Obelisk Level',
+      'w1_pickaxe_damage_per_contract_complete per Contract Complete',
+      'w2_bomb_damage_per_contract_complete per Contract Complete',
+    ]);
+  });
+
+  it.each(perHolders.filter(({ per }) => per !== 'Obelisk Level'))(
+    'leaves the stat of $id unresolved once bought: the export has no $per count',
+    ({ id, jsonIndex, effects, scope, field }) => {
+      const key = resolveStat(effects[0]?.stat ?? '', scope)?.key ?? '';
+      const reason = `${id}: the player's state has no level for it`;
+      expect(valueOf(key, state({ [field]: { [jsonIndex]: 1 } }))).toEqual(
+        expect.arrayContaining([reason]),
+      );
+      // Not bought, it counts nothing, count or not.
+      expect(valueOf(key, state({ [field]: {} }))).not.toEqual(
+        expect.arrayContaining([reason]),
+      );
+    },
+  );
+
+  it('counts Pickaxe Damage per Obelisk Level at its level times the export’s obelisk level', () => {
+    // Module:StatSource rev 32016 `Source:resolve`: a `per` line's level × the count. At level 3
+    // and obelisk level 50 (the owner's): 150. Without `obelisk_level` it has no level.
+    const reward = 'extreme_pickaxe_damage_per_obelisk_level';
+    const bought = {
+      challenge_upgrades_array: { [index(challengeRewards, reward)]: 3 },
+    };
+    expect(
+      levels(state(bought, { obelisk_level: 50 }), reward, 'Pickaxe Damage'),
+    ).toEqual([150]);
+    expect(levels(state(bought), reward, 'Pickaxe Damage')).toEqual([
+      undefined,
+    ]);
+  });
+});
+
 describe('line values', () => {
   /** The value of `effects[at]` of the entity `id` at `level`, in its stat's units. */
   const valueOf = (
