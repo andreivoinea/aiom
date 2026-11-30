@@ -96,15 +96,8 @@ function checkFreebie(freebie: FreebieStats): void {
 
 const { jackpotRolls, stonksChance, stonksGems } = storeData.freebieConstants;
 
-/**
- * Expected gems per freebie cooldown (Calculator:LootbugSpeed rev 30835): the gems per freebie,
- * plus a jackpot's extra rolls (it rolls 5 times, Store rev 31921) at the jackpot chance, plus
- * Stonks' 1 % × 200 gems × its multiplier, divided by 1 − instant refresh chance. Throws a
- * RangeError for a value that isn't a finite number ≥ 0, a cooldown of 0, a jackpot chance above
- * 100 or a refresh chance of 100 or more.
- */
-export function gemsPerFreebieCooldown(freebie: FreebieStats): number {
-  checkFreebie(freebie);
+/** Expected gems per freebie cooldown, unchecked: see `gemsPerFreebieCooldown`. */
+function perCooldown(freebie: FreebieStats): number {
   const stonks =
     freebie.stonksMulti === undefined
       ? 0
@@ -114,6 +107,32 @@ export function gemsPerFreebieCooldown(freebie: FreebieStats): number {
     (freebie.jackpotChance / 100) * freebie.freebieGems * (jackpotRolls - 1) +
     stonks;
   return perFreebie / (1 - freebie.refreshChance / 100);
+}
+
+/**
+ * Whether `gemsPerFreebieCooldown` can count these stats: false when the count passes the largest
+ * number, e.g. 1e308 gems a freebie with every freebie a jackpot. Throws as it does for a stat it
+ * refuses.
+ */
+export function gemsPerFreebieCooldownFits(freebie: FreebieStats): boolean {
+  checkFreebie(freebie);
+  return Number.isFinite(perCooldown(freebie));
+}
+
+/**
+ * Expected gems per freebie cooldown (Calculator:LootbugSpeed rev 30835): the gems per freebie,
+ * plus a jackpot's extra rolls (it rolls 5 times, Store rev 31921) at the jackpot chance, plus
+ * Stonks' 1 % × 200 gems × its multiplier, divided by 1 − instant refresh chance. Throws a
+ * RangeError for a value that isn't a finite number ≥ 0, a cooldown of 0, a jackpot chance above
+ * 100, a refresh chance of 100 or more, or stats that don't `gemsPerFreebieCooldownFits`.
+ */
+export function gemsPerFreebieCooldown(freebie: FreebieStats): number {
+  if (!gemsPerFreebieCooldownFits(freebie)) {
+    throw new RangeError(
+      'The gems per freebie cooldown are too large to count; check gemsPerFreebieCooldownFits first',
+    );
+  }
+  return perCooldown(freebie);
 }
 
 /**

@@ -2,6 +2,7 @@ import { lootbugData, lootfrogData } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
 import {
   gemsPerFreebieCooldown,
+  gemsPerFreebieCooldownFits,
   lootbugBuffChances,
   lootbugBuffWeight,
   lootfrogRewardAmount,
@@ -105,6 +106,23 @@ describe('gemsPerFreebieCooldown', () => {
       gemsPerFreebieCooldown({ ...defaults, freebieGems: Number.NaN }),
     ).toThrow(RangeError);
     expect(gemsPerFreebieCooldown(defaults)).toBe(5);
+  });
+});
+
+describe('gemsPerFreebieCooldown too large to count', () => {
+  it('refuses, rather than return Infinity, gems a cooldown past the largest number', () => {
+    // 1e308 gems a freebie, every freebie a jackpot: 5 × 1e308 gems.
+    const huge = {
+      freebieGems: 1e308,
+      freebieCooldown: 600,
+      jackpotChance: 100,
+      refreshChance: 0,
+    };
+    expect(gemsPerFreebieCooldownFits(huge)).toBe(false);
+    expect(() => gemsPerFreebieCooldown(huge)).toThrow(RangeError);
+    const fits = { ...huge, freebieGems: 1e307 };
+    expect(gemsPerFreebieCooldownFits(fits)).toBe(true);
+    expect(gemsPerFreebieCooldown(fits) / 5e307).toBeCloseTo(1, 12);
   });
 });
 

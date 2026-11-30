@@ -1,5 +1,9 @@
 import { itemData, type LootbugBuff, lootbugData } from '@aiom/data';
-import { type FreebieStats, gemsPerFreebieCooldown } from './lootbugs';
+import {
+  type FreebieStats,
+  gemsPerFreebieCooldown,
+  gemsPerFreebieCooldownFits,
+} from './lootbugs';
 
 /** The buffs a lootbug offers for gems (Lootbugs rev 31651, Gem Buffs), in the page's order. */
 const gemBuffs = lootbugData.lootbugBuffs.filter((b) => b.kind === 'gem');
@@ -227,7 +231,10 @@ function steps(inputs: LootbugAdvisorInputs): Steps {
   check(inputs);
   const { speed, itemChests } = inputs;
   if (speed === undefined) return {};
-  const perCooldown = gemsPerFreebieCooldown(speed);
+  // Infinity, when the per-cooldown gems don't fit, makes the steps not fit either.
+  const perCooldown = gemsPerFreebieCooldownFits(speed)
+    ? gemsPerFreebieCooldown(speed)
+    : Infinity;
   /** Gems from the extra freebies `seconds` of 2x Game Speed add (Calculator:LootbugSpeed). */
   const speedGems = (seconds: number) =>
     (seconds / speed.freebieCooldown) * perCooldown;
