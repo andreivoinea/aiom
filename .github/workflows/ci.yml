@@ -105,7 +105,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm --filter @aiom/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @aiom/web exec playwright install --with-deps --only-shell chromium
       - run: pnpm e2e
 
   # Sign-in, sync and the Firestore rules against the Firebase emulators. The sync tests are split
@@ -139,7 +139,7 @@ jobs:
       - if: matrix.shard == 1
         run: pnpm test:rules
 
-      - run: pnpm --filter @aiom/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @aiom/web exec playwright install --with-deps --only-shell chromium
 
       # `pnpm e2e:sync` with one shard of the tests.
       - run: >-
