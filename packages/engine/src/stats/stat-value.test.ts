@@ -147,6 +147,16 @@ describe('the example export’s levels', () => {
     expect(valueOf('bomb_workshop_cap_increase', workshopCap(1))).toBe(19);
   });
 
+  it('counts an owned pet skin once, whatever its flag: Workshop Upgrade Cap Increase 22', () => {
+    // parseExport accepts a skin flag of 2 (a newer game's, D23). The Crab skin's +1 counts once,
+    // as a quest skin and a tribute do.
+    const flagged = Schema.decodeUnknownSync(ExportStats)({
+      ...workshopCap(3),
+      ...state({ pet_skin_set_a_array: { [index(pets, 'crab')]: 2 } }),
+    });
+    expect(valueOf('bomb_workshop_cap_increase', flagged)).toBe(22);
+  });
+
   it('gives Transmuter BoP Chance (25 + 2 × 12) × 2 = 98', () => {
     const leprechaun = index(pets, 'leprechaun');
     const stats = state(

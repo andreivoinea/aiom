@@ -152,11 +152,14 @@ function statueLines(stats: ExportStats): SourceLine[] {
  */
 function petLines(stats: ExportStats): SourceLine[] {
   const index = new Map(pets.map((pet) => [pet.id, pet.jsonIndex]));
-  const owned = (quest: boolean, pet: string) =>
-    at(
+  // Owned or not: any flag above 0 counts once, as a done tribute does.
+  const owned = (quest: boolean, pet: string) => {
+    const flag = at(
       quest ? stats.pet_skin_set_b_array : stats.pet_skin_set_a_array,
       index.get(pet) ?? -1,
     );
+    return flag === undefined ? undefined : flag > 0 ? 1 : 0;
+  };
   return [
     ...pets.flatMap((pet) =>
       lines(
