@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { oreMarks } from '../ores/marks';
 import { bars } from '../ores/ores';
 import { craftingStatListings, oreStatListings } from '../ores/stats';
 import { StatListing, type StatListingTerm } from '../schema/stat-listing';
@@ -105,6 +106,17 @@ describe('world upgrades', () => {
     expect(damage?.sources[0]).toEqual({
       refs: ['Upgrades#Upgrades_All_UpgradePickaxe'],
     });
+  });
+
+  it("resolves the ore marks' Upgrades links to an upgrade", () => {
+    // Ores rev 32641 links Triple Rock's Mithril Bar upgrade to the World 1 section; Upgrades
+    // rev 30772's anchor is Upgrades_W1_TripleRockChance. The generator corrects the typo.
+    const anchors = new Set(all.map((u) => `Upgrades#${u.anchor}`));
+    const links = oreMarks
+      .flatMap((m) => m.sources)
+      .filter((r) => r.startsWith('Upgrades#'));
+    expect(links).toEqual(['Upgrades#Upgrades_W1_TripleRockChance']);
+    expect(links.filter((r) => !anchors.has(r))).toEqual([]);
   });
 
   it('reads a leading + on Stats/Pickaxe as a join and a mid-line × as multiply', () => {

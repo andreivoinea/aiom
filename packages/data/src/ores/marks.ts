@@ -12,7 +12,7 @@ export const oreMarks: readonly OreMark[] = [
     sources: [
       'Chests#List_of_relics',
       'Items#EyeOfNewt',
-      'Upgrades#World_1_Upgrades',
+      'Upgrades#Upgrades_W1_TripleRockChance',
     ],
   },
   {
