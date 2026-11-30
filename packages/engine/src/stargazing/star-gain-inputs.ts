@@ -24,7 +24,7 @@ const provenFactors: ReadonlySet<string> = new Set([
   '2x_game_speed',
 ]);
 
-/** The buffs `toolStats` divided out of `stat` or reapplied to it whose factors aren't proven. */
+/** The buffs `toolStats` took out of `stat` or reapplied to it whose factors aren't proven. */
 const unproven = (stat: ToolStat | undefined) =>
   stat?.source === 'export'
     ? [...stat.removed, ...stat.reapplied]
@@ -87,9 +87,10 @@ export type StarGainRead =
  * Assumption `rates-as-given`: every rate is read as `toolStats` gives it (D50): Game Speed
  * Multiplier, Star Spawn Rate, Super Star Spawn Rate, the double, triple, Super Star triple and 10x
  * chances, and auto-catch. An export's rates keep the world's speed penalty, so they fit an export
- * made on the star's world. The buffs ticked as running at export are divided out of them and the
- * permanent ones reapplied; a running buff that wasn't ticked stays in, so it counts as running.
- * Assumption `buff-factors`: `unprovenBuffs` lists the buffs divided out or reapplied whose factors
+ * made on the star's world. The buffs ticked as running at export are taken out of them (a
+ * factor divided out, 100% Star Auto-Catch's +100 subtracted) and the permanent ones reapplied; a
+ * running buff that wasn't ticked stays in, so it counts as running.
+ * Assumption `buff-factors`: `unprovenBuffs` lists the buffs taken out or reapplied whose factors
  * aren't proven. A rate that taking out the ticked buffs makes negative is a `ticksConflicts`
  * entry, not a missing stat: the export has it, so only importing again can fix it.
  */

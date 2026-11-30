@@ -81,7 +81,7 @@ export interface StarGainStats {
   /** Star Auto Catch Chance, percentage points; more than 100 counts as 100 (D38). */
   readonly autoCatchChance: number;
   /**
-   * Ids of the buffs (`timedBuffs`) divided out of these rates or reapplied to them whose factors
+   * Ids of the buffs (`timedBuffs`) taken out of these rates or reapplied to them whose factors
    * no export has proven exact (assumption `buff-factors`). Left out: none.
    */
   readonly unprovenBuffs?: readonly string[] | undefined;
@@ -108,8 +108,8 @@ export interface StarGainInputs extends StarGainStats {
  *   `toolStats` gives them (D50). An export's Game Speed Multiplier keeps the speed penalty of the
  *   world it was made on (World 3: × 0.7, unless the Fishing notice upgrade "Remove World 3 -30%
  *   Game Speed Mod" removed it; in-game check, 2026-11-30), so the rates fit an export made on the
- *   star's world. The buffs ticked as running at export are divided out and the permanent ones
- *   reapplied. A running buff that wasn't ticked stays in the export's rates (in-game check,
+ *   star's world. The buffs ticked as running at export are taken out (a factor divided out,
+ *   100% Star Auto-Catch's +100 subtracted) and the permanent ones reapplied. A running buff that wasn't ticked stays in the export's rates (in-game check,
  *   2026-11-30), so it counts as running the whole time.
  * - `buff-factors`: each buff in `unprovenBuffs` changes its rate by exactly its listed factor, e.g.
  *   × 2 for 2x Star Spawn Rate or + 100 for 100% Star Auto-Catch. The owner's exports proved only
