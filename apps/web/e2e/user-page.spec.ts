@@ -131,9 +131,11 @@ test('imported values show as effective stats from the export', async ({
 test('a manual stat is checked, saved and still there after a reload', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('/me');
   const row = await statRow(page, 'Player Level');
   await expect(row).toContainText('— (missing)');
+  await letSee(page);
 
   const input = row.getByLabel('Player Level', { exact: true });
   await input.fill('0');
@@ -169,8 +171,9 @@ const seedProfile = async (page: Page, profile: unknown) => {
 };
 
 /**
- * Lets the values on screen count as seen. Clear and the select ask first until a value has
- * been on screen for 2 s, and a page load starts with none seen (D46). Needs `page.clock.install()`.
+ * Lets the values on screen count as seen. Clear, the select and a typed draft ask first until a
+ * value has been on screen for 2 s, and a page load starts with none seen (D46). Needs
+ * `page.clock.install()`.
  */
 const letSee = (page: Page) => page.clock.fastForward(2000);
 
@@ -284,6 +287,7 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
   await page.goto('/me');
   let row = await statRow(page, 'Obelisk Level');
   const input = row.getByLabel('Obelisk Level', { exact: true });
+  await letSee(page);
   await input.fill('5');
   await input.press('Enter');
   await row.getByRole('button', { name: 'Clear Obelisk Level' }).click();
@@ -307,12 +311,14 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
 });
 
 test('a note or an inline error describes its input', async ({ page }) => {
+  await page.clock.install();
   await seedProfile(page, rejectedProfile);
   const input = (await statRow(page, 'Player Level')).getByLabel(
     'Player Level',
     { exact: true },
   );
   await expect(input).toHaveAccessibleDescription(rejectedNote);
+  await letSee(page);
   await input.fill('0');
   await input.press('Enter');
   await expect(input).toHaveAccessibleDescription(
@@ -496,9 +502,11 @@ test('a file read that a later paste overtook is dropped', async ({ page }) => {
 test('Clear pressed while a draft is pending clears the stat with no conflict', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('/me');
   const row = await statRow(page, 'Player Level');
   const input = row.getByLabel('Player Level', { exact: true });
+  await letSee(page);
   await input.fill('100');
   await input.press('Enter');
   await input.fill('120');

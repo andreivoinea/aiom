@@ -54,6 +54,8 @@ const setFloorsPerMinute = async (page: Page) => {
     .getByRole('region', { name: 'Manual stats' });
   await stats.getByLabel('Filter stats').fill('Floors Cleared per Minute');
   const input = stats.getByLabel('Floors Cleared per Minute', { exact: true });
+  // A typed value saves once the row has shown it for 2 s (D46); the test installs the clock.
+  await page.clock.fastForward(2000);
   await input.fill('48');
   await input.press('Enter');
   await expect(
@@ -66,6 +68,7 @@ const setFloorsPerMinute = async (page: Page) => {
 test('the star gain estimator shows stars per hour from an imported export', async ({
   page,
 }) => {
+  await page.clock.install();
   const main = page.getByRole('main');
   await enableTool(page);
   await expect(main).toContainText('Import your stats export');
@@ -110,6 +113,7 @@ test('the star gain estimator shows stars per hour from an imported export', asy
 test('online counts only auto-caught stars, and Follow needs Ctrl+F', async ({
   page,
 }) => {
+  await page.clock.install();
   // The owner's export at 50% auto-catch, without Ctrl+F 'Stars' (skill node 38).
   const variant: unknown = JSON.parse(
     await readFile(ownerExport, 'utf8'),
