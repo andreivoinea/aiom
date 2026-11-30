@@ -16,7 +16,6 @@ import {
   readProfile,
   sameSavedExport,
   savedActiveBuffs,
-  savedExportIn,
   updateProfile,
 } from '../../user/profile';
 import { UserContext } from '../../user/store';
@@ -85,17 +84,13 @@ export function ImportSection() {
     const current = check();
     return current?.kind === 'ready' ? current : undefined;
   };
-  // Changes only when another saved export arrives (a new import, or one synced from another
-  // device), the same text imported again included.
-  const savedExport = createMemo(() => ({ saved: savedExportIn(view()) }), {
-    equals: (before, after) => sameSavedExport(before.saved, after.saved),
-  });
-  // The checklist shows the remembered ticks until the player changes it. Their changes stay for
-  // every export previewed after, and go when another saved export arrives.
+  // The checklist shows the remembered ticks until the player changes it. Each new previewed
+  // export starts from them again; a synced change keeps the player's changes.
+  const previewed = createMemo(() => ready()?.parsed.text);
   const remembered = createMemo(() => defaultActiveBuffs(view()));
   const [edited, setEdited] = createSignal<readonly string[] | undefined>(
     () => {
-      savedExport();
+      previewed();
       return undefined;
     },
   );
@@ -108,6 +103,11 @@ export function ImportSection() {
         .map((buff) => buff.id),
     );
   };
+  // Changes only when another saved export arrives (e.g. synced from another device), the same
+  // text imported again included.
+  const savedExport = createMemo(() => ({ saved: ready()?.saved }), {
+    equals: (before, after) => sameSavedExport(before.saved, after.saved),
+  });
   // Counts changes to the text: a file read that a later paste or choice overtook is dropped.
   let changes = 0;
   const show = (next: string, status?: string) => {
@@ -284,7 +284,7 @@ export function ImportSection() {
                     Buffs running when you exported
                   </legend>
                   <p class={muted}>
-                    {savedExport().saved?.ticks === undefined
+                    {found().saved?.ticks === undefined
                       ? 'Your permanent buffs start ticked.'
                       : 'The buffs you ticked at your last import and your permanent buffs start ticked.'}{' '}
                     Adjust the list to match when you exported.

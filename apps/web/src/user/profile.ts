@@ -153,10 +153,6 @@ const savedExportOf = (
         ticks: checkActiveBuffs(stored).ids,
       };
 
-/** The saved export in `view`, as `checkImport` compares with it. */
-export const savedExportIn = (view: ProfileView): SavedExport | undefined =>
-  savedExportOf(view.kind === 'loaded' ? view.loaded.stored.export : undefined);
-
 /** No ticks recorded is not the same as an empty list ticked. */
 const sameTicks = (
   a: readonly string[] | undefined,
@@ -308,7 +304,9 @@ export const checkImport = (text: string, view: ProfileView): ImportCheck => {
     kind: 'ready',
     parsed,
     statsRead,
-    saved: savedExportIn(view),
+    saved: savedExportOf(
+      view.kind === 'loaded' ? view.loaded.stored.export : undefined,
+    ),
     ...(confirm === undefined ? {} : { confirm }),
   };
 };
