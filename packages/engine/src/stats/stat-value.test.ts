@@ -431,6 +431,35 @@ describe('lines counted per something', () => {
       undefined,
     ]);
   });
+
+  it('gives a built statue’s per-statue bonus no level, and 0 in a state it is not', () => {
+    // Construct rev 32710, Statue of Nature: Gem Bomb Gem Chance per W4 Statue, normal and gilded.
+    const nature = (value: number) =>
+      levels(
+        state({}, { [exportKey('statue_of_nature')]: value }),
+        'statue_of_nature',
+        'Gem Bomb Gem Chance',
+      );
+    expect(nature(1)).toEqual([undefined, 0]);
+    expect(nature(0)).toEqual([0, 0]);
+  });
+
+  it('gives a done tribute’s per lines no level, and 0 before it is done', () => {
+    // Fishing rev 32306, the Glimmering Geoduck's first tribute: Fragment Gain per Mythic Chests
+    // Owned. 2 = caught with its first tribute, 1 = caught only.
+    const geoduck = (reached: number) =>
+      levels(
+        state({
+          fishing_legendary_tribute_levels_array: {
+            [index(legendaryFish, 'glimmering_geoduck')]: reached,
+          },
+        }),
+        'd7_t1',
+        'Fragment Gain',
+      );
+    expect(geoduck(2)).toEqual([undefined]);
+    expect(geoduck(1)).toEqual([0]);
+  });
 });
 
 describe('line values', () => {
