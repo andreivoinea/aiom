@@ -14,6 +14,7 @@ const emulatorEnv = {
 // Sign-in and sync against the Firebase emulators, which `pnpm e2e:sync` (repo root) starts.
 export default defineConfig(
   e2eConfig('e2e-sync', 'pnpm build --mode emulators', emulatorEnv),
-  // One emulator suite, wiped before each test: tests must not overlap.
-  { workers: 1 },
+  // One emulator suite, wiped before each test: tests must not overlap. fullyParallel lets CI shard
+  // the tests of one file over runners; one worker still runs them one at a time.
+  { workers: 1, fullyParallel: true },
 );

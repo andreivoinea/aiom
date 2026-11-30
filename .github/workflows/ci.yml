@@ -13,8 +13,10 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The checks run as parallel jobs. The production ruleset requires the checks `ci` and `emulators`:
+# the two jobs of those names at the end pass only when every job they need passed.
 jobs:
-  ci:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -39,16 +41,49 @@ jobs:
           --to ${{ github.event.pull_request.head.sha }}
 
       - run: pnpm lint
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
       - run: pnpm --filter @aiom/web exec playwright install --with-deps chromium
       - run: pnpm e2e
 
-  # Sign-in, sync and the Firestore rules against the Firebase emulators.
-  emulators:
+  # Sign-in, sync and the Firestore rules against the Firebase emulators. The sync tests are split
+  # over two runners, each with its own emulators.
+  sync:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
 
@@ -57,7 +92,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Firebase 13's packages declare node >= 24.12; the other job stays on .nvmrc.
+      # Firebase 13's packages declare node >= 24.12; the other jobs stay on .nvmrc.
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -67,6 +102,39 @@ jobs:
           cache: true
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:rules
+
+      - if: matrix.shard == 1
+        run: pnpm test:rules
+
       - run: pnpm --filter @aiom/web exec playwright install --with-deps chromium
-      - run: pnpm e2e:sync
+
+      # `pnpm e2e:sync` with one shard of the tests.
+      - run: >-
+          pnpm firebase emulators:exec --only auth,firestore
+          "pnpm --filter @aiom/web e2e:sync --shard=${{ matrix.shard }}/2"
+
+  ci:
+    needs: [lint, test, e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Needed jobs: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done
+
+  emulators:
+    needs: [sync]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Needed jobs: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done
