@@ -107,12 +107,14 @@ describe('readLootbugAdvisorInputs', () => {
         'freebie_5x_chance',
         'freebie_refresh_chance',
       ],
+      invalid: [],
     });
   });
 
-  it('treats a value out of its range as missing', () => {
+  it('tells an imported value out of its range apart from a missing one', () => {
     expect(withStats({ lootbug_gem_cost_reduction: 15 })).toEqual({
-      missing: ['lootbug_gem_cost_reduction'],
+      missing: [],
+      invalid: ['lootbug_gem_cost_reduction'],
     });
     for (const [id, value] of [
       ['freebie_cooldown_seconds', 0],
@@ -121,17 +123,33 @@ describe('readLootbugAdvisorInputs', () => {
       ['lootbug_loot_multi', -1],
       ['stonks_multi', -1],
     ] as const) {
+      const unusable = { missing: [], invalid: [id] };
       expect(withStats({ [id]: value })).toMatchObject({
-        gaps: { speed: { missing: [id] }, itemChests: { missing: [id] } },
+        gaps: { speed: unusable, itemChests: unusable },
       });
     }
+  });
+
+  it('counts a hand-entered value out of its range as missing: the player can change it', () => {
+    // Freebie 5x Chance has no range of its own, so a manual 101 is stored.
+    const profile = Effect.runSync(
+      setManualStat(
+        imported(without('freebie_5x_chance')),
+        'freebie_5x_chance',
+        101,
+        now,
+      ),
+    );
+    expect(read(profile)).toMatchObject({
+      gaps: { speed: { missing: ['freebie_5x_chance'], invalid: [] } },
+    });
   });
 
   it('prices every buff and estimates 2x Game Speed without the Item Chests stats', () => {
     const result = read(imported(without('chest_items_bonus')));
     if (!('inputs' in result)) throw new Error('inputs not read');
     expect(result.gaps).toEqual({
-      itemChests: { missing: ['chest_items_bonus'] },
+      itemChests: { missing: ['chest_items_bonus'], invalid: [] },
     });
     const advice = lootbugAdvice(result.inputs);
     expect(advice.options.map((o) => o.price)).toEqual([

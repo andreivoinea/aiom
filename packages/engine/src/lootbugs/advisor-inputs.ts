@@ -16,19 +16,25 @@ const STONKS_INDEX = (() => {
   return skill.jsonIndex;
 })();
 
+/**
+ * Stat ids without a usable value. `missing`: no value, or a hand-entered one out of the range the
+ * stat allows; the player can set it. `invalid`: the imported value is out of that range; only a
+ * new export can change it.
+ */
+export interface LootbugUnusableStats {
+  readonly missing: readonly string[];
+  readonly invalid: readonly string[];
+}
+
 /** Why an estimate is left out of the inputs. */
 export type LootbugEstimateGap =
-  /** Stat ids with no usable value: missing, or out of the range the stat allows. */
-  | { readonly missing: readonly string[] }
+  | LootbugUnusableStats
   /** Stat ids of the multipliers that scale the count, when it is too large to count. */
   | { readonly tooLarge: readonly string[] };
 
 export type LootbugAdvisorRead =
-  /**
-   * Lootbug Gem Cost Reduction has no usable value, so nothing is priced: every stat id the
-   * advice can't use, as for `LootbugEstimateGap`.
-   */
-  | { readonly missing: readonly string[] }
+  /** Lootbug Gem Cost Reduction has no usable value, so nothing is priced: every unusable stat. */
+  | LootbugUnusableStats
   | {
       /** Without the input groups that `gaps` names. */
       readonly inputs: LootbugAdvisorInputs;
@@ -50,7 +56,7 @@ export type LootbugAdvisorRead =
  * only when the export's skill tree has the Stonks skill; then Stonks Multiplier is read too. An
  * export without a skill tree counts Stonks as locked: no manual stat can stand in for the tree.
  *
- * A value outside what the stat allows counts as missing: below 0, a Lootbug Gem Cost Reduction of
+ * A value outside what the stat allows isn't usable: below 0, a Lootbug Gem Cost Reduction of
  * `lowestLootbugGemCost` or more, a freebie cooldown of 0, a jackpot chance above 100, or a
  * refresh chance of 100 or more.
  */
@@ -58,8 +64,12 @@ export function readLootbugAdvisorInputs(
   loaded: LoadedProfile,
 ): LootbugAdvisorRead {
   const stats = effectiveStats(loaded);
-  /** Stat ids without a usable value, with the input group that reads them. */
-  const missing: { readonly id: string; readonly group: LootbugGroup }[] = [];
+  /** Stats without a usable value, with the input group that reads them. */
+  const unusable: {
+    readonly id: string;
+    readonly group: LootbugGroup;
+    readonly imported: boolean;
+  }[] = [];
   const number = (
     group: LootbugGroup,
     id: string,
@@ -69,7 +79,7 @@ export function readLootbugAdvisorInputs(
     const found =
       stat === undefined || stat.source === 'missing' ? undefined : stat.value;
     if (typeof found === 'number' && found >= 0 && valid(found)) return found;
-    missing.push({ id, group });
+    unusable.push({ id, group, imported: stat?.source === 'export' });
     return 0;
   };
   const node = loaded.export?.stats.skill_tree_nodes_array?.[STONKS_INDEX];
@@ -94,19 +104,26 @@ export function readLootbugAdvisorInputs(
     refreshChance: number('speed', 'freebie_refresh_chance', (v) => v < 100),
     stonksMulti: stonksUnlocked ? number('speed', 'stonks_multi') : undefined,
   };
-  const idsOf = (groups: readonly LootbugGroup[]) =>
-    missing.filter((m) => groups.includes(m.group)).map((m) => m.id);
-  if (missing.some((m) => m.group === 'price')) {
-    return { missing: idsOf(['price', 'speed', 'itemChests']) };
+  const unusableIn = (
+    groups: readonly LootbugGroup[],
+  ): LootbugUnusableStats => {
+    const of = unusable.filter((u) => groups.includes(u.group));
+    return {
+      missing: of.filter((u) => !u.imported).map((u) => u.id),
+      invalid: of.filter((u) => u.imported).map((u) => u.id),
+    };
+  };
+  if (unusable.some((u) => u.group === 'price')) {
+    return unusableIn(['price', 'speed', 'itemChests']);
   }
   const stonksScales = stonksUnlocked ? ['stonks_multi'] : [];
   const speedGap = gap(
-    idsOf(['speed']),
+    unusableIn(['speed']),
     () => lootbugAdviceFits({ gemCostReduction, speed }),
     ['lootbug_loot_multi', 'freebie_gems_bonus', ...stonksScales],
   );
   const chestsGap = gap(
-    idsOf(['speed', 'itemChests']),
+    unusableIn(['speed', 'itemChests']),
     () => lootbugAdviceFits({ gemCostReduction, speed, itemChests }),
     [
       'lootbug_loot_multi',
@@ -135,10 +152,12 @@ type LootbugGroup = 'price' | LootbugEstimate;
 
 /** An estimate's gap: its stats without a usable value, else its scales if it doesn't fit. */
 const gap = (
-  missing: readonly string[],
+  unusable: LootbugUnusableStats,
   fits: () => boolean,
   scales: readonly string[],
 ): LootbugEstimateGap | undefined => {
-  if (missing.length > 0) return { missing };
+  if (unusable.missing.length > 0 || unusable.invalid.length > 0) {
+    return unusable;
+  }
   return fits() ? undefined : { tooLarge: scales };
 };
