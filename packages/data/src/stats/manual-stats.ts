@@ -44,7 +44,7 @@ export const manualStatTable = {
         ...int,
         max: 100,
         description:
-          'Challenges completed, all tiers. Pickaxe Damage Per Challenge Complete counts them.',
+          'Challenges completed. Assumed to count all tiers (not yet checked in-game). Pickaxe Damage Per Challenge Complete counts them.',
       },
     ],
   },
