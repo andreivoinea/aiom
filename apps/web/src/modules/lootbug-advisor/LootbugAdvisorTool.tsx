@@ -54,22 +54,16 @@ const assumptionText: Record<
   LootbugAdvisorAssumption,
   (current: Current) => string
 > = {
-  'reduction-on-every-cost': ({ inputs }) =>
-    `Your Lootbug Gem Cost Reduction of ${formatAmount(inputs.gemCostReduction)} comes off every buff's cost. The wiki's example shows it only on one of the cheapest buffs.`,
   'rates-as-given': () =>
     "Your export's freebie stats hold as they are: gems, cooldown, jackpot, refresh and Stonks. An export may count a buff that was running when you exported.",
-  'game-time-timers': () =>
-    "A 2x Game Speed's timer, a lootbug's or a Blue Cow's, runs in game time but isn't sped up by its own 2x, as the wiki says of the Elixir's 2x Game Speed. Then the buff adds its own length in game time, the freebie cooldown counts in game time too, and your Game Speed Multiplier doesn't change the estimate.",
   'freebies-only': () =>
     "2x Game Speed brings gems only through extra freebies, as the wiki's Lootbug Speed calculator counts them. Left out: faster Gem and Cherry Bomb shots, the extra lootbugs that spawn meanwhile with their gem rolls, each extra freebie's own Item Chest with its Blue Cows, and Stonks' Item Chests.",
-  'one-speed-buff': () =>
-    "Each 2x Game Speed, from a lootbug or a Blue Cow, runs while no other one does. The wiki doesn't say whether two stack.",
   'stonks-as-calculator': ({ inputs }) =>
     `Stonks counts as the calculator counts it: its gem reward × your ${amountOf(inputs.speed?.stonksMulti)}x Stonks Multiplier, at your ${amountOf(inputs.speed?.stonksChance)}% Stonks Chance. Super and Ultra Stonks are left out.`,
+  'blue-cow-timer': () =>
+    "A Blue Cow's 2x Game Speed works like a lootbug's: it adds its time to a running 2x Game Speed, and its own 2x doesn't speed up its timer. That's been checked in-game for the lootbug's only; a Blue Cow's may run on a timer of its own.",
   'blue-cow-duration': ({ inputs, advice }) =>
     `A Blue Cow's 2x Game Speed lasts its base time × your ${amountOf(inputs.itemChests?.itemDurationMulti)}x Item Duration Multiplier: ${amountOf(advice.itemChests?.blueCowSeconds)} s. The wiki doesn't say how the multiplier applies.`,
-  'items-per-chest': ({ inputs }) =>
-    `An Item Chest holds your Chest Items Bonus of ${amountOf(inputs.itemChests?.itemsPerChest)} items in all, not that many on top of the 1 you start with.`,
   'chest-chance-rounded': () =>
     "The wiki rounds Item Chest chances up, so Blue Cow's real chance may be a little lower.",
   'loot-rounding': ({ advice }) =>
@@ -303,8 +297,8 @@ export function LootbugAdvisorTool() {
               <section aria-label="Assumptions" class={card}>
                 <h2 class="font-medium">Assumptions</h2>
                 <p class={muted}>
-                  The wiki doesn't settle these, so the prices and estimates
-                  above assume them:
+                  The wiki doesn't settle these, so the estimates above assume
+                  them:
                 </p>
                 <ul class="list-disc space-y-0.5 pl-5 text-sm">
                   <For each={current().advice.assumptions}>
