@@ -69,6 +69,10 @@ describe('catchChance', () => {
   it('rejects a fish without power', () => {
     expect(() => catchChance(1, 0)).toThrow(RangeError);
   });
+
+  it('rejects an infinite fish power', () => {
+    expect(() => catchChance(100, Infinity)).toThrow(RangeError);
+  });
 });
 
 describe('legendaryCatchChance', () => {
@@ -79,6 +83,10 @@ describe('legendaryCatchChance', () => {
     expect(legendaryCatchChance(342)).toBe(3 / 150_000);
     expect(legendaryCatchChance(999) * 100).toBeCloseTo(0.006, 6);
     expect(legendaryCatchChance(999, 81_000)).toBe(9 / 81_000);
+  });
+
+  it('rejects an infinite denominator', () => {
+    expect(() => legendaryCatchChance(500, Infinity)).toThrow(RangeError);
   });
 });
 

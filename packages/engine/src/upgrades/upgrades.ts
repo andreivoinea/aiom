@@ -18,9 +18,15 @@ const GROWTH = 1.3;
 
 /**
  * Cost of World Upgrade level `level` (Upgrades "Upgrade Cost"): base × N up to level 10, then
- * base × 1.3^(N − 10) × N. Unrounded: the page states no rounding.
+ * base × 1.3^(N − 10) × N. Unrounded: the page states no rounding. `baseCost` must be finite and
+ * >= 0.
  */
 export function worldUpgradeCost(baseCost: number, level: number): number {
+  if (!Number.isFinite(baseCost) || baseCost < 0) {
+    throw new RangeError(
+      `baseCost ${String(baseCost)} must be finite and >= 0`,
+    );
+  }
   assertLevel(level, 1);
   const growth = level > LINEAR_LEVELS ? GROWTH ** (level - LINEAR_LEVELS) : 1;
   return baseCost * growth * level;

@@ -35,6 +35,15 @@ describe('bombDamageMultiplier', () => {
       bombDamageMultiplier(bomb('gem_bomb'), -1, bombMultiplierCap),
     ).toThrow(RangeError);
   });
+
+  it('rejects a negative or non-finite cap', () => {
+    expect(() => bombDamageMultiplier(bomb('gem_bomb'), 0, -1)).toThrow(
+      RangeError,
+    );
+    expect(() => bombDamageMultiplier(bomb('gem_bomb'), 0, NaN)).toThrow(
+      RangeError,
+    );
+  });
 });
 
 describe('cherry charges', () => {
@@ -42,5 +51,17 @@ describe('cherry charges', () => {
     // Store rev 31921: (Obelisk Level − 36) / 6 × roll + round(Bomb Cap / 100).
     expect(giftCherryCharges(36, 5, 1000)).toBe(10);
     expect(giftCherryCharges(42, 3, 150)).toBe(3 + 2);
+  });
+
+  it('rejects a bad Obelisk level, roll or Bomb Cap', () => {
+    expect(() => giftCherryCharges(NaN, 1, 100)).toThrow(RangeError);
+    expect(() => giftCherryCharges(36.5, 1, 100)).toThrow(RangeError);
+    expect(() => giftCherryCharges(42, Infinity, 100)).toThrow(RangeError);
+    expect(() => giftCherryCharges(42, 1, -100)).toThrow(RangeError);
+  });
+
+  it('rejects an Obelisk level below 36, where the formula would go negative', () => {
+    expect(() => giftCherryCharges(35, 5, 1000)).toThrow(RangeError);
+    expect(() => giftCherryCharges(0, 5, 1000)).toThrow(RangeError);
   });
 });
