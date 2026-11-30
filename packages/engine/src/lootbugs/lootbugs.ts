@@ -58,7 +58,7 @@ export function lootbugBuffChances(
 export interface FreebieStats {
   /** Gems per freebie. */
   readonly freebieGems: number;
-  /** Freebie cooldown in seconds, without a game-speed buff. */
+  /** Freebie cooldown in game seconds, as the stats show it without a 2x Game Speed running. */
   readonly freebieCooldown: number;
   /** Freebie jackpot (5x) chance, percent. */
   readonly jackpotChance: number;

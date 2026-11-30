@@ -122,6 +122,11 @@ export interface LootbugAdvisorInputs {
  *   and 35 gem ones too. The wiki's example is the 15 gem buff.
  * - `rates-as-given`: the freebie stats hold as they are: an export may count a buff, such as a 2x
  *   Game Speed, that was running at export time.
+ * - `game-time-timers`: a 2x Game Speed's timer, a lootbug's or a Blue Cow's, runs in game time,
+ *   as item and buff timers do (Options rev 32985, the true-timer option), but its own 2x doesn't
+ *   speed it up, as the wiki says of the Elixir's 2x Game Speed (Drones rev 32997). Then a buff of
+ *   D game-seconds adds D game-seconds whatever the player's game speed. The freebie cooldown is
+ *   in game seconds too, so Game Speed Multiplier cancels out and isn't read.
  * - `freebies-only`: 2x Game Speed brings gems only through extra freebies, as
  *   Calculator:LootbugSpeed counts them. Gem and Cherry Bombs also fire faster meanwhile; that's
  *   left out, so the numbers are low.
@@ -129,9 +134,8 @@ export interface LootbugAdvisorInputs {
  *   does. The wiki doesn't say whether two stack or wait for each other.
  * - `stonks-as-calculator`: Stonks counts as Calculator:LootbugSpeed counts it, 200 gems × Stonks
  *   Multiplier, at the player's Stonks Chance. Super and Ultra Stonks are left out.
- * - `blue-cow-duration`: a Blue Cow's 2x Game Speed lasts 10:00 × Item Duration Multiplier and
- *   brings the freebies a lootbug 2x Game Speed of that length does. Items says the base duration
- *   leaves out game speed; if game speed shortens it, Item Chests bring fewer gems.
+ * - `blue-cow-duration`: a Blue Cow's 2x Game Speed lasts 10:00 × Item Duration Multiplier. Items
+ *   gives the 10:00 before the multiplier, but not how the multiplier applies.
  * - `chest-chance-rounded`: Blue Cow comes in 0.2% of items. The wiki rounds chest chances up, so
  *   the real chance may be a little lower.
  * - `loot-rounding`: a chest count that multiplies to a non-integer averages to that value. The
@@ -140,6 +144,7 @@ export interface LootbugAdvisorInputs {
 export type LootbugAdvisorAssumption =
   | 'reduction-on-every-cost'
   | 'rates-as-given'
+  | 'game-time-timers'
   | 'freebies-only'
   | 'one-speed-buff'
   | 'stonks-as-calculator'
@@ -293,8 +298,8 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *   reduction takes off (Stats/Lootbugs rev 30615; Guides/Gem Spending Guide rev 32980: 15 − 2 − 1
  *   − 1). Assumption `reduction-on-every-cost`.
  * - 2x Game Speed: 600 s × Lootbug Loot Multiplier per freebie cooldown × `gemsPerFreebieCooldown`
- *   (Calculator:LootbugSpeed rev 30835). Assumptions `rates-as-given`, `freebies-only`, `one-speed-buff`,
- *   `stonks-as-calculator`.
+ *   (Calculator:LootbugSpeed rev 30835). Assumptions `rates-as-given`, `game-time-timers`,
+ *   `freebies-only`, `one-speed-buff`, `stonks-as-calculator`.
  * - Item Chests: 3 × Lootbug Loot Multiplier chests (Lootbugs: rewards are multiplied by it), each
  *   with Items Contained In Chests items (Stats/Chests rev 30618). No Item Chest item gives gems
  *   (Items rev 32059); a Blue Cow's 2x Game Speed brings freebies, so the gems back are the Blue
@@ -342,6 +347,7 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
   const used: readonly (readonly [LootbugAdvisorAssumption, boolean])[] = [
     ['reduction-on-every-cost', inputs.gemCostReduction > 0],
     ['rates-as-given', speed],
+    ['game-time-timers', speed],
     ['freebies-only', speed],
     ['one-speed-buff', speed],
     ['stonks-as-calculator', inputs.speed?.stonksMulti !== undefined],

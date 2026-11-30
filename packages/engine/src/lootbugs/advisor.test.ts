@@ -190,6 +190,7 @@ describe('lootbugAdvice assumptions', () => {
   it('lists only those that apply to the stats', () => {
     expect(advise({}).assumptions).toEqual([
       'rates-as-given',
+      'game-time-timers',
       'freebies-only',
       'one-speed-buff',
       'blue-cow-duration',
@@ -204,6 +205,7 @@ describe('lootbugAdvice assumptions', () => {
     ).toEqual([
       'reduction-on-every-cost',
       'rates-as-given',
+      'game-time-timers',
       'freebies-only',
       'one-speed-buff',
       'stonks-as-calculator',
