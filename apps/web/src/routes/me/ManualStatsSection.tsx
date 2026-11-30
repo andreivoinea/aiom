@@ -313,7 +313,7 @@ function StatRow(props: {
       </div>
       <Show when={props.definition.description}>
         {(description) => (
-          <p class="text-xs text-neutral-500">{description()}</p>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400">{description()}</p>
         )}
       </Show>
       <Show when={props.stat.source !== 'export'}>
