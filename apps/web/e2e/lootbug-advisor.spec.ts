@@ -176,9 +176,11 @@ test('a Permanent 2x Game Speed set on the user page brings 0 gems back', async 
     'Imported the v2.2.52 export.',
   );
 
-  /** Sets the Permanent 2x Game Speed flag on /me, then opens the advisor. */
-  const setFlag = async (choice: 'Yes' | 'No') => {
-    const label = 'Permanent 2x Game Speed';
+  /** Sets a Permanent flag (2x Game Speed by default) on /me, then opens the advisor. */
+  const setFlag = async (
+    choice: 'Yes' | 'No',
+    label = 'Permanent 2x Game Speed',
+  ) => {
     const stats = main.getByRole('region', { name: 'Manual stats' });
     await stats.getByLabel('Filter stats').fill(label);
     const row = stats
@@ -209,6 +211,19 @@ test('a Permanent 2x Game Speed set on the user page brings 0 gems back', async 
   await expect(main.getByRole('region', { name: 'Assumptions' })).toHaveCount(
     0,
   );
+  await expect(main).not.toContainText('A freebie cooldown brings');
+
+  // A permanent buff the advisor doesn't compute keeps its reason and gets the note.
+  await page.goto('/me');
+  await setFlag('Yes', 'Permanent 2x Star Spawn Rate');
+  const starSpawn = main
+    .getByRole('region', { name: 'Not computed' })
+    .getByRole('listitem')
+    .filter({ hasText: '2x Star Spawn Rate' });
+  await expect(starSpawn).toContainText('Gives no gems');
+  await expect(starSpawn).toContainText(
+    'Permanent: buying adds time you never reach.',
+  );
 
   // No: the player says it runs out, so the estimates count and the fixed note goes too.
   await page.goto('/me');
@@ -216,4 +231,5 @@ test('a Permanent 2x Game Speed set on the user page brings 0 gems back', async 
   await expect(speed.getByRole('rowheader')).toHaveText('2x Game Speed');
   await expect(speed.getByRole('cell')).toHaveText(['12', '140', '+128']);
   await expect(gems).not.toContainText(fixedNote);
+  await expect(main).toContainText('A freebie cooldown brings');
 });
