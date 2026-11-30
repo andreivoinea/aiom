@@ -403,7 +403,7 @@ describe('lines counted per something', () => {
   });
 
   it.each(perHolders.filter(({ per }) => per !== 'Obelisk Level'))(
-    'leaves the stat of $id unresolved once bought: the export has no $per count',
+    'leaves the stat of $id unresolved once bought without a $per count',
     ({ id, jsonIndex, effects, scope, field }) => {
       const key = resolveStat(effects[0]?.stat ?? '', scope)?.key ?? '';
       const reason = `${id}: the player's state has no level for it`;
@@ -431,6 +431,46 @@ describe('lines counted per something', () => {
       undefined,
     ]);
   });
+
+  it('counts Pickaxe Damage per Skill-Tree Node Unlocked once per node bought, not per level', () => {
+    // The owner's skill_tree_nodes_array has 47 nodes above 0 (0–42, 44, 46, 47 and 55; node 42
+    // is at level 3, so 49 levels), and the reward is at level 3: 3 × 47 = 141.
+    expect(
+      levels(
+        owner,
+        'regular_pickaxe_damage_per_skill_tree_node_unlocked',
+        'Pickaxe Damage',
+      ),
+    ).toEqual([141]);
+  });
+
+  it('counts a skill-tree node only from level 1, so a fractional level below 1 is not a node', () => {
+    // D47: a node counts once it is at level 1 or more. Levels [0, 0.5, 1, 3] are 2 nodes; at
+    // reward level 3 that is 3 × 2 = 6 (counting anything above 0 would give 9).
+    const reward = 'regular_pickaxe_damage_per_skill_tree_node_unlocked';
+    const bought = {
+      challenge_upgrades_array: { [index(challengeRewards, reward)]: 3 },
+      skill_tree_nodes_array: { 1: 0.5, 2: 1, 3: 3 },
+    };
+    expect(levels(state(bought), reward, 'Pickaxe Damage')).toEqual([6]);
+  });
+
+  it.each(
+    perHolders.filter(
+      ({ per }) => per === 'Challenge Complete' || per === 'Contract Complete',
+    ),
+  )(
+    'counts $id at its level times the manual $per count',
+    ({ id, jsonIndex, effects, per, field }) => {
+      const stats = state(
+        { [field]: { [jsonIndex]: 2 } },
+        { challenges_completed: 60, contracts_completed: 400 },
+      );
+      expect(levels(stats, id, effects[0]?.stat ?? '')).toEqual([
+        per === 'Challenge Complete' ? 120 : 800,
+      ]);
+    },
+  );
 
   it('gives a built statue’s per-statue bonus no level, and 0 in a state it is not', () => {
     // Construct rev 32710, Statue of Nature: Gem Bomb Gem Chance per W4 Statue, normal and gilded.
