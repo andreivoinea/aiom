@@ -181,7 +181,8 @@ export const isOnScreen = (row: {
 /**
  * A row's values (`rowValues`) in parts, by key: the effective stat, the valid manual value in use
  * or hidden by the export, and each unused value by where it is saved. Each part is seen or not on
- * its own, so an import that hides a manual value leaves that value as seen as it was.
+ * its own, so an import that hides a manual value leaves that value as seen as it was. An unused
+ * value's part is the value only: a save that just rewords why it is unused did not save it.
  */
 export type RowParts = ReadonlyMap<string, string>;
 
@@ -192,9 +193,7 @@ export const rowParts = (
   new Map([
     ['stat', JSON.stringify(stat)],
     ['manual', JSON.stringify(savedManual(stat) ?? null)],
-    ...unused.map(
-      (note) => [`${note.field}.${note.key}`, JSON.stringify(note)] as const,
-    ),
+    ...unused.map((note) => [`${note.field}.${note.key}`, note.saved] as const),
   ]);
 
 /** Each stat's `rowParts` in `doc`, as its row shows them. */

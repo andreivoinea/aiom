@@ -624,4 +624,23 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
       docWith({ [id]: 100 }, { [id]: '[9]' }),
     );
   });
+
+  // Sol's post-merge review of #65.
+  it("asks before a note's Clear on a synced legacy value that this tab's save only rewords (Sol 2)", () => {
+    // Player Level was unset on screen for 5 s. A legacy [7] comes in, shown as quarantined text.
+    const row = rowWith(docWith({}));
+    row.synced(5000, docWith({ [id]: [7] }));
+    // B saves Obelisk Level: that also saves [7] as quarantined text and rewords why it is unused.
+    updateProfile(row.user, setManual('obelisk_level', 50));
+    row.rendered(5500);
+    expect(row.clearNote(5600)).toMatchObject({
+      kind: 'conflict',
+      note: { saved: '[7]' },
+    });
+    expect(row.user.current().profile).toMatchObject({
+      quarantinedManual: { [id]: '[7]' },
+    });
+    expect(row.clearNote(7000)).toEqual(done);
+    expect(unusedManual(readProfile(row.user.current().profile)).size).toBe(0);
+  });
 });
