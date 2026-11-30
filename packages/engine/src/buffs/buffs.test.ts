@@ -120,7 +120,8 @@ describe('toolStats', () => {
   });
 
   it('subtracts a ticked add', () => {
-    // The owner's updated example export: 4% auto-catch plus 100% Star Auto-Catch.
+    // A made-up 104 that checks the subtraction. No export shows Star Auto-Catch's +100 yet, so
+    // the add itself is an assumption (D50).
     const profile = ticked(imported({ star_auto_catch_chance: 104 }), [
       '100_percent_star_autocatch',
     ]);
@@ -130,6 +131,8 @@ describe('toolStats', () => {
   });
 
   it('reapplies a permanent buff that was not ticked', () => {
+    // A made-up 2.026129248, half the owner's 4.052258496: their 2x Game Speed never runs out, so
+    // no export holds it without the buff. The ×2 is owner-confirmed.
     const profile = permanent(
       ticked(imported({ game_speed_multi: 2.026129248 }), []),
       '2x_game_speed',
@@ -182,6 +185,54 @@ describe('toolStats', () => {
     expect(toolStats(loaded).super_star_spawn_multi).toMatchObject({
       value: 8.96268186,
     });
+  });
+
+  it('ignores ticks of a replaced export imported at the same millisecond', () => {
+    const first = ticked(imported({ game_speed_multi: 3 }), ['2x_game_speed']);
+    const replaced = applyImport(
+      first,
+      Effect.runSync(
+        parseExport(
+          JSON.stringify({
+            version: 'v2.2.61',
+            time: 46357,
+            stats: { game_speed_multi: 3 },
+          }),
+        ),
+      ),
+      t0,
+    );
+    expect(replaced.export?.importedAt).toBe('2026-11-30T10:00:00.001Z');
+    const loaded = loadProfile(replaced);
+    expect(ids(activeBuffs(loaded))).toEqual([]);
+    expect(toolStats(loaded).game_speed_multi).toMatchObject({ value: 3 });
+  });
+
+  it('passes an export value no buff touches through unchanged, -0 included', () => {
+    // JSON.stringify writes -0 as 0, so the export text is written out.
+    const text =
+      '{"version":"v2.2.61","time":46356,"stats":{"coal_generation_seconds":-0}}';
+    const profile = applyImport(
+      emptyProfile(t0),
+      Effect.runSync(parseExport(text)),
+      t0,
+    );
+    expect(
+      toolStats(loadProfile(profile)).coal_generation_seconds,
+    ).toMatchObject({
+      value: -0,
+    });
+  });
+
+  it('never has one stat with both an add and a multiply (D50: the order is unsettled)', () => {
+    // When a data refresh gives a stat both, settle the order with an export before using it.
+    const operations = new Map<string, Set<string>>();
+    for (const effect of timedBuffs.flatMap((buff) => buff.effects)) {
+      const seen = operations.get(effect.stat) ?? new Set<string>();
+      seen.add(effect.operation);
+      operations.set(effect.stat, seen);
+    }
+    expect([...operations].filter(([, ops]) => ops.size > 1)).toEqual([]);
   });
 
   it('uses manual values as entered', () => {
