@@ -206,6 +206,29 @@ function StatRow(props: {
     if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
     key = { choice, at: performance.now() };
   };
+  /** Use mine or Keep saved: it records its presses for `settle`. */
+  const promptButton = (
+    choice: 'mine' | 'saved',
+    label: string,
+    text: string,
+  ) => (
+    <button
+      type="button"
+      class={clearButton}
+      aria-label={label}
+      onPointerDown={() => {
+        pressPointer(choice);
+      }}
+      onKeyDown={(event) => {
+        pressKey(choice, event);
+      }}
+      onClick={(event) => {
+        settle(choice, event);
+      }}
+    >
+      {text}
+    </button>
+  );
   /** Clears the unused value a note names. */
   const clear = (note: UnusedManual) => {
     // Clearing never adds the stat to the export, so the row keeps or lacks its input.
@@ -349,38 +372,16 @@ function StatRow(props: {
               {savedText(held())}. Yours: {changeText(held().mine)}.
             </p>
             <div class="flex flex-wrap gap-2">
-              <button
-                type="button"
-                class={clearButton}
-                aria-label={`Keep saved ${props.definition.label}`}
-                onPointerDown={() => {
-                  pressPointer('saved');
-                }}
-                onKeyDown={(event) => {
-                  pressKey('saved', event);
-                }}
-                onClick={(event) => {
-                  settle('saved', event);
-                }}
-              >
-                Keep saved
-              </button>
-              <button
-                type="button"
-                class={clearButton}
-                aria-label={`Use mine for ${props.definition.label}`}
-                onPointerDown={() => {
-                  pressPointer('mine');
-                }}
-                onKeyDown={(event) => {
-                  pressKey('mine', event);
-                }}
-                onClick={(event) => {
-                  settle('mine', event);
-                }}
-              >
-                Use mine
-              </button>
+              {promptButton(
+                'saved',
+                `Keep saved ${props.definition.label}`,
+                'Keep saved',
+              )}
+              {promptButton(
+                'mine',
+                `Use mine for ${props.definition.label}`,
+                'Use mine',
+              )}
             </div>
           </div>
         )}
