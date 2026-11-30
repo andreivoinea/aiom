@@ -177,7 +177,8 @@ export function LootbugAdvisorTool() {
       <p class={muted}>
         A lootbug offers one gem buff at a time. For each, from your stats: its
         price, and an estimate of the gems it brings back where the wiki gives
-        enough to count them.
+        enough to count them. Prices are a regular Lootbug's; a Golden Lootbug's
+        offer is free.
       </p>
       <Switch>
         <Match when={view().kind === 'invalid'}>

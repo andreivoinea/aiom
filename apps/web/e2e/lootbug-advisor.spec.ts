@@ -40,6 +40,9 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
   );
   await openTool(page);
 
+  await expect(main).toContainText(
+    "Prices are a regular Lootbug's; a Golden Lootbug's offer is free.",
+  );
   const gems = main.getByRole('region', { name: 'Gems back' });
   await expect(gems.getByRole('columnheader')).toHaveText([
     'Buff',
