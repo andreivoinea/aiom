@@ -340,13 +340,16 @@ test('a draft begun before another device saved the stat asks before replacing i
   const rowB = await statRow(b, 'Player Level');
   await expect(rowB).toContainText('100 (manual)');
 
-  // B types 120 and keeps the field focused; A saves 150 meanwhile.
+  // B types 120 and keeps the field focused; A saves 150 meanwhile. B begins and commits with
+  // its row seen, so only the draft's base (100, not 150) makes it ask.
   const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await b.waitForTimeout(SEEN_AFTER_MS);
   await inputB.fill('120');
   await inputA.fill('150');
   await inputA.press('Enter');
   await expect(rowB).toContainText('150 (manual)');
   await expect(inputB).toHaveValue('120');
+  await b.waitForTimeout(SEEN_AFTER_MS);
   await inputB.blur();
   const conflict = rowB.getByRole('alert');
   await expect(conflict).toContainText('Saved: 150. Yours: 120.');
