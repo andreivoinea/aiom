@@ -73,7 +73,7 @@ const importElsewhere = (user: FakeUser, value: number) => {
   });
   const check = checkImport(text, readProfile(user.current().profile));
   if (check.kind !== 'ready') throw new Error(check.message);
-  updateProfile(user, importExport(check.parsed, check.savedText));
+  updateProfile(user, importExport(check.parsed, check.saved));
 };
 const conflictOf = (result: SaveResult): Conflict => {
   if (result.kind !== 'conflict')

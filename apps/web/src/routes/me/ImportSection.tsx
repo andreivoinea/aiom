@@ -15,6 +15,7 @@ import {
   exportTime,
   importExport,
   readProfile,
+  sameSavedExport,
   savedActiveBuffs,
   updateProfile,
 } from '../../user/profile';
@@ -97,9 +98,10 @@ export function ImportSection() {
         .map((buff) => buff.id),
     );
   };
-  // Changes only when another saved export arrives (e.g. synced from another device).
-  const savedExport = createMemo(() => ({ text: ready()?.savedText }), {
-    equals: (before, after) => before.text === after.text,
+  // Changes only when another saved export arrives (e.g. synced from another device), the same
+  // text imported again included.
+  const savedExport = createMemo(() => ({ saved: ready()?.saved }), {
+    equals: (before, after) => sameSavedExport(before.saved, after.saved),
   });
   // Counts changes to the text: a file read that a later paste or choice overtook is dropped.
   let changes = 0;
@@ -113,7 +115,7 @@ export function ImportSection() {
     if (current === undefined) return;
     const refused = updateProfile(
       user,
-      importExport(current.parsed, current.savedText, ticked()),
+      importExport(current.parsed, current.saved, ticked()),
     );
     if (refused !== undefined) {
       setMessage(refused);

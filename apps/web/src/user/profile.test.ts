@@ -289,7 +289,7 @@ describe('editProfile', () => {
       checkImport(exportText(46001), readProfile(doc.profile)),
     );
     const next = Result.getOrThrow(
-      editProfile(doc, importExport(parsed.parsed, parsed.savedText), now),
+      editProfile(doc, importExport(parsed.parsed, parsed.saved), now),
     );
     const stats = statsOf(readProfile(next.profile));
     expect(stats?.player_level).toEqual({ source: 'manual', value: 250 });
@@ -304,7 +304,7 @@ describe('importExport', () => {
       checkImport(exportText(46001), readProfile(imported(46000).profile)),
     );
     const doc = imported(46002);
-    const edit = importExport(checked.parsed, checked.savedText);
+    const edit = importExport(checked.parsed, checked.saved);
     expect(editProfile(doc, edit, now)).toEqual(
       Result.fail(SAVED_EXPORT_CHANGED),
     );
@@ -313,21 +313,45 @@ describe('importExport', () => {
       checkImport(exportText(46001), readProfile(doc.profile)),
     );
     expect(again.confirm).toBe('older');
-    const next = editProfile(
-      doc,
-      importExport(again.parsed, again.savedText),
-      now,
-    );
+    const next = editProfile(doc, importExport(again.parsed, again.saved), now);
     expect(Result.isSuccess(next)).toBe(true);
+  });
+
+  it('refuses when the saved export was imported again elsewhere, its text unchanged', () => {
+    const doc = imported(46002);
+    const checked = ready(
+      checkImport(exportText(46001), readProfile(doc.profile)),
+    );
+    expect(checked.confirm).toBe('older');
+    // Another device imports the saved text again with other ticks, in the same millisecond.
+    const same = ready(
+      checkImport(exportText(46002), readProfile(doc.profile)),
+    );
+    const synced = Result.getOrThrow(
+      editProfile(doc, importExport(same.parsed, same.saved, ['2x_ore']), now),
+    );
+    expect(
+      editProfile(synced, importExport(checked.parsed, checked.saved), now),
+    ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
+    // Checked again, the summary asks again, and then applies.
+    const again = ready(
+      checkImport(exportText(46001), readProfile(synced.profile)),
+    );
+    expect(again.confirm).toBe('older');
+    expect(
+      Result.isSuccess(
+        editProfile(synced, importExport(again.parsed, again.saved), now),
+      ),
+    ).toBe(true);
   });
 
   it('refuses when an export was saved after a check against no export', () => {
     const checked = ready(checkImport(exportText(46001), { kind: 'empty' }));
-    expect(checked.savedText).toBeUndefined();
+    expect(checked.saved).toBeUndefined();
     expect(
       editProfile(
         imported(46000),
-        importExport(checked.parsed, checked.savedText),
+        importExport(checked.parsed, checked.saved),
         now,
       ),
     ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
@@ -347,7 +371,7 @@ describe('buffs running at export', () => {
     );
     return editProfile(
       doc,
-      importExport(check.parsed, check.savedText, ids),
+      importExport(check.parsed, check.saved, ids),
       later,
     );
   };
@@ -399,7 +423,7 @@ describe('buffs running at export', () => {
     expect(
       editProfile(
         doc,
-        importExport(checked.parsed, checked.savedText, ['2x_ore']),
+        importExport(checked.parsed, checked.saved, ['2x_ore']),
         later,
       ),
     ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
