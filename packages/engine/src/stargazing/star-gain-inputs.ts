@@ -1,6 +1,6 @@
 import { skills } from '@aiom/data';
 import { conflictingTicks, type ToolStat, toolStats } from '../buffs/buffs';
-import type { LoadedProfile } from '../profile/profile';
+import type { LoadedProfile, StatValue } from '../profile/profile';
 import { type StarGainStats, starGainFits } from './star-gain';
 
 /** Ctrl+F 'Stars' (follows a star) in the export's `skill_tree_nodes_array`. */
@@ -31,6 +31,10 @@ const unproven = (stat: ToolStat | undefined) =>
         .map((buff) => buff.id)
         .filter((id) => !provenFactors.has(id))
     : [];
+
+/** A usable rate: a number ≥ 0. */
+const isRate = (value: StatValue | undefined): value is number =>
+  typeof value === 'number' && value >= 0;
 
 /** Stats that change star income but that `starGainEstimate` leaves out: their stacking is unknown. */
 export const starGainExcluded = [
@@ -63,7 +67,7 @@ export type StarGainRead =
    * ticks don't fit the export, so it must be imported again with the right ones.
    */
   | { readonly ticksConflicts: readonly TicksConflict[] }
-  /** Stat ids with no usable value: missing, or not a number ≥ 0. */
+  /** Stat ids with no usable value: missing, or not a number ≥ 0, as exported or as read. */
   | { readonly missing: readonly string[] }
   /** Stat ids of the rates that scale the counts, when the gain is too large to count. */
   | { readonly tooLarge: readonly string[] }
@@ -117,7 +121,9 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
       return 0;
     }
     const found = value(id);
-    if (typeof found === 'number' && found >= 0) return found;
+    // A permanent buff put back must not hide an exported value that is no rate.
+    const given = stat?.source === 'export' ? stat.exported : found;
+    if (isRate(found) && isRate(given)) return found;
     missing.push(id);
     return 0;
   };

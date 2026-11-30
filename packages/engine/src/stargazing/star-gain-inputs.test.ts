@@ -266,4 +266,20 @@ describe('readStarGainInputs', () => {
     );
     expect(read(profile)).toEqual({ missing: ['star_spawn_rate'] });
   });
+
+  it('treats a negative export value as missing when a permanent buff is put back', () => {
+    // −1% Auto-Catch, nothing ticked, 100% Star Auto-Catch permanent: −1 + 100 is 99, but the
+    // export's −1 is no chance.
+    const profile = withManual(
+      ticked(
+        imported({ ...ownerExport.stats, star_auto_catch_chance: -1 }),
+        [],
+      ),
+      {
+        floors_cleared_per_minute: 48,
+        permanent_100_percent_star_autocatch: true,
+      },
+    );
+    expect(read(profile)).toEqual({ missing: ['star_auto_catch_chance'] });
+  });
 });
