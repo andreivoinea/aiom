@@ -110,7 +110,7 @@ describe('starGainEstimate', () => {
   });
 
   it('multiplies the Super Star triple and 10x like stars (assumption)', () => {
-    // Owner decision, 2026-11-30 (D45 [67]): Super Stars roll like stars, so a spawn gives 1, 3,
+    // Owner decision, 2026-11-30 (D45 [66]): Super Stars roll like stars, so a spawn gives 1, 3,
     // 10 or 30. At a 40% triple and 20% 10x: 1 at 0.6 × 0.8, 3 at 0.4 × 0.8, 10 at 0.6 × 0.2,
     // 30 at 0.4 × 0.2.
     const outcomes = 1 * 0.48 + 3 * 0.32 + 10 * 0.12 + 30 * 0.08;

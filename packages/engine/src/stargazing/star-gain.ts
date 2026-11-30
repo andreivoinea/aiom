@@ -46,18 +46,18 @@ export function floorsPerHour(
 const share = (chance: number) => Math.min(chance, 100) / 100;
 
 /**
- * Expected stars per star spawn, counting the double and triple chances as independent rolls that
- * multiply, so a spawn gives 1, 2, 3 or 6 stars: (1 + double) × (1 + 2 × triple) (owner in-game,
- * 2026-11-30, D45 check [65]: a spawn gives 2x, 3x or 6x, never more). Assumption
- * `rolls-multiply`: check [67] also sees exactly 3 at a 100% double.
+ * Expected stars per star spawn, counting the double and triple chances as rolls that multiply, so
+ * a spawn gives 1, 2, 3 or 6 stars: (1 + double) × (1 + 2 × triple) (owner in-game, 2026-11-30,
+ * D45 check [65]: a spawn gives 2x, 3x or 6x, never more). Assumption `rolls-multiply`: check [67]
+ * also sees exactly 3 at a 100% double, so the rolls aren't simply independent.
  */
 const starsPerStarSpawn = (doubleChance: number, tripleChance: number) =>
   (1 + share(doubleChance)) * (1 + 2 * share(tripleChance));
 
 /**
- * Expected Super Stars per Super Star spawn, assumed to roll like stars: the triple and 10x
- * chances multiply, so a spawn gives 1, 3, 10 or 30: (1 + 2 × triple) × (1 + 9 × 10x) (owner
- * decision, 2026-11-30, D45 [67]). Assumption `rolls-multiply`.
+ * Expected Super Stars per Super Star spawn, counted like stars: the triple and 10x chances
+ * multiply, so a spawn gives 1, 3, 10 or 30: (1 + 2 × triple) × (1 + 9 × 10x) (owner decision,
+ * 2026-11-30; check [66] saw 30 from one spawn). Assumption `rolls-multiply`.
  */
 const superStarsPerSuperSpawn = (tripleChance: number, tenChance: number) =>
   (1 + 2 * share(tripleChance)) * (1 + 9 * share(tenChance));
@@ -110,7 +110,8 @@ export interface StarGainInputs extends StarGainStats {
  *   as their product: 6 stars for a double and a triple, 30 Super Stars for a triple and a 10x.
  *   In-game, a star spawn at a 100% double can also give exactly 3 (owner, 2026-11-30, D45
  *   [67]), which a product can't, so the real rule isn't fully known and the numbers can be too
- *   high. Super Stars are assumed to work like stars (owner decision, 2026-11-30).
+ *   high. Super Stars are counted the same way: 30 from one spawn has been seen (check [66]), but
+ *   whether a spawn with both can also give exactly 10 isn't known.
  * - `chance-cap`: a double, triple, Super Star triple or 10x chance above 100% counts as 100%.
  * - `spawn-chance-uncapped`: a spawn chance above 100% (1/50 × Star Spawn Rate, 1/100 × Super
  *   Star Spawn Rate) isn't capped and gives more than one spawn per clear or per star spawn.
@@ -137,13 +138,13 @@ export interface StarGainEstimate {
   readonly spawnChance: number;
   /** Star spawns per hour: floors per hour × `spawnChance`. */
   readonly spawnsPerHour: number;
-  /** Expected stars per spawn from the double and triple chances, which multiply. */
+  /** Expected stars per spawn from the double and triple chances, counted as a product. */
   readonly starsPerSpawn: number;
   /** Chance a star spawn brings a Super Star: 1/100 × Super Star Spawn Rate. */
   readonly superSpawnChance: number;
   /** Super Star spawns per hour: star spawns × `superSpawnChance`. */
   readonly superSpawnsPerHour: number;
-  /** Expected Super Stars per Super Star spawn from the triple and 10x chances, which multiply. */
+  /** Expected Super Stars per Super Star spawn from the triple and 10x chances, as a product. */
   readonly superStarsPerSpawn: number;
   /** Auto-catch as a share, at most 1. */
   readonly autoCatch: number;
@@ -240,13 +241,13 @@ export function starGainFits(stats: StarGainStats): boolean {
  * - Spawns: a clear spawns the star at 1/50 × Star Spawn Rate (Stargazing; Stats/Stars: the rate
  *   multiplies that chance). Assumption `spawn-chance-uncapped`.
  * - Stars per spawn: the double chance doubles a spawn's stars and the triple chance triples them,
- *   rolled independently, so a spawn is 1, 2, 3 or 6 stars (Stats/Stars: two or three stars
+ *   counted as independent rolls, so a spawn is 1, 2, 3 or 6 stars (Stats/Stars: two or three stars
  *   appear; owner in-game, 2026-11-30: never more than 6). Assumptions `rolls-multiply`,
  *   `chance-cap`.
  * - Super Stars: each spawn, not each star, rolls 1/100 × Super Star Spawn Rate, so the double
  *   and triple chances add none (Stargazing). The triple chance triples a Super Star spawn and the
- *   10x chance multiplies it by 10 (Stats/Stars: three or ten Super Stars appear), rolled like
- *   stars, so a spawn is 1, 3, 10 or 30. Assumptions `rolls-multiply`, `chance-cap`.
+ *   10x chance multiplies it by 10 (Stats/Stars: three or ten Super Stars appear), counted like
+ *   stars, so a spawn is 1, 3, 10 or 30 (check [66]: 30 seen). Assumptions `rolls-multiply`, `chance-cap`.
  * - Online: spawned × auto-catch.
  * - Offline: `offlineStarGain` of the spawned stars at `unlockedFloors` × 0.85 (Offline).
  *   Assumptions `all-floors-unlocked`, `super-stars-offline`.
