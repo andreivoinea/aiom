@@ -5,14 +5,18 @@ import {
   Match,
   Show,
   Switch,
+  untrack,
   useContext,
 } from 'solid-js';
-import { MAX_EXPORT_LENGTH } from '@aiom/engine';
+import { MAX_EXPORT_LENGTH, timedBuffs } from '@aiom/engine';
 import {
   checkImport,
+  defaultActiveBuffs,
   exportTime,
   importExport,
   readProfile,
+  sameSavedExport,
+  savedActiveBuffs,
   updateProfile,
 } from '../../user/profile';
 import { UserContext } from '../../user/store';
@@ -81,9 +85,23 @@ export function ImportSection() {
     const current = check();
     return current?.kind === 'ready' ? current : undefined;
   };
-  // Changes only when another saved export arrives (e.g. synced from another device).
-  const savedExport = createMemo(() => ({ text: ready()?.savedText }), {
-    equals: (before, after) => before.text === after.text,
+  // Each new previewed export starts with the permanent buffs ticked; a synced change keeps them.
+  const previewed = createMemo(() => ready()?.parsed.text);
+  const [ticked, setTicked] = createSignal<readonly string[]>(() => {
+    previewed();
+    return untrack(() => defaultActiveBuffs(view()));
+  });
+  const tick = (id: string, on: boolean) => {
+    setTicked((ids) =>
+      timedBuffs
+        .filter((buff) => (buff.id === id ? on : ids.includes(buff.id)))
+        .map((buff) => buff.id),
+    );
+  };
+  // Changes only when another saved export arrives (e.g. synced from another device), the same
+  // text imported again included.
+  const savedExport = createMemo(() => ({ saved: ready()?.saved }), {
+    equals: (before, after) => sameSavedExport(before.saved, after.saved),
   });
   // Counts changes to the text: a file read that a later paste or choice overtook is dropped.
   let changes = 0;
@@ -97,7 +115,7 @@ export function ImportSection() {
     if (current === undefined) return;
     const refused = updateProfile(
       user,
-      importExport(current.parsed, current.savedText),
+      importExport(current.parsed, current.saved, ticked()),
     );
     if (refused !== undefined) {
       setMessage(refused);
@@ -159,10 +177,29 @@ export function ImportSection() {
                   }
                 >
                   {(saved) => (
-                    <p class={muted}>
-                      Current export: {saved().version}, exported{' '}
-                      {exportTime(saved().exportedAt)}.
-                    </p>
+                    <>
+                      <p class={muted}>
+                        Current export: {saved().version}, exported{' '}
+                        {exportTime(saved().exportedAt)}.
+                      </p>
+                      <Show
+                        when={savedActiveBuffs(current())}
+                        fallback={
+                          <p class={muted}>
+                            Buffs at export weren't recorded. Tools assume your
+                            permanent buffs were running.
+                          </p>
+                        }
+                      >
+                        {(names) => (
+                          <p class={muted}>
+                            Buffs running at export:{' '}
+                            {names().length === 0 ? 'none' : names().join(', ')}
+                            .
+                          </p>
+                        )}
+                      </Show>
+                    </>
                   )}
                 </Show>
                 <Details
@@ -237,6 +274,29 @@ export function ImportSection() {
                   summary="Keys AIOM does not know (kept, not used)"
                   lines={found().parsed.unknownKeys}
                 />
+                <fieldset class="space-y-1">
+                  <legend class="text-sm font-medium">
+                    Buffs running when you exported
+                  </legend>
+                  <p class={muted}>
+                    Your permanent buffs start ticked. Adjust the list to match
+                    when you exported.
+                  </p>
+                  <For each={timedBuffs}>
+                    {(buff) => (
+                      <label class="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={ticked().includes(buff.id)}
+                          onChange={(event) => {
+                            tick(buff.id, event.currentTarget.checked);
+                          }}
+                        />
+                        {buff.name}
+                      </label>
+                    )}
+                  </For>
+                </fieldset>
                 <Show when={found().confirm}>
                   {(reason) => (
                     <p class="text-sm text-amber-800 dark:text-amber-300">

@@ -21,6 +21,7 @@ export {
 export type { Issue } from './profile/issues';
 export {
   applyImport,
+  checkActiveBuffs,
   clearManualStat,
   clearStoredValue,
   decodeProfile,
@@ -63,6 +64,8 @@ export * from './construct/statues';
 // WP-D systems
 export * from './drones/drones';
 export * from './lootbugs/lootbugs';
+export * from './lootbugs/advisor';
+export * from './lootbugs/advisor-inputs';
 export * from './items/items';
 export * from './events/events';
 export * from './store/store';
@@ -80,3 +83,5 @@ export * from './pets';
 export * from './skill-tree';
 
 export * from './stats';
+
+export * from './buffs/buffs';

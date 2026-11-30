@@ -11,12 +11,15 @@ import type { StatTable } from './definitions';
  * "Floors" rev 31647 (floor clears: the game checks once per second, so at most 60 per minute),
  * "Challenges" rev 32089 (100 challenges, for the count Pickaxe Damage Per Challenge Complete
  * reads). Prestige rev 29989 also says prestige resets contract completions. Floor clears scaling
- * with game speed: in-game check, 2026-11-30 (not from the wiki).
+ * with game speed, the Challenges tab counting every tier, and the Contracts tab showing the next
+ * contract's number: in-game check, 2026-11-30 (not from the wiki).
  * Ids below are ours, except the Arcanist ids marked "wiki json_name": those copy the export key
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
+ * Buffs: one flag per timed buff the engine derives (`timedBuffs`), `permanent_<id>` with the id of
+ * its Elixir buff ("Drones" rev 32997); the Lootbug buffs ("Lootbugs" rev 31651) are the same buffs.
  *
  * Permalinks (https://shminer.miraheze.org/w/index.php?oldid=<rev>): 32012, 26131, 29989, 8823,
- * 8826, 32882, 31647, 32089.
+ * 8826, 32882, 31647, 32089, 32997, 31651.
  *
  * Not covered yet (need entity lists from @aiom/data first): per-card levels, archaeology
  * skills/upgrades, arcanist upgrades/altars/spells.
@@ -35,6 +38,11 @@ const t4Artifact = {
   description:
     'Artifact level. Cap = base cap + Artifact Cap Increase + Tier 4 Artifact Cap Increase.',
 } as const;
+const permanent = {
+  kind: 'boolean',
+  description:
+    'Yes if this buff never runs out: its timer keeps growing. Tools then count it as always running.',
+} as const;
 
 export const manualStatTable = {
   Progress: {
@@ -45,7 +53,7 @@ export const manualStatTable = {
         ...int,
         max: 100,
         description:
-          'Challenges completed. Assumed to count all tiers (not yet checked in-game). Pickaxe Damage Per Challenge Complete counts them.',
+          'Challenges completed over every tier, as the Challenges tab shows them: e.g. 68/100 there is 68. Pickaxe Damage Per Challenge Complete counts them.',
       },
     ],
   },
@@ -73,7 +81,7 @@ export const manualStatTable = {
       {
         ...int,
         description:
-          'Contracts completed this prestige: prestiging resets them. The Pickaxe and Bomb Damage Per Contract Complete upgrades count them.',
+          'Contracts completed this prestige: prestiging resets them. The Contracts tab shows the next contract, so enter one less: e.g. Contract 1489 there is 1488. The Pickaxe and Bomb Damage Per Contract Complete upgrades count them.',
       },
     ],
   },
@@ -179,6 +187,26 @@ export const manualStatTable = {
     rune_craft_multi: ['Rune Craft Multiplier', num],
     // wiki json_name
     spell_duration_multi: ['Spell Duration Multiplier', num],
+  },
+  Buffs: {
+    permanent_2x_game_speed: ['Permanent 2x Game Speed', permanent],
+    permanent_10x_bomb_recharge: ['Permanent 10x Bomb Recharge', permanent],
+    permanent_3x_coal_production_speed: [
+      'Permanent 3x Coal Production Speed',
+      permanent,
+    ],
+    permanent_2x_ore: ['Permanent 2x Ore', permanent],
+    permanent_3x_vein_spawn_rate: ['Permanent 3x Vein Spawn Rate', permanent],
+    permanent_100_percent_star_autocatch: [
+      'Permanent 100% Star Auto-Catch',
+      permanent,
+    ],
+    permanent_2x_star_spawn_rate: ['Permanent 2x Star Spawn Rate', permanent],
+    permanent_3x_experience: ['Permanent 3x Experience', permanent],
+    permanent_3x_super_star_spawn_rate: [
+      'Permanent 3x Super Star Spawn Rate',
+      permanent,
+    ],
   },
   Misc: {
     floors_cleared_per_minute: [

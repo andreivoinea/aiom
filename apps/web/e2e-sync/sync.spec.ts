@@ -269,9 +269,45 @@ test('a key held on Apply import does not replace a newer export another device 
   await expect(importer(a)).toContainText('Current export: v2.2.21');
 });
 
+test('a key held on Replace saved export does not replace the same export imported again elsewhere', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const saved = exportOf('v2.2.22', 46002);
+  await importText(a, saved);
+  await expect(importer(b)).toContainText('Current export: v2.2.22');
+
+  // B checks an older export and holds Space on Replace saved export.
+  await importer(b).getByLabel('Export text').fill(exportOf('v2.2.21', 46001));
+  const replace = summaryOf(b).getByRole('button', {
+    name: 'Replace saved export',
+  });
+  await replace.focus();
+  await b.keyboard.down(' ');
+  // A imports the saved text again, with a buff ticked.
+  await importer(a).getByLabel('Export text').fill(saved);
+  await summaryOf(a).getByLabel('2x Ore', { exact: true }).check();
+  await summaryOf(a).getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer(b)).toContainText('Buffs running at export: 2x Ore.');
+  await b.keyboard.up(' ');
+  await expect(importer(b)).toContainText('Current export: v2.2.22');
+  await expect(importer(b).getByRole('status')).toBeEmpty();
+  await expect(replace).toBeVisible();
+
+  // A new press confirms it.
+  await replace.click();
+  await expect(importer(a)).toContainText('Current export: v2.2.21');
+});
+
 /**
- * Clear and the select ask first until a value has been on screen this long, and a page load
- * starts with none seen. After a prompt asks again, it takes no answer for `REASKED_PAUSE_MS` (D46).
+ * Clear, the select and a typed draft ask first until a value has been on screen this long, and a
+ * page load starts with none seen. After a prompt asks again, it takes no answer for
+ * `REASKED_PAUSE_MS` (D46).
  */
 const SEEN_AFTER_MS = 2000;
 const REASKED_PAUSE_MS = 500;
@@ -298,18 +334,22 @@ test('a draft begun before another device saved the stat asks before replacing i
   }
   const rowA = await statRow(a, 'Player Level');
   const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await a.waitForTimeout(SEEN_AFTER_MS);
   await inputA.fill('100');
   await inputA.press('Enter');
   const rowB = await statRow(b, 'Player Level');
   await expect(rowB).toContainText('100 (manual)');
 
-  // B types 120 and keeps the field focused; A saves 150 meanwhile.
+  // B types 120 and keeps the field focused; A saves 150 meanwhile. B begins and commits with
+  // its row seen, so only the draft's base (100, not 150) makes it ask.
   const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await b.waitForTimeout(SEEN_AFTER_MS);
   await inputB.fill('120');
   await inputA.fill('150');
   await inputA.press('Enter');
   await expect(rowB).toContainText('150 (manual)');
   await expect(inputB).toHaveValue('120');
+  await b.waitForTimeout(SEEN_AFTER_MS);
   await inputB.blur();
   const conflict = rowB.getByRole('alert');
   await expect(conflict).toContainText('Saved: 150. Yours: 120.');
@@ -323,6 +363,43 @@ test('a draft begun before another device saved the stat asks before replacing i
   await expect(conflict).toHaveCount(0);
 });
 
+test('a draft begun less than 2 s after another device saved the stat asks before replacing it', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await a.waitForTimeout(SEEN_AFTER_MS);
+  await inputA.fill('100');
+  await inputA.press('Enter');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  // B has seen 100 and focuses the field. A saves 150, which shows there.
+  await b.waitForTimeout(SEEN_AFTER_MS);
+  const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await inputB.focus();
+  await inputA.fill('150');
+  await inputA.press('Enter');
+  await expect(inputB).toHaveValue('150');
+  // At once, B empties the field: its first keystroke takes 150 as the draft's base, unseen. B tabs
+  // away only after 150 has been on screen for 2 s, so the prompt comes from the first keystroke.
+  await inputB.press('ControlOrMeta+A');
+  await inputB.press('Backspace');
+  await b.waitForTimeout(SEEN_AFTER_MS);
+  await inputB.press('Tab');
+  await expect(rowB.getByRole('alert')).toContainText(
+    'Saved: 150. Yours: not set.',
+  );
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(rowA).toContainText('150 (manual)');
+});
+
 test('a key held on Clear does not erase a value another device saved meanwhile', async ({
   device,
 }) => {
@@ -334,6 +411,7 @@ test('a key held on Clear does not erase a value another device saved meanwhile'
   }
   const rowA = await statRow(a, 'Player Level');
   const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await a.waitForTimeout(SEEN_AFTER_MS);
   await inputA.fill('100');
   await inputA.press('Enter');
   const rowB = await statRow(b, 'Player Level');
@@ -395,12 +473,14 @@ test('a conflict prompt replaces an inline error of an earlier draft', async ({
   }
   const rowA = await statRow(a, 'Player Level');
   const inputA = rowA.getByLabel('Player Level', { exact: true });
+  await a.waitForTimeout(SEEN_AFTER_MS);
   await inputA.fill('100');
   await inputA.press('Enter');
   const rowB = await statRow(b, 'Player Level');
   await expect(rowB).toContainText('100 (manual)');
 
   const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await b.waitForTimeout(SEEN_AFTER_MS);
   await inputB.fill('0');
   await inputB.press('Enter');
   await expect(rowB).toContainText('Expected at least 1, got 0');
@@ -430,6 +510,7 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
     await inputA.fill(value);
     await inputA.press('Enter');
   };
+  await a.waitForTimeout(SEEN_AFTER_MS);
   await saveA('100');
   const rowB = await statRow(b, 'Player Level');
   await expect(rowB).toContainText('100 (manual)');

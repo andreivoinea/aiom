@@ -39,6 +39,27 @@ test('an imported export shows a summary first and is kept after a reload', asyn
   );
 });
 
+test('the buffs ticked as running at export are saved with it', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const importer = importSection(page);
+  await importer.getByLabel('Export text').fill(exportText);
+  const summary = importer.getByRole('group', { name: 'Export summary' });
+  await summary
+    .getByRole('group', { name: 'Buffs running when you exported' })
+    .getByLabel('3x Super Star Spawn Rate')
+    .check();
+  await summary.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  await page.reload();
+  await expect(importSection(page)).toContainText(
+    'Buffs running at export: 3x Super Star Spawn Rate.',
+  );
+});
+
 test('text that is not JSON shows an error and no summary', async ({
   page,
 }) => {
@@ -110,9 +131,11 @@ test('imported values show as effective stats from the export', async ({
 test('a manual stat is checked, saved and still there after a reload', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('/me');
   const row = await statRow(page, 'Player Level');
   await expect(row).toContainText('— (missing)');
+  await letSee(page);
 
   const input = row.getByLabel('Player Level', { exact: true });
   await input.fill('0');
@@ -148,8 +171,9 @@ const seedProfile = async (page: Page, profile: unknown) => {
 };
 
 /**
- * Lets the values on screen count as seen. Clear and the select ask first until a value has
- * been on screen for 2 s, and a page load starts with none seen (D46). Needs `page.clock.install()`.
+ * Lets the values on screen count as seen. Clear, the select and a typed draft ask first until a
+ * value has been on screen for 2 s, and a page load starts with none seen (D46). Needs
+ * `page.clock.install()`.
  */
 const letSee = (page: Page) => page.clock.fastForward(2000);
 
@@ -263,6 +287,7 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
   await page.goto('/me');
   let row = await statRow(page, 'Obelisk Level');
   const input = row.getByLabel('Obelisk Level', { exact: true });
+  await letSee(page);
   await input.fill('5');
   await input.press('Enter');
   await row.getByRole('button', { name: 'Clear Obelisk Level' }).click();
@@ -286,12 +311,14 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
 });
 
 test('a note or an inline error describes its input', async ({ page }) => {
+  await page.clock.install();
   await seedProfile(page, rejectedProfile);
   const input = (await statRow(page, 'Player Level')).getByLabel(
     'Player Level',
     { exact: true },
   );
   await expect(input).toHaveAccessibleDescription(rejectedNote);
+  await letSee(page);
   await input.fill('0');
   await input.press('Enter');
   await expect(input).toHaveAccessibleDescription(
@@ -372,6 +399,71 @@ test('a yes/no stat is set from its select, kept after a reload and unset', asyn
   await expect(row).toContainText('— (missing)');
 });
 
+test('the buff ticks start from the permanent buffs, stay through a saved change and reset for another export', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/me');
+  const setPermanent = async (label: string) => {
+    const select = (await statRow(page, label)).getByLabel(label, {
+      exact: true,
+    });
+    await letSee(page);
+    await select.selectOption('Yes');
+    await expect(await statRow(page, label)).toContainText('Yes (manual)');
+  };
+  await setPermanent('Permanent 2x Game Speed');
+  const importer = importSection(page);
+  await importer.getByLabel('Export text').fill(exportText);
+  const buffs = importer.getByRole('group', {
+    name: 'Buffs running when you exported',
+  });
+  const box = (name: string) => buffs.getByLabel(name, { exact: true });
+  await expect(box('2x Game Speed')).toBeChecked();
+  await box('2x Ore').check();
+  await box('2x Game Speed').uncheck();
+
+  // A saved change while the summary is open (a synced one reaches it the same way) keeps them.
+  await setPermanent('Permanent 3x Experience');
+  await expect(box('2x Ore')).toBeChecked();
+  await expect(box('2x Game Speed')).not.toBeChecked();
+  await expect(box('3x Experience')).not.toBeChecked();
+
+  // Another export starts again from the permanent buffs.
+  await importer
+    .getByLabel('Export text')
+    .fill(exportText.replace('46000.5', '46001.5'));
+  await expect(box('2x Ore')).not.toBeChecked();
+  await expect(box('2x Game Speed')).toBeChecked();
+  await expect(box('3x Experience')).toBeChecked();
+});
+
+test('the user page says when the buffs at export were not recorded, and the checklist how it starts', async ({
+  page,
+}) => {
+  // Imported before AIOM recorded them.
+  await seedProfile(page, {
+    schemaVersion: 1,
+    export: { text: exportText, importedAt: '2026-11-01T10:00:00.000Z' },
+    manual: {},
+    updatedAt: '2026-11-01T10:00:00.000Z',
+  });
+  const importer = importSection(page);
+  await expect(importer).toContainText(
+    "Buffs at export weren't recorded. Tools assume your permanent buffs were running.",
+  );
+  // Imported with nothing ticked: recorded as none.
+  await importer.getByLabel('Export text').fill(exportText);
+  await expect(
+    importer.getByRole('group', { name: 'Buffs running when you exported' }),
+  ).toContainText(
+    'Your permanent buffs start ticked. Adjust the list to match when you exported.',
+  );
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer).toContainText('Buffs running at export: none.');
+  await expect(importer).not.toContainText("weren't recorded");
+});
+
 test('a file read that a later paste overtook is dropped', async ({ page }) => {
   // Reads wait for a `release-file-reads` event; `data-file-read` marks when the app has the result.
   await page.addInitScript(() => {
@@ -410,9 +502,11 @@ test('a file read that a later paste overtook is dropped', async ({ page }) => {
 test('Clear pressed while a draft is pending clears the stat with no conflict', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('/me');
   const row = await statRow(page, 'Player Level');
   const input = row.getByLabel('Player Level', { exact: true });
+  await letSee(page);
   await input.fill('100');
   await input.press('Enter');
   await input.fill('120');
