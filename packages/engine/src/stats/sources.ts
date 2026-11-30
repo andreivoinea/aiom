@@ -72,9 +72,9 @@ const upgrade = (u: { id: string; world: number; name: string }): Thing => ({
 });
 
 /**
- * A `per` count in the player's state. Skill-tree nodes unlocked are the nodes at level 1 or more.
- * Assumption (D47, owner check pending): a multi-level node counts once (User:Painezor/sandbox rev
- * 24515 counts "Skill Tree Nodes Bought"; Skill-Tree rev 32714 has nodes of up to 3 levels).
+ * A `per` count in the player's state. Skill-tree nodes unlocked are the nodes at level 1 or more,
+ * and a multi-level node counts once (in-game check, 2026-11-30; User:Painezor/sandbox rev 24515
+ * counts "Skill Tree Nodes Bought"; Skill-Tree rev 32714 has nodes of up to 3 levels).
  * Challenges and contracts completed are manual stats: the export has neither.
  */
 function perCount(
