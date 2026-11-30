@@ -52,7 +52,7 @@ pnpm test:rules  # apps/web/rules: Firestore rules tests (Vitest) in the Firesto
 pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2E_PORT as for e2e
 ```
 
-- Run both before pushing changes to `apps/web/src/sync`, `apps/web/src/user` or `firestore.rules`. CI runs them in the `emulators` job.
+- Run both before pushing changes to `apps/web/src/sync`, `apps/web/src/user` or `firestore.rules`. CI runs them in the `sync` jobs, which report as the `emulators` check.
 - Emulator ports are fixed in `firebase.json` (auth 9099, firestore 8080, websocket 9150): one emulator run per machine at a time. If a run collides with another agent's emulators, wait and retry; never change the ports.
 - The sign-in popup loads Google's `gapi` scripts, so `e2e:sync` needs internet.
 - By hand: `pnpm firebase emulators:start --only auth,firestore`, then `pnpm --filter @aiom/web dev --mode emulators` (`.env.emulators`). The popup lets you add fake accounts.
