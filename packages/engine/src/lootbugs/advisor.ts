@@ -297,7 +297,7 @@ const fits = ({ speed, itemChests }: Steps) =>
  * passes the largest number, e.g. a Lootbug Loot Multiplier of 1e308.
  */
 export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
-  return fits(steps(inputs));
+  return fits(counted(steps(inputs), permanence(inputs.permanent ?? [])));
 }
 
 /**
@@ -339,13 +339,13 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  */
 export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
   const all = steps(inputs);
-  if (!fits(all)) {
+  const permanent = permanence(inputs.permanent ?? []);
+  const computed = counted(all, permanent);
+  if (!fits(computed)) {
     throw new RangeError(
       'The lootbug gems are too large to count; check lootbugAdviceFits first',
     );
   }
-  const permanent = permanence(inputs.permanent ?? []);
-  const computed = counted(all, permanent);
   const estimates = new Map([
     [SPEED_ID, ['speed', all.speed?.gems] as const],
     [ITEM_CHESTS_ID, ['itemChests', all.itemChests?.gems] as const],
@@ -406,6 +406,18 @@ function permanence(
     if (buff.items.includes(BLUE_COW_ID)) runs.set(ITEM_CHESTS_ID, 'blue-cows');
   }
   return runs;
+}
+
+/**
+ * Which estimates these always running buffs settle at 0 gems back, so their stats aren't needed:
+ * 2x Game Speed's, and Item Chests' when their Blue Cows add to one.
+ */
+export function settledByPermanentBuffs(buffs: readonly TimedBuff[]): {
+  readonly speed: boolean;
+  readonly itemChests: boolean;
+} {
+  const runs = permanence(buffs);
+  return { speed: runs.has(SPEED_ID), itemChests: runs.has(ITEM_CHESTS_ID) };
 }
 
 /** The steps without the estimates of gem buffs that add to an always running buff. */

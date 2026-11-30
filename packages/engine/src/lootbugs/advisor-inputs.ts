@@ -8,6 +8,7 @@ import {
   type LootbugEstimate,
   type LootbugSpeedStats,
   lowestLootbugGemCost,
+  settledByPermanentBuffs,
 } from './advisor';
 
 /** The Stonks skill in the export's `skill_tree_nodes_array`. */
@@ -131,8 +132,14 @@ export function readLootbugAdvisorInputs(
       invalid: of.filter((u) => u.imported).map((u) => u.id),
     };
   };
+  // A permanent 2x Game Speed settles its estimates at 0, so their stats aren't asked for.
+  const settled = settledByPermanentBuffs(permanent);
   if (unusable.some((u) => u.group === 'price')) {
-    return unusableIn(['price', 'speed', 'itemChests']);
+    return unusableIn([
+      'price',
+      ...(settled.speed && settled.itemChests ? [] : (['speed'] as const)),
+      ...(settled.itemChests ? [] : (['itemChests'] as const)),
+    ]);
   }
   const stonksScales = stonksUnlocked ? ['stonks_multi'] : [];
   const speedGap = gap(
@@ -165,8 +172,10 @@ export function readLootbugAdvisorInputs(
       ...(permanent.length === 0 ? {} : { permanent }),
     },
     gaps: {
-      ...(speedGap === undefined ? {} : { speed: speedGap }),
-      ...(chestsGap === undefined ? {} : { itemChests: chestsGap }),
+      ...(speedGap === undefined || settled.speed ? {} : { speed: speedGap }),
+      ...(chestsGap === undefined || settled.itemChests
+        ? {}
+        : { itemChests: chestsGap }),
     },
     stonks,
     ...(flag === undefined || flag.source === 'missing'

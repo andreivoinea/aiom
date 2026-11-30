@@ -283,6 +283,29 @@ describe('readLootbugAdvisorInputs with permanent buffs (D49)', () => {
     expect(unset.advice.options.some((o) => 'permanent' in o)).toBe(false);
   });
 
+  it('asks only for the price stat when a permanent 2x Game Speed settles both estimates', () => {
+    const profile = Effect.runSync(
+      setManualStat(emptyProfile(now), 'permanent_2x_game_speed', true, now),
+    );
+    expect(read(profile)).toEqual({
+      missing: ['lootbug_gem_cost_reduction'],
+      invalid: [],
+    });
+    const priced = Effect.runSync(
+      setManualStat(profile, 'lootbug_gem_cost_reduction', 3, now),
+    );
+    const { result, advice } = advise(priced);
+    expect(result.gaps).toEqual({});
+    expect(option(advice, 'gem_2x_game_speed')?.gems).toEqual({
+      back: 0,
+      net: -12,
+    });
+    expect(option(advice, 'gem_item_chest')?.gems).toEqual({
+      back: 0,
+      net: -12,
+    });
+  });
+
   it('tells a 2x Game Speed flag set to no apart from one not set', () => {
     const unset = advise(imported(ownerExport.stats));
     const no = advise(flagged('2x_game_speed', false));
