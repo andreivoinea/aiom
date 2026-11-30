@@ -387,9 +387,11 @@ test('a draft begun less than 2 s after another device saved the stat asks befor
   await inputA.fill('150');
   await inputA.press('Enter');
   await expect(inputB).toHaveValue('150');
-  // At once, B empties the field and tabs away: its first keystroke takes 150 as the draft's base.
+  // At once, B empties the field: its first keystroke takes 150 as the draft's base, unseen. B tabs
+  // away only after 150 has been on screen for 2 s, so the prompt comes from the first keystroke.
   await inputB.press('ControlOrMeta+A');
   await inputB.press('Backspace');
+  await b.waitForTimeout(SEEN_AFTER_MS);
   await inputB.press('Tab');
   await expect(rowB.getByRole('alert')).toContainText(
     'Saved: 150. Yours: not set.',
