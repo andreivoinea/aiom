@@ -324,7 +324,7 @@ export function ImportSection() {
                       class={[
                         button,
                         found().confirm === undefined
-                          ? 'bg-fuchsia-700 hover:bg-fuchsia-800'
+                          ? 'bg-fuchsia-700 hover:bg-fuchsia-800 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset'
                           : 'bg-amber-700 hover:bg-amber-800',
                       ]}
                       onClick={() => {

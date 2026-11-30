@@ -5,7 +5,7 @@ import { withToolEnabled } from '../user/userDoc';
 
 const button =
   'rounded-md px-3 py-1.5 text-sm font-medium border border-transparent';
-const enableButton = 'bg-fuchsia-700 text-white hover:bg-fuchsia-800';
+const enableButton = 'bg-fuchsia-700 text-white hover:bg-fuchsia-800 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset';
 const disableButton =
   'border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
 
