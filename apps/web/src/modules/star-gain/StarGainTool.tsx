@@ -60,8 +60,19 @@ const assumptionText: Record<
     "Your export's rates hold on the star's floor the whole time: Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Multiplier, the double, triple, Super Star triple and 10x chances, and Star Auto Catch Chance. Your export's Game Speed Multiplier includes the speed penalty of the world you export on (World 3: × 0.7, unless the Fishing upgrade Remove World 3 -30% Game Speed Mod removed it), and your export counts the buffs running when you make it. So export on the star's world with your usual buffs.",
   'all-floors-unlocked': () =>
     "All 5 of the star's floors are unlocked. Following loses a fifth of the offline gain for each one that isn't: set Star floors unlocked if you have fewer.",
-  'rolls-multiply': () =>
-    "Both chances can hit on one spawn, and the estimate counts that as their product: 6 stars for a double and a triple, 30 Super Stars for a triple and a 10x. In-game, a star spawn at a 100% double can also give exactly 3, so the real rule isn't fully known yet and the numbers can be too high. Super Stars are assumed to work like stars.",
+  'rolls-multiply': ({ inputs }) =>
+    [
+      ...(inputs.doubleSpawnChance > 0 && inputs.tripleSpawnChance > 0
+        ? [
+            "A star spawn that hits both the double and the triple counts as 6 stars. In-game, a spawn at a 100% double can also give exactly 3, so the real rule isn't fully known yet and the star figures can be too high.",
+          ]
+        : []),
+      ...(inputs.superTripleChance > 0 && inputs.superTenChance > 0
+        ? [
+            "A Super Star spawn that hits both the triple and the 10x counts as 30, which has been seen in-game. Whether one can also give exactly 10 isn't known, so the Super Star figures can be too high.",
+          ]
+        : []),
+    ].join(' '),
   'chance-cap': () =>
     'A double, triple or Super Star chance above 100% counts as 100%.',
   'spawn-chance-uncapped': () =>

@@ -90,6 +90,11 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await expect(offline).toHaveText(/Offline\s*9\.19k\s*165/);
   const assumptions = main.getByRole('region', { name: 'Assumptions' });
   await expect(assumptions).toContainText("All 5 of the star's floors");
+  // The fixture has both star chances and both Super Star chances, so both roll notes show.
+  await expect(assumptions).toContainText('counts as 6 stars');
+  await expect(assumptions).toContainText(
+    'counts as 30, which has been seen in-game',
+  );
 
   const goal = main.getByRole('region', { name: 'Star goal' });
   await goal.getByLabel('Stars to gain').fill('5000');
