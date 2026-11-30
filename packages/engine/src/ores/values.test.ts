@@ -95,4 +95,27 @@ describe('oreValues', () => {
   it('rejects ores out of export order', () => {
     expect(() => oreValues(ores.slice(1), oreValueSpec)).toThrow(RangeError);
   });
+
+  it('rejects a spec entry for an unknown ore or a second one for the same ore', () => {
+    const lapis = { ore: 'lapis', factor: 2 };
+    const withFactors = (factors: (typeof lapis)[]) => ({
+      ...oreValueSpec,
+      health: { ...oreValueSpec.health, factors },
+    });
+    expect(() =>
+      oreValues(ores, withFactors([{ ...lapis, ore: 'lapis_typo' }])),
+    ).toThrow(RangeError);
+    expect(() => oreValues(ores, withFactors([lapis, lapis]))).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      oreValues(ores, {
+        ...oreValueSpec,
+        xp: {
+          ...oreValueSpec.xp,
+          growthIncreases: [{ ore: 'lapis_typo', increase: 0.2 }],
+        },
+      }),
+    ).toThrow(RangeError);
+  });
 });
