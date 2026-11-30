@@ -593,13 +593,14 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   await expect(conflict).toContainText('Saved: 150. Yours: not set.');
   await expect(rowB).toContainText('150 (manual)');
 
-  // A held press: the button takes focus, and a Shift tap on it is no press of its own.
+  // A held press: the button takes focus, and a Shift tap on it after the pause is no press of
+  // its own.
   await inputB.fill('140');
   await useMine.hover();
   await b.mouse.down();
   await expect(conflict).toContainText('Saved: 150. Yours: 140.');
-  await b.keyboard.press('Shift');
   await b.waitForTimeout(slow);
+  await b.keyboard.press('Shift');
   await b.mouse.up();
   await expect(conflict).toContainText('Saved: 150. Yours: 140.');
   await expect(rowB).toContainText('150 (manual)');
