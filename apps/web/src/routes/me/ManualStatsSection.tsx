@@ -23,7 +23,7 @@ import {
   type UnusedManual,
   unusedManual,
 } from '../../user/profile';
-import { UserContext } from '../../user/store';
+import { UserContext, type UserStore } from '../../user/store';
 import {
   formatStat,
   inputText,
@@ -74,6 +74,8 @@ const ignoreRepeat = (event: KeyboardEvent) => {
 
 /** Which values each row has shown long enough (D46): kept across route changes and remounts. */
 const seen = createSeenStats();
+/** Stores `seen` hears synced docs from: kept, as rows not mounted must forget what sync changed. */
+const heard = new WeakSet<UserStore>();
 
 const byCategory = statCategories
   .map((category) => ({
@@ -365,8 +367,12 @@ export function ManualStatsSection() {
   const view = createMemo(() => readProfile(user.doc.profile));
   const stats = createMemo(() => statsOf(view()));
   const unused = createMemo(() => unusedManual(view()));
-  // This tab's saves are seen (D46), from the doc each one saved.
+  // This tab's saves are seen (D46), from the doc each one saved; synced changes are not.
   onCleanup(user.onUpdate(seen.saved));
+  if (!heard.has(user)) {
+    heard.add(user);
+    user.onReplace(seen.synced);
+  }
   const [tabVisible, setTabVisible] = createSignal(
     document.visibilityState === 'visible',
   );

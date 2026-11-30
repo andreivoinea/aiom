@@ -38,8 +38,9 @@ export interface UserStore {
   /** True while the doc lost to a newer doc of its owner's account but is not replaced yet. */
   readonly behind: () => boolean;
   /**
-   * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped and
-   * not reported to `onUpdate`. With `backup`, the doc it replaces is first added to the backups.
+   * Takes `owner`'s doc from the cloud as is: saved with its owner in one write, not stamped, and
+   * reported to `onReplace` instead of `onUpdate`. With `backup`, the doc it replaces is first added to
+   * the backups.
    * False when that backup failed or this session has no storage to keep it in: nothing is
    * replaced, and an `owner`'s doc is marked `behind` (saved with the next write).
    */
@@ -56,6 +57,8 @@ export interface UserStore {
    * the one before it. An earlier listener may have replaced the doc since. Returns an unsubscribe.
    */
   readonly onUpdate: (listener: UpdateListener) => () => void;
+  /** Like `onUpdate`, after every `replace` that saved: with the doc it took and the one before. */
+  readonly onReplace: (listener: UpdateListener) => () => void;
 }
 
 export type UpdateListener = (saved: UserDoc, previous: UserDoc) => void;
@@ -89,6 +92,11 @@ export const createUserStore = (
     startState(storage, loaded === undefined),
   );
   const listeners = new Set<UpdateListener>();
+  const replaceListeners = new Set<UpdateListener>();
+  const listen = (set: Set<UpdateListener>) => (listener: UpdateListener) => {
+    set.add(listener);
+    return () => set.delete(listener);
+  };
   /** True when saved, or when this session has no storage to save to. */
   const write = (next: LocalRecord) => {
     if (target === undefined) return true;
@@ -133,7 +141,9 @@ export const createUserStore = (
         if (record.owner === owner) record = { ...record, behind: true };
         return false;
       }
+      const previous = record.doc;
       save({ owner, synced: true, doc: next });
+      for (const listener of replaceListeners) listener(next, previous);
       return true;
     },
     claim: (owner) => {
@@ -146,10 +156,8 @@ export const createUserStore = (
       if (record.owner === owner && record.doc === confirmed && !record.synced)
         save({ ...record, synced: true });
     },
-    onUpdate: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    onUpdate: listen(listeners),
+    onReplace: listen(replaceListeners),
   };
 };
 

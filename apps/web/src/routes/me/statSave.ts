@@ -181,7 +181,8 @@ export const isOnScreen = (row: {
 /**
  * A row's values (`rowValues`) in parts, by key: the effective stat, the valid manual value in use
  * or hidden by the export, and each unused value by where it is saved. Each part is seen or not on
- * its own, so an import that hides a manual value leaves that value as seen as it was.
+ * its own, so an import that hides a manual value leaves that value as seen as it was. An unused
+ * value's part is the value only: a save that just rewords why it is unused did not save it.
  */
 export type RowParts = ReadonlyMap<string, string>;
 
@@ -192,9 +193,7 @@ export const rowParts = (
   new Map([
     ['stat', JSON.stringify(stat)],
     ['manual', JSON.stringify(savedManual(stat) ?? null)],
-    ...unused.map(
-      (note) => [`${note.field}.${note.key}`, JSON.stringify(note)] as const,
-    ),
+    ...unused.map((note) => [`${note.field}.${note.key}`, note.saved] as const),
   ]);
 
 /** Each stat's `rowParts` in `doc`, as its row shows them. */
@@ -235,6 +234,11 @@ export interface SeenStats {
   readonly hide: (id: string, now: number) => void;
   /** This tab saved `saved` over `previous` (`UserStore.onUpdate`): each part it changed is seen. */
   readonly saved: (saved: UserDoc, previous: UserDoc) => void;
+  /**
+   * Sync took `doc` over `previous` (`UserStore.onReplace`): each part it changed is unseen, also
+   * in a row that is not mounted, until its row shows it for `SEEN_AFTER_MS`.
+   */
+  readonly synced: (doc: UserDoc, previous: UserDoc) => void;
   /** True when every one of `parts` of stat `id`'s row is seen at `now`. */
   readonly seen: (id: string, parts: RowParts, now: number) => boolean;
 }
@@ -257,6 +261,22 @@ export const createSeenStats = (): SeenStats => {
     }
     rows.set(id, next);
   };
+  /** Each part `doc` changed from `previous`, with its new value: `seen` or not. */
+  const mark = (doc: UserDoc, previous: UserDoc, seen: boolean) => {
+    const before = partsIn(previous);
+    const after = partsIn(doc);
+    for (const { id } of statDefinitions) {
+      const was = before(id);
+      const changed = [...after(id)].filter(
+        ([key, value]) => was.get(key) !== value,
+      );
+      if (changed.length === 0) continue;
+      const row = new Map(rows.get(id));
+      for (const [key, value] of changed)
+        row.set(key, { value, seen, since: undefined });
+      rows.set(id, row);
+    }
+  };
   return {
     show,
     hide: (id, now) => {
@@ -270,19 +290,10 @@ export const createSeenStats = (): SeenStats => {
       );
     },
     saved: (saved, previous) => {
-      const before = partsIn(previous);
-      const after = partsIn(saved);
-      for (const { id } of statDefinitions) {
-        const was = before(id);
-        const changed = [...after(id)].filter(
-          ([key, value]) => was.get(key) !== value,
-        );
-        if (changed.length === 0) continue;
-        const row = new Map(rows.get(id));
-        for (const [key, value] of changed)
-          row.set(key, { value, seen: true, since: undefined });
-        rows.set(id, row);
-      }
+      mark(saved, previous, true);
+    },
+    synced: (doc, previous) => {
+      mark(doc, previous, false);
     },
     seen: (id, parts, now) => {
       const row = rows.get(id);
