@@ -41,4 +41,9 @@ describe('expectedBarsPerCraft', () => {
   it('rejects a free craft chance of 100% or more', () => {
     expect(() => expectedBarsPerCraft({}, 100)).toThrow(RangeError);
   });
+
+  it('rejects a negative or non-finite bar card multiplier', () => {
+    expect(() => expectedBarsPerCraft({}, 0, -1)).toThrow(RangeError);
+    expect(() => expectedBarsPerCraft({}, 0, NaN)).toThrow(RangeError);
+  });
 });
