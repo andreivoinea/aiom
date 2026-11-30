@@ -68,10 +68,6 @@ export interface FreebieStats {
   readonly stonksMulti?: number | undefined;
 }
 
-export interface LootbugSpeedInput extends FreebieStats {
-  readonly lootbugLootMulti: number;
-}
-
 function checkFreebie(freebie: FreebieStats): void {
   const values: readonly (readonly [string, number | undefined])[] = [
     ['freebieGems', freebie.freebieGems],
@@ -114,16 +110,6 @@ export function gemsPerFreebieCooldown(freebie: FreebieStats): number {
     (freebie.jackpotChance / 100) * freebie.freebieGems * 4 +
     stonks;
   return perFreebie / (1 - freebie.refreshChance / 100);
-}
-
-/**
- * Extra gems from the freebies a 2x Game Speed lootbug buff adds: its 600 s base duration times
- * the Lootbug Loot Multiplier, per freebie cooldown, times `gemsPerFreebieCooldown`
- * (Calculator:LootbugSpeed).
- */
-export function lootbugSpeedGems(input: LootbugSpeedInput): number {
-  const perCooldown = gemsPerFreebieCooldown(input);
-  return ((600 * input.lootbugLootMulti) / input.freebieCooldown) * perCooldown;
 }
 
 /**

@@ -4,7 +4,6 @@ import {
   gemsPerFreebieCooldown,
   lootbugBuffChances,
   lootbugBuffWeight,
-  lootbugSpeedGems,
   lootfrogRewardAmount,
   weightChance,
 } from './lootbugs';
@@ -80,27 +79,6 @@ describe('weighted buffs (Lootbugs rev 31651)', () => {
       8 / 140,
       12,
     );
-  });
-});
-
-describe('lootbug rewards', () => {
-  it('gems per 2x speed lootbug: 5 at the calculator defaults (Calculator:LootbugSpeed rev 30835)', () => {
-    const defaults = {
-      freebieGems: 5,
-      freebieCooldown: 600,
-      lootbugLootMulti: 1,
-      jackpotChance: 0,
-      refreshChance: 0,
-    };
-    expect(lootbugSpeedGems(defaults)).toBe(5);
-    expect(
-      lootbugSpeedGems({
-        ...defaults,
-        jackpotChance: 25,
-        refreshChance: 50,
-        stonksMulti: 1,
-      }),
-    ).toBe(24); // (5 + 5 + 2) / 0.5
   });
 });
 
