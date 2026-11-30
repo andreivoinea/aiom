@@ -219,6 +219,29 @@ describe('evaluateListing (D32)', () => {
     ).toBe(98);
   });
 
+  it('multiplies a chance menu the page marks × although it adds chances', () => {
+    // Stats rev 32987: chances add across menus, and the page's markers note the exceptions.
+    // Stats/Bombs-Unlisted rev 31416 marks Transmuter Applies Bomb of Plenty Chance › Construct ×.
+    // It holds only the Golden Transmuter's 2x today; with an added 10% it would be
+    // (25 + 24) × 1.10, not 25 + 24 + 10.
+    const chance = (marked: Pick<ListingMenu, 'marker'>) =>
+      value('chance', [
+        menu(
+          'Workshop',
+          'add',
+          line('Transmuter gives BoP chance', [{ amount: 25 }]),
+        ),
+        menu('Pets', 'add', line('Leprechaun quest', [{ amount: 24 }])),
+        {
+          ...menu('Construct', 'multiply', line('Construct', [{ amount: 10 }])),
+          ...marked,
+        },
+      ]);
+    expect(chance({ marker: 'multiply' })).toBeCloseTo(53.9, 12);
+    // Unmarked, the same menu adds.
+    expect(chance({})).toBe(59);
+  });
+
   it('multiplies a line marked × although its value adds (rule 2)', () => {
     // D32 (2), Stats/Pickaxe: a `× +N%` line multiplies its menu's sum: (100 + 20 × 1.10).
     const upgrades = (stacking?: Stacking) =>

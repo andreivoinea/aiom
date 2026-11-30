@@ -404,9 +404,10 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
   const result = evaluateListing({
     format,
     ...(listing.base === undefined ? {} : { base: listing.base.value }),
-    menus: listing.menus.map(({ menu, stacking }) => ({
+    menus: listing.menus.map(({ menu, stacking, marker }) => ({
       menu,
       stacking,
+      ...(marker === undefined ? {} : { marker }),
       terms: byMenu.get(menu) ?? [],
     })),
   });
