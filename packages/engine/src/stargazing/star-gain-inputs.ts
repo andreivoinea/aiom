@@ -49,7 +49,19 @@ export const starGainExcluded = [
   'super_star_radiant_multi',
 ] as const;
 
+/** An export stat that taking out the ticked `buffs` would make negative. */
+export interface TicksConflict {
+  readonly stat: string;
+  /** Ids of the ticked buffs (`timedBuffs`) taken out of it. */
+  readonly buffs: readonly string[];
+}
+
 export type StarGainRead =
+  /**
+   * Export stats valid as exported that taking out the buffs ticked at import makes negative: the
+   * ticks don't fit the export, so it must be imported again with the right ones.
+   */
+  | { readonly ticksConflicts: readonly TicksConflict[] }
   /** Stat ids with no usable value: missing, or not a number ≥ 0. */
   | { readonly missing: readonly string[] }
   /** Stat ids of the rates that scale the counts, when the gain is too large to count. */
@@ -77,11 +89,13 @@ export type StarGainRead =
  * made on the star's world. The buffs ticked as running at export are divided out of them and the
  * permanent ones reapplied; a running buff that wasn't ticked stays in, so it counts as running.
  * Assumption `buff-factors`: `unprovenBuffs` lists the buffs divided out or reapplied whose factors
- * aren't proven.
+ * aren't proven. A rate that taking out the ticked buffs makes negative is a `ticksConflicts`
+ * entry, not a missing stat: the export has it, so only importing again can fix it.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const stats = toolStats(loaded);
   const missing: string[] = [];
+  const ticksConflicts: TicksConflict[] = [];
   const unprovenBuffs = new Set<string>();
   const value = (id: string) => {
     const stat = stats[id];
@@ -90,10 +104,18 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
       : stat.value;
   };
   const number = (id: string): number => {
-    for (const buff of unproven(stats[id])) unprovenBuffs.add(buff);
+    const stat = stats[id];
+    for (const buff of unproven(stat)) unprovenBuffs.add(buff);
     const found = value(id);
     if (typeof found === 'number' && found >= 0) return found;
-    missing.push(id);
+    if (
+      stat?.source === 'export' &&
+      typeof stat.exported === 'number' &&
+      stat.exported >= 0 &&
+      stat.removed.length > 0
+    ) {
+      ticksConflicts.push({ stat: id, buffs: stat.removed.map((b) => b.id) });
+    } else missing.push(id);
     return 0;
   };
   const rates = {
@@ -119,6 +141,7 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
         ? { unlocked, from: 'follow_stars_unlocked' as const }
         : undefined
       : { unlocked: node >= 1, from: 'skill_tree_nodes_array' as const };
+  if (ticksConflicts.length > 0) return { ticksConflicts };
   if (follow === undefined) missing.push('follow_stars_unlocked');
   if (follow === undefined || missing.length > 0) return { missing };
   if (!starGainFits(inputs)) {

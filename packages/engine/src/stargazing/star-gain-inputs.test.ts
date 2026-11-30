@@ -218,6 +218,25 @@ describe('readStarGainInputs', () => {
     expect(read(profile)).toMatchObject({ inputs: { tripleSpawnChance: 0 } });
   });
 
+  it('reports ticks that take an export rate below 0 as a conflict, not as missing', () => {
+    // 100% Star Auto-Catch ticked on a 4% export: 4 − 100 = −96. The export has the stat, so it
+    // can't be set by hand; only importing again with the right ticks fixes it.
+    const profile = withManual(
+      ticked(imported({ ...ownerExport.stats, star_auto_catch_chance: 4 }), [
+        '100_percent_star_autocatch',
+      ]),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toEqual({
+      ticksConflicts: [
+        {
+          stat: 'star_auto_catch_chance',
+          buffs: ['100_percent_star_autocatch'],
+        },
+      ],
+    });
+  });
+
   it('treats a negative export value as missing', () => {
     const profile = withManual(
       imported({ ...ownerExport.stats, star_spawn_rate: -1 }),
