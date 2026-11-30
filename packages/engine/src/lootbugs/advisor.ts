@@ -286,20 +286,20 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *   − 1). It comes off every gem buff's cost: 12, 22 and 32 gems at a reduction of 3 (in-game
  *   check, 2026-11-30).
  * - 2x Game Speed: 600 s × Lootbug Loot Multiplier per freebie cooldown × `gemsPerFreebieCooldown`
- *   (Calculator:LootbugSpeed rev 30835). Its timer runs in game time at the speed without its own
- *   2x (Options rev 32985; Drones rev 32997, the Elixir's; in-game check, 2026-11-30: 64d09h of
- *   game time took 31d18h, × 2.03 at 4.05x with the buff), and the freebie cooldown is in game
- *   seconds. So the buff adds its own length in game time, and Game Speed Multiplier cancels out
- *   and isn't read. A purchase adds its time to a running 2x Game Speed (in-game check,
- *   2026-11-30); while a player's 2x never runs out, that time is never reached and brings no
- *   gems, which the export can't show. Assumptions `rates-as-given`, `freebies-only`,
- *   `stonks-as-calculator`.
+ *   (Calculator:LootbugSpeed rev 30835). Its timer runs in game time at the speed without its
+ *   own 2x (Options rev 32985; Drones rev 32997, the Elixir's; in-game check, 2026-11-30: the
+ *   timer read 64d09h with True Timers off and 31d18h with them on, × 2.03 at 4.05x with the
+ *   buff), and the freebie cooldown is in game seconds. So the buff adds its own length in game
+ *   time, and Game Speed Multiplier cancels out and isn't read. A purchase adds its time to a
+ *   running 2x Game Speed (in-game check, 2026-11-30); while a player's 2x never runs out, that
+ *   time is never reached and brings no gems, which the export can't show. Assumptions
+ *   `rates-as-given`, `freebies-only`, `stonks-as-calculator`.
  * - Item Chests: 3 × Lootbug Loot Multiplier chests (Lootbugs: rewards are multiplied by it),
- *   rounded down: 5 chests at 5.75 (in-game check, 2026-11-30), though the wiki says the integer
- *   on either side is picked at random. Each holds Items Contained In Chests items
- *   (Stats/Chests rev 30618): the export's Chest Items Bonus is the whole count, not items on top
- *   of the 1 a player starts with (in-game check, 2026-11-30: 15 Items in Chests, and 15 in the
- *   export). No Item Chest item gives gems (Items rev 32059); a Blue Cow's 2x Game Speed brings
+ *   rounded down: 5 chests at 5.75 (in-game check, 2026-11-30). Each holds Items Contained In
+ *   Chests items (Stats/Chests rev 30618): the export's Chest Items Bonus is the whole count,
+ *   not items on top of the 1 a player starts with (in-game check, 2026-11-30: 15 Items in
+ *   Chests, and 15 in the export). No Item Chest item gives gems (Items rev 32059); a Blue Cow's
+ *   2x Game Speed brings
  *   freebies, so the gems back are the Blue Cows × the gems of 10:00 × Item Duration Multiplier of
  *   2x Game Speed, counted as above: a Blue Cow's 2x Game Speed adds its time to the same timer as
  *   the lootbug's (in-game check, 2026-11-30). Charge Magnets and Chaos Totems bring gems only
