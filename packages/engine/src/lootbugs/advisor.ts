@@ -137,6 +137,10 @@ export interface LootbugAdvisorInputs {
  *   Multiplier, at the player's Stonks Chance. Super and Ultra Stonks are left out.
  * - `blue-cow-duration`: a Blue Cow's 2x Game Speed lasts 10:00 × Item Duration Multiplier. Items
  *   gives the 10:00 before the multiplier, but not how the multiplier applies.
+ * - `items-per-chest`: an Item Chest holds the export's Chest Items Bonus of items: the whole count,
+ *   Items Contained In Chests (Stats/Chests rev 30618), not that many on top of the 1 a player
+ *   starts with. The wiki's example export has 18 (Guides/Working With ExportStats/example.json rev
+ *   26131), the most Chests rev 32677 gives, which fits this reading.
  * - `chest-chance-rounded`: Blue Cow comes in 0.2% of items. The wiki rounds chest chances up, so
  *   the real chance may be a little lower.
  * - `loot-rounding`: a chest count that multiplies to a non-integer averages to that value. The
@@ -150,6 +154,7 @@ export type LootbugAdvisorAssumption =
   | 'one-speed-buff'
   | 'stonks-as-calculator'
   | 'blue-cow-duration'
+  | 'items-per-chest'
   | 'chest-chance-rounded'
   | 'loot-rounding';
 
@@ -306,7 +311,8 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *   (Items rev 32059); a Blue Cow's 2x Game Speed brings freebies, so the gems back are the Blue
  *   Cows × the gems of 10:00 × Item Duration Multiplier of 2x Game Speed, counted as above. Charge Magnets and Chaos Totems
  *   bring gems only through Gem Bomb shots and are left out (`gem-bomb`). Assumptions as for 2x
- *   Game Speed, plus `blue-cow-duration`, `chest-chance-rounded`, `loot-rounding`.
+ *   Game Speed, plus `blue-cow-duration`, `items-per-chest`, `chest-chance-rounded`,
+ *   `loot-rounding`.
  * - The rest: `LootbugNotComputed`.
  */
 export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
@@ -353,6 +359,7 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
     ['one-speed-buff', speed],
     ['stonks-as-calculator', inputs.speed?.stonksMulti !== undefined],
     ['blue-cow-duration', chests !== undefined],
+    ['items-per-chest', chests !== undefined],
     ['chest-chance-rounded', chests !== undefined],
     ['loot-rounding', chests !== undefined && !Number.isInteger(chests.chests)],
   ];
