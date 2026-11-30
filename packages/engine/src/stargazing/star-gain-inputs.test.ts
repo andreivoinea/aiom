@@ -101,6 +101,39 @@ describe('readStarGainInputs', () => {
     );
   });
 
+  it('lists the buffs divided out or reapplied whose factors no export has proven', () => {
+    // Ticked: 3x Super Star Spawn Rate (proven), 100% Star Auto-Catch, and 2x Ore, which changes
+    // no star rate. Permanent, not ticked: 2x Star Spawn Rate, and 2x Game Speed (proven).
+    const profile = withManual(
+      ticked(imported(ownerExport.stats), [
+        '3x_super_star_spawn_rate',
+        '100_percent_star_autocatch',
+        '2x_ore',
+      ]),
+      {
+        floors_cleared_per_minute: 48,
+        permanent_2x_star_spawn_rate: true,
+        permanent_2x_game_speed: true,
+      },
+    );
+    expect(inputsOf(profile).unprovenBuffs).toEqual([
+      '2x_star_spawn_rate',
+      '100_percent_star_autocatch',
+    ]);
+    // Only proven factors divided out or reapplied: none.
+    const proven = withManual(
+      ticked(imported(ownerExport.stats), ['3x_super_star_spawn_rate']),
+      { floors_cleared_per_minute: 48, permanent_2x_game_speed: true },
+    );
+    expect(inputsOf(proven).unprovenBuffs).toBeUndefined();
+    // Without ticks, a permanent buff stays as exported, so its factor isn't used: none.
+    const stays = withManual(imported(ownerExport.stats), {
+      floors_cleared_per_minute: 48,
+      permanent_2x_star_spawn_rate: true,
+    });
+    expect(inputsOf(stays).unprovenBuffs).toBeUndefined();
+  });
+
   it('reads the Ctrl+F unlock only from the skill tree, whatever the manual stat says', () => {
     const noCtrlF = skillTree.map((level, i) => (i === 38 ? 0 : level));
     const profile = withManual(

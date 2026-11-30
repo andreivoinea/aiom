@@ -88,6 +88,11 @@ export interface StarGainStats {
   readonly superTenChance: number;
   /** Star Auto Catch Chance, percentage points; more than 100 counts as 100 (D38). */
   readonly autoCatchChance: number;
+  /**
+   * Ids of the buffs (`timedBuffs`) divided out of these rates or reapplied to them whose factors
+   * no export has proven exact (assumption `buff-factors`). Left out: none.
+   */
+  readonly unprovenBuffs?: readonly string[] | undefined;
 }
 
 /** The player's stats and offline choices. */
@@ -114,6 +119,9 @@ export interface StarGainInputs extends StarGainStats {
  *   star's world. The buffs ticked as running at export are divided out and the permanent ones
  *   reapplied. A running buff that wasn't ticked stays in the export's rates (in-game check,
  *   2026-11-30), so it counts as running the whole time.
+ * - `buff-factors`: each buff in `unprovenBuffs` changes its rate by exactly its listed factor, e.g.
+ *   × 2 for 2x Star Spawn Rate or + 100 for 100% Star Auto-Catch. The owner's exports proved only
+ *   some buffs exact (D50).
  * - `all-floors-unlocked`: following, with `unlockedFloors` left out, all 5 of the star's floors
  *   are unlocked.
  * - `roll-order`: a 10x Super Star spawn replaces a triple. It may undercount: one Super Star
@@ -126,6 +134,7 @@ export interface StarGainInputs extends StarGainStats {
  */
 export type StarGainAssumption =
   | 'rates-as-given'
+  | 'buff-factors'
   | 'all-floors-unlocked'
   | 'roll-order'
   | 'chance-cap'
@@ -244,7 +253,7 @@ export function starGainFits(stats: StarGainStats): boolean {
  * stacking is unknown. `assumptions` lists what the numbers rest on beyond the wiki. Throws a
  * RangeError for an input that isn't a finite number ≥ 0, or stats that don't `starGainFits`.
  *
- * - Floors: `floorsPerHour`. The rates themselves: assumption `rates-as-given`.
+ * - Floors: `floorsPerHour`. The rates themselves: assumptions `rates-as-given`, `buff-factors`.
  * - Spawns: a clear spawns the star at 1/50 × Star Spawn Rate (Stargazing; Stats/Stars: the rate
  *   multiplies that chance). Assumption `spawn-chance-uncapped`.
  * - Stars per spawn: the double chance doubles a spawn's stars and the triple chance triples them,
@@ -276,6 +285,7 @@ export function starGainEstimate(inputs: StarGainInputs): StarGainEstimate {
     ) * OFFLINE_STAR_FACTOR;
   const used: readonly (readonly [StarGainAssumption, boolean])[] = [
     ['rates-as-given', true],
+    ['buff-factors', (inputs.unprovenBuffs?.length ?? 0) > 0],
     [
       'all-floors-unlocked',
       inputs.following === 'follow' && inputs.unlockedFloors === undefined,

@@ -10,6 +10,7 @@ import {
   starGainEstimate,
   starGainExcluded,
   statDefinitions,
+  timedBuffs,
 } from '@aiom/engine';
 import {
   createMemo,
@@ -34,6 +35,7 @@ const field =
 
 const labels = new Map(statDefinitions.map((d) => [d.id, d.label]));
 const label = (id: string) => labels.get(id) ?? id;
+const buffNames = new Map(timedBuffs.map((b) => [b.id, b.name]));
 
 type Mode = 'online' | 'offline';
 const modes: readonly Mode[] = ['online', 'offline'];
@@ -58,6 +60,12 @@ const assumptionText: Record<
 > = {
   'rates-as-given': () =>
     "Your export's rates hold on the star's floor the whole time: Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Multiplier, the double, triple, Super Star triple and 10x chances, and Star Auto Catch Chance. Your export's Game Speed Multiplier keeps the speed penalty of the world you export on (World 3: × 0.7, unless the Fishing upgrade Remove World 3 -30% Game Speed Mod removed it), so export on the star's world. Buffs you ticked as running when you exported are divided out, and buffs you marked permanent are put back in. A buff you didn't tick still counts as running.",
+  'buff-factors': ({ inputs }) => {
+    const names = (inputs.unprovenBuffs ?? []).map(
+      (id) => buffNames.get(id) ?? id,
+    );
+    return `These buffs are divided out or put back in at exactly the amount in their name, which isn't checked in-game yet: ${names.join(', ')}.`;
+  },
   'all-floors-unlocked': () =>
     "All 5 of the star's floors are unlocked. Following loses a fifth of the offline gain for each one that isn't: set Star floors unlocked if you have fewer.",
   'roll-order': () =>

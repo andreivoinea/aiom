@@ -1,5 +1,5 @@
 import { skills } from '@aiom/data';
-import { toolStats } from '../buffs/buffs';
+import { type ToolStat, toolStats } from '../buffs/buffs';
 import type { LoadedProfile } from '../profile/profile';
 import { type StarGainStats, starGainFits } from './star-gain';
 
@@ -11,6 +11,25 @@ const CTRL_F_INDEX = (() => {
   }
   return skill.jsonIndex;
 })();
+
+/**
+ * Buffs whose factors the owner's exports proved exact (D50): the exports with and without each
+ * one differ by exactly its factor. Every other buff's factor is assumed (`buff-factors`).
+ */
+const provenFactors: ReadonlySet<string> = new Set([
+  '3x_super_star_spawn_rate',
+  '3x_coal_production_speed',
+  '10x_bomb_recharge',
+  '2x_game_speed',
+]);
+
+/** The buffs `toolStats` divided out of `stat` or reapplied to it whose factors aren't proven. */
+const unproven = (stat: ToolStat | undefined) =>
+  stat?.source === 'export'
+    ? [...stat.removed, ...stat.reapplied]
+        .map((buff) => buff.id)
+        .filter((id) => !provenFactors.has(id))
+    : [];
 
 /** Stats that change star income but that `starGainEstimate` leaves out: their stacking is unknown. */
 export const starGainExcluded = [
@@ -57,10 +76,13 @@ export type StarGainRead =
  * chances, and auto-catch. An export's rates keep the world's speed penalty, so they fit an export
  * made on the star's world. The buffs ticked as running at export are divided out of them and the
  * permanent ones reapplied; a running buff that wasn't ticked stays in, so it counts as running.
+ * Assumption `buff-factors`: `unprovenBuffs` lists the buffs divided out or reapplied whose factors
+ * aren't proven.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
   const stats = toolStats(loaded);
   const missing: string[] = [];
+  const unprovenBuffs = new Set<string>();
   const value = (id: string) => {
     const stat = stats[id];
     return stat === undefined || stat.source === 'missing'
@@ -68,12 +90,13 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
       : stat.value;
   };
   const number = (id: string): number => {
+    for (const buff of unproven(stats[id])) unprovenBuffs.add(buff);
     const found = value(id);
     if (typeof found === 'number' && found >= 0) return found;
     missing.push(id);
     return 0;
   };
-  const inputs = {
+  const rates = {
     floorsPerMinute: number('floors_cleared_per_minute'),
     gameSpeed: number('game_speed_multi'),
     starSpawnRate: number('star_spawn_rate'),
@@ -83,6 +106,10 @@ export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
     superTripleChance: number('super_star_triple_chance'),
     superTenChance: number('super_star_10x_chance'),
     autoCatchChance: number('star_auto_catch_chance'),
+  };
+  const inputs = {
+    ...rates,
+    unprovenBuffs: unprovenBuffs.size > 0 ? [...unprovenBuffs] : undefined,
   };
   const node = loaded.export?.stats.skill_tree_nodes_array?.[CTRL_F_INDEX];
   const unlocked = value('follow_stars_unlocked');
