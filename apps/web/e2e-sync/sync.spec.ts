@@ -306,8 +306,8 @@ test('a key held on Replace saved export does not replace the same export import
 
 /**
  * Clear, the select and a typed draft ask first until a value has been on screen this long, and a
- * page load starts with none seen. After a prompt asks again, it takes no answer for
- * `REASKED_PAUSE_MS` (D46).
+ * page load starts with none seen. Use mine and Keep saved answer only a press that began
+ * `REASKED_PAUSE_MS` after the prompt appeared (D46).
  */
 const SEEN_AFTER_MS = 2000;
 const REASKED_PAUSE_MS = 500;
@@ -356,6 +356,7 @@ test('a draft begun before another device saved the stat asks before replacing i
   await expect(rowB).toContainText('150 (manual)');
   await expect(rowA).toContainText('150 (manual)');
 
+  await b.waitForTimeout(REASKED_PAUSE_MS);
   await conflict
     .getByRole('button', { name: 'Use mine for Player Level' })
     .click();
@@ -532,6 +533,7 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
   ] as const) {
     await saveA(value);
     await expect(rowB).toContainText(`${value} (manual)`);
+    await b.waitForTimeout(REASKED_PAUSE_MS);
     await conflict.getByRole('button', { name: button }).focus();
     await b.keyboard.down('Enter');
     await b.waitForTimeout(REASKED_PAUSE_MS);

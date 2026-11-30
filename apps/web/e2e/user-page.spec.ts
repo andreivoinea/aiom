@@ -251,6 +251,7 @@ test('Clear asks until the row has shown the value for 2 s: category open, not f
   const clearAsks = async () => {
     await clear.click();
     await expect(row.getByRole('alert')).toContainText('Saved: 100.');
+    await page.clock.fastForward(500); // The prompt's buttons take a press after 500 ms (D46).
     await row.getByRole('button', { name: 'Keep saved Player Level' }).click();
   };
   const setTab = (state: string) =>
