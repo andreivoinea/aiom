@@ -36,7 +36,9 @@ describe('petQuestRankXp', () => {
     const dwarf = quest('dwarf');
     expect(petQuestRankXp(dwarf, 2)).toBe(1135);
     expect(petQuestRankXp(dwarf, 3)).toBe(2040);
-    expect(() => petQuestRankXp(crab, 0)).toThrow(RangeError);
+    // A quest starts at rank 0 (owner in-game, D40), which reads row 1.
+    expect(petQuestRankXp(crab, 0)).toBe(25);
+    expect(() => petQuestRankXp(crab, -1)).toThrow(RangeError);
   });
 
   it('gives the XP from rank r to r + 1 as row r + 1, less the requirement reduction', () => {

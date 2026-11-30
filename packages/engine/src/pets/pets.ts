@@ -30,8 +30,9 @@ export function petLevelUpOdds(levelUpOdds: number, newLevel: number): number {
  * and then to the nearest multiple of 5 (Module:PetLevelChance). `requirementMultiplier` is the
  * Pet Quest Req reduction (Buns Misc card, −4% → 0.96); it applies before both roundings (owner
  * in-game, D38: Crab rank 8 needs 6,145 and Dwarf rank 4 needs 3,525 at 0.96). The article's rows
- * stop at `maxRank`, which has no rank-up, so `rank` runs from 1 to `maxRank` − 1; anything else
- * throws a RangeError.
+ * stop at `maxRank`, which has no rank-up, so `rank` runs from 0 to `maxRank` − 1: a quest starts
+ * at rank 0, which already gives its bonus (owner in-game, D40), and needs row 1 to rank up.
+ * Anything else throws a RangeError.
  */
 export function petQuestRankXp(
   quest: Pick<PetQuest, 'xpBase' | 'xpScaling' | 'maxRank'>,
@@ -41,7 +42,7 @@ export function petQuestRankXp(
   const { xpBase, xpScaling, maxRank } = quest;
   checkPositive('xpBase', xpBase);
   checkPositive('xpScaling', xpScaling);
-  checkInteger('rank', rank, 1);
+  checkInteger('rank', rank, 0);
   checkInteger('maxRank', maxRank, 1);
   if (rank >= maxRank) {
     throw new RangeError(
