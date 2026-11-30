@@ -154,7 +154,7 @@ const savedExportOf = (
       };
 
 /** No ticks recorded is not the same as an empty list ticked. */
-const sameTicks = (
+export const sameTicks = (
   a: readonly string[] | undefined,
   b: readonly string[] | undefined,
 ) =>

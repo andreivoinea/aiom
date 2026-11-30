@@ -15,6 +15,7 @@ import {
   importExport,
   readProfile,
   sameSavedExport,
+  sameTicks,
   savedActiveBuffs,
   updateProfile,
 } from '../../user/profile';
@@ -104,9 +105,11 @@ export function ImportSection() {
     );
   };
   // Changes only when another saved export arrives (e.g. synced from another device), the same
-  // text imported again included.
-  const savedExport = createMemo(() => ({ saved: ready()?.saved }), {
-    equals: (before, after) => sameSavedExport(before.saved, after.saved),
+  // text imported again included, or the ticks change (e.g. a buff marked permanent elsewhere).
+  const shown = createMemo(() => ({ saved: ready()?.saved, ticks: ticked() }), {
+    equals: (before, after) =>
+      sameSavedExport(before.saved, after.saved) &&
+      sameTicks(before.ticks, after.ticks),
   });
   // Counts changes to the text: a file read that a later paste or choice overtook is dropped.
   let changes = 0;
@@ -115,12 +118,12 @@ export function ImportSection() {
     setText(next);
     setMessage(status);
   };
-  const apply = () => {
+  const apply = (ticks: readonly string[]) => {
     const current = ready();
     if (current === undefined) return;
     const refused = updateProfile(
       user,
-      importExport(current.parsed, current.saved, ticked()),
+      importExport(current.parsed, current.saved, ticks),
     );
     if (refused !== undefined) {
       setMessage(refused);
@@ -311,23 +314,28 @@ export function ImportSection() {
                     </p>
                   )}
                 </Show>
-                {/* A new button for each saved export: a press that began before another one
-                    arrived (e.g. a held key) cannot confirm replacing it. */}
-                <Show when={savedExport()} keyed>
-                  <button
-                    type="button"
-                    class={[
-                      button,
-                      found().confirm === undefined
-                        ? 'bg-sky-700 hover:bg-sky-800'
-                        : 'bg-amber-700 hover:bg-amber-800',
-                    ]}
-                    onClick={apply}
-                  >
-                    {found().confirm === undefined
-                      ? 'Apply import'
-                      : 'Replace saved export'}
-                  </button>
+                {/* A new button for each saved export and each list of ticks: a press that began
+                    before another export arrived or the ticks changed (e.g. a held key) cannot
+                    confirm replacing it, or import ticks it did not show. */}
+                <Show when={shown()} keyed>
+                  {(press) => (
+                    <button
+                      type="button"
+                      class={[
+                        button,
+                        found().confirm === undefined
+                          ? 'bg-sky-700 hover:bg-sky-800'
+                          : 'bg-amber-700 hover:bg-amber-800',
+                      ]}
+                      onClick={() => {
+                        apply(press.ticks);
+                      }}
+                    >
+                      {found().confirm === undefined
+                        ? 'Apply import'
+                        : 'Replace saved export'}
+                    </button>
+                  )}
                 </Show>
               </div>
             )}

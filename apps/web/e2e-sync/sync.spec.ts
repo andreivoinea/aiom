@@ -431,6 +431,38 @@ test('a key held on Clear does not erase a value another device saved meanwhile'
   await expect(rowA).toContainText('150 (manual)');
 });
 
+test('a key held on Apply import does not import buff ticks that changed meanwhile', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  // B checks an export with 3x Experience unticked and holds Space on Apply import.
+  await importer(b).getByLabel('Export text').fill(exportOf('v2.2.21', 46001));
+  const experience = summaryOf(b).getByLabel('3x Experience', { exact: true });
+  await expect(experience).not.toBeChecked();
+  await summaryOf(b).getByRole('button', { name: 'Apply import' }).focus();
+  await b.keyboard.down(' ');
+  // A marks it permanent: B's untouched checklist ticks it.
+  const label = 'Permanent 3x Experience';
+  const rowA = await statRow(a, label);
+  await a.waitForTimeout(SEEN_AFTER_MS);
+  await rowA.getByLabel(label, { exact: true }).selectOption('Yes');
+  await expect(experience).toBeChecked();
+  await b.keyboard.up(' ');
+  await expect(importer(b).getByRole('status')).toBeEmpty();
+  await expect(importer(b)).not.toContainText('Current export');
+
+  // A new press imports what it shows.
+  await summaryOf(b).getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer(a)).toContainText(
+    'Buffs running at export: 3x Experience.',
+  );
+});
+
 test('a yes/no pick begun before another device saved the stat asks before replacing it', async ({
   device,
 }) => {
