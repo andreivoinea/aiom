@@ -1317,6 +1317,24 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'flat',
     { label: 'Penguin', scope: 'pets' },
   ],
+  permanent_100_percent_star_autocatch: [
+    'Permanent 100% Star Auto-Catch',
+    'flat',
+  ],
+  permanent_10x_bomb_recharge: ['Permanent 10x Bomb Recharge', 'flat'],
+  permanent_2x_game_speed: ['Permanent 2x Game Speed', 'flat'],
+  permanent_2x_ore: ['Permanent 2x Ore', 'flat'],
+  permanent_2x_star_spawn_rate: ['Permanent 2x Star Spawn Rate', 'flat'],
+  permanent_3x_coal_production_speed: [
+    'Permanent 3x Coal Production Speed',
+    'flat',
+  ],
+  permanent_3x_experience: ['Permanent 3x Experience', 'flat'],
+  permanent_3x_super_star_spawn_rate: [
+    'Permanent 3x Super Star Spawn Rate',
+    'flat',
+  ],
+  permanent_3x_vein_spawn_rate: ['Permanent 3x Vein Spawn Rate', 'flat'],
   pet_level_cap: ['Pet Level Cap', 'flat'],
   pet_levelup_chance_multi: [
     'Pet Level Up Chance Multiplier',
