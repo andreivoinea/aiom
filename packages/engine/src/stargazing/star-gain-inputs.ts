@@ -1,5 +1,6 @@
 import { skills } from '@aiom/data';
-import { effectiveStats, type LoadedProfile } from '../profile/profile';
+import { toolStats } from '../buffs/buffs';
+import type { LoadedProfile } from '../profile/profile';
 import { type StarGainStats, starGainFits } from './star-gain';
 
 /** Ctrl+F 'Stars' (follows a star) in the export's `skill_tree_nodes_array`. */
@@ -51,13 +52,14 @@ export type StarGainRead =
  *   skill tree says whether it is unlocked, or, without it, Follow Stars Unlocked.
  * - `unlockedFloors`: the export doesn't say which of the star's floors are unlocked.
  *
- * Assumption `rates-as-given`: every rate read from the export is used as it is, with the world's
- * speed penalty and the running buffs it includes (in-game check, 2026-11-30): Game Speed
+ * Assumption `rates-as-given`: every rate is read as `toolStats` gives it (D50): Game Speed
  * Multiplier, Star Spawn Rate, Super Star Spawn Rate, the double, triple, Super Star triple and 10x
- * chances, and auto-catch.
+ * chances, and auto-catch. An export's rates keep the world's speed penalty, so they fit an export
+ * made on the star's world. The buffs ticked as running at export are divided out of them and the
+ * permanent ones reapplied; a running buff that wasn't ticked stays in, so it counts as running.
  */
 export function readStarGainInputs(loaded: LoadedProfile): StarGainRead {
-  const stats = effectiveStats(loaded);
+  const stats = toolStats(loaded);
   const missing: string[] = [];
   const value = (id: string) => {
     const stat = stats[id];

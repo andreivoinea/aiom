@@ -107,11 +107,13 @@ export interface StarGainInputs extends StarGainStats {
  * settled it:
  * - `rates-as-given`: every rate but the floor clears holds on the star's floor the whole time:
  *   Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Rate, the double, triple, Super Star
- *   triple and 10x chances, and auto-catch. An export's Game Speed Multiplier includes the speed
- *   penalty of the world it was made on (World 3: × 0.7, unless the Fishing notice upgrade "Remove
- *   World 3 -30% Game Speed Mod" removed it), and the export's rates count the buffs running at
- *   export time (in-game check, 2026-11-30). So the rates fit an export made on the star's world
- *   with the player's usual buffs.
+ *   triple and 10x chances, and auto-catch. `readStarGainInputs` reads them from the export as
+ *   `toolStats` gives them (D50). An export's Game Speed Multiplier keeps the speed penalty of the
+ *   world it was made on (World 3: × 0.7, unless the Fishing notice upgrade "Remove World 3 -30%
+ *   Game Speed Mod" removed it; in-game check, 2026-11-30), so the rates fit an export made on the
+ *   star's world. The buffs ticked as running at export are divided out and the permanent ones
+ *   reapplied. A running buff that wasn't ticked stays in the export's rates (in-game check,
+ *   2026-11-30), so it counts as running the whole time.
  * - `all-floors-unlocked`: following, with `unlockedFloors` left out, all 5 of the star's floors
  *   are unlocked.
  * - `roll-order`: a 10x Super Star spawn replaces a triple. It may undercount: one Super Star

@@ -27,6 +27,20 @@ const withManual = (
     profile,
   );
 const read = (profile: Profile) => readStarGainInputs(loadProfile(profile));
+const inputsOf = (profile: Profile) => {
+  const result = read(profile);
+  if (!('inputs' in result)) throw new Error('no inputs');
+  return result.inputs;
+};
+/** `profile` with `ids` ticked as running at its export. */
+const ticked = (profile: Profile, ids: readonly string[]): Profile => {
+  if (profile.export === undefined) throw new Error('no export');
+  const { importedAt } = profile.export;
+  return {
+    ...profile,
+    export: { ...profile.export, activeBuffs: { importedAt, ids } },
+  };
+};
 
 const { skill_tree_nodes_array: skillTree, ...withoutSkillTree } =
   ownerExport.stats;
@@ -59,6 +73,32 @@ describe('readStarGainInputs', () => {
       followUnlocked: true,
       followFrom: 'skill_tree_nodes_array',
     });
+  });
+
+  it('divides a buff ticked as running at export out of its rate', () => {
+    // The owner's v2.2.61 export (2026-11-30) with 3x Super Star Spawn Rate running, not
+    // permanent: 8.96268186 = 3 × 2.98756062, the export without it.
+    const profile = withManual(
+      ticked(
+        imported({ ...ownerExport.stats, super_star_spawn_multi: 8.96268186 }),
+        ['3x_super_star_spawn_rate'],
+      ),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(inputsOf(profile).superStarSpawnRate).toBe(2.98756062);
+  });
+
+  it('keeps a permanent buff in the exported rate when no buffs were ticked', () => {
+    // Without ticks, the permanent buffs are the ones running in the export: nothing to reapply.
+    const permanent = withManual(imported(ownerExport.stats), {
+      floors_cleared_per_minute: 48,
+      permanent_2x_star_spawn_rate: true,
+    });
+    expect(inputsOf(permanent).starSpawnRate).toBe(12.138809760000001);
+    // Ticks without it say it wasn't running at export, so it is put back.
+    expect(inputsOf(ticked(permanent, [])).starSpawnRate).toBe(
+      2 * 12.138809760000001,
+    );
   });
 
   it('reads the Ctrl+F unlock only from the skill tree, whatever the manual stat says', () => {
