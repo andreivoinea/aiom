@@ -120,7 +120,8 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 
 ## Releases
 
-- `production` holds stable releases. It is the only branch CI deploys (`.github/workflows/deploy.yml`: Hosting and Firestore rules to `aiom-544da`).
+- `production` holds stable releases. It is the only branch CI deploys to prod (`.github/workflows/deploy.yml`: Hosting and Firestore rules to `aiom-544da`).
+- PR previews (`.github/workflows/preview.yml`): every PR from this repo deploys its Firestore rules and a Hosting channel `pr-<n>` (7 days) to the separate `aiom-preview` project and comments the URL. The `preview` environment holds that project's key and web config. Open PRs share its Firestore, so the last push sets the rules.
 - A release is a PR from `main` to `production`, merged with a merge commit. The overseer opens it; the owner merges it and checks that it comes from `main`, because the rulesets don't check the source branch.
 - Nobody pushes to `production` directly, and it is never force-pushed.
 - Once the owner has set them up (guide in PR #43), two rulesets on `production` enforce: no deletion and no force push; changes only through a PR with merge method Merge whose `ci` and `emulators` checks from GitHub Actions passed, with no bypass; and only Repository admin (the owner) may update it, only by merging such a PR.
