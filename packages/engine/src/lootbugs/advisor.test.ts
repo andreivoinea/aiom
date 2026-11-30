@@ -192,7 +192,6 @@ describe('lootbugAdvice assumptions', () => {
     expect(advise({}).assumptions).toEqual([
       'rates-as-given',
       'freebies-only',
-      'blue-cow-timer',
       'blue-cow-duration',
       'chest-chance-rounded',
     ]);
@@ -206,18 +205,22 @@ describe('lootbugAdvice assumptions', () => {
       'rates-as-given',
       'freebies-only',
       'stonks-as-calculator',
-      'blue-cow-timer',
       'blue-cow-duration',
       'chest-chance-rounded',
       'loot-rounding',
     ]);
   });
 
-  it('assumes nothing about the lootbug 2x Game Speed timer, only about the Blue Cow one', () => {
+  it("assumes nothing about a 2x Game Speed timer, the lootbug's or a Blue Cow's", () => {
     // In-game check, 2026-11-30: the lootbug's timer runs at the game speed without its 2x, and a
-    // second 2x Game Speed adds its time. A Blue Cow's timer is unchecked.
+    // second 2x Game Speed adds its time. A Blue Cow's 2x adds to the same timer.
     const speedOnly = lootbugAdvice({ ...inputs(base), itemChests: undefined });
     expect(speedOnly.assumptions).toEqual(['rates-as-given', 'freebies-only']);
+    expect(advise({}).assumptions).toEqual([
+      ...speedOnly.assumptions,
+      'blue-cow-duration',
+      'chest-chance-rounded',
+    ]);
   });
 
   it('assumes loot rounding only when the chests are not a whole number', () => {
