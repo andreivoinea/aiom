@@ -58,7 +58,11 @@ export function lootbugBuffChances(
 export interface FreebieStats {
   /** Gems per freebie. */
   readonly freebieGems: number;
-  /** Freebie cooldown in game seconds, as the stats show it without a 2x Game Speed running. */
+  /**
+   * Freebie cooldown in game seconds, as the export gives it. Its timer runs at the full game speed,
+   * a running 2x Game Speed included: the export's 414 s took 102 real seconds at 4.05x (in-game
+   * check, 2026-11-30).
+   */
   readonly freebieCooldown: number;
   /** Freebie jackpot (5x) chance, percent. */
   readonly jackpotChance: number;

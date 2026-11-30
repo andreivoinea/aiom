@@ -155,6 +155,7 @@ describe('lootbugAdvice gems back', () => {
 
 describe("lootbugAdvice without an estimate's stats", () => {
   it('prices every gem buff from the reduction alone, and says which estimates it left out', () => {
+    // In-game check, 2026-11-30: the reduction of 3 comes off every gem buff, 12, 22 and 32 gems.
     const advice = lootbugAdvice({ gemCostReduction: 3 });
     expect(advice.options.map((o) => o.price)).toEqual([
       12, 12, 12, 12, 12, 12, 12, 22, 22, 22, 32,
@@ -170,7 +171,7 @@ describe("lootbugAdvice without an estimate's stats", () => {
     });
     expect(advice).not.toHaveProperty('speed');
     expect(advice).not.toHaveProperty('itemChests');
-    expect(advice.assumptions).toEqual(['reduction-on-every-cost']);
+    expect(advice.assumptions).toEqual([]);
   });
 
   it('estimates 2x Game Speed without the Item Chests stats', () => {
@@ -190,11 +191,9 @@ describe('lootbugAdvice assumptions', () => {
   it('lists only those that apply to the stats', () => {
     expect(advise({}).assumptions).toEqual([
       'rates-as-given',
-      'game-time-timers',
       'freebies-only',
-      'one-speed-buff',
+      'blue-cow-timer',
       'blue-cow-duration',
-      'items-per-chest',
       'chest-chance-rounded',
     ]);
     expect(
@@ -204,17 +203,21 @@ describe('lootbugAdvice assumptions', () => {
         lootbugLootMulti: 1.91664,
       }).assumptions,
     ).toEqual([
-      'reduction-on-every-cost',
       'rates-as-given',
-      'game-time-timers',
       'freebies-only',
-      'one-speed-buff',
       'stonks-as-calculator',
+      'blue-cow-timer',
       'blue-cow-duration',
-      'items-per-chest',
       'chest-chance-rounded',
       'loot-rounding',
     ]);
+  });
+
+  it('assumes nothing about the lootbug 2x Game Speed timer, only about the Blue Cow one', () => {
+    // In-game check, 2026-11-30: the lootbug's timer runs at the game speed without its 2x, and a
+    // second 2x Game Speed adds its time. A Blue Cow's timer is unchecked.
+    const speedOnly = lootbugAdvice({ ...inputs(base), itemChests: undefined });
+    expect(speedOnly.assumptions).toEqual(['rates-as-given', 'freebies-only']);
   });
 
   it('assumes loot rounding only when the chests are not a whole number', () => {

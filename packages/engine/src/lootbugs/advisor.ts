@@ -119,43 +119,30 @@ export interface LootbugAdvisorInputs {
 
 /**
  * What a lootbug advice assumes where the wiki states nothing and no in-game check has settled it:
- * - `reduction-on-every-cost`: Lootbug Gem Cost Reduction comes off every gem buff's cost, the 25
- *   and 35 gem ones too. The wiki's example is the 15 gem buff.
- * - `rates-as-given`: the freebie stats hold as they are: an export may count a buff, such as a 2x
- *   Game Speed, that was running at export time.
- * - `game-time-timers`: a 2x Game Speed's timer, a lootbug's or a Blue Cow's, runs in game time,
- *   as item and buff timers do (Options rev 32985, the true-timer option), but its own 2x doesn't
- *   speed it up, as the wiki says of the Elixir's 2x Game Speed (Drones rev 32997). Then a buff of
- *   D game-seconds adds D game-seconds whatever the player's game speed. The freebie cooldown is
- *   in game seconds too, so Game Speed Multiplier cancels out and isn't read.
+ * - `rates-as-given`: the freebie stats hold as they are: an export may count a buff that was
+ *   running at export time. A 2x Game Speed isn't one: the cooldown is in game seconds.
  * - `freebies-only`: 2x Game Speed brings gems only through extra freebies, as
  *   Calculator:LootbugSpeed counts them. Left out: faster Gem and Cherry Bomb shots; the extra
  *   lootbugs that spawn meanwhile, each with its gem roll (Lootbugs rev 31651); each extra
  *   freebie's own Item Chest with its Blue Cows, and Stonks' Item Chests (Store rev 31921).
- * - `one-speed-buff`: each 2x Game Speed, from the lootbug or a Blue Cow, runs while no other one
- *   does. The wiki doesn't say whether two stack or wait for each other.
  * - `stonks-as-calculator`: Stonks counts as Calculator:LootbugSpeed counts it, 200 gems × Stonks
  *   Multiplier, at the player's Stonks Chance. Super and Ultra Stonks are left out.
+ * - `blue-cow-timer`: a Blue Cow's 2x Game Speed works as the lootbug's does: it adds its time to a
+ *   running 2x Game Speed, and its own 2x doesn't speed up its timer. The in-game check covered
+ *   the lootbug's; a Blue Cow's may run on a timer of its own.
  * - `blue-cow-duration`: a Blue Cow's 2x Game Speed lasts 10:00 × Item Duration Multiplier. Items
  *   gives the 10:00 before the multiplier, but not how the multiplier applies.
- * - `items-per-chest`: an Item Chest holds the export's Chest Items Bonus of items: the whole count,
- *   Items Contained In Chests (Stats/Chests rev 30618), not that many on top of the 1 a player
- *   starts with. The wiki's example export has 18 (Guides/Working With ExportStats/example.json rev
- *   26131), the most Chests rev 32677 gives, which fits this reading.
  * - `chest-chance-rounded`: Blue Cow comes in 0.2% of items. The wiki rounds chest chances up, so
  *   the real chance may be a little lower.
  * - `loot-rounding`: a chest count that multiplies to a non-integer averages to that value. The
  *   wiki says the integer on either side is picked at random, not with which chance.
  */
 export type LootbugAdvisorAssumption =
-  | 'reduction-on-every-cost'
   | 'rates-as-given'
-  | 'game-time-timers'
   | 'freebies-only'
-  | 'one-speed-buff'
   | 'stonks-as-calculator'
+  | 'blue-cow-timer'
   | 'blue-cow-duration'
-  | 'items-per-chest'
   | 'chest-chance-rounded'
   | 'loot-rounding';
 
@@ -303,17 +290,26 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *
  * - Price: the buff's cost (Lootbugs rev 31651) − Lootbug Gem Cost Reduction, the amount the
  *   reduction takes off (Stats/Lootbugs rev 30615; Guides/Gem Spending Guide rev 32980: 15 − 2 − 1
- *   − 1). Assumption `reduction-on-every-cost`.
+ *   − 1). It comes off every gem buff's cost: 12, 22 and 32 gems at a reduction of 3 (in-game
+ *   check, 2026-11-30).
  * - 2x Game Speed: 600 s × Lootbug Loot Multiplier per freebie cooldown × `gemsPerFreebieCooldown`
- *   (Calculator:LootbugSpeed rev 30835). Assumptions `rates-as-given`, `game-time-timers`,
- *   `freebies-only`, `one-speed-buff`, `stonks-as-calculator`.
+ *   (Calculator:LootbugSpeed rev 30835). Its timer runs in game time at the speed without its own
+ *   2x (Options rev 32985; Drones rev 32997, the Elixir's; in-game check, 2026-11-30: 64d09h of
+ *   game time took 31d18h, × 2.03 at 4.05x with the buff), and the freebie cooldown is in game
+ *   seconds. So the buff adds its own length in game time, and Game Speed Multiplier cancels out
+ *   and isn't read. A purchase adds its time to a running 2x Game Speed (in-game check,
+ *   2026-11-30); while a player's 2x never runs out, that time is never reached and brings no
+ *   gems, which the export can't show. Assumptions `rates-as-given`, `freebies-only`,
+ *   `stonks-as-calculator`.
  * - Item Chests: 3 × Lootbug Loot Multiplier chests (Lootbugs: rewards are multiplied by it), each
- *   with Items Contained In Chests items (Stats/Chests rev 30618). No Item Chest item gives gems
+ *   with Items Contained In Chests items (Stats/Chests rev 30618): the export's Chest Items Bonus
+ *   is the whole count, not items on top of the 1 a player starts with (in-game check, 2026-11-30:
+ *   15 Items in Chests, and 15 in the export). No Item Chest item gives gems
  *   (Items rev 32059); a Blue Cow's 2x Game Speed brings freebies, so the gems back are the Blue
  *   Cows × the gems of 10:00 × Item Duration Multiplier of 2x Game Speed, counted as above. Charge
  *   Magnets and Chaos Totems bring gems only through extra bomb shots and are left out
- *   (`bomb-shots`). Assumptions as for 2x Game Speed, plus `blue-cow-duration`,
- *   `items-per-chest`, `chest-chance-rounded`, `loot-rounding`.
+ *   (`bomb-shots`). Assumptions as for 2x Game Speed, plus `blue-cow-timer`, `blue-cow-duration`,
+ *   `chest-chance-rounded`, `loot-rounding`.
  * - The rest: `LootbugNotComputed`.
  */
 export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
@@ -353,14 +349,11 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
   const speed = computed.speed !== undefined;
   const chests = computed.itemChests;
   const used: readonly (readonly [LootbugAdvisorAssumption, boolean])[] = [
-    ['reduction-on-every-cost', inputs.gemCostReduction > 0],
     ['rates-as-given', speed],
-    ['game-time-timers', speed],
     ['freebies-only', speed],
-    ['one-speed-buff', speed],
     ['stonks-as-calculator', inputs.speed?.stonksMulti !== undefined],
+    ['blue-cow-timer', chests !== undefined],
     ['blue-cow-duration', chests !== undefined],
-    ['items-per-chest', chests !== undefined],
     ['chest-chance-rounded', chests !== undefined],
     ['loot-rounding', chests !== undefined && !Number.isInteger(chests.chests)],
   ];
