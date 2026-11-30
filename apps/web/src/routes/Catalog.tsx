@@ -5,9 +5,9 @@ import { withToolEnabled } from '../user/userDoc';
 
 const button =
   'rounded-md px-3 py-1.5 text-sm font-medium border border-transparent';
-const enableButton = 'bg-sky-700 text-white hover:bg-sky-800';
+const enableButton = 'bg-fuchsia-700 text-white hover:bg-fuchsia-800';
 const disableButton =
-  'border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
+  'border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
 
 export function Catalog() {
   const user = useContext(UserContext);
@@ -21,17 +21,17 @@ export function Catalog() {
     <section class="space-y-4">
       <div class="space-y-1">
         <h1 class="text-2xl font-semibold">Tools</h1>
-        <p class="text-sm text-slate-600 dark:text-slate-400">
+        <p class="text-sm text-neutral-600 dark:text-neutral-400">
           Enable the tools you want on your home page and in the top bar.
         </p>
       </div>
       <ul class="grid gap-3 sm:grid-cols-2">
         <For each={tools}>
           {(tool) => (
-            <li class="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <li class="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
               <div>
                 <h2 class="font-medium">{tool.title}</h2>
-                <p class="text-sm text-slate-600 dark:text-slate-400">
+                <p class="text-sm text-neutral-600 dark:text-neutral-400">
                   {tool.description}
                 </p>
               </div>

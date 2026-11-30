@@ -48,11 +48,11 @@ import {
 } from './statSave';
 import { Section } from './Section';
 
-const muted = 'text-sm text-slate-600 dark:text-slate-400';
+const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const fieldClass =
-  'w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-sm sm:w-48 dark:border-slate-700 dark:bg-slate-950';
+  'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm sm:w-48 dark:border-neutral-700 dark:bg-neutral-950';
 const clearButton =
-  'rounded-md border border-slate-300 px-2 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
+  'rounded-md border border-neutral-300 px-2 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
 
 const sourceText: Record<EffectiveStat['source'] | 'invalid', string> = {
   export: 'from export',
@@ -306,13 +306,15 @@ function StatRow(props: {
         </label>
         <span class="text-sm">
           {props.stat.source === 'missing' ? '—' : formatStat(props.stat.value)}{' '}
-          <span class="text-xs text-slate-500 dark:text-slate-400">
+          <span class="text-xs text-neutral-500 dark:text-neutral-400">
             ({sourceText[source()]})
           </span>
         </span>
       </div>
       <Show when={props.definition.description}>
-        {(description) => <p class="text-xs text-slate-500">{description()}</p>}
+        {(description) => (
+          <p class="text-xs text-neutral-500">{description()}</p>
+        )}
       </Show>
       <Show when={props.stat.source !== 'export'}>
         <div class="flex items-center gap-2">
@@ -386,7 +388,7 @@ function StatRow(props: {
       </Show>
       <For each={notUsed()} keyed={(u) => `${u.field}.${u.key}`}>
         {(unused, index) => (
-          <p class="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+          <p class="flex flex-wrap items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
             <span id={noteIdAt(index())} class="wrap-anywhere">
               Your manual value {unused().saved} is not used: {unused().reason}.
             </span>
@@ -534,13 +536,13 @@ export function ManualStatsSection() {
                     toggled(group.category, event.currentTarget.open);
                   }}
                   hidden={!group.stats.some((stat) => shown().has(stat))}
-                  class="rounded-md border border-slate-200 px-3 dark:border-slate-700"
+                  class="rounded-md border border-neutral-200 px-3 dark:border-neutral-700"
                 >
                   <summary class="cursor-pointer py-2 font-medium">
                     {group.category}{' '}
                     <span class={muted}>({group.stats.length})</span>
                   </summary>
-                  <ul class="divide-y divide-slate-200 dark:divide-slate-800">
+                  <ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
                     <For each={group.stats}>
                       {(definition) => (
                         <StatRow

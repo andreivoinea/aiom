@@ -6,7 +6,7 @@ export function Section(props: ParentProps<{ title: string }>) {
   return (
     <section
       aria-labelledby={id}
-      class="space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      class="space-y-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"
     >
       <h2 id={id} class="text-lg font-semibold">
         {props.title}

@@ -36,16 +36,23 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
   }
 
   /* The ring shows at once and tightens onto the control. An animation, not a transition, so
      the transition utilities on links and cards can't replace it. */
   :focus-visible {
-    @apply rounded-sm outline-2 outline-offset-2 outline-sky-500 motion-safe:animate-focus-in;
+    @apply rounded-sm outline-2 outline-offset-2 outline-fuchsia-500 motion-safe:animate-focus-in;
   }
 }
 
+/* A faint pink-purple halo, only on accent-coloured parts. */
+@utility glow {
+  filter: drop-shadow(
+    0 0 6px color-mix(in oklab, var(--color-fuchsia-500) 40%, transparent)
+  );
+}
+
 @utility text-link {
-  @apply font-medium text-sky-700 underline underline-offset-2 dark:text-sky-400;
+  @apply font-medium text-fuchsia-700 underline underline-offset-2 glow dark:text-fuchsia-400;
 }

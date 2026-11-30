@@ -10,9 +10,9 @@ import { browserStorage, readSaved } from '../../user/storage';
 import { UserContext } from '../../user/store';
 import { Section } from './Section';
 
-const muted = 'text-sm text-slate-600 dark:text-slate-400';
+const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const button =
-  'rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800';
+  'rounded-md bg-fuchsia-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-fuchsia-800';
 
 /** Starts a download of `text` as the file `name`. */
 const download = (name: string, text: string) => {
