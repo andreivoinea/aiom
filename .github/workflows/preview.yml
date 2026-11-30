@@ -1,0 +1,88 @@
+name: Preview
+
+# Every PR from this repo gets a Hosting preview channel and its Firestore rules in the aiom-preview
+# project, never prod. Open PRs share that project's Firestore: the last push sets the rules.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    # Fork PRs get no secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # FIREBASE_SERVICE_ACCOUNT here is the preview environment's secret, which can only touch
+    # aiom-preview. Its VITE_FIREBASE_* variables override the repository's prod values.
+    environment: preview
+    env:
+      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Pinned to a commit: this job holds a deploy key (actions/* stay on tags).
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check preview config
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          missing=0
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID \
+            VITE_FIREBASE_APP_ID FIREBASE_SERVICE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty. All five are set on the preview environment."
+              missing=1
+            fi
+          done
+          if [ "$VITE_FIREBASE_PROJECT_ID" != aiom-preview ]; then
+            echo "::error::VITE_FIREBASE_PROJECT_ID is '$VITE_FIREBASE_PROJECT_ID', not aiom-preview."
+            missing=1
+          fi
+          exit "$missing"
+
+      - run: pnpm build
+
+      - run: pnpm --dir tools/firebase install --frozen-lockfile --ignore-workspace --ignore-scripts
+
+      - name: Deploy rules and preview channel
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          firebase=tools/firebase/node_modules/.bin/firebase
+          "$firebase" deploy --only firestore:rules --project preview --non-interactive
+          # Also adds the channel's domain to Auth's authorized domains, so sign-in works there.
+          "$firebase" hosting:channel:deploy "pr-$PR" --expires 7d --project preview \
+            --non-interactive --json > "$RUNNER_TEMP/channel.json"
+          url=$(jq -r '.result[].url' "$RUNNER_TEMP/channel.json")
+          echo "PREVIEW_URL=$url" >> "$GITHUB_ENV"
+          echo "::notice::Preview: $url"
+
+      - name: Comment the preview URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR" --edit-last --create-if-none --body \
+            "Preview of $GITHUB_SHA: $PREVIEW_URL (expires 7 days after the last push)"
