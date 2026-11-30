@@ -393,6 +393,32 @@ test('a yes/no stat is set from its select, kept after a reload and unset', asyn
   await expect(row).toContainText('— (missing)');
 });
 
+test('the user page says when the buffs at export were not recorded, and the checklist how it starts', async ({
+  page,
+}) => {
+  // Imported before AIOM recorded them.
+  await seedProfile(page, {
+    schemaVersion: 1,
+    export: { text: exportText, importedAt: '2026-11-01T10:00:00.000Z' },
+    manual: {},
+    updatedAt: '2026-11-01T10:00:00.000Z',
+  });
+  const importer = importSection(page);
+  await expect(importer).toContainText(
+    "Buffs at export weren't recorded. Tools assume your permanent buffs were running.",
+  );
+  // Imported with nothing ticked: recorded as none.
+  await importer.getByLabel('Export text').fill(exportText);
+  await expect(
+    importer.getByRole('group', { name: 'Buffs running when you exported' }),
+  ).toContainText(
+    'Your permanent buffs start ticked. Adjust the list to match when you exported.',
+  );
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer).toContainText('Buffs running at export: none.');
+  await expect(importer).not.toContainText("weren't recorded");
+});
+
 test('a file read that a later paste overtook is dropped', async ({ page }) => {
   // Reads wait for a `release-file-reads` event; `data-file-read` marks when the app has the result.
   await page.addInitScript(() => {

@@ -182,7 +182,15 @@ export function ImportSection() {
                         Current export: {saved().version}, exported{' '}
                         {exportTime(saved().exportedAt)}.
                       </p>
-                      <Show when={savedActiveBuffs(current())}>
+                      <Show
+                        when={savedActiveBuffs(current())}
+                        fallback={
+                          <p class={muted}>
+                            Buffs at export weren't recorded. Tools assume your
+                            permanent buffs were running.
+                          </p>
+                        }
+                      >
                         {(names) => (
                           <p class={muted}>
                             Buffs running at export:{' '}
@@ -270,6 +278,10 @@ export function ImportSection() {
                   <legend class="text-sm font-medium">
                     Buffs running when you exported
                   </legend>
+                  <p class={muted}>
+                    Your permanent buffs start ticked. Adjust the list to match
+                    when you exported.
+                  </p>
                   <For each={timedBuffs}>
                     {(buff) => (
                       <label class="flex items-center gap-2 text-sm">
