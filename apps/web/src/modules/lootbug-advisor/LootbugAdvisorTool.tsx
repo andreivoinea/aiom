@@ -301,18 +301,20 @@ export function LootbugAdvisorTool() {
                 </ul>
               </section>
 
-              <section aria-label="Assumptions" class={card}>
-                <h2 class="font-medium">Assumptions</h2>
-                <p class={muted}>
-                  The wiki doesn't settle these, so the estimates above assume
-                  them:
-                </p>
-                <ul class="list-disc space-y-0.5 pl-5 text-sm">
-                  <For each={current().advice.assumptions}>
-                    {(id) => <li>{assumptionText[id](current())}</li>}
-                  </For>
-                </ul>
-              </section>
+              <Show when={current().advice.assumptions.length > 0}>
+                <section aria-label="Assumptions" class={card}>
+                  <h2 class="font-medium">Assumptions</h2>
+                  <p class={muted}>
+                    The wiki doesn't settle these, so the estimates above assume
+                    them:
+                  </p>
+                  <ul class="list-disc space-y-0.5 pl-5 text-sm">
+                    <For each={current().advice.assumptions}>
+                      {(id) => <li>{assumptionText[id](current())}</li>}
+                    </For>
+                  </ul>
+                </section>
+              </Show>
 
               <details class={card}>
                 <summary class="cursor-pointer font-medium">

@@ -151,4 +151,8 @@ test('the lootbug advisor asks for a new export when an imported value is out of
     gems.getByRole('listitem').filter({ hasText: 'Freebie 5x Chance' }),
   ).toHaveCount(2);
   await expect(gems).not.toContainText('Set these on your');
+  // Without an estimate nothing is assumed, so there's no Assumptions section.
+  await expect(main.getByRole('region', { name: 'Assumptions' })).toHaveCount(
+    0,
+  );
 });
