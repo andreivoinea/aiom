@@ -12,6 +12,7 @@ import {
 import {
   activeBuffs,
   permanentBuffs,
+  tickedBuffs,
   type TimedBuff,
   timedBuffs,
   toolStats,
@@ -202,6 +203,30 @@ describe('toolStats', () => {
       source: 'manual',
       value: 2.026129248,
     });
+  });
+
+  it('reads the ticks applyImport stores for its own import only', () => {
+    const parse = (time: number) =>
+      Effect.runSync(
+        parseExport(JSON.stringify({ version: 'v2.2.61', time, stats: {} })),
+      );
+    const profile = applyImport(emptyProfile(t0), parse(46356), t0, [
+      '2x_ore',
+      'newer_buff',
+    ]);
+    expect(profile.export?.activeBuffs).toEqual({
+      importedAt: t0.toISOString(),
+      ids: ['2x_ore', 'newer_buff'],
+    });
+    expect(tickedBuffs(loadProfile(profile))?.map((b) => b.id)).toEqual([
+      '2x_ore',
+    ]);
+    // Imported again without ticks: the old ones are stale.
+    const again = applyImport(profile, parse(46357), t1);
+    expect(tickedBuffs(loadProfile(again))).toBeUndefined();
+    expect(
+      tickedBuffs(loadProfile(applyImport(again, parse(46358), t1, []))),
+    ).toEqual([]);
   });
 
   it('lists the permanent buffs, ignoring ticked ids it does not know', () => {

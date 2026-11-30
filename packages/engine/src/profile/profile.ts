@@ -124,22 +124,30 @@ export const emptyProfile = (now: Date): Profile => ({
 });
 
 /**
- * Stores `parsed` as the export: sets its `text` and `importedAt`. Fields of the stored export
- * written by a newer AIOM version, manual stats and other profile fields are kept.
+ * Stores `parsed` as the export: sets its `text` and `importedAt`, and with `activeBuffs` (ids of
+ * the timed buffs running at export) its `activeBuffs` for this import. Fields of the stored
+ * export written by a newer AIOM version, manual stats and other profile fields are kept.
  */
 export const applyImport = (
   profile: Profile,
   parsed: ParsedExport,
   now: Date,
-): Profile => ({
-  ...profile,
-  export: {
-    ...profile.export,
-    text: parsed.text,
-    importedAt: now.toISOString(),
-  },
-  updatedAt: now.toISOString(),
-});
+  activeBuffs?: readonly string[],
+): Profile => {
+  const importedAt = now.toISOString();
+  return {
+    ...profile,
+    export: {
+      ...profile.export,
+      text: parsed.text,
+      importedAt,
+      ...(activeBuffs === undefined
+        ? {}
+        : { activeBuffs: { importedAt, ids: activeBuffs } }),
+    },
+    updatedAt: importedAt,
+  };
+};
 
 const definitionById = new Map(statDefinitions.map((d) => [d.id, d]));
 
