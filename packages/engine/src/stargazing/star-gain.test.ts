@@ -150,12 +150,16 @@ describe('starGainEstimate', () => {
   it('clears the floors seen in-game at 4.05x game speed', () => {
     // Owner in-game, 2026-11-30 (D45): 195 floors a minute on auto at a 4.0522585x Game Speed
     // Multiplier, Lootbug 2x Speed included. 48 × 4.0522585 ≈ 194.5 a minute, 11,670.5 an hour.
-    const floors = estimate({
-      floorsPerMinute: 48,
-      gameSpeed: 4.0522585,
-    }).floorsPerHour;
+    const measured = estimate({ floorsPerMinute: 48, gameSpeed: 4.0522585 });
+    const floors = measured.floorsPerHour;
     expect(floors).toBeCloseTo(11670.5, 1);
     expect(Math.round(floors / 60)).toBe(195);
+    // The scaling is confirmed, so the estimate no longer lists it as an assumption.
+    expect(measured.assumptions).toEqual([
+      'rates-as-given',
+      'all-floors-unlocked',
+      'super-stars-offline',
+    ]);
   });
 
   it('combines the wiki rates at the 48 floors per minute cap', () => {
