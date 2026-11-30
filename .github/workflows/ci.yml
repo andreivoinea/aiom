@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The checks run as parallel jobs. The production ruleset requires the checks `ci` and `emulators`:
-# the two jobs of those names at the end pass only when every job they need passed or was skipped.
+# the two jobs of those names at the end pass only when every job they need passed, or was skipped for a licence/text-only diff.
 jobs:
   # Licences and .txt files feed no lint, build or test: a diff of only those skips every job but
   # lint. When the diff can't be computed, everything runs.
@@ -31,9 +31,12 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          # PR: its changes since the base (three dots). Push: the before and after trees.
+          DOTS: ${{ github.event_name == 'pull_request' && '...' || '..' }}
         run: |
           code=true
-          if files=$(git diff --name-only "$BASE...$HEAD") && [ -n "$files" ] &&
+          # --no-renames: a .ts renamed to .txt lists the deleted .ts too.
+          if files=$(git diff --no-renames --name-only "$BASE$DOTS$HEAD") && [ -n "$files" ] &&
             ! grep -qvE '(^|/)LICENSE[^/]*$|\.txt$' <<< "$files"; then
             code=false
           fi
@@ -149,11 +152,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - env:
+          CODE: ${{ needs.changes.outputs.code }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "Needed jobs: $RESULTS"
+          # A job may be skipped only when `changes` found a licence/text-only diff.
+          echo "code=$CODE, needed jobs: $RESULTS"
           for result in $RESULTS; do
-            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+            case "$result" in
+              success) ;;
+              skipped) [ "$CODE" = false ] || exit 1 ;;
+              *) exit 1 ;;
+            esac
           done
 
   emulators:
@@ -162,9 +171,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - env:
+          CODE: ${{ needs.changes.outputs.code }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "Needed jobs: $RESULTS"
+          # A job may be skipped only when `changes` found a licence/text-only diff.
+          echo "code=$CODE, needed jobs: $RESULTS"
           for result in $RESULTS; do
-            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+            case "$result" in
+              success) ;;
+              skipped) [ "$CODE" = false ] || exit 1 ;;
+              *) exit 1 ;;
+            esac
           done
