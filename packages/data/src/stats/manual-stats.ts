@@ -187,7 +187,7 @@ export const manualStatTable = {
         min: 0,
         max: 60,
         description:
-          'Floor clears per minute at 1x game speed, at most 60. On auto the base rate is about 48 a minute times your game speed; manual tapping is faster. E.g. at 4.05x game speed: 195 a minute on auto (48 × 4.05 = 194.4) and 238 by hand (238 / 4.05 ≈ 58.8 at 1x). The star gain estimator multiplies this by Game Speed Multiplier.',
+          'Floor clears per minute at 1x game speed, at most 60: about 48 on auto (Floors rev 31647), more when tapping by hand. Enter the 1x rate, not what you see at your game speed; the star gain estimator multiplies it by your Game Speed Multiplier. E.g. at 4.05x, 195 a minute on auto is 48 at 1x, and 238 by hand is about 58.8.',
       },
     ],
   },
