@@ -1,5 +1,28 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+  /* One strong ease-out for every UI step: hover, press, entrance. */
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-enter: enter 240ms var(--ease-ui) both;
+  --animate-fade: fade 240ms var(--ease-ui) both;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
 @layer base {
   html {
     color-scheme: light dark;
@@ -9,11 +32,16 @@
     @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
   }
 
+  /* The ring shows at once and only tightens onto the control. */
+  :where(a, button, input, select, textarea, summary, [tabindex]) {
+    outline-offset: 4px;
+  }
+
   :focus-visible {
-    @apply rounded-sm outline-2 outline-offset-2 outline-sky-500;
+    @apply rounded-sm outline-2 outline-offset-2 outline-sky-500 motion-safe:transition-[outline-offset] motion-safe:duration-100 motion-safe:ease-ui;
   }
 }
 
 @utility text-link {
-  @apply font-medium text-sky-700 underline underline-offset-2 dark:text-sky-400;
+  @apply font-medium text-sky-700 underline decoration-sky-700/30 underline-offset-2 transition-[text-decoration-color] duration-150 hover:decoration-sky-700 dark:text-sky-400 dark:decoration-sky-400/30 dark:hover:decoration-sky-400;
 }
