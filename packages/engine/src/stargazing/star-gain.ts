@@ -101,6 +101,8 @@ export interface StarGainInputs extends StarGainStats {
  * - `all-floors-unlocked`: following, with `unlockedFloors` left out, all 5 of the star's floors
  *   are unlocked.
  * - `roll-order`: a triple spawn replaces a double, and a 10x Super Star spawn replaces a triple.
+ *   This undercounts: one star spawn can give more than 3 stars, and one Super Star spawn 13
+ *   (in-game check, 2026-11-30). How the chances combine isn't known yet.
  * - `chance-cap`: a double, triple, Super Star triple or 10x chance above 100% counts as 100%.
  * - `spawn-chance-uncapped`: a spawn chance above 100% (1/50 × Star Spawn Rate, 1/100 × Super
  *   Star Spawn Rate) isn't capped and gives more than one spawn per clear or per star spawn.

@@ -61,7 +61,7 @@ const assumptionText: Record<
   'all-floors-unlocked': () =>
     "All 5 of the star's floors are unlocked. Following loses a fifth of the offline gain for each one that isn't: set Star floors unlocked if you have fewer.",
   'roll-order': () =>
-    'A triple spawn replaces a double, and a 10x Super Star spawn replaces a triple. If they add up instead, the numbers are too low.',
+    "A triple spawn replaces a double, and a 10x Super Star spawn replaces a triple. In-game, one star spawn can give more than 3 stars, and one Super Star spawn 13, so the numbers are too low. How the chances combine isn't known yet.",
   'chance-cap': () =>
     'A double, triple or Super Star chance above 100% counts as 100%.',
   'spawn-chance-uncapped': () =>
