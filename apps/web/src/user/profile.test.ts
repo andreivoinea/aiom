@@ -12,6 +12,7 @@ import {
   manualValue,
   readProfile,
   SAVED_EXPORT_CHANGED,
+  sameSavedExport,
   savedActiveBuffs,
   setManual,
   statsOf,
@@ -429,6 +430,38 @@ describe('buffs running at export', () => {
     ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
     const next = Result.getOrThrow(reimport(doc, ['2x_ore']));
     expect(savedActiveBuffs(loadedOf(next))).toEqual(['2x Ore']);
+  });
+
+  it('tells apart two imports of the same text from one copy by their ticks', () => {
+    // Two devices import the saved text again from the same copy; their clocks tie, so both get
+    // the same `importedAt`. The other device ticked 2x Ore, or recorded no ticks at all.
+    const start = imported(46000);
+    const again = ready(
+      checkImport(exportText(46000), readProfile(start.profile)),
+    );
+    const importWith = (ids?: readonly string[]) =>
+      Result.getOrThrow(
+        editProfile(start, importExport(again.parsed, again.saved, ids), now),
+      );
+    const mine = importWith([]);
+    for (const theirs of [importWith(['2x_ore']), importWith()]) {
+      expect(loadedOf(theirs).stored.export?.importedAt).toBe(
+        loadedOf(mine).stored.export?.importedAt,
+      );
+      // This device checks an older export against its copy; then the other device's copy wins.
+      const checked = ready(
+        checkImport(exportText(45999), readProfile(mine.profile)),
+      );
+      expect(checked.confirm).toBe('older');
+      const synced = ready(
+        checkImport(exportText(45999), readProfile(theirs.profile)),
+      );
+      // The confirm button is a new one, and the old confirmation is refused.
+      expect(sameSavedExport(checked.saved, synced.saved)).toBe(false);
+      expect(
+        editProfile(theirs, importExport(checked.parsed, checked.saved), now),
+      ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
+    }
   });
 });
 
