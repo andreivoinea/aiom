@@ -4,6 +4,7 @@ import { accountOf, SyncContext } from './sync/session';
 import { syncWarning } from './sync/status';
 import { StorageWarning, Warning } from './user/StorageWarning';
 import { UserContext } from './user/store';
+import { WikiCredit } from './WikiCredit';
 
 const navLink =
   'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-[current=page]:bg-slate-200 aria-[current=page]:font-medium aria-[current=page]:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white dark:aria-[current=page]:bg-slate-800 dark:aria-[current=page]:text-white';
@@ -81,23 +82,15 @@ export function Layout(props: ParentProps) {
       <footer class="border-t border-slate-200 dark:border-slate-800">
         <div class="mx-auto w-full max-w-5xl space-y-1 px-4 py-4 text-xs text-slate-600 dark:text-slate-400">
           <p>
-            Game data by the{' '}
-            <a href="https://shminer.miraheze.org" class="text-link">
-              Idle Obelisk Miner Wiki
-            </a>{' '}
-            contributors, licensed under{' '}
-            <a
-              href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
-              class="text-link"
-            >
-              CC BY-NC-SA 4.0
-            </a>
-            ; values were extracted and restructured. Credit for strategies: the
-            Idle Obelisk Miner Discord community.
+            <WikiCredit /> Credit for strategies: the Idle Obelisk Miner Discord
+            community.
           </p>
-          <p>
+          <p class="flex gap-4">
             <a href="/privacy" class="text-link">
               Privacy
+            </a>
+            <a href="/credits" class="text-link">
+              Credits
             </a>
           </p>
         </div>

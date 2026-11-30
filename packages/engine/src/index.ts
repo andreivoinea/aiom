@@ -70,6 +70,8 @@ export * from './archaeology/archaeology';
 export * from './arcanist/arcanist';
 export * from './fishing/fishing';
 export * from './stargazing/stargazing';
+export * from './stargazing/star-gain';
+export * from './stargazing/star-gain-inputs';
 
 export * from './cards';
 

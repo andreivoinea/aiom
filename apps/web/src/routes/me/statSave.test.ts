@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fakeCloud } from '../../sync/fakeCloud';
+import { startSync } from '../../sync/sync';
 import {
   checkImport,
   importExport,
@@ -6,23 +8,35 @@ import {
   readProfile,
   setManual,
   statsOf,
+  unusedManual,
   updateProfile,
 } from '../../user/profile';
-import { emptyUserDoc, type UserDoc } from '../../user/userDoc';
+import { REPLACED_KEY, STORAGE_KEY } from '../../user/storage';
+import { createUserStore, type UserStore } from '../../user/store';
 import {
+  emptyUserDoc,
+  type UserDoc,
+  withToolEnabled,
+} from '../../user/userDoc';
+import {
+  answer,
+  clearNote,
   type Conflict,
+  createSeenStats,
+  isOnScreen,
+  type NoteConflict,
+  notesOf,
+  REASKED_PAUSE_MS,
+  rowParts,
+  rowValues,
   type SaveResult,
+  saveShown,
   saveStat,
   settleConflict,
   type StatChange,
-  trackPress,
-  watchRelease,
 } from './statSave';
 
 const id = 'player_level';
-/** Pointer ids, as in pointer events. */
-const mouse = 1;
-const touch = 2;
 
 /** A store whose doc has `value` as the player level. */
 const fakeUser = (value: number) => {
@@ -65,6 +79,11 @@ const conflictOf = (result: SaveResult): Conflict => {
   if (result.kind !== 'conflict')
     throw new Error(`no conflict: ${result.kind}`);
   return result;
+};
+const noteConflictOf = (result: SaveResult): NoteConflict => {
+  const held = conflictOf(result);
+  if (!('note' in held)) throw new Error('no note conflict');
+  return held;
 };
 
 describe('settleConflict', () => {
@@ -122,95 +141,487 @@ describe('settleConflict', () => {
   });
 });
 
-describe('trackPress', () => {
-  it('checks a press against its start, and forgets one that focus left', () => {
-    const press = trackPress();
-    // Held while another device saved 150.
-    press.start(100);
-    expect(press.end(150)).toBe(100);
-    // Dragged off, a picker dismissed, or Tab: no click or change follows.
-    press.start(150);
-    press.abandon();
-    // A later click with no press of its own (e.g. from assistive technology), after 200 came in.
-    expect(press.end(200)).toBe(200);
-  });
+const yesNo = 'auto_bomber_unlocked';
+const clear: StatChange = { kind: 'clear' };
+const done: SaveResult = { kind: 'done' };
 
-  it('keeps a pointer press when focus leaves, and forgets it when no click follows', () => {
-    const press = trackPress();
-    // Mouse down on Clear at 100, then Shift+Tab; another device saves 150; released over Clear.
-    press.start(100, mouse);
-    press.abandon('key');
-    expect(press.end(150)).toBe(100);
-    // Released away from Clear, or cancelled.
-    press.start(150, mouse);
-    press.abandon(mouse);
-    expect(press.end(200)).toBe(200);
-    // A key press focus left.
-    press.start(150, 'key');
-    press.abandon('key');
-    expect(press.end(200)).toBe(200);
-  });
-
-  it('keeps its first start until no key or pointer holds it', () => {
-    const press = trackPress();
-    // Mouse down on Clear at 100; another device saves 120; Space down, then Shift+Tab.
-    press.start(100, mouse);
-    press.start(120, 'key');
-    press.abandon('key');
-    // Another device saves 150; the mouse is released over Clear.
-    expect(press.end(150)).toBe(100);
-    // Released over Clear with no click (a touch elsewhere cancelled it), then pressed again.
-    press.start(150, mouse);
-    press.start(200, mouse);
-    expect(press.end(250)).toBe(200);
-  });
+/** A doc with these stored manual values (and quarantined texts), as a device saves it. */
+const docWith = (
+  manual: Record<string, unknown>,
+  quarantinedManual?: Record<string, string>,
+): UserDoc => ({
+  ...emptyUserDoc(),
+  profile: {
+    schemaVersion: 1,
+    manual,
+    ...(quarantinedManual === undefined ? {} : { quarantinedManual }),
+    updatedAt: '2026-11-01T10:00:00.000Z',
+  },
 });
 
-describe('watchRelease', () => {
-  // Node has no DOM: a bare EventTarget stands in for the document.
-  beforeEach(() => {
-    vi.stubGlobal('document', new EventTarget());
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-  const clear = new EventTarget();
-  /** Pointer `pointerId`'s `type` event, over `clear` when `over` is set. */
-  const pointer = (type: string, pointerId: number, over = false) =>
-    Object.assign(new Event(type), {
-      pointerId,
-      composedPath: () => (over ? [clear] : []),
+/**
+ * Stat `stat`'s row on `user`'s page, wired as the component wires it: this tab's saves are seen
+ * (`onUpdate`), and the row reports its values and whether it is on screen whenever either
+ * changes. It mounts at 0, on screen. Each step takes the time it happens at, in ms.
+ */
+const rowOn = (user: UserStore, stat = id) => {
+  const seen = createSeenStats();
+  let stopSaves = user.onUpdate(seen.saved);
+  let mounted = true;
+  let filteredOut = false;
+  let categoryOpen = true;
+  let tabVisible = true;
+  let askedAgain: number | undefined;
+  const shown = () => {
+    const view = readProfile(user.current().profile);
+    const effective = statsOf(view)?.[stat] ?? { source: 'missing' };
+    const unused = unusedManual(view).get(stat) ?? [];
+    return {
+      inUse: manualValue(effective),
+      notes: notesOf(stat, effective, unused),
+      values: rowValues(effective, unused),
+      parts: rowParts(effective, unused),
+    };
+  };
+  let reported: string | undefined;
+  /** The row renders the latest doc at `now`. */
+  const render = (now: number) => {
+    if (!mounted) return;
+    const { parts } = shown();
+    const onScreen = isOnScreen({
+      shown: !filteredOut,
+      open: categoryOpen,
+      tabVisible,
     });
+    const next = JSON.stringify([[...parts], onScreen]);
+    if (next === reported) return;
+    reported = next;
+    seen.show(stat, parts, onScreen, now);
+  };
+  render(0);
+  const isSeen = (now: number) => seen.seen(stat, shown().parts, now);
+  const step = (now: number, result: SaveResult) => {
+    render(now);
+    return result;
+  };
+  return {
+    user,
+    /** Sync brings in another device's `next` doc. */
+    synced: (now: number, next: UserDoc) => {
+      user.replace(next, 'uid', false);
+      render(now);
+    },
+    /** Clear or a pick, on the value shown. */
+    act: (now: number, change: StatChange) =>
+      step(now, saveShown(user, stat, change, shown().inUse, isSeen(now))),
+    /** The Clear of the row's note `index`, on the values shown. */
+    clearNote: (now: number, index = 0) => {
+      const { notes, values: on } = shown();
+      const note = notes[index];
+      if (note === undefined) throw new Error(`no note ${String(index)}`);
+      return step(now, clearNote(user, stat, note, on, isSeen(now)));
+    },
+    /** A draft of `value` that began while `base` was in use, saved. */
+    draft: (now: number, value: number, base: number | undefined) =>
+      step(now, saveStat(user, stat, { kind: 'set', value }, base)),
+    settle: (now: number, held: Conflict, choice: 'mine' | 'saved') =>
+      step(now, settleConflict(user, stat, held, choice)),
+    /** Use mine or Keep saved, clicked: it pauses after the prompt asks again. */
+    answer: (now: number, held: Conflict, choice: 'mine' | 'saved') => {
+      const result = answer(user, stat, held, choice, askedAgain, now);
+      if (result === undefined) return result;
+      askedAgain = result.kind === 'conflict' ? now : undefined;
+      return step(now, result);
+    },
+    /** This tab imports an export that has the stat at `value`. */
+    imported: (now: number, value: number) => {
+      // On this store, importElsewhere's import is this tab's own `update`.
+      importElsewhere(user, value);
+      render(now);
+    },
+    /** This tab saves a change to its doc that this row doesn't show. */
+    edited: (now: number, change: (doc: UserDoc) => UserDoc) => {
+      user.update(change);
+      render(now);
+    },
+    rendered: render,
+    /** The filter hides the row (`true`) or shows it again. */
+    filtered: (now: number, out: boolean) => {
+      filteredOut = out;
+      render(now);
+    },
+    /** The user closes the row's category (`false`) or opens it. */
+    category: (now: number, open: boolean) => {
+      categoryOpen = open;
+      render(now);
+    },
+    /** The browser hides the tab (`false`) or shows it again. */
+    tab: (now: number, visible: boolean) => {
+      tabVisible = visible;
+      render(now);
+    },
+    /** The user goes to another page: the row unmounts. */
+    left: (now: number) => {
+      seen.hide(stat, now);
+      stopSaves();
+      mounted = false;
+      reported = undefined;
+    },
+    /** And comes back: the row mounts again. */
+    back: (now: number) => {
+      stopSaves = user.onUpdate(seen.saved);
+      mounted = true;
+      render(now);
+    },
+  };
+};
 
-  it('stops listening when Clear goes away', () => {
-    const abandon = vi.fn();
-    const mounted = new AbortController();
-    watchRelease(clear, { ...trackPress(), abandon }, mounted.signal);
-    document.dispatchEvent(pointer('pointercancel', mouse));
-    expect(abandon).toHaveBeenCalledTimes(1);
-    // A synced import removes Clear during a press; its release comes later.
-    mounted.abort();
-    document.dispatchEvent(pointer('pointerup', mouse));
-    document.dispatchEvent(pointer('pointercancel', mouse));
-    expect(abandon).toHaveBeenCalledTimes(1);
+/** Stat `stat`'s row in a tab that already has `doc`; see `rowOn`. */
+const rowWith = (doc: UserDoc, stat = id) => {
+  const user = createUserStore(undefined);
+  user.replace(doc, 'uid', false);
+  return rowOn(user, stat);
+};
+const inUseOf = (user: UserStore, stat: string) =>
+  manualValue(statsOf(readProfile(user.current().profile))?.[stat]);
+
+const asked = (
+  saved: number | boolean,
+  mine: StatChange = clear,
+): Conflict => ({ kind: 'conflict', mine, saved });
+
+describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
+  it('Clear asks less than 2 s after sync changed the value, and acts after', () => {
+    // No input is tracked: whether or not Clear saw a press of its own, only the time counts.
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.synced(1000, docWith({ [id]: 150 }));
+    expect(row.act(1500, clear)).toEqual(asked(150));
+    expect(inUseOf(row.user, id)).toBe(150);
+    // E.g. Clear was pressed at 100 and released 2.5 s after 150 came in: 150 was on screen.
+    expect(row.act(3500, clear)).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
   });
 
-  it("keeps a pointer's hold when another pointer is cancelled or released", () => {
-    const press = trackPress();
-    watchRelease(clear, press, new AbortController().signal);
-    // Mouse down on Clear at 100. A touch scroll elsewhere is cancelled, a tap elsewhere released.
-    press.start(100, mouse);
-    document.dispatchEvent(pointer('pointercancel', touch));
-    document.dispatchEvent(pointer('pointerup', touch));
-    // Another device saves 150; the mouse is released over Clear.
-    document.dispatchEvent(pointer('pointerup', mouse, true));
-    expect(press.end(150)).toBe(100);
-    // The mouse released off Clear, or cancelled: no click follows.
-    press.start(150, mouse);
-    document.dispatchEvent(pointer('pointerup', mouse));
-    expect(press.end(200)).toBe(200);
-    press.start(150, mouse);
-    document.dispatchEvent(pointer('pointercancel', mouse));
-    expect(press.end(200)).toBe(200);
+  it('a pick asks less than 2 s after sync changed the value, and acts after', () => {
+    const yes: StatChange = { kind: 'set', value: true };
+    const row = rowWith(docWith({ [yesNo]: true }), yesNo);
+    row.synced(1000, docWith({ [yesNo]: false }));
+    expect(row.act(1500, yes)).toEqual(asked(false, yes));
+    expect(inUseOf(row.user, yesNo)).toBe(false);
+    expect(row.act(3500, yes)).toEqual(done);
+    expect(inUseOf(row.user, yesNo)).toBe(true);
+  });
+
+  it("a note's Clear asks less than 2 s after sync changed the row, and acts after", () => {
+    // A saved value the engine rejects (below 1) shows in a note.
+    const row = rowWith(docWith({ [id]: 0 }));
+    row.synced(1000, docWith({ [id]: -5 }));
+    const held = row.clearNote(1500);
+    expect(held).toMatchObject({ kind: 'conflict', note: { saved: '-5' } });
+    expect(row.user.current()).toEqual(docWith({ [id]: -5 }));
+    expect(row.clearNote(3500)).toEqual(done);
+    expect(statOf(row.user)).toEqual({ source: 'missing' });
+    expect(unusedManual(readProfile(row.user.current().profile)).size).toBe(0);
+  });
+
+  it("never asks after this tab's own saves", () => {
+    // Each own save is followed by a Clear 10-100 ms later. Sol 5: B's draft of 120 began at 100
+    // and is held back, as A's 150 came in meanwhile; B uses theirs.
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.synced(0, docWith({ [id]: 150 }));
+    const held = row.draft(5000, 120, 100);
+    expect(held).toEqual({
+      kind: 'conflict',
+      mine: { kind: 'set', value: 120 },
+      saved: 150,
+    });
+    expect(row.settle(5100, conflictOf(held), 'mine')).toEqual(done);
+    expect(row.act(5200, clear)).toEqual(done);
+    // A draft saved as Clear is pressed (focus leaves the field), then Clear's click.
+    expect(row.draft(5300, 130, undefined)).toEqual(done);
+    expect(row.act(5310, clear)).toEqual(done);
+    // An import in this tab hides a manual value; its note's Clear.
+    expect(row.draft(5400, 140, undefined)).toEqual(done);
+    row.imported(5500, 300);
+    expect(row.clearNote(5510)).toEqual(done);
+    expect(statOf(row.user)).toEqual({ source: 'export', value: 300 });
+  });
+
+  // Each finding of round 1 on #65: an input sequence that cleared or picked without asking.
+  it.each([
+    {
+      sequence:
+        'Sol 1: Enter held on the field, Tab to Clear, a repeat clicks it',
+      stat: id,
+      from: 100,
+      to: 150,
+      change: clear,
+      after: 300,
+    },
+    {
+      sequence:
+        'Sol 1: ArrowUp held before focus reaches the select, a repeat picks',
+      stat: yesNo,
+      from: true,
+      to: false,
+      change: { kind: 'set', value: true },
+      after: 300,
+    },
+    {
+      sequence:
+        'Sol 2: left press while the middle button is held, so no pointerdown',
+      stat: id,
+      from: 100,
+      to: 150,
+      change: clear,
+      after: 800,
+    },
+    {
+      sequence:
+        'Sol 3: mouse held on Clear at Yes, Shift+Tab and Tab back, released',
+      stat: yesNo,
+      from: true,
+      to: false,
+      change: clear,
+      after: 1500,
+    },
+    {
+      sequence:
+        'Sol 4: Space held on Clear, middle button down on it, Space released',
+      stat: id,
+      from: 100,
+      to: 150,
+      change: clear,
+      after: 1200,
+    },
+    {
+      sequence: 'Opus 1: a tap beside Clear, its click retargeted to Clear',
+      stat: id,
+      from: 100,
+      to: 150,
+      change: clear,
+      after: 200,
+    },
+  ] satisfies readonly {
+    sequence: string;
+    stat: string;
+    from: number | boolean;
+    to: number | boolean;
+    change: StatChange;
+    after: number;
+  }[])(
+    'asks when sync changed the value just before: $sequence',
+    ({ stat, from, to, change, after }) => {
+      const row = rowWith(docWith({ [stat]: from }), stat);
+      row.synced(1000, docWith({ [stat]: to }));
+      expect(row.act(1000 + after, change)).toEqual(asked(to, change));
+      expect(inUseOf(row.user, stat)).toBe(to);
+    },
+  );
+
+  it("settles a note's prompt against the value it shows", () => {
+    // A quarantined text next to a valid manual value; another device saves a new text.
+    const row = rowWith(docWith({ [id]: 100 }, { [id]: '[7]' }));
+    row.synced(1000, docWith({ [id]: 100 }, { [id]: '[8]' }));
+    const held = row.clearNote(1500);
+    expect(held).toMatchObject({ note: { saved: '[8]' } });
+    // It changes again while the prompt is open: each button asks again.
+    row.synced(1600, docWith({ [id]: 100 }, { [id]: '[9]' }));
+    const again = row.settle(4000, noteConflictOf(held), 'mine');
+    expect(again).toMatchObject({ note: { saved: '[9]' } });
+    expect(row.settle(4000, noteConflictOf(held), 'saved')).toEqual(again);
+    expect(row.user.current()).toEqual(docWith({ [id]: 100 }, { [id]: '[9]' }));
+    // On the prompt opened again, Keep saved keeps it, and Use mine clears that text only.
+    expect(row.settle(4100, noteConflictOf(again), 'saved')).toEqual(done);
+    expect(row.user.current()).toEqual(docWith({ [id]: 100 }, { [id]: '[9]' }));
+    expect(row.settle(4100, noteConflictOf(again), 'mine')).toEqual(done);
+    expect(statOf(row.user)).toEqual({ source: 'manual', value: 100 });
+    expect(unusedManual(readProfile(row.user.current().profile)).size).toBe(0);
+  });
+
+  it('clears nothing when the value a note named is in use by the time Use mine is pressed', () => {
+    const row = rowWith(docWith({ [id]: 0 }));
+    row.synced(1000, docWith({ [id]: -5 }));
+    const held = noteConflictOf(row.clearNote(1500));
+    // Another device saves a valid 120: the note is gone, 120 is in use.
+    row.synced(1600, docWith({ [id]: 120 }));
+    expect(row.settle(4000, held, 'mine')).toEqual(done);
+    expect(statOf(row.user)).toEqual({ source: 'manual', value: 120 });
+  });
+
+  // Round 2 on #65: a value is seen once on screen for 2 s in one stretch, or saved by this tab.
+  it('asks after the filter shows the row again, until it has shown the value for 2 s (Sol 1)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    // 100 was on screen for 5 s. The filter hides the row, and sync brings in 150 meanwhile.
+    row.filtered(5000, true);
+    row.synced(6000, docWith({ [id]: 150 }));
+    row.filtered(16_000, false);
+    expect(row.act(16_500, clear)).toEqual(asked(150));
+    expect(inUseOf(row.user, id)).toBe(150);
+    expect(row.act(18_000, clear)).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
+  });
+
+  it('asks after the user leaves the page and comes back, until the row has shown the value for 2 s (Sol 1)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    // 150 comes in 0.5 s before the user goes to another page and back.
+    row.synced(5000, docWith({ [id]: 150 }));
+    row.left(5500);
+    row.back(7000);
+    expect(row.act(7500, clear)).toEqual(asked(150));
+    // 170 comes in while the user is on another page.
+    row.left(7600);
+    row.synced(8000, docWith({ [id]: 170 }));
+    row.back(20_000);
+    expect(row.act(20_500, clear)).toEqual(asked(170));
+    expect(row.act(22_000, clear)).toEqual(done);
+  });
+
+  it('counts the 2 s only while the tab is visible, from when it is shown again (Opus 1)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    // The tab is hidden, and 150 comes in meanwhile.
+    row.tab(5000, false);
+    row.synced(6000, docWith({ [id]: 150 }));
+    row.tab(16_000, true);
+    expect(row.act(17_000, clear)).toEqual(asked(150));
+    // 1.5 s on screen, then hidden: shown again, the 2 s start over.
+    row.tab(17_500, false);
+    row.tab(20_000, true);
+    expect(row.act(20_600, clear)).toEqual(asked(150));
+    expect(row.act(22_000, clear)).toEqual(done);
+  });
+
+  // Round 3 on #65.
+  it('asks after the user opens the category, until the row has shown the value for 2 s (Opus 1)', () => {
+    // Every category starts closed. 150 comes in long before the user opens this one.
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.category(0, false);
+    row.synced(1000, docWith({ [id]: 150 }));
+    row.category(5000, true);
+    expect(row.act(5500, clear)).toEqual(asked(150));
+    expect(inUseOf(row.user, id)).toBe(150);
+    expect(row.act(7000, clear)).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
+  });
+
+  it("asks before a note's Clear on a synced value that this tab's import hides (Opus 2)", () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.synced(5000, docWith({ [id]: 150 }));
+    row.imported(5200, 300);
+    expect(row.clearNote(5300)).toMatchObject({
+      kind: 'conflict',
+      note: { saved: '150' },
+    });
+    expect(statOf(row.user)).toEqual({
+      source: 'export',
+      value: 300,
+      shadowed: 150,
+    });
+    expect(row.clearNote(7000)).toEqual(done);
+    expect(statOf(row.user)).toEqual({ source: 'export', value: 300 });
+  });
+
+  it("asks when sync pulls another device's value during this tab's own save (Sol 2, Opus 2)", () => {
+    // B's 100 is not synced, so pulling A's newer 150 first backs it up: storage is full for that.
+    const full = { on: false };
+    const map = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (full.on && key === REPLACED_KEY)
+          throw new DOMException('full', 'QuotaExceededError');
+        map.set(key, value);
+      },
+    };
+    const dated = (doc: UserDoc, updatedAt: string) => ({ ...doc, updatedAt });
+    const mine = dated(docWith({ [id]: 100 }), '2026-11-02T10:00:00.000Z');
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ owner: 'uid-1', synced: false, doc: mine }),
+    );
+    const user = createUserStore(
+      storage,
+      () => new Date('2026-11-05T10:00:00.000Z'),
+    );
+    const cloud = fakeCloud(
+      dated(docWith({ [id]: 150 }), '2026-11-03T10:00:00.000Z'),
+    );
+    full.on = true;
+    startSync(cloud.adapter, 'uid-1', user, {
+      onStatus: () => undefined,
+      debounceMs: 500,
+    });
+    cloud.serverSends();
+    // Signed in first, then the user page opens: sync hears this tab's saves first.
+    const row = rowOn(user);
+    expect(inUseOf(user, id)).toBe(100);
+    // Storage frees up, and B enables a tool: inside that save, sync pulls A's 150.
+    full.on = false;
+    row.edited(10_000, (doc) => withToolEnabled(doc, 'sample', true));
+    expect(inUseOf(user, id)).toBe(150);
+    expect(row.act(10_100, clear)).toEqual(asked(150));
+    expect(inUseOf(user, id)).toBe(150);
+  });
+
+  it('asks when sync brought in a value just before a save of this tab elsewhere, both unrendered (Sol 2)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.user.replace(docWith({ [id]: 150 }), 'uid', false);
+    updateProfile(row.user, setManual(yesNo, true));
+    row.rendered(5000);
+    expect(row.act(5100, clear)).toEqual(asked(150));
+  });
+
+  it('an own save marks seen at once the values it saved, and only those (Sol 3)', () => {
+    const row = rowWith(docWith({ [id]: 100 }, { [id]: '[7]' }));
+    // A's 150 comes in; B's draft of 120 began at 100 and asks. Use mine saves it: Clear acts.
+    row.synced(5000, docWith({ [id]: 150 }, { [id]: '[7]' }));
+    const held = row.draft(5200, 120, 100);
+    expect(held).toEqual(asked(150, { kind: 'set', value: 120 }));
+    expect(row.settle(5300, conflictOf(held), 'mine')).toEqual(done);
+    expect(row.act(5400, clear)).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
+    // A new unused text comes in, then B imports an export that has the stat: that changes the
+    // row, but the text is still unseen.
+    row.synced(6000, docWith({}, { [id]: '[8]' }));
+    row.imported(6200, 300);
+    expect(row.clearNote(6300)).toMatchObject({
+      kind: 'conflict',
+      note: { saved: '[8]' },
+    });
+    expect(row.user.current().profile).toMatchObject({
+      quarantinedManual: { [id]: '[8]' },
+    });
+  });
+
+  it('a prompt that asked again ignores Use mine and Keep saved for 500 ms (Opus 3)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    row.synced(1000, docWith({ [id]: 150 }));
+    const held = row.act(1500, clear);
+    row.synced(1600, docWith({ [id]: 170 }));
+    // A double-click on Use mine: the first click asks again with 170, the second does nothing.
+    const again = row.answer(4000, conflictOf(held), 'mine');
+    expect(again).toEqual(asked(170));
+    const reasked = conflictOf(again ?? done);
+    expect(row.answer(4100, reasked, 'mine')).toBeUndefined();
+    expect(
+      row.answer(4000 + REASKED_PAUSE_MS - 1, reasked, 'saved'),
+    ).toBeUndefined();
+    expect(inUseOf(row.user, id)).toBe(170);
+    expect(row.answer(4000 + REASKED_PAUSE_MS, reasked, 'mine')).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
+
+    // The same for a note's prompt.
+    const noted = rowWith(docWith({ [id]: 100 }, { [id]: '[7]' }));
+    noted.synced(1000, docWith({ [id]: 100 }, { [id]: '[8]' }));
+    const note = noted.clearNote(1500);
+    noted.synced(1600, docWith({ [id]: 100 }, { [id]: '[9]' }));
+    const noteAgain = noted.answer(4000, conflictOf(note), 'mine');
+    expect(noteAgain).toMatchObject({ note: { saved: '[9]' } });
+    expect(
+      noted.answer(4100, conflictOf(noteAgain ?? done), 'mine'),
+    ).toBeUndefined();
+    expect(noted.user.current()).toEqual(
+      docWith({ [id]: 100 }, { [id]: '[9]' }),
+    );
   });
 });

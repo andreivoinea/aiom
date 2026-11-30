@@ -1,4 +1,8 @@
-import type { StatValue } from '@aiom/engine';
+import {
+  type EffectiveStat,
+  statDefinitions,
+  type StatValue,
+} from '@aiom/engine';
 import { Result } from 'effect';
 import {
   clearManual,
@@ -9,10 +13,13 @@ import {
   savedManual,
   setManual,
   statsOf,
+  type UnusedManual,
+  unusedManual,
   updateProfile,
 } from '../../user/profile';
 import type { UserStore } from '../../user/store';
-import type { StatInput } from './statInput';
+import type { UserDoc } from '../../user/userDoc';
+import { formatStat, type StatInput } from './statInput';
 
 /** A change the user asked for: set or clear the manual value. */
 export type StatChange = Exclude<StatInput, { kind: 'error' }>;
@@ -22,11 +29,24 @@ export type StatChange = Exclude<StatInput, { kind: 'error' }>;
  * `saved` is that value when the prompt opened, also when the export hides it: the prompt shows
  * it, and its buttons act on it.
  */
-export interface Conflict {
+export interface StatConflict {
   readonly kind: 'conflict';
   readonly mine: StatChange;
   readonly saved: StatValue | undefined;
 }
+
+/**
+ * A note's Clear, held back: `note` is the unused value the prompt shows, and `values` the row's
+ * values then (`rowValues`). Its buttons act only while those are unchanged.
+ */
+export interface NoteConflict {
+  readonly kind: 'conflict';
+  readonly mine: { readonly kind: 'clear' };
+  readonly note: UnusedManual;
+  readonly values: string;
+}
+
+export type Conflict = StatConflict | NoteConflict;
 
 /** How a save went: done, refused with the reason, or held back for the user to choose. */
 export type SaveResult =
@@ -66,6 +86,59 @@ export const saveStat = (
     : { kind: 'refused', message: refused };
 };
 
+/** Saved manual values of stat `id` that are not used, and why: the notes its row shows. */
+export const notesOf = (
+  id: string,
+  stat: EffectiveStat,
+  unused: readonly UnusedManual[],
+): readonly UnusedManual[] =>
+  stat.source === 'export' && stat.shadowed !== undefined
+    ? [
+        {
+          saved: formatStat(stat.shadowed),
+          reason: 'the export has this stat',
+          field: 'manual',
+          key: id,
+        },
+        ...unused,
+      ]
+    : unused;
+
+/** What Clear, a pick or a note's Clear on a row acts on, as one text: equal while none changed. */
+export const rowValues = (
+  stat: EffectiveStat,
+  unused: readonly UnusedManual[],
+): string => JSON.stringify([stat, unused]);
+
+const missing: EffectiveStat = { source: 'missing' };
+
+/**
+ * Clears the value `held.note` names (`write`), or only checks it. When the row's values changed
+ * since the prompt opened, nothing changes and it asks again with the newer ones; when that note
+ * is gone, there is nothing to clear.
+ */
+const settleNote = (
+  user: User,
+  id: string,
+  held: NoteConflict,
+  write: boolean,
+): SaveResult => {
+  const view = readProfile(user.current().profile);
+  const stat = statsOf(view)?.[id] ?? missing;
+  const unused = unusedManual(view).get(id) ?? [];
+  const note = notesOf(id, stat, unused).find(
+    ({ field, key }) => field === held.note.field && key === held.note.key,
+  );
+  if (note === undefined) return { kind: 'done' };
+  const values = rowValues(stat, unused);
+  if (values !== held.values) return { ...held, note, values };
+  if (!write) return { kind: 'done' };
+  const refused = updateProfile(user, clearManual(note.key, note.field));
+  return refused === undefined
+    ? { kind: 'done' }
+    : { kind: 'refused', message: refused };
+};
+
 /**
  * Settles `conflict`: Use mine (`mine`) or Keep saved (`saved`). Both act on the value the prompt
  * shows: when another device saved a newer one since, nothing changes and it asks again. Keep
@@ -77,6 +150,8 @@ export const settleConflict = (
   conflict: Conflict,
   choice: 'mine' | 'saved',
 ): SaveResult => {
+  if ('note' in conflict)
+    return settleNote(user, id, conflict, choice === 'mine');
   if (choice === 'mine')
     return saveStat(user, id, conflict.mine, conflict.saved);
   // Keep saved writes nothing: Use mine's edit is only checked.
@@ -90,74 +165,190 @@ export const settleConflict = (
     : { kind: 'done' };
 };
 
-/** What holds a press: a key, or the pointer (mouse, touch, pen) with this `pointerId`. */
-export type PressBy = 'key' | number;
+/** A row's value counts as seen once it has been on screen this long (D46). */
+export const SEEN_AFTER_MS = 2000;
 
 /**
- * A press of a button or a pick in a select, checked against the value in use when it started.
- * A key and pointers can hold it at once: it keeps its first start until none of them holds it.
+ * A mounted row is on screen (D46) while it is not filtered out (`shown`), its category is `open`,
+ * and the tab is visible. Every category starts closed.
  */
-export interface Press {
-  /** `by` holds the press (pointerdown, or its first keydown); a new press starts from `inUse`. */
-  readonly start: (inUse: StatValue | undefined, by?: PressBy) => void;
-  /**
-   * It ended with no click or change (dragged off, a picker dismissed, Tab): forgets it. With
-   * `by`, only the hold of `by`: a pointer held down while focus leaves can still click.
-   */
-  readonly abandon: (by?: PressBy) => void;
-  /** A draft saved while it is held is the user's own value: the press now starts from it. */
-  readonly saved: (value: StatValue | undefined) => void;
-  /** Ends the press: the value it started from, or `inUse` without one. */
-  readonly end: (inUse: StatValue | undefined) => StatValue | undefined;
+export const isOnScreen = (row: {
+  readonly shown: boolean;
+  readonly open: boolean;
+  readonly tabVisible: boolean;
+}): boolean => row.shown && row.open && row.tabVisible;
+
+/**
+ * A row's values (`rowValues`) in parts, by key: the effective stat, the valid manual value in use
+ * or hidden by the export, and each unused value by where it is saved. Each part is seen or not on
+ * its own, so an import that hides a manual value leaves that value as seen as it was.
+ */
+export type RowParts = ReadonlyMap<string, string>;
+
+export const rowParts = (
+  stat: EffectiveStat,
+  unused: readonly UnusedManual[],
+): RowParts =>
+  new Map([
+    ['stat', JSON.stringify(stat)],
+    ['manual', JSON.stringify(savedManual(stat) ?? null)],
+    ...unused.map(
+      (note) => [`${note.field}.${note.key}`, JSON.stringify(note)] as const,
+    ),
+  ]);
+
+/** Each stat's `rowParts` in `doc`, as its row shows them. */
+const partsIn = (doc: UserDoc) => {
+  const view = readProfile(doc.profile);
+  const stats = statsOf(view);
+  const unused = unusedManual(view);
+  return (id: string) => rowParts(stats?.[id] ?? missing, unused.get(id) ?? []);
+};
+
+interface Part {
+  readonly value: string;
+  /** Seen in an earlier stretch on screen, or saved by this tab. */
+  readonly seen: boolean;
+  /** When its current stretch on screen began; `undefined` while off screen. */
+  readonly since: number | undefined;
 }
 
-export const trackPress = (): Press => {
-  const holders = new Set<PressBy>();
-  let started: StatValue | undefined;
+const seenAt = (part: Part, now: number) =>
+  part.seen || (part.since !== undefined && now - part.since >= SEEN_AFTER_MS);
+
+/**
+ * Which values of each stat's row are seen (D46): on screen for `SEEN_AFTER_MS` in one stretch,
+ * or saved by this tab. On screen: mounted, and `isOnScreen`. It lives outside the rows, so it
+ * outlasts a remount; a reload starts with nothing seen.
+ * No input is tracked, so no sequence of input events can skip the prompt. `now` is any
+ * monotonic clock in ms.
+ */
+export interface SeenStats {
+  /** Stat `id`'s row shows `parts` at `now`, on screen or not. A part that changed starts unseen. */
+  readonly show: (
+    id: string,
+    parts: RowParts,
+    onScreen: boolean,
+    now: number,
+  ) => void;
+  /** Stat `id`'s row left the page at `now`. */
+  readonly hide: (id: string, now: number) => void;
+  /** This tab saved `saved` over `previous` (`UserStore.onUpdate`): each part it changed is seen. */
+  readonly saved: (saved: UserDoc, previous: UserDoc) => void;
+  /** True when every one of `parts` of stat `id`'s row is seen at `now`. */
+  readonly seen: (id: string, parts: RowParts, now: number) => boolean;
+}
+
+export const createSeenStats = (): SeenStats => {
+  const rows = new Map<string, ReadonlyMap<string, Part>>();
+  const show: SeenStats['show'] = (id, parts, onScreen, now) => {
+    const before = rows.get(id);
+    const next = new Map<string, Part>();
+    for (const [key, value] of parts) {
+      const part = before?.get(key);
+      if (part?.value !== value)
+        next.set(key, {
+          value,
+          seen: false,
+          since: onScreen ? now : undefined,
+        });
+      else if (onScreen) next.set(key, { ...part, since: part.since ?? now });
+      else next.set(key, { value, seen: seenAt(part, now), since: undefined });
+    }
+    rows.set(id, next);
+  };
   return {
-    start: (inUse, by = 'key') => {
-      // Holding it again, `by` let go unseen: alone, it starts a new press.
-      holders.delete(by);
-      if (holders.size === 0) started = inUse;
-      holders.add(by);
+    show,
+    hide: (id, now) => {
+      const row = rows.get(id);
+      if (row === undefined) return;
+      show(
+        id,
+        new Map([...row].map(([key, { value }]) => [key, value])),
+        false,
+        now,
+      );
     },
-    abandon: (by) => {
-      if (by === undefined) holders.clear();
-      else holders.delete(by);
+    saved: (saved, previous) => {
+      const before = partsIn(previous);
+      const after = partsIn(saved);
+      for (const { id } of statDefinitions) {
+        const was = before(id);
+        const changed = [...after(id)].filter(
+          ([key, value]) => was.get(key) !== value,
+        );
+        if (changed.length === 0) continue;
+        const row = new Map(rows.get(id));
+        for (const [key, value] of changed)
+          row.set(key, { value, seen: true, since: undefined });
+        rows.set(id, row);
+      }
     },
-    saved: (value) => {
-      if (holders.size > 0) started = value;
-    },
-    end: (inUse) => {
-      const value = holders.size === 0 ? inUse : started;
-      holders.clear();
-      return value;
+    seen: (id, parts, now) => {
+      const row = rows.get(id);
+      return [...parts].every(([key, value]) => {
+        const part = row?.get(key);
+        return part?.value === value && seenAt(part, now);
+      });
     },
   };
 };
 
 /**
- * Until `signal` aborts (`element` goes away), forgets a pointer's hold on `press` when no click on
- * `element` follows: that pointer is released off it, or cancelled. Other pointers leave it alone.
+ * Clear or a pick, on the manual value the row shows (`shown`): saved unless the latest doc no
+ * longer has it (`saveStat`). While the row's values are not `seen`, it asks first and saves
+ * nothing: the user may have aimed at the value before.
  */
-export const watchRelease = (
-  element: EventTarget,
-  press: Press,
-  signal: AbortSignal,
-) => {
-  document.addEventListener(
-    'pointerup',
-    (event) => {
-      if (!event.composedPath().includes(element))
-        press.abandon(event.pointerId);
-    },
-    { signal },
-  );
-  document.addEventListener(
-    'pointercancel',
-    (event) => {
-      press.abandon(event.pointerId);
-    },
-    { signal },
-  );
+export const saveShown = (
+  user: User,
+  id: string,
+  change: StatChange,
+  shown: StatValue | undefined,
+  seen: boolean,
+): SaveResult =>
+  seen
+    ? saveStat(user, id, change, shown)
+    : { kind: 'conflict', mine: change, saved: savedValue(user, id) };
+
+/**
+ * A note's Clear, on the note and the row values (`rowValues`) shown: cleared unless the latest
+ * doc no longer has those. Like `saveShown`, it asks first while the row's values are not `seen`.
+ */
+export const clearNote = (
+  user: User,
+  id: string,
+  note: UnusedManual,
+  values: string,
+  seen: boolean,
+): SaveResult => {
+  const held: NoteConflict = {
+    kind: 'conflict',
+    mine: { kind: 'clear' },
+    note,
+    values,
+  };
+  return seen ? settleNote(user, id, held, true) : held;
 };
+
+/**
+ * After a prompt asks again, Use mine and Keep saved do nothing this long, so the second click of
+ * a double-click can't answer the prompt the first one changed (D46).
+ */
+export const REASKED_PAUSE_MS = 500;
+
+/**
+ * Use mine or Keep saved at `now` (`settleConflict`), on a prompt that last asked again at
+ * `askedAgain` (`undefined`: it has not). Less than `REASKED_PAUSE_MS` after that it does nothing
+ * and returns `undefined`.
+ */
+export const answer = (
+  user: User,
+  id: string,
+  held: Conflict,
+  choice: 'mine' | 'saved',
+  askedAgain: number | undefined,
+  now: number,
+): SaveResult | undefined =>
+  askedAgain !== undefined && now - askedAgain < REASKED_PAUSE_MS
+    ? undefined
+    : settleConflict(user, id, held, choice);

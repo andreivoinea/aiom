@@ -1,5 +1,6 @@
 import { createRouter, defineRoute } from '@solidjs/router';
 import { Catalog } from './routes/Catalog';
+import { Credits } from './routes/Credits';
 import { Home } from './routes/Home';
 import { UserPage } from './routes/me/UserPage';
 import { NotFound } from './routes/NotFound';
@@ -13,6 +14,7 @@ export const Router = createRouter({
     defineRoute({ path: '/tools/:id', component: ToolPage }),
     { path: '/me', component: UserPage },
     { path: '/privacy', component: Privacy },
+    { path: '/credits', component: Credits },
     { path: '*404', component: NotFound },
   ],
 });

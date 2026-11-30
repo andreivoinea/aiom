@@ -1,0 +1,155 @@
+import { Effect } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { parseExport } from '../profile/export';
+import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
+import {
+  applyImport,
+  emptyProfile,
+  loadProfile,
+  type Profile,
+  setManualStat,
+} from '../profile/profile';
+import { readStarGainInputs } from './star-gain-inputs';
+
+const now = new Date('2026-11-29T12:00:00.000Z');
+const imported = (stats: object): Profile =>
+  applyImport(
+    emptyProfile(now),
+    Effect.runSync(parseExport(JSON.stringify({ ...ownerExport, stats }))),
+    now,
+  );
+const withManual = (
+  profile: Profile,
+  values: Record<string, number | boolean>,
+): Profile =>
+  Object.entries(values).reduce(
+    (p, [id, value]) => Effect.runSync(setManualStat(p, id, value, now)),
+    profile,
+  );
+const read = (profile: Profile) => readStarGainInputs(loadProfile(profile));
+
+const { skill_tree_nodes_array: skillTree, ...withoutSkillTree } =
+  ownerExport.stats;
+
+describe('readStarGainInputs', () => {
+  it("asks for the floor clear rate the owner's export doesn't have", () => {
+    expect(read(imported(ownerExport.stats))).toEqual({
+      missing: ['floors_cleared_per_minute'],
+    });
+  });
+
+  it("reads each input from its stat in the owner's export", () => {
+    // Values as the owner's v2.2.52 export has them; Ctrl+F (skill node 38) is 1.
+    expect(skillTree[38]).toBe(1);
+    const profile = withManual(imported(ownerExport.stats), {
+      floors_cleared_per_minute: 48,
+    });
+    expect(read(profile)).toEqual({
+      inputs: {
+        floorsPerMinute: 48,
+        gameSpeed: 4.025447711999999,
+        starSpawnRate: 12.138809760000001,
+        doubleSpawnChance: 100,
+        tripleSpawnChance: 46,
+        superStarSpawnRate: 2.805863192,
+        superTripleChance: 20,
+        superTenChance: 8.4,
+        autoCatchChance: 100,
+      },
+      followUnlocked: true,
+      followFrom: 'skill_tree_nodes_array',
+    });
+  });
+
+  it('reads the Ctrl+F unlock only from the skill tree, whatever the manual stat says', () => {
+    const noCtrlF = skillTree.map((level, i) => (i === 38 ? 0 : level));
+    const profile = withManual(
+      imported({ ...ownerExport.stats, skill_tree_nodes_array: noCtrlF }),
+      { floors_cleared_per_minute: 48, follow_stars_unlocked: true },
+    );
+    expect(read(profile)).toMatchObject({
+      followUnlocked: false,
+      followFrom: 'skill_tree_nodes_array',
+    });
+  });
+
+  it('falls back to Follow Stars Unlocked without a skill tree', () => {
+    const profile = imported(withoutSkillTree);
+    expect(
+      read(withManual(profile, { floors_cleared_per_minute: 48 })),
+    ).toEqual({ missing: ['follow_stars_unlocked'] });
+    const manual = read(
+      withManual(profile, {
+        floors_cleared_per_minute: 48,
+        follow_stars_unlocked: false,
+      }),
+    );
+    expect(manual).toMatchObject({
+      followUnlocked: false,
+      followFrom: 'follow_stars_unlocked',
+    });
+  });
+
+  it('lists every missing stat of an empty profile', () => {
+    expect(read(emptyProfile(now))).toEqual({
+      missing: [
+        'floors_cleared_per_minute',
+        'game_speed_multi',
+        'star_spawn_rate',
+        'star_double_spawn_chance',
+        'star_triple_spawn_chance',
+        'super_star_spawn_multi',
+        'super_star_triple_chance',
+        'super_star_10x_chance',
+        'star_auto_catch_chance',
+        'follow_stars_unlocked',
+      ],
+    });
+  });
+
+  it('says which rates to check when the gain is too large to count', () => {
+    const profile = withManual(
+      imported({ ...ownerExport.stats, game_speed_multi: 1e308 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toEqual({
+      tooLarge: [
+        'game_speed_multi',
+        'star_spawn_rate',
+        'super_star_spawn_multi',
+      ],
+    });
+  });
+
+  it('says which rates to check when only the offline gain is too large to count', () => {
+    // The owner's rates at 1e304x game speed spawn 1.72e307 stars an hour, too many to count
+    // offline.
+    const profile = withManual(
+      imported({ ...ownerExport.stats, game_speed_multi: 1e304 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toEqual({
+      tooLarge: [
+        'game_speed_multi',
+        'star_spawn_rate',
+        'super_star_spawn_multi',
+      ],
+    });
+  });
+
+  it('reads a stat at 0 as 0, not as missing', () => {
+    const profile = withManual(
+      imported({ ...ownerExport.stats, star_triple_spawn_chance: 0 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toMatchObject({ inputs: { tripleSpawnChance: 0 } });
+  });
+
+  it('treats a negative export value as missing', () => {
+    const profile = withManual(
+      imported({ ...ownerExport.stats, star_spawn_rate: -1 }),
+      { floors_cleared_per_minute: 48 },
+    );
+    expect(read(profile)).toEqual({ missing: ['star_spawn_rate'] });
+  });
+});

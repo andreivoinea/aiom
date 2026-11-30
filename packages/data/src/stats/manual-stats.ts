@@ -7,12 +7,13 @@ import type { StatTable } from './definitions';
  * Sources (shminer.miraheze.org, fetched 2026-11-28): "User:Painezor/Stats" rev 32012 (Stats-menu
  * rows with no export key, checked against "Guides/Working With ExportStats/example.json"
  * rev 26131), "Prestige" rev 29989 (artifacts), "Template:GetArtifactCap" rev 8823 and
- * "Template:GetTier4ArtifactCap" rev 8826 (artifact caps), "Archaeology" rev 32882 (ascension 0-2).
+ * "Template:GetTier4ArtifactCap" rev 8826 (artifact caps), "Archaeology" rev 32882 (ascension 0-2),
+ * "Floors" rev 31647 (floor clears: the game checks once per second, so at most 60 per minute).
  * Ids below are ours, except the Arcanist ids marked "wiki json_name": those copy the export key
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
  *
  * Permalinks (https://shminer.miraheze.org/w/index.php?oldid=<rev>): 32012, 26131, 29989, 8823,
- * 8826, 32882.
+ * 8826, 32882, 31647.
  *
  * Not covered yet (need entity lists from @aiom/data first): per-card levels, archaeology
  * skills/upgrades, arcanist upgrades/altars/spells.
@@ -158,5 +159,16 @@ export const manualStatTable = {
     rune_craft_multi: ['Rune Craft Multiplier', num],
     // wiki json_name
     spell_duration_multi: ['Spell Duration Multiplier', num],
+  },
+  Misc: {
+    floors_cleared_per_minute: [
+      'Floors Cleared per Minute',
+      {
+        min: 0,
+        max: 60,
+        description:
+          'Floor clears per minute at 1x game speed. The wiki gives at most 60, or 48 with bombs or drones, without saying at which game speed. The star gain estimator assumes clears scale with Game Speed Multiplier and multiplies this by it.',
+      },
+    ],
   },
 } as const satisfies StatTable;

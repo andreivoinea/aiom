@@ -90,16 +90,16 @@ const goTo = async (page: Page, name: 'All tools' | 'User page') => {
 };
 
 /** The nav lists the tool exactly when this device has it enabled. */
-const sampleInNav = (page: Page) =>
+const toolInNav = (page: Page) =>
   page
     .getByRole('navigation', { name: 'Tools' })
-    .getByRole('link', { name: 'Sample tool' });
+    .getByRole('link', { name: 'Star gain estimator' });
 
-/** On the tools page: enables or disables the Sample tool. */
-const toggleSample = async (page: Page, action: 'Enable' | 'Disable') => {
+/** On the tools page: enables or disables the Star gain estimator. */
+const toggleTool = async (page: Page, action: 'Enable' | 'Disable') => {
   await page
     .getByRole('main')
-    .getByRole('button', { name: `${action} Sample tool` })
+    .getByRole('button', { name: `${action} Star gain estimator` })
     .click();
 };
 
@@ -134,19 +134,21 @@ test('first sign-in seeds the account, and an edit reaches the other device', as
 }) => {
   const a = await device();
   await a.goto('/tools');
-  await toggleSample(a, 'Enable');
+  await toggleTool(a, 'Enable');
   await signIn(a, ALICE);
-  expect((await serverDoc(request, ALICE))?.enabledTools).toEqual(['sample']);
+  expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([
+    'star-gain',
+  ]);
 
   const b = await device();
   await b.goto('/');
-  await expect(sampleInNav(b)).toHaveCount(0);
+  await expect(toolInNav(b)).toHaveCount(0);
   await signIn(b, ALICE);
-  await expect(sampleInNav(b)).toBeVisible();
+  await expect(toolInNav(b)).toBeVisible();
 
   await goTo(a, 'All tools');
-  await toggleSample(a, 'Disable');
-  await expect(sampleInNav(b)).toHaveCount(0);
+  await toggleTool(a, 'Disable');
+  await expect(toolInNav(b)).toHaveCount(0);
   expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([]);
 });
 
@@ -166,15 +168,15 @@ test('a stale offline write is refused by the rules, and that device takes the n
   // B edits offline: the write waits in the SDK.
   await b.context().setOffline(true);
   await goTo(b, 'All tools');
-  await toggleSample(b, 'Enable');
+  await toggleTool(b, 'Enable');
   await goTo(b, 'User page');
   await expect(syncStatus(b)).toHaveText('Saving…');
 
   // Later, A enables the tool and disables it again: a newer doc without it. A then closes, so
   // only the rules stand between B's older write and A's doc.
   await goTo(a, 'All tools');
-  await toggleSample(a, 'Enable');
-  await toggleSample(a, 'Disable');
+  await toggleTool(a, 'Enable');
+  await toggleTool(a, 'Disable');
   // One snapshot must show both: the Enable alone can reach the server first.
   let newer: Awaited<ReturnType<typeof serverDoc>>;
   await expect
@@ -188,9 +190,9 @@ test('a stale offline write is refused by the rules, and that device takes the n
     .toBe(true);
   await a.context().close();
 
-  await expect(sampleInNav(b)).toBeVisible();
+  await expect(toolInNav(b)).toBeVisible();
   await b.context().setOffline(false);
-  await expect(sampleInNav(b)).toHaveCount(0);
+  await expect(toolInNav(b)).toHaveCount(0);
   await expect(syncStatus(b)).toHaveText(SYNCED);
   expect(await serverDoc(request, ALICE)).toEqual(newer);
   // B's refused edit is kept aside, not lost.
@@ -198,7 +200,7 @@ test('a stale offline write is refused by the rules, and that device takes the n
     localStorage.getItem('aiom.user.replaced'),
   );
   expect(JSON.parse(backups ?? '[]')).toMatchObject([
-    { reason: 'newer-remote', doc: { enabledTools: ['sample'] } },
+    { reason: 'newer-remote', doc: { enabledTools: ['star-gain'] } },
   ]);
 });
 
@@ -208,14 +210,16 @@ test('signing in to a second, empty account does not bring the first account dat
 }) => {
   const a = await device();
   await a.goto('/tools');
-  await toggleSample(a, 'Enable');
+  await toggleTool(a, 'Enable');
   await signIn(a, ALICE);
 
   await a.getByRole('button', { name: 'Sign out' }).click();
   await signIn(a, BOB);
-  await expect(sampleInNav(a)).toHaveCount(0);
+  await expect(toolInNav(a)).toHaveCount(0);
   expect((await serverDoc(request, BOB))?.enabledTools ?? []).toEqual([]);
-  expect((await serverDoc(request, ALICE))?.enabledTools).toEqual(['sample']);
+  expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([
+    'star-gain',
+  ]);
 });
 
 /** A synthetic export; `time` in days since 1899-12-30 (46000 = 2025-12-09). */
@@ -264,6 +268,13 @@ test('a key held on Apply import does not replace a newer export another device 
   await replace.click();
   await expect(importer(a)).toContainText('Current export: v2.2.21');
 });
+
+/**
+ * Clear and the select ask first until a value has been on screen this long, and a page load
+ * starts with none seen. After a prompt asks again, it takes no answer for `REASKED_PAUSE_MS` (D46).
+ */
+const SEEN_AFTER_MS = 2000;
+const REASKED_PAUSE_MS = 500;
 
 /** The manual-stats row whose label is exactly `label`, after filtering for it. */
 const statRow = async (page: Page, label: string) => {
@@ -354,6 +365,8 @@ test('a yes/no pick begun before another device saved the stat asks before repla
   const label = 'Auto-Bomber Unlocked';
   const rowA = await statRow(a, label);
   const selectA = rowA.getByLabel(label, { exact: true });
+  // A's row is on screen since A signed in: let its value count as seen.
+  await a.waitForTimeout(SEEN_AFTER_MS);
   await selectA.selectOption('Yes');
   const rowB = await statRow(b, label);
   await expect(rowB).toContainText('Yes (manual)');
@@ -431,7 +444,7 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
   await expect(conflict).toContainText('Saved: 150. Yours: 120.');
 
   // A saves a newer value; B holds Enter on a button. Its first keydown asks again with that
-  // value, and the repeated keydown does not answer the new prompt.
+  // value, and the repeated keydown does not answer the new prompt, even once the pause is over.
   for (const [button, value] of [
     ['Use mine for Player Level', '200'],
     ['Keep saved Player Level', '250'],
@@ -440,13 +453,15 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
     await expect(rowB).toContainText(`${value} (manual)`);
     await conflict.getByRole('button', { name: button }).focus();
     await b.keyboard.down('Enter');
+    await b.waitForTimeout(REASKED_PAUSE_MS);
     await b.keyboard.down('Enter');
     await b.keyboard.up('Enter');
     await expect(conflict).toContainText(`Saved: ${value}. Yours: 120.`);
     await expect(rowB).toContainText(`${value} (manual)`);
   }
 
-  // A new press answers it.
+  // A new press answers it, once the pause after asking again is over.
+  await b.waitForTimeout(REASKED_PAUSE_MS);
   await conflict
     .getByRole('button', { name: 'Use mine for Player Level' })
     .press('Enter');

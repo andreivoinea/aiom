@@ -6,6 +6,7 @@ import {
   type StatValue,
 } from '@aiom/engine';
 import {
+  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -15,14 +16,12 @@ import {
   useContext,
 } from 'solid-js';
 import {
-  clearManual,
   MANUAL_CHANGED,
   manualValue,
   readProfile,
   statsOf,
   type UnusedManual,
   unusedManual,
-  updateProfile,
 } from '../../user/profile';
 import { UserContext } from '../../user/store';
 import {
@@ -33,15 +32,18 @@ import {
   rangeHint,
 } from './statInput';
 import {
+  answer,
+  clearNote,
   type Conflict,
-  type Press,
-  type PressBy,
+  createSeenStats,
+  isOnScreen,
+  notesOf,
+  rowParts,
+  rowValues,
   type SaveResult,
+  saveShown,
   saveStat,
-  settleConflict,
   type StatChange,
-  trackPress,
-  watchRelease,
 } from './statSave';
 import { Section } from './Section';
 
@@ -62,11 +64,16 @@ const valueText = (value: StatValue | undefined) =>
   value === undefined ? 'not set' : formatStat(value);
 const changeText = (change: StatChange) =>
   valueText(change.kind === 'set' ? change.value : undefined);
+const savedText = (held: Conflict) =>
+  'note' in held ? held.note.saved : valueText(held.saved);
 
 /** A held Enter clicks again on each repeat: a prompt that asks again needs a new press. */
 const ignoreRepeat = (event: KeyboardEvent) => {
   if (event.key === 'Enter' && event.repeat) event.preventDefault();
 };
+
+/** Which values each row has shown long enough (D46): kept across route changes and remounts. */
+const seen = createSeenStats();
 
 const byCategory = statCategories
   .map((category) => ({
@@ -82,6 +89,8 @@ function StatRow(props: {
   /** Saved manual values of this stat the engine rejects. */
   readonly unused: readonly UnusedManual[];
   readonly hidden: boolean;
+  /** `isOnScreen`: the time its values are seen runs (D46). */
+  readonly onScreen: boolean;
 }) {
   const user = useContext(UserContext);
   const id = createUniqueId();
@@ -94,41 +103,30 @@ function StatRow(props: {
   const [conflict, setConflict] = createSignal<Conflict>();
   /** The manual value in use when the draft started: its commit is checked against it. */
   let base: { readonly value: StatValue | undefined } | undefined;
+  /** When the prompt last asked again: Use mine and Keep saved pause after it. */
+  let askedAgain: number | undefined;
   const inUse = () => manualValue(props.stat);
-  /** The same for a pick in the select and for a press of Clear, from when it started. */
-  const pick = trackPress();
-  const clearPress = trackPress();
-  const startPress = (press: Press, event: PointerEvent | KeyboardEvent) => {
-    // A held key repeats; its press started with the first keydown.
-    if (event instanceof KeyboardEvent && event.repeat) return;
-    press.start(
-      inUse(),
-      event instanceof KeyboardEvent ? 'key' : event.pointerId,
-    );
-  };
-  /** Focus left the element: forget its press. Not when the window lost it: a held press goes on. */
-  const leave = (press: Press, by?: PressBy) => {
-    if (document.hasFocus()) press.abandon(by);
-  };
+  /** What Clear, a pick or a note's Clear acts on: they ask first until it is seen (D46). */
+  const values = createMemo(() => rowValues(props.stat, props.unused));
+  const parts = createMemo(() => rowParts(props.stat, props.unused));
+  createEffect(
+    () => ({ shown: parts(), onScreen: props.onScreen }),
+    ({ shown, onScreen }) => {
+      seen.show(props.definition.id, shown, onScreen, performance.now());
+    },
+  );
+  onCleanup(() => {
+    seen.hide(props.definition.id, performance.now());
+  });
+  const isSeen = () =>
+    seen.seen(props.definition.id, parts(), performance.now());
   const stored = () =>
     props.stat.source === 'manual' ? inputText(props.stat.value) : '';
   const source = () =>
     props.stat.source === 'missing' && props.unused.length > 0
       ? 'invalid'
       : props.stat.source;
-  /** Saved manual values that are not used, and why. */
-  const notUsed = (): readonly UnusedManual[] =>
-    props.stat.source === 'export' && props.stat.shadowed !== undefined
-      ? [
-          {
-            saved: formatStat(props.stat.shadowed),
-            reason: 'the export has this stat',
-            field: 'manual',
-            key: props.definition.id,
-          },
-          ...props.unused,
-        ]
-      : props.unused;
+  const notUsed = () => notesOf(props.definition.id, props.stat, props.unused);
   const noteIdAt = (index: number) => `${noteId}-${String(index)}`;
   const describedBy = () => {
     const ids = [
@@ -149,71 +147,51 @@ function StatRow(props: {
     if (result.kind === 'conflict') setError(undefined);
     else edit(result.kind === 'refused' ? result.message : undefined);
   };
-  /** Saves `change` unless the value in use is no longer `expected`: then the user chooses. */
-  const save = (change: StatChange, expected: StatValue | undefined) => {
-    const result = saveStat(user, props.definition.id, change, expected);
-    show(result);
-    // A draft saved as Clear is pressed (focus leaves the field) is the user's own value.
-    if (result.kind === 'done')
-      clearPress.saved(change.kind === 'set' ? change.value : undefined);
-  };
-  const commit = (raw: string, expected: StatValue | undefined) => {
+  /** Clear or a pick, on the value the row shows. */
+  const act = (change: StatChange) =>
+    saveShown(user, props.definition.id, change, inUse(), isSeen());
+  const commit = (raw: string, apply: (change: StatChange) => SaveResult) => {
     const input = parseStatInput(props.definition, raw);
     if (input.kind === 'error') {
       setError(input.message);
       return;
     }
-    save(input, expected);
+    show(apply(input));
   };
   const settle = (choice: 'mine' | 'saved') => {
     const held = conflict();
     if (held === undefined) return;
-    const result = settleConflict(user, props.definition.id, held, choice);
+    const now = performance.now();
+    const result = answer(
+      user,
+      props.definition.id,
+      held,
+      choice,
+      askedAgain,
+      now,
+    );
+    if (result === undefined) return;
+    askedAgain = result.kind === 'conflict' ? now : undefined;
     show(result);
     // The prompt goes away: keep focus in this row. A prompt that asks again keeps it.
     if (result.kind !== 'conflict') field?.focus();
   };
-  /** Clear, while the value is manual. Its listeners and press go with it: no click can follow. */
-  const ClearButton = () => {
-    const mounted = new AbortController();
-    onCleanup(() => {
-      mounted.abort();
-      clearPress.abandon();
-    });
-    return (
-      <button
-        ref={(button) => {
-          watchRelease(button, clearPress, mounted.signal);
-        }}
-        type="button"
-        class={clearButton}
-        aria-label={`Clear ${props.definition.label}`}
-        onPointerDown={(event) => {
-          startPress(clearPress, event);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === ' ' || event.key === 'Enter')
-            startPress(clearPress, event);
-        }}
-        onBlur={() => {
-          // A mouse still down on Clear clicks it when released over it.
-          leave(clearPress, 'key');
-        }}
-        onClick={() => {
-          save({ kind: 'clear' }, clearPress.end(inUse()));
-          // The clicked button goes away: keep focus in this row.
-          field?.focus();
-        }}
-      >
-        Clear
-      </button>
-    );
-  };
   /** Clears the unused value a note names. */
-  const clear = ({ key, field: saved }: UnusedManual) => {
+  const clear = (note: UnusedManual) => {
     // Clearing never adds the stat to the export, so the row keeps or lacks its input.
     const next = props.stat.source === 'export' ? row : field;
-    edit(updateProfile(user, clearManual(key, saved)));
+    const result = clearNote(
+      user,
+      props.definition.id,
+      note,
+      values(),
+      isSeen(),
+    );
+    if (result.kind === 'conflict') {
+      show(result);
+      return;
+    }
+    edit(result.kind === 'refused' ? result.message : undefined);
     // The clicked button goes away: keep focus in this row.
     next?.focus();
   };
@@ -259,9 +237,14 @@ function StatRow(props: {
                   setDraft(event.currentTarget.value);
                 }}
                 onChange={(event) => {
-                  commit(
-                    event.currentTarget.value,
-                    base === undefined ? inUse() : base.value,
+                  // Saved unless the value in use is no longer the one the draft started from.
+                  commit(event.currentTarget.value, (change) =>
+                    saveStat(
+                      user,
+                      props.definition.id,
+                      change,
+                      base === undefined ? inUse() : base.value,
+                    ),
                   );
                 }}
                 aria-invalid={error() === undefined ? 'false' : 'true'}
@@ -276,17 +259,8 @@ function StatRow(props: {
               }}
               id={id}
               value={stored()}
-              onPointerDown={(event) => {
-                startPress(pick, event);
-              }}
-              onKeyDown={(event) => {
-                startPress(pick, event);
-              }}
-              onBlur={() => {
-                leave(pick);
-              }}
               onChange={(event) => {
-                commit(event.currentTarget.value, pick.end(inUse()));
+                commit(event.currentTarget.value, act);
               }}
               aria-invalid={error() === undefined ? 'false' : 'true'}
               aria-describedby={describedBy()}
@@ -298,7 +272,18 @@ function StatRow(props: {
             </select>
           </Show>
           <Show when={props.stat.source === 'manual'}>
-            <ClearButton />
+            <button
+              type="button"
+              class={clearButton}
+              aria-label={`Clear ${props.definition.label}`}
+              onClick={() => {
+                show(act({ kind: 'clear' }));
+                // The clicked button goes away: keep focus in this row.
+                field?.focus();
+              }}
+            >
+              Clear
+            </button>
           </Show>
         </div>
       </Show>
@@ -330,7 +315,7 @@ function StatRow(props: {
           >
             <p>
               {props.definition.label} {MANUAL_CHANGED}. Saved:{' '}
-              {valueText(held().saved)}. Yours: {changeText(held().mine)}.
+              {savedText(held())}. Yours: {changeText(held().mine)}.
             </p>
             <div class="flex flex-wrap gap-2">
               <button
@@ -380,6 +365,18 @@ export function ManualStatsSection() {
   const view = createMemo(() => readProfile(user.doc.profile));
   const stats = createMemo(() => statsOf(view()));
   const unused = createMemo(() => unusedManual(view()));
+  // This tab's saves are seen (D46), from the doc each one saved.
+  onCleanup(user.onUpdate(seen.saved));
+  const [tabVisible, setTabVisible] = createSignal(
+    document.visibilityState === 'visible',
+  );
+  const onVisibility = () => {
+    setTabVisible(document.visibilityState === 'visible');
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  onCleanup(() => {
+    document.removeEventListener('visibilitychange', onVisibility);
+  });
   const [query, setQuery] = createSignal('');
   // Groups the user opened without a filter, kept for when it is cleared. A filter opens every
   // group except those the user closed since it last changed.
@@ -464,6 +461,11 @@ export function ManualStatsSection() {
                           }
                           unused={unused().get(definition.id) ?? []}
                           hidden={!shown().has(definition)}
+                          onScreen={isOnScreen({
+                            shown: shown().has(definition),
+                            open: isOpen(group.category),
+                            tabVisible: tabVisible(),
+                          })}
                         />
                       )}
                     </For>
