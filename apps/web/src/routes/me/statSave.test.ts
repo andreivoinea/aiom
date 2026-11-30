@@ -161,12 +161,14 @@ const docWith = (
 
 /**
  * Stat `stat`'s row on `user`'s page, wired as the component wires it: this tab's saves are seen
- * (`onUpdate`), and the row reports its values and whether it is on screen whenever either
- * changes. It mounts at 0, on screen. Each step takes the time it happens at, in ms.
+ * (`onUpdate`), what synced docs change is not, also while unmounted (`onReplace`), and the row
+ * reports its values and whether it is on screen whenever either changes. It mounts at 0, on
+ * screen. Each step takes the time it happens at, in ms.
  */
 const rowOn = (user: UserStore, stat = id) => {
   const seen = createSeenStats();
   let stopSaves = user.onUpdate(seen.saved);
+  user.onReplace(seen.synced);
   let mounted = true;
   let filteredOut = false;
   let categoryOpen = true;
@@ -623,5 +625,37 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     expect(noted.user.current()).toEqual(
       docWith({ [id]: 100 }, { [id]: '[9]' }),
     );
+  });
+
+  // Sol's post-merge review of #65.
+  it('asks after the user comes back to a value sync changed and changed back meanwhile (Sol 1)', () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    // 100 was on screen for 5 s. On another page, A's 150 comes in, then A's 100.
+    row.left(5000);
+    row.synced(6000, docWith({ [id]: 150 }));
+    row.synced(7000, docWith({ [id]: 100 }));
+    row.back(20_000);
+    expect(row.act(20_100, clear)).toEqual(asked(100));
+    expect(inUseOf(row.user, id)).toBe(100);
+    expect(row.act(22_000, clear)).toEqual(done);
+    expect(inUseOf(row.user, id)).toBeUndefined();
+  });
+
+  it("asks before a note's Clear on a synced legacy value that this tab's save only rewords (Sol 2)", () => {
+    // Player Level was unset on screen for 5 s. A legacy [7] comes in, shown as quarantined text.
+    const row = rowWith(docWith({}));
+    row.synced(5000, docWith({ [id]: [7] }));
+    // B saves Obelisk Level: that also saves [7] as quarantined text and rewords why it is unused.
+    updateProfile(row.user, setManual('obelisk_level', 50));
+    row.rendered(5500);
+    expect(row.clearNote(5600)).toMatchObject({
+      kind: 'conflict',
+      note: { saved: '[7]' },
+    });
+    expect(row.user.current().profile).toMatchObject({
+      quarantinedManual: { [id]: '[7]' },
+    });
+    expect(row.clearNote(7000)).toEqual(done);
+    expect(unusedManual(readProfile(row.user.current().profile)).size).toBe(0);
   });
 });

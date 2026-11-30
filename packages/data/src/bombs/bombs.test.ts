@@ -133,6 +133,23 @@ describe('bombs', () => {
     ]);
   });
 
+  it('keeps a menu marked × apart from an unmarked menu', () => {
+    // Stats/Bombs-Unlisted rev 31416: Transmuter Applies Bomb of Plenty Chance marks Workshop and
+    // Pets + and Construct ×; Veinmorpher Morph Chance marks neither menu. Both store `multiply`
+    // for the × and the unmarked menus, and only the × keeps a chance menu from adding.
+    const markers = (stat: string) =>
+      listing(stat).menus.map((m) => [m.menu, m.stacking, m.marker]);
+    expect(markers('Transmuter Applies Bomb of Plenty Chance')).toEqual([
+      ['Workshop', 'add', 'add'],
+      ['Pets', 'add', 'add'],
+      ['Construct', 'multiply', 'multiply'],
+    ]);
+    expect(markers('Veinmorpher Morph Chance')).toEqual([
+      ['Workshop', 'multiply', undefined],
+      ['Arcanist', 'multiply', undefined],
+    ]);
+  });
+
   it('adds the Transmuter Bomb Multi menus, then applies the golden bomb', () => {
     // Stats/Bombs-Unlisted rev 31416 footnote: all sources add into the base multi, which the
     // Golden Transmuter Bomb doubles. Craftmaster Bundle +5x (Store rev 31921) and normal Tor +1x

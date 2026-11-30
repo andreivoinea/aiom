@@ -39,16 +39,19 @@ export const lootfrogStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Frog Frenzy Bundle' }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Frog Frenzy Skill' }],
       },
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Lootfrog Misc Card' }],
       },
     ],
@@ -97,31 +100,37 @@ export const lootfrogStatMenus = [
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Golden Frog Chance' }],
       },
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Golden Lootfrog Misc Card' }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 4: Statue of Antagonism' }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '6th Black Hole bonus' }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Melting Gibbous Second Tribute' }],
       },
       {
         menu: 'Floors',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: '3rd World Quest Reward' },
           { name: '26th World Quest Reward' },
@@ -130,6 +139,7 @@ export const lootfrogStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Gold Frog Chance Sticker' }],
       },
     ],
@@ -158,17 +168,25 @@ export const lootfrogStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Frog Frenzy Bundle' }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Frog Frenzy Skill' }],
       },
-      { menu: 'Pets', stacking: 'add', sources: [{ name: 'Butterfly Pet' }] },
+      {
+        menu: 'Pets',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Butterfly Pet' }],
+      },
       {
         menu: 'Contracts',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 4: Lootfrog Triple Spawn Chance' }],
       },
     ],
@@ -176,10 +194,16 @@ export const lootfrogStatMenus = [
   {
     stat: 'Lootfrog 10x Spawn Chance',
     menus: [
-      { menu: 'Drones', stacking: 'add', sources: [{ name: 'Coal Upgrade' }] },
+      {
+        menu: 'Drones',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Coal Upgrade' }],
+      },
       {
         menu: 'Floors',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '11th World Quest Reward' }],
       },
     ],
@@ -190,21 +214,25 @@ export const lootfrogStatMenus = [
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Big Lootfrog Chance' }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Butterfly Pet Quest' }],
       },
       {
         menu: 'Archaeology',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Sisyphus Idol' }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Crystal-Rose Bar upgrade' }],
       },
     ],

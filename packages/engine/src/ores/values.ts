@@ -37,10 +37,20 @@ function healthBonus(ore: Ore): number {
   return stat === 'Health' && operator === '+' && unit === '%' ? value : 0;
 }
 
+/** Spec entries by ore id. Throws on an ore not in `ores` or a second entry for one ore. */
 function byOre<T extends { readonly ore: string }>(
   entries: readonly T[],
+  ores: readonly Ore[],
 ): ReadonlyMap<string, T> {
-  return new Map(entries.map((entry) => [entry.ore, entry]));
+  const ids = new Set(ores.map((ore) => ore.id));
+  const map = new Map<string, T>();
+  for (const entry of entries) {
+    if (!ids.has(entry.ore) || map.has(entry.ore)) {
+      throw new RangeError(`unknown or duplicate ore ${entry.ore} in the spec`);
+    }
+    map.set(entry.ore, entry);
+  }
+  return map;
 }
 
 /**
@@ -59,8 +69,8 @@ export function oreValues(
       );
     }
   });
-  const factors = byOre(spec.health.factors);
-  const increases = byOre(spec.xp.growthIncreases);
+  const factors = byOre(spec.health.factors, ores);
+  const increases = byOre(spec.xp.growthIncreases, ores);
   const barCosts = costTable(spec.barCost);
   let health = spec.health.start;
   let xp = spec.xp.start;

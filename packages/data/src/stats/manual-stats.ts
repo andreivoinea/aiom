@@ -8,12 +8,15 @@ import type { StatTable } from './definitions';
  * rows with no export key, checked against "Guides/Working With ExportStats/example.json"
  * rev 26131), "Prestige" rev 29989 (artifacts), "Template:GetArtifactCap" rev 8823 and
  * "Template:GetTier4ArtifactCap" rev 8826 (artifact caps), "Archaeology" rev 32882 (ascension 0-2),
- * "Floors" rev 31647 (floor clears: the game checks once per second, so at most 60 per minute).
+ * "Floors" rev 31647 (floor clears: the game checks once per second, so at most 60 per minute),
+ * "Challenges" rev 32089 (100 challenges, for the count Pickaxe Damage Per Challenge Complete
+ * reads). Prestige rev 29989 also says prestige resets contract completions. Floor clears scaling
+ * with game speed: in-game check, 2026-11-30 (not from the wiki).
  * Ids below are ours, except the Arcanist ids marked "wiki json_name": those copy the export key
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
  *
  * Permalinks (https://shminer.miraheze.org/w/index.php?oldid=<rev>): 32012, 26131, 29989, 8823,
- * 8826, 32882, 31647.
+ * 8826, 32882, 31647, 32089.
  *
  * Not covered yet (need entity lists from @aiom/data first): per-card levels, archaeology
  * skills/upgrades, arcanist upgrades/altars/spells.
@@ -36,6 +39,15 @@ const t4Artifact = {
 export const manualStatTable = {
   Progress: {
     player_level: ['Player Level', { kind: 'integer', min: 1 }],
+    challenges_completed: [
+      'Challenges Completed',
+      {
+        ...int,
+        max: 100,
+        description:
+          'Challenges completed. Assumed to count all tiers (not yet checked in-game). Pickaxe Damage Per Challenge Complete counts them.',
+      },
+    ],
   },
   Bombs: {
     chain_bomb_amount: ['Chain Bomb Amount', int],
@@ -56,6 +68,14 @@ export const manualStatTable = {
   },
   Contracts: {
     contract_refunds_per_prestige: ['Contract Upgrade Refunds/Prestige', int],
+    contracts_completed: [
+      'Contracts Completed',
+      {
+        ...int,
+        description:
+          'Contracts completed this prestige: prestiging resets them. The Pickaxe and Bomb Damage Per Contract Complete upgrades count them.',
+      },
+    ],
   },
   Prestige: {
     auto_prestige_unlocked: ['Auto Prestige Unlocked', bool],
@@ -167,7 +187,7 @@ export const manualStatTable = {
         min: 0,
         max: 60,
         description:
-          'Floor clears per minute at 1x game speed. The wiki gives at most 60, or 48 with bombs or drones, without saying at which game speed. The star gain estimator assumes clears scale with Game Speed Multiplier and multiplies this by it.',
+          'Floor clears per minute at 1x game speed, at most 60: up to about 48 on auto with bombs or drones, more when tapping by hand. Enter the 1x rate, not what you see at your game speed; the star gain estimator multiplies it by your Game Speed Multiplier. E.g. at 4.05x, 195 a minute on auto is 48 at 1x, and 238 by hand is about 58.8.',
       },
     ],
   },

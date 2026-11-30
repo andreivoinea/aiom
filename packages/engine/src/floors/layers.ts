@@ -5,22 +5,41 @@ export type LayerStats = Readonly<
   Record<string, { readonly chance: number; readonly multiplier?: number }>
 >;
 
+/** The layer's multiplier stat, else its base. Like the base, it must be finite and > 0. */
 function multiplierOf(layer: MultiplierLayer, stats: LayerStats): number {
-  return stats[layer.id]?.multiplier ?? layer.baseMultiplier;
+  const multiplier = stats[layer.id]?.multiplier ?? layer.baseMultiplier;
+  if (!Number.isFinite(multiplier) || multiplier <= 0) {
+    throw new RangeError(`${layer.id} multiplier must be finite and > 0`);
+  }
+  return multiplier;
 }
 
-/** Rejects unknown ids and a layer whose `requires` is not in `layers`, e.g. a filtered list. */
+/**
+ * Rejects unknown ids, a duplicate layer, a layer whose `requires` is not in `layers` (e.g. a
+ * filtered list) and a `requires` cycle, which no root reaches.
+ */
 function assertKnown(
   layers: readonly MultiplierLayer[],
   ids: Iterable<string>,
 ): void {
-  const known = new Set(layers.map((l) => l.id));
+  const requiresOf = new Map<string, string | undefined>();
+  for (const { id, requires } of layers) {
+    if (requiresOf.has(id)) throw new RangeError(`duplicate layer ${id}`);
+    requiresOf.set(id, requires);
+  }
   for (const id of ids) {
-    if (!known.has(id)) throw new RangeError(`unknown layer ${id}`);
+    if (!requiresOf.has(id)) throw new RangeError(`unknown layer ${id}`);
   }
   for (const { id, requires } of layers) {
-    if (requires !== undefined && !known.has(requires)) {
+    if (requires !== undefined && !requiresOf.has(requires)) {
       throw new RangeError(`${id} needs layer ${requires}, which is missing`);
+    }
+    const chain = new Set([id]);
+    for (let at = requires; at !== undefined; at = requiresOf.get(at)) {
+      if (chain.has(at)) {
+        throw new RangeError(`${id} requires a cycle through ${at}`);
+      }
+      chain.add(at);
     }
   }
 }

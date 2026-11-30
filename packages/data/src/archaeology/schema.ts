@@ -126,7 +126,11 @@ export const ArchMod = Schema.Struct({
   min: Positive,
   max: Positive,
   unit: Schema.Literals(['x', 'attacks', 'stamina']),
-});
+}).check(
+  Schema.makeFilter((m) =>
+    m.min <= m.max ? undefined : 'min must not exceed max',
+  ),
+);
 export type ArchMod = typeof ArchMod.Type;
 
 const ByAscension = Schema.Tuple([Positive, Positive, Positive]);
@@ -188,7 +192,13 @@ export const BlockSpawnChance = Schema.Struct({
   fromStage: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   toStage: Schema.NullOr(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
   percent: byRarity(Percent),
-});
+}).check(
+  Schema.makeFilter((c) =>
+    c.toStage === null || c.fromStage <= c.toStage
+      ? undefined
+      : 'toStage must not be below fromStage',
+  ),
+);
 export type BlockSpawnChance = typeof BlockSpawnChance.Type;
 
 /** A boss stage's fixed layout: how many blocks of each rarity (24 in total). */

@@ -20,4 +20,10 @@ describe('worldUpgradeCost', () => {
     expect(worldUpgradeCost(100, 12)).toBeCloseTo(100 * 1.69 * 12, 9);
     expect(() => worldUpgradeCost(100, 0)).toThrow(RangeError);
   });
+
+  it('rejects a negative or non-finite base cost', () => {
+    expect(() => worldUpgradeCost(-100, 5)).toThrow(RangeError);
+    expect(() => worldUpgradeCost(NaN, 5)).toThrow(RangeError);
+    expect(() => worldUpgradeCost(Infinity, 5)).toThrow(RangeError);
+  });
 });

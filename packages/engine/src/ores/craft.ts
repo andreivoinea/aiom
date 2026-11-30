@@ -51,5 +51,10 @@ export function expectedBarsPerCraft(
   if (free >= 1) {
     throw new RangeError('freeCraftChance must be below 100');
   }
+  if (!Number.isFinite(barCardMultiplier) || barCardMultiplier < 0) {
+    throw new RangeError(
+      `barCardMultiplier must be finite and >= 0, got ${String(barCardMultiplier)}`,
+    );
+  }
   return (expectedCraftMultiplier(chances) / (1 - free)) * barCardMultiplier;
 }

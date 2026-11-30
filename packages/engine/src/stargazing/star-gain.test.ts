@@ -29,7 +29,8 @@ describe('floorsPerHour', () => {
     expect(floorsPerHour(48, 1)).toBe(2880);
   });
 
-  it('scales with game speed (assumption)', () => {
+  it('scales with game speed', () => {
+    // Owner in-game, 2026-11-30 (D45): floor clears scale with Game Speed Multiplier.
     expect(floorsPerHour(48, 2.5)).toBe(2.5 * floorsPerHour(48, 1));
     expect(floorsPerHour(48, 0)).toBe(0);
   });
@@ -146,6 +147,21 @@ describe('starGainEstimate', () => {
     expect(estimate({ ...orion, following: 'none' }).followShare).toBe(0.2);
   });
 
+  it('clears the floors seen in-game at 4.05x game speed', () => {
+    // Owner in-game, 2026-11-30 (D45): 195 floors a minute on auto at a 4.0522585x Game Speed
+    // Multiplier, Lootbug 2x Speed included. 48 × 4.0522585 ≈ 194.5 a minute, 11,670.5 an hour.
+    const measured = estimate({ floorsPerMinute: 48, gameSpeed: 4.0522585 });
+    const floors = measured.floorsPerHour;
+    expect(floors).toBeCloseTo(11670.5, 1);
+    expect(Math.round(floors / 60)).toBe(195);
+    // The scaling is confirmed, so the estimate no longer lists it as an assumption.
+    expect(measured.assumptions).toEqual([
+      'rates-as-given',
+      'all-floors-unlocked',
+      'super-stars-offline',
+    ]);
+  });
+
   it('combines the wiki rates at the 48 floors per minute cap', () => {
     // Floors rev 31647 (48/min), Stargazing rev 32700 (1/50, 1/100), Offline rev 31039 (0.85,
     // 1/5): 2,880 clears give 57.6 stars and 0.576 Super Stars an hour.
@@ -161,8 +177,8 @@ describe('starGainEstimate', () => {
   });
 
   it('lists only the assumptions that change the numbers', () => {
-    // At 1x game speed without double, triple or 10x chances: the rates as given, all 5 floors of
-    // the followed star, and the Super Stars' offline factors.
+    // Without double, triple or 10x chances: the rates as given, all 5 floors of the followed
+    // star, and the Super Stars' offline factors.
     expect(estimate({}).assumptions).toEqual([
       'rates-as-given',
       'all-floors-unlocked',
@@ -180,7 +196,6 @@ describe('starGainEstimate', () => {
     });
     expect(every.floorsPerHour).toBe(10000);
     expect(every.assumptions).toEqual([
-      'game-speed',
       'rates-as-given',
       'roll-order',
       'chance-cap',
@@ -212,11 +227,8 @@ describe('starGainEstimate', () => {
     const listed = (changes: Partial<StarGainInputs>) =>
       estimate({ ...quiet, ...changes }).assumptions;
     expect(listed({})).toEqual(['rates-as-given']);
-    // Any game speed but 1x, slower as well as faster.
-    expect(listed({ gameSpeed: 0.5 })).toEqual([
-      'game-speed',
-      'rates-as-given',
-    ]);
+    // Game speed adds none: floor clears scale with it (owner in-game, 2026-11-30, D45).
+    expect(listed({ gameSpeed: 0.5 })).toEqual(['rates-as-given']);
     // The star's floors count only when following.
     expect(listed({ following: 'none' })).toEqual(['rates-as-given']);
     // One chance alone has no roll order, and a chance of exactly 100% needs no cap.

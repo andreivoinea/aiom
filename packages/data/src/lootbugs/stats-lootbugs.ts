@@ -59,16 +59,28 @@ export const lootbugStatMenus = [
   {
     stat: 'Triple Lootbug Chance',
     menus: [
-      { menu: 'Cards', stacking: 'add', sources: [{ name: 'Whale Card' }] },
-      { menu: 'Pets', stacking: 'add', sources: [{ name: 'Whale Pet' }] },
+      {
+        menu: 'Cards',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Whale Card' }],
+      },
+      {
+        menu: 'Pets',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Whale Pet' }],
+      },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Libra Star' }],
       },
       {
         menu: 'Skins',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '11th Miner Skin Reward' }],
       },
     ],
@@ -102,11 +114,13 @@ export const lootbugStatMenus = [
       {
         menu: 'Items',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Lootbug Lantern' }],
       },
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Three Quarter Bundle' },
           { name: "Banker's Bundle" },
@@ -117,20 +131,28 @@ export const lootbugStatMenus = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Saving For A Rainy Day', stacking: 'add' },
           { name: "Anyone Up Lootin' They Bugs", stacking: 'add' },
         ],
       },
-      { menu: 'Pets', stacking: 'add', sources: [{ name: 'Whale Pet Quest' }] },
+      {
+        menu: 'Pets',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Whale Pet Quest' }],
+      },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 3: Statue of Eastwood' }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [
           {
             group: [
@@ -147,16 +169,19 @@ export const lootbugStatMenus = [
       {
         menu: 'Archaeology',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Theseus Idol' }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Storm Serpent First Tribute' }],
       },
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: "Bug Magnet spell's Passive effect" },
           { name: 'Exchange Upgrade' },
@@ -165,16 +190,19 @@ export const lootbugStatMenus = [
       {
         menu: 'Floors',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '21st World Quest Reward' }],
       },
       {
         menu: 'Skins',
         stacking: 'multiply',
+        marker: 'multiply',
         sources: [{ name: '21st Miner Skin Reward' }],
       },
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Banked Lootbug Sticker' }],
       },
     ],
@@ -185,12 +213,19 @@ export const lootbugStatMenus = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Saving For A Rainy Day' }],
       },
-      { menu: 'Pets', stacking: 'add', sources: [{ name: 'Whale Pet Skin' }] },
+      {
+        menu: 'Pets',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Whale Pet Skin' }],
+      },
       {
         menu: 'Skins',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '6th Miner Skin Reward' }],
       },
     ],

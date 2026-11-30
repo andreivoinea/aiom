@@ -1,6 +1,8 @@
 import {
   bombs,
+  type ChallengeReward,
   challengeRewards,
+  type ContractUpgrade,
   contractUpgrades,
   legendaryFish,
   petQuests,
@@ -32,7 +34,10 @@ export interface SourceLine {
    */
   readonly names: readonly string[];
   readonly effect: StatEffect | WikiEffect;
-  /** Its level; undefined where the state doesn't say (an export field is missing). */
+  /**
+   * Its level; undefined where the state doesn't say (an export field is missing, or the line
+   * counts per something the state doesn't hold).
+   */
   readonly level: number | undefined;
 }
 
@@ -65,6 +70,44 @@ const upgrade = (u: { id: string; world: number; name: string }): Thing => ({
   id: u.id,
   names: [`Upgrades_${u.id}`, `World ${String(u.world)}: ${u.name}`],
 });
+
+/**
+ * A `per` count in the player's state. Skill-tree nodes unlocked are the nodes at level 1 or more.
+ * Assumption (D47, owner check pending): a multi-level node counts once (User:Painezor/sandbox rev
+ * 24515 counts "Skill Tree Nodes Bought"; Skill-Tree rev 32714 has nodes of up to 3 levels).
+ * Challenges and contracts completed are manual stats: the export has neither.
+ */
+function perCount(
+  per: NonNullable<ChallengeReward['per'] | ContractUpgrade['per']>,
+  stats: ExportStats,
+): number | undefined {
+  switch (per) {
+    case 'Obelisk Level':
+      return stats.obelisk_level;
+    case 'Skill-Tree Node Unlocked':
+      return stats.skill_tree_nodes_array?.filter((level) => level >= 1).length;
+    case 'Challenge Complete':
+      return stats.challenges_completed;
+    case 'Contract Complete':
+      return stats.contracts_completed;
+  }
+}
+
+/**
+ * The level of a holder whose effects scale with a count too (`ChallengeReward.per`,
+ * `ContractUpgrade.per`): level × count (`perCount`), as Module:StatSource rev 32016
+ * `Source:resolve` reads `per`. An owned holder whose count the state lacks has no level. Level 0
+ * counts nothing, count or not.
+ */
+function perLevel(
+  level: number | undefined,
+  per: ChallengeReward['per'] | ContractUpgrade['per'],
+  stats: ExportStats,
+): number | undefined {
+  if (per === undefined || level === undefined || level <= 0) return level;
+  const count = perCount(per, stats);
+  return count === undefined ? undefined : level * count;
+}
 
 /** An export value `statueState` reads: 0 to 3. */
 const isStatueValue = (value: unknown): value is number =>
@@ -133,11 +176,14 @@ function statueLines(stats: ExportStats): SourceLine[] {
  */
 function petLines(stats: ExportStats): SourceLine[] {
   const index = new Map(pets.map((pet) => [pet.id, pet.jsonIndex]));
-  const owned = (quest: boolean, pet: string) =>
-    at(
+  // Owned or not: any flag above 0 counts once, as a done tribute does.
+  const owned = (quest: boolean, pet: string) => {
+    const flag = at(
       quest ? stats.pet_skin_set_b_array : stats.pet_skin_set_a_array,
       index.get(pet) ?? -1,
     );
+    return flag === undefined ? undefined : flag > 0 ? 1 : 0;
+  };
   return [
     ...pets.flatMap((pet) =>
       lines(
@@ -210,7 +256,8 @@ function tributeLines(stats: ExportStats): SourceLine[] {
 
 /**
  * Every data line of the systems whose levels the export holds and the evaluator reads: skills,
- * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars and tributes.
+ * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars and tributes. A
+ * challenge reward or contract upgrade with a `per` counts its level times that count (`perLevel`).
  */
 export function sourceLines(stats: ExportStats): SourceLine[] {
   return [
@@ -245,7 +292,11 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
           ],
         },
         reward.effects,
-        at(stats.challenge_upgrades_array, reward.jsonIndex),
+        perLevel(
+          at(stats.challenge_upgrades_array, reward.jsonIndex),
+          reward.per,
+          stats,
+        ),
       ),
     ),
     ...contractUpgrades.flatMap((u) =>
@@ -254,7 +305,7 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
         'Contracts',
         upgrade(u),
         u.effects,
-        at(stats.contracts_array, u.jsonIndex),
+        perLevel(at(stats.contracts_array, u.jsonIndex), u.per, stats),
       ),
     ),
     ...statueLines(stats),

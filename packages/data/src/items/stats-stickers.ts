@@ -18,6 +18,7 @@ export const stickerStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Relic Sticker' }],
       },
     ],
@@ -28,6 +29,7 @@ export const stickerStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Skill Bit Sticker' }],
       },
     ],
@@ -35,7 +37,12 @@ export const stickerStatMenus = [
   {
     stat: '10x Gems from Gifts Chance',
     menus: [
-      { menu: 'Stickers', stacking: 'add', sources: [{ name: 'Gem Sticker' }] },
+      {
+        menu: 'Stickers',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Gem Sticker' }],
+      },
     ],
   },
   {
@@ -44,6 +51,7 @@ export const stickerStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Fuel Sticker' }],
       },
     ],
@@ -54,6 +62,7 @@ export const stickerStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Cherry Sticker' }],
       },
     ],
@@ -64,6 +73,7 @@ export const stickerStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Sushi Sticker' }],
       },
     ],
@@ -74,6 +84,7 @@ export const stickerStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Steak Sticker' }],
       },
     ],
@@ -84,6 +95,7 @@ export const stickerStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Candy Sticker' }],
       },
     ],
@@ -94,6 +106,7 @@ export const stickerStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Frogspawn Sticker' }],
       },
     ],

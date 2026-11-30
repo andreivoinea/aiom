@@ -15,26 +15,31 @@ export const cardStatListings: readonly StatListing[] = [
       {
         menu: 'Store',
         stacking: 'multiply',
+        marker: 'multiply',
         sources: [{ refs: ['Store#PolychromePotencyBundle'] }],
       },
       {
         menu: 'Pets',
         stacking: 'multiply',
+        marker: 'multiply',
         sources: [{ refs: ['Pets#tabber-Happy-Bot_2'] }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Stargazing#Cetus'] }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Fishing#tabber-Glimmering_Geoduck'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W3_PolychromeOreCardMulti'] }],
       },
     ],
@@ -45,6 +50,7 @@ export const cardStatListings: readonly StatListing[] = [
       {
         menu: 'Archaeology',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Archaeology#Andromeda'] }],
       },
     ],
@@ -55,11 +61,13 @@ export const cardStatListings: readonly StatListing[] = [
       {
         menu: 'Store',
         stacking: 'multiply',
+        marker: 'multiply',
         sources: [{ refs: ['Store#PolychromePotencyBundle'] }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Fishing#Upgrades_T2_PolyCardMulti'] },
           { refs: ['Fishing#PolyCard'] },
@@ -73,6 +81,7 @@ export const cardStatListings: readonly StatListing[] = [
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Arcanist#ExchangeUpgrade_PolyOrbCardMulti'] }],
       },
     ],
@@ -83,6 +92,7 @@ export const cardStatListings: readonly StatListing[] = [
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Arcanist#ExchangeUpgrade_PolyRuneMulti'] }],
       },
     ],
@@ -93,6 +103,7 @@ export const cardStatListings: readonly StatListing[] = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Store#ThreeQuarterBundle'] },
           { refs: ['Store#PolychromePotencyBundle'] },
@@ -101,11 +112,13 @@ export const cardStatListings: readonly StatListing[] = [
       {
         menu: 'Pets',
         stacking: 'multiply',
+        marker: 'multiply',
         sources: [{ refs: ['Pets#tabber-Happy-Bot_2'] }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Fishing#tabber-Glimmering_Geoduck'] }],
       },
     ],
@@ -116,21 +129,25 @@ export const cardStatListings: readonly StatListing[] = [
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#MythicRelic_PolychromeVeinCardMulti'] }],
       },
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Store#PolychromePotencyBundle'] }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#InsaneInTheVeinGain'] }],
       },
       {
         menu: 'Pets',
         stacking: 'multiply',
+        marker: 'multiply',
         sources: [{ refs: ['Pets#tabber-Happy-Bot_2'] }],
       },
     ],

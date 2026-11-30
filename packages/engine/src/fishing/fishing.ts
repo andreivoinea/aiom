@@ -13,8 +13,10 @@ function checkNonNegative(name: string, value: number): void {
  */
 export function catchChance(dockPower: number, fishPower: number): number {
   checkNonNegative('dockPower', dockPower);
-  if (!(fishPower > 0)) {
-    throw new RangeError(`fishPower ${String(fishPower)} must be above 0`);
+  if (!Number.isFinite(fishPower) || fishPower <= 0) {
+    throw new RangeError(
+      `fishPower ${String(fishPower)} must be finite and above 0`,
+    );
   }
   return Math.min(999, (100 * dockPower) / fishPower);
 }
@@ -29,8 +31,10 @@ export function legendaryCatchChance(
   denominator = 150_000,
 ): number {
   checkNonNegative('lastFishCatchChance', lastFishCatchChance);
-  if (!(denominator > 0)) {
-    throw new RangeError(`denominator ${String(denominator)} must be above 0`);
+  if (!Number.isFinite(denominator) || denominator <= 0) {
+    throw new RangeError(
+      `denominator ${String(denominator)} must be finite and above 0`,
+    );
   }
   return Math.min(Math.floor(lastFishCatchChance / 100), 9) / denominator;
 }

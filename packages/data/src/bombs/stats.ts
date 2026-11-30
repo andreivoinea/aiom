@@ -152,11 +152,13 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#CommonRelic_BombCritChance'] }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#AllRoundBomber'] }],
       },
     ],
@@ -279,6 +281,7 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Obelisk',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Obelisk#OBReward35'] },
           { refs: ['Obelisk#OBReward68'] },
@@ -309,6 +312,7 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Skill-Tree#ArsenalAdvancement'], stacking: 'add' },
           { refs: ['Skill-Tree#DemolitionExpert'] },
@@ -317,6 +321,7 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W1_FreeBombChance'] }],
       },
     ],
@@ -327,21 +332,25 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Bombs',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Bombs#tabber-Battery_Bomb'] }],
       },
       {
         menu: 'Prestige',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Prestige#Artifacts_T3_BombCapacity'] }],
       },
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#EpicRelic_BombCapacity'] }],
       },
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Store#Founders Bundle'], stacking: 'add' },
           { refs: ['Store#Gem Upgrades'] },
@@ -350,6 +359,7 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Skill-Tree#ArsenalAdvancement'], stacking: 'add' },
           { refs: ['Skill-Tree#Chronokeeper'], stacking: 'add' },
@@ -359,11 +369,13 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Challenges#RegularReward_BombCapacity'] }],
       },
       {
         menu: 'Obelisk',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Obelisk#OBReward7'] },
           { refs: ['Obelisk#OBReward17'] },
@@ -377,11 +389,13 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#MythicRelic_AllBombMultipliers'] }],
       },
       {
         menu: 'Workshop',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Workshop#Upgrades_W1_BasicAndChainDamage'] },
           { refs: ['Workshop#Upgrades_W1_InfinityScaling'] },
@@ -396,21 +410,25 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Prestige',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Prestige#Artifacts_T3_BombSuperCritChance'] }],
       },
       {
         menu: 'Items',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Items#RockCake', 'Archaeology#Cassandra'] }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#DemolitionExpert'] }],
       },
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [
           {
             refs: ['Challenges#RegularReward_BombSuperCritAndUltraCritChance'],
@@ -437,16 +455,19 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Items',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Items#RockCake', 'Archaeology#Cassandra'] }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#FlamboyantBombs'] }],
       },
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [
           {
             refs: ['Challenges#RegularReward_BombSuperCritAndUltraCritChance'],
@@ -458,11 +479,13 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Construct#TorPlatinized'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Upgrades#Upgrades_W1_BombUltraCritChance'] },
           { refs: ['Upgrades#Upgrades_W2_BombUltraCritChance'] },
@@ -471,6 +494,7 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Contracts',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Contracts#Upgrades_W2_PickaxeAndBombUltraCritChance'] },
         ],
@@ -493,11 +517,13 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W3_BombOmegaCritChance'] }],
       },
       {
         menu: 'Contracts',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Contracts#Upgrades_W3_PickaxeAndBombOmegaCritChance'] },
         ],
@@ -520,6 +546,7 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Workshop',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Workshop#Upgrades_W1_ChanceFor3xCharges'] }],
       },
     ],
@@ -573,6 +600,7 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Skill-Tree#DoTheseUpgradesEverEnd'], stacking: 'add' },
           { refs: ['Skill-Tree#IdleObeliskMincer'] },
@@ -581,11 +609,13 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Crab_Skin'] }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Construct#World_1_Bonuses'], stacking: 'add' },
           { refs: ['Construct#World_3_Bonuses'], stacking: 'add' },
@@ -595,11 +625,13 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Stargazing#Leo'] }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Fishing#tabber-Radioactive_Slug'] }],
       },
     ],
@@ -610,6 +642,7 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Workshop',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Workshop#Upgrades_W3_TurnOresGold'] }],
       },
     ],
@@ -620,16 +653,19 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Workshop',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Workshop#Upgrades_W2_TransmuterGivesBoPChance'] }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Leprechaun_2'] }],
       },
       {
         menu: 'Construct',
         stacking: 'multiply',
+        marker: 'multiply',
         sources: [
           {
             refs: [
@@ -647,26 +683,31 @@ export const bombStatListings: readonly StatListing[] = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Founder#FounderT12'] }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Whale_2'] }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Construct#Fanq'] }],
       },
       {
         menu: 'Skins',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skins#SkinReward19'] }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [
           {
             refs: [

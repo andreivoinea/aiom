@@ -56,8 +56,6 @@ const assumptionText: Record<
   StarGainAssumption,
   (current: { inputs: StarGainStats; estimate: StarGainEstimate }) => string
 > = {
-  'game-speed': ({ inputs }) =>
-    `Floor clears scale with your ${formatAmount(inputs.gameSpeed)}x Game Speed Multiplier. If they don't, divide every rate by ${formatAmount(inputs.gameSpeed)}.`,
   'rates-as-given': () =>
     "Your export's rates hold on the star's floor the whole time: Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Multiplier, the double, triple, Super Star triple and 10x chances, and Star Auto Catch Chance. An export may leave out a World 3 or 4 game speed penalty, or count a buff that was running when you exported.",
   'all-floors-unlocked': () =>

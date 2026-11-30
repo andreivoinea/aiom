@@ -58,4 +58,49 @@ describe('expectedLayeredMultiplier', () => {
       expectedLayeredMultiplier(rainbow, { rainbow: { chance: 100 } }),
     ).toThrow(RangeError);
   });
+
+  it('rejects a duplicate layer', () => {
+    // Counted twice, Golden Vein at 100% would average 25x instead of 5x.
+    const golden = veinLayers.filter((l) => l.id === 'golden');
+    expect(() =>
+      expectedLayeredMultiplier([...golden, ...golden], {
+        golden: { chance: 100 },
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it('rejects a requires cycle', () => {
+    // No layer of a cycle is a root, so it would average 1x.
+    const cycle = veinLayers
+      .filter((l) => l.id === 'golden' || l.id === 'rainbow')
+      .map((l) => ({
+        ...l,
+        requires: l.id === 'golden' ? 'rainbow' : 'golden',
+      }));
+    expect(() =>
+      expectedLayeredMultiplier(cycle, {
+        golden: { chance: 100 },
+        rainbow: { chance: 100 },
+      }),
+    ).toThrow(RangeError);
+    const self = veinLayers
+      .filter((l) => l.id === 'golden')
+      .map((l) => ({ ...l, requires: 'golden' }));
+    expect(() => layeredMultiplier(self, new Set(['golden']))).toThrow(
+      RangeError,
+    );
+  });
+
+  it('rejects a non-finite or non-positive multiplier', () => {
+    expect(() =>
+      expectedLayeredMultiplier(floorLayers, {
+        golden: { chance: 100, multiplier: NaN },
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      layeredMultiplier(floorLayers, new Set(['golden']), {
+        golden: { chance: 0, multiplier: -5 },
+      }),
+    ).toThrow(RangeError);
+  });
 });

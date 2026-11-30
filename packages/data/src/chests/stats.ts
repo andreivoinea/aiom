@@ -51,6 +51,7 @@ export const chestStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Items Contained In Chests Gem Upgrade' }],
       },
     ],
@@ -62,6 +63,7 @@ export const chestStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Half Way Bundle', stacking: 'add' },
           { name: "Banker's Bundle", stacking: 'add' },
@@ -76,16 +78,19 @@ export const chestStatMenus = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Gems & Chests Skill' }],
       },
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Gems From Freebie Pack' }],
       },
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Freebie Misc Card' },
           { name: 'Melting Gibbous Legendary Fish Card' },
@@ -94,6 +99,7 @@ export const chestStatMenus = [
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'World 1: Statue of Friendship', stacking: 'add' },
           { name: 'World 4: Statue of Fallacy' },
@@ -102,11 +108,13 @@ export const chestStatMenus = [
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: "Draconic Hoard spell's Passive effect" }],
       },
       {
         menu: 'Obelisk',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '48th Obelisk Reward' }],
       },
     ],
@@ -117,16 +125,19 @@ export const chestStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Investment Package' }, { name: "Banker's Bundle" }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 1: Statue of Artistry' }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Tier 2 Notice: Freebie Jackpot Chance' }],
       },
     ],
@@ -137,16 +148,19 @@ export const chestStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: "Bigger Banker's Bundle" }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: "Free? That's A Great Price! Skill" }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 1: Platinized Statue of Artistry' }],
       },
     ],
@@ -158,6 +172,7 @@ export const chestStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Gem Upgrade', stacking: 'add' },
           { name: 'Tier 6 Founder Perk', stacking: 'add' },
@@ -171,6 +186,7 @@ export const chestStatMenus = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Chronokeeper Skill' },
           { name: 'Saving For A Rainy Day Skill' },
@@ -179,21 +195,25 @@ export const chestStatMenus = [
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Banked Freebie Cap' }],
       },
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Glimmering Geoduck Legendary Fish Card' }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Happy-Bot Pet Quest' }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'World 1: Statue of Appetite' },
           { name: 'World 3: Statue of Eastwood' },
@@ -202,16 +222,19 @@ export const chestStatMenus = [
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Ophiuchus Star' }, { name: 'Super Star Upgrade' }],
       },
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Freebie Banked Cap Exchange Upgrade' }],
       },
       {
         menu: 'Skins',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: '14th Miner Skin Reward' },
           {
@@ -223,6 +246,7 @@ export const chestStatMenus = [
       {
         menu: 'Stickers',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Freebie Sticker' }],
       },
     ],
@@ -234,11 +258,13 @@ export const chestStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Founders Bundle' }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: "Free? That's A Great Price! Skill", stacking: 'unknown' },
           { name: 'Just Wait Faster Skill' },
@@ -252,11 +278,13 @@ export const chestStatMenus = [
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 3: Statue of Eastwood' }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'MVPD-1988 Bar Upgrade' }],
       },
       {
@@ -275,21 +303,25 @@ export const chestStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Tier 13 Founder Perk' }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Stonks Skill' }],
       },
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Infernal Happy-Bot Pet Card' }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 4: Statue of Combat' }],
       },
     ],
@@ -332,16 +364,19 @@ export const chestStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Chief Executive Bundle' }],
       },
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Super Stonks Chance' }],
       },
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Super Stonks Misc Card' },
           { name: 'Blackened Basker Legendary Fish Card' },
@@ -350,6 +385,7 @@ export const chestStatMenus = [
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Eridanus Star', stacking: 'add' },
           { name: '3rd Black Hole Bonus' },
@@ -358,6 +394,7 @@ export const chestStatMenus = [
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Hookite Bar Upgrade' }],
       },
     ],
@@ -393,26 +430,31 @@ export const chestStatMenus = [
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Ultra Stonks Misc Card' }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 4: Statue of Combat' }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '17th Black Hole Bonus' }],
       },
       {
         menu: 'Archaeology',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Charon Idol' }, { name: 'Sisyphus Idol' }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Mintium Bar Upgrade' }],
       },
     ],
