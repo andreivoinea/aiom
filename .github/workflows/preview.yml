@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  deployments: write
   pull-requests: write
 
 concurrency:
@@ -27,11 +28,9 @@ jobs:
       (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-latest
     # FIREBASE_SERVICE_ACCOUNT here is the preview environment's secret, which can only touch
-    # aiom-preview. Its VITE_FIREBASE_* variables override the repository's prod values. The url is
-    # the PR page's "View deployment" button; empty when the deploy was skipped.
-    environment:
-      name: preview
-      url: ${{ steps.deploy.outputs.url }}
+    # aiom-preview. Its VITE_FIREBASE_* variables override the repository's prod values. No url here:
+    # a deployment with a url marks every other PR's deployment here inactive (see the step below).
+    environment: preview
     env:
       VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
       VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
@@ -95,7 +94,6 @@ jobs:
           fi
 
       - name: Deploy rules and preview channel
-        id: deploy
         if: steps.current.outputs.deploy == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -117,8 +115,24 @@ jobs:
             exit 1
           fi
           echo "PREVIEW_URL=${urls[0]}" >> "$GITHUB_ENV"
-          echo "url=${urls[0]}" >> "$GITHUB_OUTPUT"
           echo "::notice::Preview: ${urls[0]}"
+
+      # The PR page's "View deployment" button. A deployment of its own in `preview-site`, because
+      # GitHub marks older deployments in an environment inactive (no button) when a new one with a
+      # url succeeds, unless its status sets auto_inactive: false. required_contexts: [] deploys
+      # without waiting for this commit's other checks.
+      - name: Link the View deployment button
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          id=$(jq -n --arg ref "$HEAD_REF" \
+            '{ref: $ref, environment: "preview-site", transient_environment: true,
+              auto_merge: false, required_contexts: []}' |
+            gh api -X POST "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
+          gh api -X POST "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=success \
+            -f environment_url="$PREVIEW_URL" -F auto_inactive=false --silent
 
       - name: Comment the preview URL
         if: steps.current.outputs.deploy == 'true'
