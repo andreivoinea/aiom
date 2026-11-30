@@ -29,15 +29,14 @@ jobs:
 
       - id: diff
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-          # PR: its changes since the base (three dots). Push: the before and after trees.
-          DOTS: ${{ github.event_name == 'pull_request' && '...' || '..' }}
+          # PR: the merge commit CI tests against its base (first parent). Push: before vs after.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: |
           code=true
-          # --no-renames: a .ts renamed to .txt lists the deleted .ts too.
-          if files=$(git diff --no-renames --name-only "$BASE$DOTS$HEAD") && [ -n "$files" ] &&
-            ! grep -qvE '(^|/)LICENSE[^/]*$|\.txt$' <<< "$files"; then
+          # --no-renames: a .ts renamed to .txt lists the deleted .ts too. quotePath off: names
+          # with non-ASCII letters aren't quoted, so `café.txt` still ends in .txt.
+          if files=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE" HEAD) &&
+            [ -n "$files" ] && ! grep -qvE '(^|/)LICENSE[^/]*$|\.txt$' <<< "$files"; then
             code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
