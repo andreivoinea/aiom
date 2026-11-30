@@ -399,7 +399,7 @@ test('a yes/no stat is set from its select, kept after a reload and unset', asyn
   await expect(row).toContainText('— (missing)');
 });
 
-test('the buff ticks start from the permanent buffs, stay through a saved change and reset for another export', async ({
+test('the buff ticks start from the permanent buffs, and changes to them stay through a saved change and another export', async ({
   page,
 }) => {
   await page.clock.install();
@@ -429,13 +429,39 @@ test('the buff ticks start from the permanent buffs, stay through a saved change
   await expect(box('2x Game Speed')).not.toBeChecked();
   await expect(box('3x Experience')).not.toBeChecked();
 
-  // Another export starts again from the permanent buffs.
+  // Another export keeps them too.
   await importer
     .getByLabel('Export text')
     .fill(exportText.replace('46000.5', '46001.5'));
-  await expect(box('2x Ore')).not.toBeChecked();
-  await expect(box('2x Game Speed')).toBeChecked();
-  await expect(box('3x Experience')).toBeChecked();
+  await expect(box('2x Ore')).toBeChecked();
+  await expect(box('2x Game Speed')).not.toBeChecked();
+  await expect(box('3x Experience')).not.toBeChecked();
+});
+
+test('the buff ticks of the last import start ticked for the next one', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const importer = importSection(page);
+  const buffs = importer.getByRole('group', {
+    name: 'Buffs running when you exported',
+  });
+  const box = (name: string) => buffs.getByLabel(name, { exact: true });
+  await importer.getByLabel('Export text').fill(exportText);
+  await box('2x Ore').check();
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  await page.reload();
+  await importer
+    .getByLabel('Export text')
+    .fill(exportText.replace('46000.5', '46001.5'));
+  await expect(box('2x Ore')).toBeChecked();
+  await expect(box('2x Game Speed')).not.toBeChecked();
+  await expect(buffs).toContainText(
+    'The buffs you ticked at your last import and your permanent buffs start ticked.',
+  );
 });
 
 test('the user page says when the buffs at export were not recorded, and the checklist how it starts', async ({

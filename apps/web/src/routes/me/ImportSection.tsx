@@ -5,7 +5,6 @@ import {
   Match,
   Show,
   Switch,
-  untrack,
   useContext,
 } from 'solid-js';
 import { MAX_EXPORT_LENGTH, timedBuffs } from '@aiom/engine';
@@ -17,6 +16,7 @@ import {
   readProfile,
   sameSavedExport,
   savedActiveBuffs,
+  savedExportIn,
   updateProfile,
 } from '../../user/profile';
 import { UserContext } from '../../user/store';
@@ -85,24 +85,29 @@ export function ImportSection() {
     const current = check();
     return current?.kind === 'ready' ? current : undefined;
   };
-  // Each new previewed export starts with the permanent buffs ticked; a synced change keeps them.
-  const previewed = createMemo(() => ready()?.parsed.text);
-  const [ticked, setTicked] = createSignal<readonly string[]>(() => {
-    previewed();
-    return untrack(() => defaultActiveBuffs(view()));
+  // Changes only when another saved export arrives (a new import, or one synced from another
+  // device), the same text imported again included.
+  const savedExport = createMemo(() => ({ saved: savedExportIn(view()) }), {
+    equals: (before, after) => sameSavedExport(before.saved, after.saved),
   });
+  // The checklist shows the remembered ticks until the player changes it. Their changes stay for
+  // every export previewed after, and go when another saved export arrives.
+  const remembered = createMemo(() => defaultActiveBuffs(view()));
+  const [edited, setEdited] = createSignal<readonly string[] | undefined>(
+    () => {
+      savedExport();
+      return undefined;
+    },
+  );
+  const ticked = () => edited() ?? remembered();
   const tick = (id: string, on: boolean) => {
-    setTicked((ids) =>
+    const ids = ticked();
+    setEdited(
       timedBuffs
         .filter((buff) => (buff.id === id ? on : ids.includes(buff.id)))
         .map((buff) => buff.id),
     );
   };
-  // Changes only when another saved export arrives (e.g. synced from another device), the same
-  // text imported again included.
-  const savedExport = createMemo(() => ({ saved: ready()?.saved }), {
-    equals: (before, after) => sameSavedExport(before.saved, after.saved),
-  });
   // Counts changes to the text: a file read that a later paste or choice overtook is dropped.
   let changes = 0;
   const show = (next: string, status?: string) => {
@@ -279,8 +284,10 @@ export function ImportSection() {
                     Buffs running when you exported
                   </legend>
                   <p class={muted}>
-                    Your permanent buffs start ticked. Adjust the list to match
-                    when you exported.
+                    {savedExport().saved?.ticks === undefined
+                      ? 'Your permanent buffs start ticked.'
+                      : 'The buffs you ticked at your last import and your permanent buffs start ticked.'}{' '}
+                    Adjust the list to match when you exported.
                   </p>
                   <For each={timedBuffs}>
                     {(buff) => (
