@@ -105,6 +105,29 @@ describe('archaeology data decodes', () => {
   });
 });
 
+describe('archaeology ranges', () => {
+  it('rejects a mod range that runs backwards', () => {
+    expect(() =>
+      Schema.decodeUnknownSync(ArchMod)({
+        id: 'exp',
+        min: 3,
+        max: 1,
+        unit: 'x',
+      }),
+    ).toThrow(/min must not exceed max/);
+  });
+
+  it('rejects a spawn band that ends before it starts', () => {
+    expect(() =>
+      Schema.decodeUnknownSync(BlockSpawnChance)({
+        fromStage: 30,
+        toStage: 29,
+        percent: { dirt: 50 },
+      }),
+    ).toThrow(/toStage must not be below fromStage/);
+  });
+});
+
 describe('archaeology entity lists', () => {
   it.each([
     ['blocks', archBlocks],
