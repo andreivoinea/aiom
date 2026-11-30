@@ -281,6 +281,35 @@ test('Clear asks until the row has shown the value for 2 s: category open, not f
   await expect(row).toContainText('— (missing)');
 });
 
+test('Use mine takes a click with no press, as from assistive tech, 500 ms after the prompt appeared', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await seedProfile(page, {
+    ...rejectedProfile,
+    manual: { player_level: 100 },
+  });
+  const row = await statRow(page, 'Player Level');
+  // Time stands still from here: the first click comes as the prompt appears.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1));
+  await row.getByRole('button', { name: 'Clear Player Level' }).click();
+  const conflict = row.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  const click = () =>
+    conflict
+      .getByRole('button', { name: 'Use mine for Player Level' })
+      .evaluate((button: HTMLElement) => {
+        button.click();
+      });
+  await click();
+  await expect(row).toContainText('100 (manual)');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  await page.clock.fastForward(500);
+  await click();
+  await expect(row).toContainText('— (missing)');
+  await expect(conflict).toHaveCount(0);
+});
+
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
   page,
 }) => {
