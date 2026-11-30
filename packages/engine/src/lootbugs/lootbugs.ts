@@ -60,8 +60,8 @@ export interface FreebieStats {
   readonly freebieGems: number;
   /**
    * Freebie cooldown in game seconds, as the export gives it. Its timer runs at the full game speed,
-   * a running 2x Game Speed included: the export's 414 s took 102 real seconds at 4.05x (in-game
-   * check, 2026-11-30).
+   * a running 2x Game Speed included: the freebie timer read 414 s and 102 s with True Timers
+   * toggled, × 4.06 at 4.05x (in-game check, 2026-11-30).
    */
   readonly freebieCooldown: number;
   /** Freebie jackpot (5x) chance, percent. */
