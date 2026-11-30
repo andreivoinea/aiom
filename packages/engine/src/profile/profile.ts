@@ -124,14 +124,16 @@ export const emptyProfile = (now: Date): Profile => ({
 });
 
 /**
- * `now` as an import time, 1 ms later when the stored export has that same time, so ticks tied to
- * the previous import (`activeBuffs.importedAt`) never match a replacement.
+ * `now` as an import time, kept strictly later than the stored export's (1 ms after it when the
+ * clock ties or runs back), so ticks of any earlier import (`activeBuffs.importedAt`) never match a
+ * replacement. A stored time that isn't a date is ignored.
  */
 const importTime = (profile: Profile, now: Date): string => {
-  const at = now.toISOString();
-  return profile.export?.importedAt === at
-    ? new Date(now.getTime() + 1).toISOString()
-    : at;
+  const previous = Date.parse(profile.export?.importedAt ?? '');
+  const at = now.getTime();
+  return new Date(
+    Number.isNaN(previous) || at > previous ? at : previous + 1,
+  ).toISOString();
 };
 
 /**
