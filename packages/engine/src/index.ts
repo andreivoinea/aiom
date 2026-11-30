@@ -21,6 +21,7 @@ export {
 export type { Issue } from './profile/issues';
 export {
   applyImport,
+  checkActiveBuffs,
   clearManualStat,
   clearStoredValue,
   decodeProfile,
