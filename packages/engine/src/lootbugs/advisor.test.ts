@@ -194,7 +194,6 @@ describe('lootbugAdvice assumptions', () => {
       'freebies-only',
       'blue-cow-timer',
       'blue-cow-duration',
-      'items-per-chest',
       'chest-chance-rounded',
     ]);
     expect(
@@ -209,7 +208,6 @@ describe('lootbugAdvice assumptions', () => {
       'stonks-as-calculator',
       'blue-cow-timer',
       'blue-cow-duration',
-      'items-per-chest',
       'chest-chance-rounded',
       'loot-rounding',
     ]);

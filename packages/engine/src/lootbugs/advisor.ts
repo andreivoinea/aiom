@@ -132,10 +132,6 @@ export interface LootbugAdvisorInputs {
  *   the lootbug's; a Blue Cow's may run on a timer of its own.
  * - `blue-cow-duration`: a Blue Cow's 2x Game Speed lasts 10:00 × Item Duration Multiplier. Items
  *   gives the 10:00 before the multiplier, but not how the multiplier applies.
- * - `items-per-chest`: an Item Chest holds the export's Chest Items Bonus of items: the whole count,
- *   Items Contained In Chests (Stats/Chests rev 30618), not that many on top of the 1 a player
- *   starts with. The wiki's example export has 18 (Guides/Working With ExportStats/example.json rev
- *   26131), the most Chests rev 32677 gives, which fits this reading.
  * - `chest-chance-rounded`: Blue Cow comes in 0.2% of items. The wiki rounds chest chances up, so
  *   the real chance may be a little lower.
  * - `loot-rounding`: a chest count that multiplies to a non-integer averages to that value. The
@@ -147,7 +143,6 @@ export type LootbugAdvisorAssumption =
   | 'stonks-as-calculator'
   | 'blue-cow-timer'
   | 'blue-cow-duration'
-  | 'items-per-chest'
   | 'chest-chance-rounded'
   | 'loot-rounding';
 
@@ -307,12 +302,14 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
  *   gems, which the export can't show. Assumptions `rates-as-given`, `freebies-only`,
  *   `stonks-as-calculator`.
  * - Item Chests: 3 × Lootbug Loot Multiplier chests (Lootbugs: rewards are multiplied by it), each
- *   with Items Contained In Chests items (Stats/Chests rev 30618). No Item Chest item gives gems
+ *   with Items Contained In Chests items (Stats/Chests rev 30618): the export's Chest Items Bonus
+ *   is the whole count, not items on top of the 1 a player starts with (in-game check, 2026-11-30:
+ *   15 Items in Chests, and 15 in the export). No Item Chest item gives gems
  *   (Items rev 32059); a Blue Cow's 2x Game Speed brings freebies, so the gems back are the Blue
  *   Cows × the gems of 10:00 × Item Duration Multiplier of 2x Game Speed, counted as above. Charge
  *   Magnets and Chaos Totems bring gems only through extra bomb shots and are left out
  *   (`bomb-shots`). Assumptions as for 2x Game Speed, plus `blue-cow-timer`, `blue-cow-duration`,
- *   `items-per-chest`, `chest-chance-rounded`, `loot-rounding`.
+ *   `chest-chance-rounded`, `loot-rounding`.
  * - The rest: `LootbugNotComputed`.
  */
 export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
@@ -357,7 +354,6 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
     ['stonks-as-calculator', inputs.speed?.stonksMulti !== undefined],
     ['blue-cow-timer', chests !== undefined],
     ['blue-cow-duration', chests !== undefined],
-    ['items-per-chest', chests !== undefined],
     ['chest-chance-rounded', chests !== undefined],
     ['loot-rounding', chests !== undefined && !Number.isInteger(chests.chests)],
   ];
