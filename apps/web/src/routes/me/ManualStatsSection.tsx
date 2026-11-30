@@ -74,6 +74,16 @@ interface Press {
   readonly at: number;
 }
 
+/** A touch or pen by its `pointerId`, and the mouse as `mouse`: a chord's mousedown has no id. */
+type Pointer = number | 'mouse';
+const pointerOf = (event: PointerEvent): Pointer =>
+  event.pointerType === 'mouse' ? 'mouse' : event.pointerId;
+/**
+ * A primary mousedown while another mouse button is held: a chord, whose press fires no
+ * pointerdown. A touch's compatibility mousedown holds no other button, so it is never one.
+ */
+const isChord = (event: MouseEvent) => event.button === 0 && event.buttons > 1;
+
 /** Which values each row has shown long enough (D46): kept across route changes and remounts. */
 const seen = createSeenStats();
 /** Stores `seen` hears synced docs from: kept, as rows not mounted must forget what sync changed. */
@@ -109,8 +119,8 @@ function StatRow(props: {
   let base: DraftBase | undefined;
   /** When the prompt's held values were last set: new, replacing another or asking again. */
   let shownAt = 0;
-  /** The last pointer press on Use mine or Keep saved, and the last Enter or Space press. */
-  let pointer: Press | undefined;
+  /** Pointer presses on Use mine or Keep saved, latest last, and the last Enter or Space press. */
+  const pointers = new Map<Pointer, Press>();
   let key: Press | undefined;
   const inUse = () => manualValue(props.stat);
   /** What Clear, a pick or a note's Clear acts on: they ask first until it is seen (D46). */
@@ -174,9 +184,8 @@ function StatRow(props: {
   const settle = (choice: 'mine' | 'saved', event: MouseEvent) => {
     // A pointer's click counts its clicks; a key's or a script's has none.
     const byPointer = event.detail > 0;
-    const press = byPointer ? pointer : key;
-    if (byPointer) pointer = undefined;
-    else key = undefined;
+    const press = byPointer ? takePointer(event) : key;
+    if (!byPointer) key = undefined;
     const held = conflict();
     if (held === undefined) return;
     const result = answer(
@@ -192,8 +201,23 @@ function StatRow(props: {
     // The prompt goes away: keep focus in this row. A prompt that asks again keeps it.
     if (result.kind !== 'conflict') field?.focus();
   };
-  const pressPointer = (choice: 'mine' | 'saved') => {
-    pointer = { choice, at: performance.now() };
+  const pressPointer = (choice: 'mine' | 'saved', id: Pointer) => {
+    pointers.delete(id);
+    pointers.set(id, { choice, at: performance.now() });
+  };
+  /**
+   * The press a pointer's click began with, which the click consumes: its own pointer's, or the
+   * latest where the click names no pointer (a browser whose click is no PointerEvent).
+   */
+  const takePointer = (event: MouseEvent) => {
+    const id =
+      event instanceof PointerEvent
+        ? pointerOf(event)
+        : [...pointers.keys()].at(-1);
+    if (id === undefined) return undefined;
+    const press = pointers.get(id);
+    pointers.delete(id);
+    return press;
   };
   /**
    * Only a first Enter or Space keydown presses, not Shift, Tab and the like. A repeat does nothing:
@@ -214,8 +238,14 @@ function StatRow(props: {
       type="button"
       class={clearButton}
       aria-label={label}
-      onPointerDown={() => {
-        pressPointer(choice);
+      onPointerDown={(event) => {
+        pressPointer(choice, pointerOf(event));
+      }}
+      onMouseDown={(event) => {
+        if (isChord(event)) pressPointer(choice, 'mouse');
+      }}
+      onPointerCancel={(event) => {
+        pointers.delete(pointerOf(event));
       }}
       onKeyDown={(event) => {
         pressKey(choice, event);

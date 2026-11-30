@@ -339,6 +339,27 @@ test('Space pressed on Keep saved and released on Use mine after a Tab answers n
   await expect(row).toContainText('100 (manual)');
 });
 
+test('a left press on Use mine while the right button is held counts from that press', async ({
+  page,
+}) => {
+  const row = await pausedRow(page);
+  await row.getByRole('button', { name: 'Clear Player Level' }).click();
+  const conflict = row.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  // A chord: the left press fires a mousedown but no pointerdown.
+  await page.mouse.move(1, 1);
+  await page.mouse.down({ button: 'right' });
+  await conflict
+    .getByRole('button', { name: 'Use mine for Player Level' })
+    .hover();
+  await page.mouse.down();
+  await page.clock.fastForward(700);
+  await page.mouse.up();
+  await page.mouse.up({ button: 'right' });
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  await expect(row).toContainText('100 (manual)');
+});
+
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
   page,
 }) => {
