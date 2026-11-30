@@ -18,6 +18,7 @@ import {
   type StoredExport,
   type StoredStatField,
   tickedBuffs,
+  timedBuffs,
 } from '@aiom/engine';
 import { Effect, Result } from 'effect';
 import type { UserStore } from './store';
@@ -187,11 +188,19 @@ export const importExport =
       ? Result.succeed(applyImport(profile, parsed, now, activeBuffs))
       : Result.fail(SAVED_EXPORT_CHANGED);
 
-/** The ids of the timed buffs a new import starts ticked: the player's permanent buffs. */
-export const defaultActiveBuffs = (view: ProfileView): readonly string[] =>
-  view.kind === 'loaded'
-    ? permanentBuffs(view.loaded).map((buff) => buff.id)
-    : [];
+/**
+ * The ids of the timed buffs a new import starts ticked: the ones ticked at the saved export's
+ * import, plus the player's permanent buffs (a permanent buff always runs).
+ */
+export const defaultActiveBuffs = (view: ProfileView): readonly string[] => {
+  if (view.kind !== 'loaded') return [];
+  const ids = new Set(
+    [...(tickedBuffs(view.loaded) ?? []), ...permanentBuffs(view.loaded)].map(
+      (buff) => buff.id,
+    ),
+  );
+  return timedBuffs.filter((buff) => ids.has(buff.id)).map((buff) => buff.id);
+};
 
 /** The names of the buffs ticked at the saved export's import; `undefined` without valid ticks. */
 export const savedActiveBuffs = (
