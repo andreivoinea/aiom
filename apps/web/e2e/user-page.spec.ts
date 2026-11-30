@@ -39,6 +39,27 @@ test('an imported export shows a summary first and is kept after a reload', asyn
   );
 });
 
+test('the buffs ticked as running at export are saved with it', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const importer = importSection(page);
+  await importer.getByLabel('Export text').fill(exportText);
+  const summary = importer.getByRole('group', { name: 'Export summary' });
+  await summary
+    .getByRole('group', { name: 'Buffs running when you exported' })
+    .getByLabel('3x Super Star Spawn Rate')
+    .check();
+  await summary.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  await page.reload();
+  await expect(importSection(page)).toContainText(
+    'Buffs running at export: 3x Super Star Spawn Rate.',
+  );
+});
+
 test('text that is not JSON shows an error and no summary', async ({
   page,
 }) => {
