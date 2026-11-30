@@ -9,11 +9,14 @@ import {
   type LoadedProfile,
   type ParsedExport,
   parseExport,
+  permanentBuffs,
   type Profile,
   setManualStat,
   statDefinitions,
   type StatValue,
+  type StoredExport,
   type StoredStatField,
+  tickedBuffs,
 } from '@aiom/engine';
 import { Effect, Result } from 'effect';
 import type { UserStore } from './store';
@@ -126,16 +129,45 @@ export const SAVED_EXPORT_CHANGED =
   'Your saved export changed after this summary was made. Check the summary again, then apply.';
 
 /**
- * Stores `parsed` as the profile's export; manual values stay. Refused unless the saved export
- * is still `savedText`, the one `checkImport` compared it with: a newer export another device
- * saved since then is never replaced without a new check.
+ * Which saved export a check compared with. Every import gets a later `importedAt`, so it also
+ * tells the same text imported again (e.g. with other buffs ticked) apart.
+ */
+export type SavedExport = Pick<StoredExport, 'text' | 'importedAt'>;
+
+/** Whether `a` and `b` are the same saved export (or both no export). */
+export const sameSavedExport = (
+  a: SavedExport | undefined,
+  b: SavedExport | undefined,
+): boolean => a?.text === b?.text && a?.importedAt === b?.importedAt;
+
+/**
+ * Stores `parsed` as the profile's export, with `activeBuffs` (the ids of the timed buffs ticked
+ * as running at export) when given; manual values stay. Refused unless the saved export is still
+ * `saved`, the one `checkImport` compared it with: an export another device saved since then is
+ * never replaced without a new check.
  */
 export const importExport =
-  (parsed: ParsedExport, savedText: string | undefined): ProfileEdit =>
+  (
+    parsed: ParsedExport,
+    saved: SavedExport | undefined,
+    activeBuffs?: readonly string[],
+  ): ProfileEdit =>
   (profile, now) =>
-    profile.export?.text === savedText
-      ? Result.succeed(applyImport(profile, parsed, now))
+    sameSavedExport(profile.export, saved)
+      ? Result.succeed(applyImport(profile, parsed, now, activeBuffs))
       : Result.fail(SAVED_EXPORT_CHANGED);
+
+/** The ids of the timed buffs a new import starts ticked: the player's permanent buffs. */
+export const defaultActiveBuffs = (view: ProfileView): readonly string[] =>
+  view.kind === 'loaded'
+    ? permanentBuffs(view.loaded).map((buff) => buff.id)
+    : [];
+
+/** The names of the buffs ticked at the saved export's import; `undefined` without valid ticks. */
+export const savedActiveBuffs = (
+  loaded: LoadedProfile,
+): readonly string[] | undefined =>
+  tickedBuffs(loaded)?.map((buff) => buff.name);
 
 /** Sets a manual stat; refused for an unknown stat, one the export has, or a value out of range. */
 export const setManual =
@@ -200,8 +232,8 @@ export type ImportCheck =
       readonly parsed: ParsedExport;
       /** Known stats the export has a usable value for. */
       readonly statsRead: number;
-      /** The saved export's text this check compared with: pass it to `importExport`. */
-      readonly savedText: string | undefined;
+      /** The saved export this check compared with: pass it to `importExport`. */
+      readonly saved: SavedExport | undefined;
       /**
        * Set when applying needs the user's confirmation: the saved export is newer (`older`), or
        * this version cannot read it to compare (`unreadable`).
@@ -229,12 +261,15 @@ export const checkImport = (text: string, view: ProfileView): ImportCheck => {
     Object.hasOwn(parsed.stats, id),
   ).length;
   const confirm = confirmFor(view, parsed);
+  const stored = view.kind === 'loaded' ? view.loaded.stored.export : undefined;
   return {
     kind: 'ready',
     parsed,
     statsRead,
-    savedText:
-      view.kind === 'loaded' ? view.loaded.stored.export?.text : undefined,
+    saved:
+      stored === undefined
+        ? undefined
+        : { text: stored.text, importedAt: stored.importedAt },
     ...(confirm === undefined ? {} : { confirm }),
   };
 };

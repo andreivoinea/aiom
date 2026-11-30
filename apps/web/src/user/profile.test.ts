@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkImport,
   clearManual,
+  defaultActiveBuffs,
   editProfile,
   exportTime,
   ifManualIs,
@@ -11,6 +12,7 @@ import {
   manualValue,
   readProfile,
   SAVED_EXPORT_CHANGED,
+  savedActiveBuffs,
   setManual,
   statsOf,
   UNREADABLE_PROFILE,
@@ -287,7 +289,7 @@ describe('editProfile', () => {
       checkImport(exportText(46001), readProfile(doc.profile)),
     );
     const next = Result.getOrThrow(
-      editProfile(doc, importExport(parsed.parsed, parsed.savedText), now),
+      editProfile(doc, importExport(parsed.parsed, parsed.saved), now),
     );
     const stats = statsOf(readProfile(next.profile));
     expect(stats?.player_level).toEqual({ source: 'manual', value: 250 });
@@ -302,7 +304,7 @@ describe('importExport', () => {
       checkImport(exportText(46001), readProfile(imported(46000).profile)),
     );
     const doc = imported(46002);
-    const edit = importExport(checked.parsed, checked.savedText);
+    const edit = importExport(checked.parsed, checked.saved);
     expect(editProfile(doc, edit, now)).toEqual(
       Result.fail(SAVED_EXPORT_CHANGED),
     );
@@ -311,24 +313,122 @@ describe('importExport', () => {
       checkImport(exportText(46001), readProfile(doc.profile)),
     );
     expect(again.confirm).toBe('older');
-    const next = editProfile(
-      doc,
-      importExport(again.parsed, again.savedText),
-      now,
-    );
+    const next = editProfile(doc, importExport(again.parsed, again.saved), now);
     expect(Result.isSuccess(next)).toBe(true);
+  });
+
+  it('refuses when the saved export was imported again elsewhere, its text unchanged', () => {
+    const doc = imported(46002);
+    const checked = ready(
+      checkImport(exportText(46001), readProfile(doc.profile)),
+    );
+    expect(checked.confirm).toBe('older');
+    // Another device imports the saved text again with other ticks, in the same millisecond.
+    const same = ready(
+      checkImport(exportText(46002), readProfile(doc.profile)),
+    );
+    const synced = Result.getOrThrow(
+      editProfile(doc, importExport(same.parsed, same.saved, ['2x_ore']), now),
+    );
+    expect(
+      editProfile(synced, importExport(checked.parsed, checked.saved), now),
+    ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
+    // Checked again, the summary asks again, and then applies.
+    const again = ready(
+      checkImport(exportText(46001), readProfile(synced.profile)),
+    );
+    expect(again.confirm).toBe('older');
+    expect(
+      Result.isSuccess(
+        editProfile(synced, importExport(again.parsed, again.saved), now),
+      ),
+    ).toBe(true);
   });
 
   it('refuses when an export was saved after a check against no export', () => {
     const checked = ready(checkImport(exportText(46001), { kind: 'empty' }));
-    expect(checked.savedText).toBeUndefined();
+    expect(checked.saved).toBeUndefined();
     expect(
       editProfile(
         imported(46000),
-        importExport(checked.parsed, checked.savedText),
+        importExport(checked.parsed, checked.saved),
         now,
       ),
     ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
+  });
+});
+
+describe('buffs running at export', () => {
+  const later = new Date('2026-11-29T13:00:00.000Z');
+  const loadedOf = (doc: UserDoc) => {
+    const view = readProfile(doc.profile);
+    if (view.kind !== 'loaded') throw new Error(`not loaded: ${view.kind}`);
+    return view.loaded;
+  };
+  const reimport = (doc: UserDoc, ids?: readonly string[]) => {
+    const check = ready(
+      checkImport(exportText(46001), readProfile(doc.profile)),
+    );
+    return editProfile(
+      doc,
+      importExport(check.parsed, check.saved, ids),
+      later,
+    );
+  };
+
+  it('saves the ticks with the import they belong to', () => {
+    const doc = Result.getOrThrow(
+      reimport(imported(46000), ['2x_game_speed', '3x_super_star_spawn_rate']),
+    );
+    const loaded = loadedOf(doc);
+    expect(loaded.stored.export).toMatchObject({
+      importedAt: later.toISOString(),
+      activeBuffs: {
+        importedAt: later.toISOString(),
+        ids: ['2x_game_speed', '3x_super_star_spawn_rate'],
+      },
+    });
+    expect(savedActiveBuffs(loaded)).toEqual([
+      '2x Game Speed',
+      '3x Super Star Spawn Rate',
+    ]);
+    expect(
+      savedActiveBuffs(loadedOf(Result.getOrThrow(reimport(doc, [])))),
+    ).toEqual([]);
+    // Imported without ticks: nothing to show.
+    expect(savedActiveBuffs(loadedOf(imported(46000)))).toBeUndefined();
+  });
+
+  it('starts a new import with the permanent buffs ticked', () => {
+    const doc = [
+      setManual('permanent_3x_super_star_spawn_rate', true),
+      setManual('permanent_2x_game_speed', true),
+      setManual('permanent_3x_experience', false),
+    ].reduce(
+      (current, edit) => Result.getOrThrow(editProfile(current, edit, now)),
+      imported(46000),
+    );
+    expect(defaultActiveBuffs(readProfile(doc.profile))).toEqual([
+      '2x_game_speed',
+      '3x_super_star_spawn_rate',
+    ]);
+    expect(defaultActiveBuffs({ kind: 'empty' })).toEqual([]);
+  });
+
+  it('still refuses ticks when the saved export changed, and saves them once checked again', () => {
+    const checked = ready(
+      checkImport(exportText(46001), readProfile(imported(46000).profile)),
+    );
+    const doc = imported(46002);
+    expect(
+      editProfile(
+        doc,
+        importExport(checked.parsed, checked.saved, ['2x_ore']),
+        later,
+      ),
+    ).toEqual(Result.fail(SAVED_EXPORT_CHANGED));
+    const next = Result.getOrThrow(reimport(doc, ['2x_ore']));
+    expect(savedActiveBuffs(loadedOf(next))).toEqual(['2x Ore']);
   });
 });
 
