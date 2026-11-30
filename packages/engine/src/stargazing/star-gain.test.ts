@@ -103,14 +103,35 @@ describe('starGainEstimate', () => {
     ).toBe(6);
   });
 
-  it('spawns 3 or 10 Super Stars at their chances, a 10x replacing a triple (assumption)', () => {
+  it('spawns 3 or 10 Super Stars at their chances', () => {
     // Stats/Stars rev 30612: three or ten Super Stars appear.
     expect(estimate({ superTripleChance: 100 }).superStarsPerSpawn).toBe(3);
     expect(estimate({ superTenChance: 100 }).superStarsPerSpawn).toBe(10);
+  });
+
+  it('multiplies the Super Star triple and 10x like stars', () => {
+    // In-game check, 2026-11-30 (D45 [66]: 30 seen): Super Stars roll like stars, so a spawn gives
+    // 1, 3, 10 or 30. At a 40% triple and 20% 10x: 1 at 0.6 × 0.8, 3 at 0.4 × 0.8, 10 at 0.6 × 0.2,
+    // 30 at 0.4 × 0.2.
+    const outcomes = 1 * 0.48 + 3 * 0.32 + 10 * 0.12 + 30 * 0.08;
+    expect(outcomes).toBeCloseTo(5.04, 12);
+    expect(
+      estimate({ superTripleChance: 40, superTenChance: 20 })
+        .superStarsPerSpawn,
+    ).toBeCloseTo(outcomes, 12);
     expect(
       estimate({ superTripleChance: 100, superTenChance: 50 })
         .superStarsPerSpawn,
-    ).toBe(0.5 * 3 + 0.5 * 10);
+    ).toBe(3 * 5.5);
+    expect(
+      estimate({ superTripleChance: 100, superTenChance: 100 })
+        .superStarsPerSpawn,
+    ).toBe(30);
+    // More than certain is certain.
+    expect(
+      estimate({ superTripleChance: 150, superTenChance: 150 })
+        .superStarsPerSpawn,
+    ).toBe(30);
   });
 
   it('catches spawned × auto-catch online, capped at 100%', () => {
@@ -212,7 +233,7 @@ describe('starGainEstimate', () => {
       'spawn-chance-uncapped',
       'super-stars-offline',
     ]);
-    // The Super Star triple and 10x need the order, and their spawn chance can pass 100%.
+    // Super Star spawn chance can pass 100%.
     expect(
       estimate({
         superTripleChance: 5,
@@ -222,7 +243,6 @@ describe('starGainEstimate', () => {
     ).toEqual([
       'rates-as-given',
       'all-floors-unlocked',
-      'roll-order',
       'spawn-chance-uncapped',
       'super-stars-offline',
     ]);
@@ -244,7 +264,7 @@ describe('starGainEstimate', () => {
     // A chance of exactly 100% needs no cap.
     expect(listed({ doubleSpawnChance: 100 })).toEqual(['rates-as-given']);
     expect(listed({ tripleSpawnChance: 100 })).toEqual(['rates-as-given']);
-    // Star doubles and triples multiply (owner in-game, 2026-11-30), so they need no roll order.
+    // A double and a triple together multiply, as the game shows (D45 [65], [67]).
     expect(listed({ doubleSpawnChance: 50, tripleSpawnChance: 50 })).toEqual([
       'rates-as-given',
     ]);
@@ -260,6 +280,14 @@ describe('starGainEstimate', () => {
     );
     // (1/100) × 100 is exactly one Super Star spawn per star spawn.
     expect(listed({ superStarSpawnRate: 100 })).toEqual(superStars);
+    // A Super Star triple and 10x together multiply too (check [66]: 30 seen): no assumption.
+    expect(
+      listed({
+        superStarSpawnRate: 1,
+        superTripleChance: 5,
+        superTenChance: 5,
+      }),
+    ).toEqual(superStars);
   });
 
   it('rejects impossible inputs', () => {
