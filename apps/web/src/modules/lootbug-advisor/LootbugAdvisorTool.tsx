@@ -253,8 +253,9 @@ export function LootbugAdvisorTool() {
                   If your 2x Game Speed already runs all the time and its timer
                   keeps growing, for example because the Elixir gives you more
                   than you use, buying more adds time you never reach. Then 2x
-                  Game Speed and Item Chests bring you no gems. Your export
-                  doesn't show this, so the estimates above don't allow for it.
+                  Game Speed brings you no extra freebie gems, and neither do
+                  the Blue Cows in Item Chests. Your export doesn't show this,
+                  so the estimates above don't allow for it.
                 </p>
                 <Show when={current().stonks === 'no-skill-tree'}>
                   <p class={muted}>
@@ -347,7 +348,9 @@ export function LootbugAdvisorTool() {
                   <Show when={current().advice.itemChests}>
                     {(estimate) => (
                       <li>
-                        Item Chests: {formatAmount(estimate().chests)} chests ×{' '}
+                        Item Chests: {formatAmount(estimate().chests)} chests
+                        (the buff's chests × your Lootbug Loot Multiplier,
+                        rounded down) ×{' '}
                         {amountOf(current().inputs.itemChests?.itemsPerChest)}{' '}
                         items = {formatAmount(estimate().items)} items, of them{' '}
                         {formatAmount(estimate().blueCows)} Blue Cows ×{' '}

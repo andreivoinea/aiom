@@ -78,7 +78,10 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
     'If your 2x Game Speed already runs all the time and its timer keeps growing',
   );
   await expect(gems).toContainText(
-    'Then 2x Game Speed and Item Chests bring you no gems.',
+    'Then 2x Game Speed brings you no extra freebie gems, and neither do the Blue Cows in Item Chests.',
+  );
+  await expect(main).toContainText(
+    "Item Chests: 5 chests (the buff's chests × your Lootbug Loot Multiplier, rounded down)",
   );
   // 15 gems − the owner's Lootbug Gem Cost Reduction of 3. 2x Game Speed: 600 s × 1.92 / 414 s
   // × 50.5 gems a freebie cooldown. Item Chests: 5.75 chests, rounded down to 5 (in-game check,
