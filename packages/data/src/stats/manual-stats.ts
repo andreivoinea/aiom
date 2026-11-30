@@ -11,7 +11,8 @@ import type { StatTable } from './definitions';
  * "Floors" rev 31647 (floor clears: the game checks once per second, so at most 60 per minute),
  * "Challenges" rev 32089 (100 challenges, for the count Pickaxe Damage Per Challenge Complete
  * reads). Prestige rev 29989 also says prestige resets contract completions. Floor clears scaling
- * with game speed: in-game check, 2026-11-30 (not from the wiki).
+ * with game speed, the Challenges tab counting every tier, and the Contracts tab showing the next
+ * contract's number: in-game check, 2026-11-30 (not from the wiki).
  * Ids below are ours, except the Arcanist ids marked "wiki json_name": those copy the export key
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
  *
@@ -45,7 +46,7 @@ export const manualStatTable = {
         ...int,
         max: 100,
         description:
-          'Challenges completed. Assumed to count all tiers (not yet checked in-game). Pickaxe Damage Per Challenge Complete counts them.',
+          'Challenges completed over every tier, as the Challenges tab shows them: e.g. 68/100 there is 68. Pickaxe Damage Per Challenge Complete counts them.',
       },
     ],
   },
@@ -73,7 +74,7 @@ export const manualStatTable = {
       {
         ...int,
         description:
-          'Contracts completed this prestige: prestiging resets them. The Pickaxe and Bomb Damage Per Contract Complete upgrades count them.',
+          'Contracts completed this prestige: prestiging resets them. The Contracts tab shows the next contract, so enter one less: e.g. Contract 1489 there is 1488. The Pickaxe and Bomb Damage Per Contract Complete upgrades count them.',
       },
     ],
   },

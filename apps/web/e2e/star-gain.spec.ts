@@ -138,7 +138,7 @@ test('online counts only auto-caught stars, and Follow needs Ctrl+F', async ({
     /Online\s*3\.46k\s*83\.8/,
   );
   await expect(gain).toContainText(
-    'Catching every spawn gives up to 6.92k stars and 168 Super Stars an hour in total.',
+    'At 100% catch, the estimate is 6.92k stars and 168 Super Stars an hour in total.',
   );
   await expect(gain.getByLabel('Follow', { exact: true })).toBeDisabled();
   await expect(gain).toContainText(

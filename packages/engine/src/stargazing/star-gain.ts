@@ -90,15 +90,21 @@ export interface StarGainInputs extends StarGainStats {
 }
 
 /**
- * What a star gain estimate assumes where the wiki states nothing and no in-game check has settled
- * it yet:
+ * What a star gain estimate assumes where the wiki states nothing and in-game checks haven't fully
+ * settled it:
  * - `rates-as-given`: every rate but the floor clears holds on the star's floor the whole time:
  *   Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Rate, the double, triple, Super Star
- *   triple and 10x chances, and auto-catch. Read from an export as they are, they may leave out a
- *   World 3 or 4 game speed penalty (Floors) or count buffs that were running at export time.
+ *   triple and 10x chances, and auto-catch. An export's Game Speed Multiplier includes the speed
+ *   penalty of the world it was made on (World 3: × 0.7, unless the Fishing notice upgrade "Remove
+ *   World 3 -30% Game Speed Mod" removed it), and the export's rates count the buffs running at
+ *   export time (in-game check, 2026-11-30). So the rates fit an export made on the star's world
+ *   with the player's usual buffs.
  * - `all-floors-unlocked`: following, with `unlockedFloors` left out, all 5 of the star's floors
  *   are unlocked.
- * - `roll-order`: a triple spawn replaces a double, and a 10x Super Star spawn replaces a triple.
+ * - `roll-order`: a triple spawn replaces a double (stars), and a 10x Super Star spawn replaces a
+ *   triple (Super Stars). At least one of these undercounts: one star spawn can give more than 3
+ *   stars, or one Super Star spawn 13 (in-game check, 2026-11-30). How the chances combine isn't
+ *   known yet.
  * - `chance-cap`: a double, triple, Super Star triple or 10x chance above 100% counts as 100%.
  * - `spawn-chance-uncapped`: a spawn chance above 100% (1/50 × Star Spawn Rate, 1/100 × Super
  *   Star Spawn Rate) isn't capped and gives more than one spawn per clear or per star spawn.
@@ -142,7 +148,7 @@ export interface StarGainEstimate {
   readonly followShare: number;
   /** The offline factor on star gain, 0.85. */
   readonly offlineFactor: number;
-  /** Stars that spawn: with the game open, the most a player gets by tapping every star. */
+  /** Stars that spawn: the estimate at 100% catch, with the game open. */
   readonly spawned: StarRates;
   /** Auto-caught with the game open. */
   readonly online: StarRates;
