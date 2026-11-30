@@ -1,19 +1,54 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+  /* One strong ease-out for every UI step: hover, press, entrance. */
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-enter: enter 240ms var(--ease-ui) both;
+  --animate-fade: fade 240ms var(--ease-ui) both;
+  --animate-focus-in: focus-in 100ms var(--ease-ui);
+  /* A faint pink-purple halo, only on accent-coloured parts. */
+  --drop-shadow-glow: 0 0 6px
+    color-mix(in oklab, var(--color-fuchsia-500) 40%, transparent);
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes focus-in {
+    from {
+      outline-offset: 4px;
+    }
+  }
+}
+
 @layer base {
   html {
     color-scheme: light dark;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
   }
 
+  /* The ring shows at once and tightens onto the control. An animation, not a transition, so
+     the transition utilities on links and cards can't replace it. */
   :focus-visible {
-    @apply rounded-sm outline-2 outline-offset-2 outline-sky-500;
+    @apply rounded-sm outline-2 outline-offset-2 outline-fuchsia-500 motion-safe:animate-focus-in;
   }
 }
 
 @utility text-link {
-  @apply font-medium text-sky-700 underline underline-offset-2 dark:text-sky-400;
+  @apply font-medium text-fuchsia-700 underline underline-offset-2 drop-shadow-glow dark:text-fuchsia-400;
 }

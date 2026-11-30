@@ -9,7 +9,7 @@ import {
 } from '../user/storage';
 import { CONTACT_EMAIL, CONTROLLER_NAME } from './privacyContact';
 
-const muted = 'text-sm text-slate-600 dark:text-slate-400';
+const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const list = 'list-disc space-y-1 pl-5';
 
 function Part(props: ParentProps<{ title: string }>) {

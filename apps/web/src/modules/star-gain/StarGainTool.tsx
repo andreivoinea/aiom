@@ -26,12 +26,12 @@ import { readProfile, statsOf } from '../../user/profile';
 import { UserContext } from '../../user/store';
 import { formatAmount, formatDuration, formatShare } from '../format';
 
-const muted = 'text-sm text-slate-600 dark:text-slate-400';
+const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const card =
-  'space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900';
+  'space-y-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900';
 const cell = 'px-3 py-1.5 text-right tabular-nums';
 const field =
-  'w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-sm sm:w-48 dark:border-slate-700 dark:bg-slate-950';
+  'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm sm:w-48 dark:border-neutral-700 dark:bg-neutral-950';
 
 const labels = new Map(statDefinitions.map((d) => [d.id, d.label]));
 const label = (id: string) => labels.get(id) ?? id;

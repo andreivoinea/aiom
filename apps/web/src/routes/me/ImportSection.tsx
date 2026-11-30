@@ -22,7 +22,7 @@ import {
 import { UserContext } from '../../user/store';
 import { Section } from './Section';
 
-const muted = 'text-sm text-slate-600 dark:text-slate-400';
+const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const errorText = 'text-sm whitespace-pre-line text-red-700 dark:text-red-400';
 const button =
   'rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60';
@@ -234,7 +234,7 @@ export function ImportSection() {
               onInput={(event) => {
                 show(event.currentTarget.value);
               }}
-              class="block w-full rounded-md border border-slate-300 bg-white p-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
+              class="block w-full rounded-md border border-neutral-300 bg-white p-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
             />
           </label>
           <label class="block space-y-1">
@@ -264,7 +264,7 @@ export function ImportSection() {
               <div
                 role="group"
                 aria-label="Export summary"
-                class="space-y-2 rounded-md border border-slate-200 p-3 dark:border-slate-700"
+                class="space-y-2 rounded-md border border-neutral-200 p-3 dark:border-neutral-700"
               >
                 <dl class="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
                   <dt class={muted}>Game version</dt>
@@ -324,7 +324,7 @@ export function ImportSection() {
                       class={[
                         button,
                         found().confirm === undefined
-                          ? 'bg-sky-700 hover:bg-sky-800'
+                          ? 'bg-fuchsia-700 hover:bg-fuchsia-800 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset'
                           : 'bg-amber-700 hover:bg-amber-800',
                       ]}
                       onClick={() => {
