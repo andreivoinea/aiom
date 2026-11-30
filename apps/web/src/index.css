@@ -8,6 +8,7 @@
   --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-enter: enter 240ms var(--ease-ui) both;
   --animate-fade: fade 240ms var(--ease-ui) both;
+  --animate-focus-in: focus-in 100ms var(--ease-ui);
 
   @keyframes enter {
     from {
@@ -21,6 +22,12 @@
       opacity: 0;
     }
   }
+
+  @keyframes focus-in {
+    from {
+      outline-offset: 4px;
+    }
+  }
 }
 
 @layer base {
@@ -32,13 +39,10 @@
     @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
   }
 
-  /* The ring shows at once and only tightens onto the control. */
-  :where(a, button, input, select, textarea, summary, [tabindex]) {
-    outline-offset: 4px;
-  }
-
+  /* The ring shows at once and tightens onto the control. An animation, not a transition, so
+     the transition utilities on links and cards can't replace it. */
   :focus-visible {
-    @apply rounded-sm outline-2 outline-offset-2 outline-sky-500 motion-safe:transition-[outline-offset] motion-safe:duration-100 motion-safe:ease-ui;
+    @apply rounded-sm outline-2 outline-offset-2 outline-sky-500 motion-safe:animate-focus-in;
   }
 }
 
