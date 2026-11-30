@@ -1,4 +1,4 @@
-import type { LootbugBuff } from '@aiom/data';
+import { type LootbugBuff, storeData } from '@aiom/data';
 import { requirementMet } from '../core/requirement';
 
 type ValueOf = (criteriaId: string, criteriaMenu?: string) => number;
@@ -58,7 +58,7 @@ export function lootbugBuffChances(
 export interface FreebieStats {
   /** Gems per freebie. */
   readonly freebieGems: number;
-  /** Freebie cooldown in seconds, without a game-speed buff. */
+  /** Freebie cooldown in game seconds, as the stats show it without a 2x Game Speed running. */
   readonly freebieCooldown: number;
   /** Freebie jackpot (5x) chance, percent. */
   readonly jackpotChance: number;
@@ -66,10 +66,11 @@ export interface FreebieStats {
   readonly refreshChance: number;
   /** Stonks multiplier; omit while Stonks is locked. */
   readonly stonksMulti?: number | undefined;
-}
-
-export interface LootbugSpeedInput extends FreebieStats {
-  readonly lootbugLootMulti: number;
+  /**
+   * Stonks Chance, percent: each Stonks reward's chance, the gems' too (Stats/Chests rev 30618).
+   * Omit for the base chance; it counts only with `stonksMulti`.
+   */
+  readonly stonksChance?: number | undefined;
 }
 
 function checkFreebie(freebie: FreebieStats): void {
@@ -79,6 +80,7 @@ function checkFreebie(freebie: FreebieStats): void {
     ['jackpotChance', freebie.jackpotChance],
     ['refreshChance', freebie.refreshChance],
     ['stonksMulti', freebie.stonksMulti],
+    ['stonksChance', freebie.stonksChance],
   ];
   for (const [name, value] of values) {
     if (value !== undefined && !(Number.isFinite(value) && value >= 0)) {
@@ -96,34 +98,57 @@ function checkFreebie(freebie: FreebieStats): void {
   if (freebie.refreshChance >= 100) {
     throw new RangeError('refreshChance must be less than 100');
   }
+  if (freebie.stonksChance !== undefined && freebie.stonksChance > 100) {
+    throw new RangeError('stonksChance must be at most 100');
+  }
 }
 
-/**
- * Expected gems per freebie cooldown (Calculator:LootbugSpeed rev 30835): the gems per freebie,
- * plus a jackpot's 4 freebies more at the jackpot chance, plus Stonks' 1 % × 200 × its
- * multiplier, divided by 1 − instant refresh chance. Throws a RangeError for a value that isn't a
- * finite number ≥ 0, a cooldown of 0, a jackpot chance above 100 or a refresh chance of 100 or
- * more.
- */
-export function gemsPerFreebieCooldown(freebie: FreebieStats): number {
-  checkFreebie(freebie);
+const {
+  jackpotRolls,
+  stonksChance: baseStonksChance,
+  stonksGems,
+} = storeData.freebieConstants;
+
+/** Expected gems per freebie cooldown, unchecked: see `gemsPerFreebieCooldown`. */
+function perCooldown(freebie: FreebieStats): number {
   const stonks =
-    freebie.stonksMulti === undefined ? 0 : 0.01 * 200 * freebie.stonksMulti;
+    freebie.stonksMulti === undefined
+      ? 0
+      : ((freebie.stonksChance ?? baseStonksChance) / 100) *
+        stonksGems *
+        freebie.stonksMulti;
   const perFreebie =
     freebie.freebieGems +
-    (freebie.jackpotChance / 100) * freebie.freebieGems * 4 +
+    (freebie.jackpotChance / 100) * freebie.freebieGems * (jackpotRolls - 1) +
     stonks;
   return perFreebie / (1 - freebie.refreshChance / 100);
 }
 
 /**
- * Extra gems from the freebies a 2x Game Speed lootbug buff adds: its 600 s base duration times
- * the Lootbug Loot Multiplier, per freebie cooldown, times `gemsPerFreebieCooldown`
- * (Calculator:LootbugSpeed).
+ * Whether `gemsPerFreebieCooldown` can count these stats: false when the count passes the largest
+ * number, e.g. 1e308 gems a freebie with every freebie a jackpot. Throws as it does for a stat it
+ * refuses.
  */
-export function lootbugSpeedGems(input: LootbugSpeedInput): number {
-  const perCooldown = gemsPerFreebieCooldown(input);
-  return ((600 * input.lootbugLootMulti) / input.freebieCooldown) * perCooldown;
+export function gemsPerFreebieCooldownFits(freebie: FreebieStats): boolean {
+  checkFreebie(freebie);
+  return Number.isFinite(perCooldown(freebie));
+}
+
+/**
+ * Expected gems per freebie cooldown (Calculator:LootbugSpeed rev 30835): the gems per freebie,
+ * plus a jackpot's extra rolls (it rolls 5 times, Store rev 31921) at the jackpot chance, plus
+ * Stonks' 200 gems × its multiplier at the Stonks Chance (1 % base), divided by 1 − instant
+ * refresh chance. Throws a RangeError for a value that isn't a finite number ≥ 0, a cooldown of 0,
+ * a jackpot or Stonks chance above 100, a refresh chance of 100 or more, or stats that don't
+ * `gemsPerFreebieCooldownFits`.
+ */
+export function gemsPerFreebieCooldown(freebie: FreebieStats): number {
+  if (!gemsPerFreebieCooldownFits(freebie)) {
+    throw new RangeError(
+      'The gems per freebie cooldown are too large to count; check gemsPerFreebieCooldownFits first',
+    );
+  }
+  return perCooldown(freebie);
 }
 
 /**

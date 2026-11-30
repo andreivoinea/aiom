@@ -40,15 +40,18 @@ describe('readLootbugAdvisorInputs', () => {
     expect(read(imported(ownerExport.stats))).toEqual({
       inputs: {
         gemCostReduction: 3,
-        lootbugLootMulti: 1.9166400000000001,
-        itemsPerChest: 15,
-        itemDurationMulti: 3.25269056,
-        freebieGems: 27,
-        freebieCooldown: 414,
-        jackpotChance: 14,
-        refreshChance: 7,
-        stonksMulti: 2.4,
+        speed: {
+          lootbugLootMulti: 1.9166400000000001,
+          freebieGems: 27,
+          freebieCooldown: 414,
+          jackpotChance: 14,
+          refreshChance: 7,
+          stonksChance: 1,
+          stonksMulti: 2.4,
+        },
+        itemChests: { itemsPerChest: 15, itemDurationMulti: 3.25269056 },
       },
+      gaps: {},
       stonks: 'unlocked',
     });
   });
@@ -64,11 +67,11 @@ describe('readLootbugAdvisorInputs', () => {
     // (27 + 14% × 27 × 4 + 1% × 200 × 2.4) / (1 − 7%) = 50.45 gems a cooldown.
     expect(advice.gemsPerFreebieCooldown).toBeCloseTo(50.4516129, 6);
     // 600 s × 1.92 / 414 s = 2.78 freebies.
-    expect(advice.speed.gems).toBeCloseTo(140.141419, 5);
+    expect(advice.speed?.gems).toBeCloseTo(140.141419, 5);
     // 3 × 1.92 chests × 15 items × 0.2% = 0.172 Blue Cows, each 600 s × 3.25 / 414 s = 4.71
     // freebies.
-    expect(advice.itemChests.blueCows).toBeCloseTo(0.1724976, 9);
-    expect(advice.itemChests.gems).toBeCloseTo(41.0253005, 6);
+    expect(advice.itemChests?.blueCows).toBeCloseTo(0.1724976, 9);
+    expect(advice.itemChests?.gems).toBeCloseTo(41.0253005, 6);
   });
 
   it('leaves Stonks out, and does not read its multiplier, while the skill is locked', () => {
@@ -81,14 +84,23 @@ describe('readLootbugAdvisorInputs', () => {
         }),
       ),
     ).toMatchObject({
-      inputs: { stonksMulti: undefined },
+      inputs: { speed: { stonksMulti: undefined } },
       stonks: 'locked',
+    });
+  });
+
+  it('reads Stonks Chance with the skill, and refuses one above 100', () => {
+    expect(withStats({ stonks_chance: 3 })).toMatchObject({
+      inputs: { speed: { stonksChance: 3 } },
+    });
+    expect(withStats({ stonks_chance: 101 })).toMatchObject({
+      gaps: { speed: { missing: [], invalid: ['stonks_chance'] } },
     });
   });
 
   it('counts Stonks as locked when the export has no skill tree', () => {
     expect(read(imported(withoutSkillTree))).toMatchObject({
-      inputs: { stonksMulti: undefined },
+      inputs: { speed: { stonksMulti: undefined } },
       stonks: 'no-skill-tree',
     });
   });
@@ -105,28 +117,58 @@ describe('readLootbugAdvisorInputs', () => {
         'freebie_5x_chance',
         'freebie_refresh_chance',
       ],
+      invalid: [],
     });
   });
 
-  it('treats a value out of its range as missing', () => {
+  it('tells an imported value out of its range apart from a missing one', () => {
     expect(withStats({ lootbug_gem_cost_reduction: 15 })).toEqual({
-      missing: ['lootbug_gem_cost_reduction'],
+      missing: [],
+      invalid: ['lootbug_gem_cost_reduction'],
     });
-    expect(withStats({ freebie_cooldown_seconds: 0 })).toEqual({
-      missing: ['freebie_cooldown_seconds'],
+    for (const [id, value] of [
+      ['freebie_cooldown_seconds', 0],
+      ['freebie_5x_chance', 101],
+      ['freebie_refresh_chance', 100],
+      ['lootbug_loot_multi', -1],
+      ['stonks_multi', -1],
+    ] as const) {
+      const unusable = { missing: [], invalid: [id] };
+      expect(withStats({ [id]: value })).toMatchObject({
+        gaps: { speed: unusable, itemChests: unusable },
+      });
+    }
+  });
+
+  it('counts a hand-entered value out of its range as missing: the player can change it', () => {
+    // Freebie 5x Chance has no range of its own, so a manual 101 is stored.
+    const profile = Effect.runSync(
+      setManualStat(
+        imported(without('freebie_5x_chance')),
+        'freebie_5x_chance',
+        101,
+        now,
+      ),
+    );
+    expect(read(profile)).toMatchObject({
+      gaps: { speed: { missing: ['freebie_5x_chance'], invalid: [] } },
     });
-    expect(withStats({ freebie_5x_chance: 101 })).toEqual({
-      missing: ['freebie_5x_chance'],
+  });
+
+  it('prices every buff and estimates 2x Game Speed without the Item Chests stats', () => {
+    const result = read(imported(without('chest_items_bonus')));
+    if (!('inputs' in result)) throw new Error('inputs not read');
+    expect(result.gaps).toEqual({
+      itemChests: { missing: ['chest_items_bonus'], invalid: [] },
     });
-    expect(withStats({ freebie_refresh_chance: 100 })).toEqual({
-      missing: ['freebie_refresh_chance'],
-    });
-    expect(withStats({ lootbug_loot_multi: -1 })).toEqual({
-      missing: ['lootbug_loot_multi'],
-    });
-    expect(withStats({ stonks_multi: -1 })).toEqual({
-      missing: ['stonks_multi'],
-    });
+    const advice = lootbugAdvice(result.inputs);
+    expect(advice.options.map((o) => o.price)).toEqual([
+      12, 12, 12, 12, 12, 12, 12, 22, 22, 22, 32,
+    ]);
+    expect(advice.speed?.gems).toBeCloseTo(140.141419, 5);
+    expect(advice.options.find((o) => o.id === 'gem_item_chest')?.gems).toEqual(
+      { unestimated: 'itemChests' },
+    );
   });
 
   it('takes a manual value over a missing export stat', () => {
@@ -138,18 +180,48 @@ describe('readLootbugAdvisorInputs', () => {
         now,
       ),
     );
-    expect(read(profile)).toMatchObject({ inputs: { itemsPerChest: 18 } });
+    expect(read(profile)).toMatchObject({
+      inputs: { itemChests: { itemsPerChest: 18 } },
+    });
   });
 
-  it('says which multipliers to check when the gems are too large to count', () => {
-    expect(withStats({ lootbug_loot_multi: 1e308 })).toEqual({
-      tooLarge: [
-        'lootbug_loot_multi',
-        'chest_items_bonus',
-        'item_duration_multi',
-        'freebie_gems_bonus',
-        'stonks_multi',
-      ],
+  it('says which stats to check when the gems are too large to count', () => {
+    const speed = [
+      'lootbug_loot_multi',
+      'freebie_gems_bonus',
+      'freebie_cooldown_seconds',
+      'stonks_multi',
+    ];
+    const itemChests = [
+      'lootbug_loot_multi',
+      'chest_items_bonus',
+      'item_duration_multi',
+      'freebie_gems_bonus',
+      'freebie_cooldown_seconds',
+      'stonks_multi',
+    ];
+    expect(withStats({ lootbug_loot_multi: 1e308 })).toMatchObject({
+      inputs: { gemCostReduction: 3 },
+      gaps: {
+        speed: { tooLarge: speed },
+        itemChests: { tooLarge: itemChests },
+      },
+    });
+    // A cooldown just above 0 makes the freebies too many to count: 600 s / 1e-310 s.
+    expect(withStats({ freebie_cooldown_seconds: 1e-310 })).toMatchObject({
+      inputs: { gemCostReduction: 3 },
+      gaps: {
+        speed: { tooLarge: speed },
+        itemChests: { tooLarge: itemChests },
+      },
+    });
+    // Item Chests can be too large while 2x Game Speed still counts.
+    const chestsOnly = withStats({ item_duration_multi: 1e308 });
+    expect(chestsOnly).toMatchObject({
+      inputs: { speed: { freebieGems: 27 } },
+    });
+    expect(chestsOnly).toHaveProperty('gaps', {
+      itemChests: { tooLarge: itemChests },
     });
   });
 });

@@ -2,9 +2,9 @@ import { lootbugData, lootfrogData } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
 import {
   gemsPerFreebieCooldown,
+  gemsPerFreebieCooldownFits,
   lootbugBuffChances,
   lootbugBuffWeight,
-  lootbugSpeedGems,
   lootfrogRewardAmount,
   weightChance,
 } from './lootbugs';
@@ -83,27 +83,6 @@ describe('weighted buffs (Lootbugs rev 31651)', () => {
   });
 });
 
-describe('lootbug rewards', () => {
-  it('gems per 2x speed lootbug: 5 at the calculator defaults (Calculator:LootbugSpeed rev 30835)', () => {
-    const defaults = {
-      freebieGems: 5,
-      freebieCooldown: 600,
-      lootbugLootMulti: 1,
-      jackpotChance: 0,
-      refreshChance: 0,
-    };
-    expect(lootbugSpeedGems(defaults)).toBe(5);
-    expect(
-      lootbugSpeedGems({
-        ...defaults,
-        jackpotChance: 25,
-        refreshChance: 50,
-        stonksMulti: 1,
-      }),
-    ).toBe(24); // (5 + 5 + 2) / 0.5
-  });
-});
-
 describe('gemsPerFreebieCooldown', () => {
   const defaults = {
     freebieGems: 5,
@@ -127,6 +106,41 @@ describe('gemsPerFreebieCooldown', () => {
       gemsPerFreebieCooldown({ ...defaults, freebieGems: Number.NaN }),
     ).toThrow(RangeError);
     expect(gemsPerFreebieCooldown(defaults)).toBe(5);
+  });
+});
+
+describe('gemsPerFreebieCooldown Stonks Chance', () => {
+  it("counts Stonks' 200 gems at the given chance, 1% when none is given", () => {
+    const stonks = {
+      freebieGems: 5,
+      freebieCooldown: 600,
+      jackpotChance: 0,
+      refreshChance: 0,
+      stonksMulti: 1,
+    };
+    // Store rev 31921: 1% for +200 gems by default.
+    expect(gemsPerFreebieCooldown(stonks)).toBe(5 + 2);
+    expect(gemsPerFreebieCooldown({ ...stonks, stonksChance: 3 })).toBe(5 + 6);
+    expect(() =>
+      gemsPerFreebieCooldown({ ...stonks, stonksChance: 100.5 }),
+    ).toThrow(RangeError);
+  });
+});
+
+describe('gemsPerFreebieCooldown too large to count', () => {
+  it('refuses, rather than return Infinity, gems a cooldown past the largest number', () => {
+    // 1e308 gems a freebie, every freebie a jackpot: 5 × 1e308 gems.
+    const huge = {
+      freebieGems: 1e308,
+      freebieCooldown: 600,
+      jackpotChance: 100,
+      refreshChance: 0,
+    };
+    expect(gemsPerFreebieCooldownFits(huge)).toBe(false);
+    expect(() => gemsPerFreebieCooldown(huge)).toThrow(RangeError);
+    const fits = { ...huge, freebieGems: 1e307 };
+    expect(gemsPerFreebieCooldownFits(fits)).toBe(true);
+    expect(gemsPerFreebieCooldown(fits) / 5e307).toBeCloseTo(1, 12);
   });
 });
 
