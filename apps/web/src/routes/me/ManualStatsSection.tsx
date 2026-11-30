@@ -106,8 +106,10 @@ function StatRow(props: {
   const [conflict, setConflict] = createSignal<Conflict>();
   /** The manual value in use when the draft started: its commit is checked against it. */
   let base: DraftBase | undefined;
-  /** When the prompt last asked again: Use mine and Keep saved pause after it. */
+  /** When the prompt last asked again or replaced another: its buttons pause after that. */
   let askedAgain: number | undefined;
+  /** The prompt shown when Use mine or Keep saved was last pressed: their click answers only it. */
+  let pressed: Conflict | undefined;
   const inUse = () => manualValue(props.stat);
   /** What Clear, a pick or a note's Clear acts on: they ask first until it is seen (D46). */
   const values = createMemo(() => rowValues(props.stat, props.unused));
@@ -145,6 +147,12 @@ function StatRow(props: {
     base = undefined;
   };
   const show = (result: SaveResult) => {
+    // A new prompt in place of one shown pauses its buttons, like one that asks again: else the
+    // second click of a double-click whose first press blurred the field could answer it (D46).
+    askedAgain =
+      result.kind === 'conflict' && conflict() !== undefined
+        ? performance.now()
+        : undefined;
     setConflict(result.kind === 'conflict' ? result : undefined);
     // An error shown before was about an earlier draft, not the one the prompt holds back.
     if (result.kind === 'conflict') setError(undefined);
@@ -163,21 +171,29 @@ function StatRow(props: {
   };
   const settle = (choice: 'mine' | 'saved') => {
     const held = conflict();
-    if (held === undefined) return;
-    const now = performance.now();
+    const at = pressed;
+    pressed = undefined;
+    // The press may have blurred the field, whose change put up another prompt: not answered.
+    if (held === undefined || (at !== undefined && at !== held)) return;
     const result = answer(
       user,
       props.definition.id,
       held,
       choice,
       askedAgain,
-      now,
+      performance.now(),
     );
     if (result === undefined) return;
-    askedAgain = result.kind === 'conflict' ? now : undefined;
     show(result);
     // The prompt goes away: keep focus in this row. A prompt that asks again keeps it.
     if (result.kind !== 'conflict') field?.focus();
+  };
+  const press = () => {
+    pressed = conflict();
+  };
+  const pressKey = (event: KeyboardEvent) => {
+    press();
+    ignoreRepeat(event);
   };
   /** Clears the unused value a note names. */
   const clear = (note: UnusedManual) => {
@@ -326,7 +342,8 @@ function StatRow(props: {
                 type="button"
                 class={clearButton}
                 aria-label={`Keep saved ${props.definition.label}`}
-                onKeyDown={ignoreRepeat}
+                onPointerDown={press}
+                onKeyDown={pressKey}
                 onClick={() => {
                   settle('saved');
                 }}
@@ -337,7 +354,8 @@ function StatRow(props: {
                 type="button"
                 class={clearButton}
                 aria-label={`Use mine for ${props.definition.label}`}
-                onKeyDown={ignoreRepeat}
+                onPointerDown={press}
+                onKeyDown={pressKey}
                 onClick={() => {
                   settle('mine');
                 }}

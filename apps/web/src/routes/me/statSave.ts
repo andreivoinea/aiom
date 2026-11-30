@@ -371,15 +371,15 @@ export const clearNote = (
 };
 
 /**
- * After a prompt asks again, Use mine and Keep saved do nothing this long, so the second click of
- * a double-click can't answer the prompt the first one changed (D46).
+ * After a prompt asks again or replaces another, Use mine and Keep saved do nothing this long, so
+ * the second click of a double-click can't answer the prompt the first one changed (D46).
  */
 export const REASKED_PAUSE_MS = 500;
 
 /**
- * Use mine or Keep saved at `now` (`settleConflict`), on a prompt that last asked again at
- * `askedAgain` (`undefined`: it has not). Less than `REASKED_PAUSE_MS` after that it does nothing
- * and returns `undefined`.
+ * Use mine or Keep saved at `now` (`settleConflict`), on a prompt that last asked again or replaced
+ * another at `askedAgain` (`undefined`: it has not). Less than `REASKED_PAUSE_MS` after that it
+ * does nothing and returns `undefined`.
  */
 export const answer = (
   user: User,

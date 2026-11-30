@@ -549,3 +549,56 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
   await expect(rowA).toContainText('120 (manual)');
   await expect(conflict).toHaveCount(0);
 });
+
+test('a click on Use mine does not answer a prompt that its press put up', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  const saveA = async (value: string) => {
+    await inputA.fill(value);
+    await inputA.press('Enter');
+  };
+  await a.waitForTimeout(SEEN_AFTER_MS);
+  await saveA('100');
+  const rowB = await statRow(b, 'Player Level');
+  await expect(rowB).toContainText('100 (manual)');
+
+  // B types 120 while 100 is not seen yet, and keeps the field focused.
+  const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await inputB.fill('120');
+  await inputB.press('Enter');
+  const conflict = rowB.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: 120.');
+
+  // A saves 150. B empties the field and clicks Use mine on the 120 prompt: the press blurs the
+  // field, whose change puts up a prompt for 150. The click answers neither, even a slow one.
+  await saveA('150');
+  await expect(rowB).toContainText('150 (manual)');
+  await inputB.fill('');
+  const useMine = conflict.getByRole('button', {
+    name: 'Use mine for Player Level',
+  });
+  await useMine.click({ delay: REASKED_PAUSE_MS });
+  await expect(conflict).toContainText('Saved: 150. Yours: not set.');
+  await expect(rowB).toContainText('150 (manual)');
+
+  // A double-click: its first press puts up a new prompt again, its second click is too soon.
+  await inputB.fill('130');
+  await useMine.dblclick();
+  await expect(conflict).toContainText('Saved: 150. Yours: 130.');
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(rowA).toContainText('150 (manual)');
+
+  // A new click after the pause answers it.
+  await b.waitForTimeout(REASKED_PAUSE_MS);
+  await useMine.click();
+  await expect(rowA).toContainText('130 (manual)');
+  await expect(conflict).toHaveCount(0);
+});
