@@ -63,6 +63,8 @@ export * from './construct/statues';
 // WP-D systems
 export * from './drones/drones';
 export * from './lootbugs/lootbugs';
+export * from './lootbugs/advisor';
+export * from './lootbugs/advisor-inputs';
 export * from './items/items';
 export * from './events/events';
 export * from './store/store';
