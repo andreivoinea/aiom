@@ -81,20 +81,15 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
     'Then 2x Game Speed brings you no extra freebie gems, and neither do the Blue Cows in Item Chests.',
   );
   await expect(main).toContainText(
-    "Item Chests: 5 chests (the buff's chests × your Lootbug Loot Multiplier, rounded down)",
+    "Item Chests: 5.75 chests (the buff's chests × your Lootbug Loot Multiplier, on average)",
   );
   // 15 gems − the owner's Lootbug Gem Cost Reduction of 3. 2x Game Speed: 600 s × 1.92 / 414 s
-  // × 50.5 gems a freebie cooldown. Item Chests: 5.75 chests, rounded down to 5 (in-game check,
-  // 2026-11-30), × 15 items × 0.2% Blue Cows × 238.
+  // × 50.5 gems a freebie cooldown. Item Chests: 5.75 chests × 15 items × 0.2% Blue Cows × 238.
   const itemChests = gems.getByRole('row', { name: /^Item Chests/ });
   await expect(itemChests.getByRole('rowheader')).toHaveText(
     'Item Chests (Blue Cows only)',
   );
-  await expect(itemChests.getByRole('cell')).toHaveText([
-    '12',
-    '35.7',
-    '+23.7',
-  ]);
+  await expect(itemChests.getByRole('cell')).toHaveText(['12', '41', '+29']);
   const speed = gems.getByRole('row', { name: /^2x Game Speed/ });
   await expect(speed.getByRole('cell')).toHaveText(['12', '140', '+128']);
 
@@ -108,10 +103,10 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
   }
 
   // In-game check, 2026-11-30: the cost reduction, the lootbug's and the Blue Cow's 2x Game Speed
-  // timer and stacking, the Item Chest size and the chests' rounding are settled. Left: rates as
-  // given, freebies only, Stonks, the Blue Cow's duration and chest chance rounding.
+  // timer and stacking, and the Item Chest size are settled. Left: rates as given, freebies only,
+  // Stonks, the Blue Cow's duration, chest chance rounding and the 5.75 chests' rounding.
   const assumptions = main.getByRole('region', { name: 'Assumptions' });
-  await expect(assumptions.getByRole('listitem')).toHaveCount(5);
+  await expect(assumptions.getByRole('listitem')).toHaveCount(6);
   await expect(main).not.toContainText("comes off every buff's cost");
   await expect(main).not.toContainText(
     "A Blue Cow's 2x Game Speed works like a lootbug's",

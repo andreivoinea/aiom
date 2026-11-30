@@ -64,6 +64,8 @@ const assumptionText: Record<
     `A Blue Cow's 2x Game Speed lasts its base time × your ${amountOf(inputs.itemChests?.itemDurationMulti)}x Item Duration Multiplier: ${amountOf(advice.itemChests?.blueCowSeconds)} s. The wiki doesn't say how the multiplier applies.`,
   'chest-chance-rounded': () =>
     "The wiki rounds Item Chest chances up, so Blue Cow's real chance may be a little lower.",
+  'loot-rounding': ({ advice }) =>
+    `Your ${amountOf(advice.itemChests?.chests)} Item Chests a purchase average out: the game gives the whole number on either side at random, and the wiki doesn't say with which chance.`,
 };
 
 const UserPageLink = () => (
@@ -349,8 +351,8 @@ export function LootbugAdvisorTool() {
                     {(estimate) => (
                       <li>
                         Item Chests: {formatAmount(estimate().chests)} chests
-                        (the buff's chests × your Lootbug Loot Multiplier,
-                        rounded down) ×{' '}
+                        (the buff's chests × your Lootbug Loot Multiplier, on
+                        average) ×{' '}
                         {amountOf(current().inputs.itemChests?.itemsPerChest)}{' '}
                         items = {formatAmount(estimate().items)} items, of them{' '}
                         {formatAmount(estimate().blueCows)} Blue Cows ×{' '}
