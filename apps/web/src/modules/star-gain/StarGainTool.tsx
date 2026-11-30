@@ -23,7 +23,7 @@ import {
 } from 'solid-js';
 import { readProfile, statsOf } from '../../user/profile';
 import { UserContext } from '../../user/store';
-import { formatAmount, formatDuration, formatShare } from './format';
+import { formatAmount, formatDuration, formatShare } from '../format';
 
 const muted = 'text-sm text-slate-600 dark:text-slate-400';
 const card =
@@ -60,8 +60,6 @@ const assumptionText: Record<
     "Your export's rates hold on the star's floor the whole time: Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Multiplier, the double, triple, Super Star triple and 10x chances, and Star Auto Catch Chance. Your export's Game Speed Multiplier includes the speed penalty of the world you export on (World 3: × 0.7, unless the Fishing upgrade Remove World 3 -30% Game Speed Mod removed it), and your export counts the buffs running when you make it. So export on the star's world with your usual buffs.",
   'all-floors-unlocked': () =>
     "All 5 of the star's floors are unlocked. Following loses a fifth of the offline gain for each one that isn't: set Star floors unlocked if you have fewer.",
-  'roll-order': () =>
-    "The estimate reads a 10x Super Star spawn as replacing a triple. In-game, one Super Star spawn can give 13, so this reading can undercount and the Super Star numbers can be too low. How the two chances combine isn't known yet.",
   'chance-cap': () =>
     'A double, triple or Super Star chance above 100% counts as 100%.',
   'spawn-chance-uncapped': () =>
