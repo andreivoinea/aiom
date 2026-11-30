@@ -31,6 +31,11 @@ const formatNet = (net: number) =>
 const amountOf = (value: number | undefined) =>
   value === undefined ? '?' : formatAmount(value);
 
+/** Row names in the gems back table: Item Chests count only part of what they bring (D48). */
+const rowName: Readonly<Record<string, string>> = {
+  gem_item_chest: 'Item Chests (Blue Cows only)',
+};
+
 /** Why an option has no gems back, for the player. */
 const reasonText: Record<LootbugNotComputed, string> = {
   'bomb-shots':
@@ -131,7 +136,7 @@ const GapText = (props: { gap: LootbugEstimateGap }) => (
   </Switch>
 );
 
-/** What each lootbug gem buff costs the player, and the gems it brings back. */
+/** What each lootbug gem buff costs the player, and an estimate of the gems it brings back. */
 export function LootbugAdvisorTool() {
   const user = useContext(UserContext);
   const view = createMemo(() => readProfile(user.doc.profile));
@@ -171,8 +176,8 @@ export function LootbugAdvisorTool() {
     <div class="space-y-4">
       <p class={muted}>
         A lootbug offers one gem buff at a time. For each, from your stats: its
-        price, and the gems it brings back where the wiki gives enough to count
-        them.
+        price, and an estimate of the gems it brings back where the wiki gives
+        enough to count them.
       </p>
       <Switch>
         <Match when={view().kind === 'invalid'}>
@@ -208,10 +213,10 @@ export function LootbugAdvisorTool() {
                         Price
                       </th>
                       <th scope="col" class={cell}>
-                        Gems back
+                        Gems back (estimate)
                       </th>
                       <th scope="col" class={cell}>
-                        Net
+                        Net (estimate)
                       </th>
                     </tr>
                   </thead>
@@ -220,7 +225,7 @@ export function LootbugAdvisorTool() {
                       {(option) => (
                         <tr>
                           <th scope="row" class="pr-3 text-left font-normal">
-                            {option.name}
+                            {rowName[option.id] ?? option.name}
                           </th>
                           <td class={cell}>{formatAmount(option.price)}</td>
                           <Show
@@ -246,15 +251,17 @@ export function LootbugAdvisorTool() {
                   </tbody>
                 </table>
                 <p class={muted}>
-                  Gems per purchase. Item Chests count only their Blue Cows,
-                  whose 2x Game Speed brings freebies; Charge Magnets and Chaos
-                  Totems bring gems only through extra bomb shots and are left
-                  out.
+                  Estimates per purchase. 2x Game Speed brings gems through the
+                  extra freebies it adds, which count only while your banked
+                  freebies aren't at their cap. Item Chests count only their
+                  Blue Cows, whose 2x Game Speed does the same; Charge Magnets
+                  and Chaos Totems bring gems only through extra bomb shots and
+                  are left out.
                 </p>
                 <Show when={current().stonks === 'no-skill-tree'}>
                   <p class={muted}>
-                    Your export has no skill tree, so Stonks isn't counted. With
-                    Stonks unlocked, both bring back a little more.
+                    Your export has no skill tree, so Stonks counts as locked
+                    and isn't in these estimates.
                   </p>
                 </Show>
                 <For each={current().unestimated}>
@@ -295,7 +302,8 @@ export function LootbugAdvisorTool() {
               <section aria-label="Assumptions" class={card}>
                 <h2 class="font-medium">Assumptions</h2>
                 <p class={muted}>
-                  The wiki doesn't say these, so the numbers above assume them:
+                  The wiki doesn't settle these, so the prices and estimates
+                  above assume them:
                 </p>
                 <ul class="list-disc space-y-0.5 pl-5 text-sm">
                   <For each={current().advice.assumptions}>

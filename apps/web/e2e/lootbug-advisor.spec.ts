@@ -40,12 +40,24 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
   );
   await openTool(page);
 
+  const gems = main.getByRole('region', { name: 'Gems back' });
+  await expect(gems.getByRole('columnheader')).toHaveText([
+    'Buff',
+    'Price',
+    'Gems back (estimate)',
+    'Net (estimate)',
+  ]);
+  await expect(gems).toContainText(
+    "which count only while your banked freebies aren't at their cap",
+  );
+  await expect(main).not.toContainText('higher');
   // 15 gems − the owner's Lootbug Gem Cost Reduction of 3. 2x Game Speed: 600 s × 1.92 / 414 s
   // × 50.5 gems a freebie cooldown. Item Chests: 5.75 chests × 15 items × 0.2% Blue Cows × 238.
-  const gems = main.getByRole('region', { name: 'Gems back' });
-  await expect(gems.getByRole('row', { name: /^Item Chests/ })).toHaveText(
-    /Item Chests\s*12\s*41\s*\+29/,
+  const itemChests = gems.getByRole('row', { name: /^Item Chests/ });
+  await expect(itemChests.getByRole('rowheader')).toHaveText(
+    'Item Chests (Blue Cows only)',
   );
+  await expect(itemChests.getByRole('cell')).toHaveText(['12', '41', '+29']);
   await expect(gems.getByRole('row', { name: /^2x Game Speed/ })).toHaveText(
     /2x Game Speed\s*12\s*140\s*\+128/,
   );
