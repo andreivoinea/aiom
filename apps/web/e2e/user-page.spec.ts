@@ -393,6 +393,45 @@ test('a yes/no stat is set from its select, kept after a reload and unset', asyn
   await expect(row).toContainText('— (missing)');
 });
 
+test('the buff ticks start from the permanent buffs, stay through a saved change and reset for another export', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/me');
+  const setPermanent = async (label: string) => {
+    const select = (await statRow(page, label)).getByLabel(label, {
+      exact: true,
+    });
+    await letSee(page);
+    await select.selectOption('Yes');
+    await expect(await statRow(page, label)).toContainText('Yes (manual)');
+  };
+  await setPermanent('Permanent 2x Game Speed');
+  const importer = importSection(page);
+  await importer.getByLabel('Export text').fill(exportText);
+  const buffs = importer.getByRole('group', {
+    name: 'Buffs running when you exported',
+  });
+  const box = (name: string) => buffs.getByLabel(name, { exact: true });
+  await expect(box('2x Game Speed')).toBeChecked();
+  await box('2x Ore').check();
+  await box('2x Game Speed').uncheck();
+
+  // A saved change while the summary is open (a synced one reaches it the same way) keeps them.
+  await setPermanent('Permanent 3x Experience');
+  await expect(box('2x Ore')).toBeChecked();
+  await expect(box('2x Game Speed')).not.toBeChecked();
+  await expect(box('3x Experience')).not.toBeChecked();
+
+  // Another export starts again from the permanent buffs.
+  await importer
+    .getByLabel('Export text')
+    .fill(exportText.replace('46000.5', '46001.5'));
+  await expect(box('2x Ore')).not.toBeChecked();
+  await expect(box('2x Game Speed')).toBeChecked();
+  await expect(box('3x Experience')).toBeChecked();
+});
+
 test('the user page says when the buffs at export were not recorded, and the checklist how it starts', async ({
   page,
 }) => {
