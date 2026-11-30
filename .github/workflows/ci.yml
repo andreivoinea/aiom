@@ -148,7 +148,8 @@ jobs:
 
   ci:
     needs: [changes, lint, test, e2e]
-    if: ${{ !cancelled() }}
+    # always(): a summary skipped in a cancelled run would count as passed.
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -167,7 +168,8 @@ jobs:
 
   emulators:
     needs: [changes, sync]
-    if: ${{ !cancelled() }}
+    # always(): a summary skipped in a cancelled run would count as passed.
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - env:
