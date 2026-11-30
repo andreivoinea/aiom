@@ -24,7 +24,7 @@ import {
 } from 'solid-js';
 import { readProfile, statsOf } from '../../user/profile';
 import { UserContext } from '../../user/store';
-import { formatAmount, formatDuration, formatShare } from './format';
+import { formatAmount, formatDuration, formatShare } from '../format';
 
 const muted = 'text-sm text-slate-600 dark:text-slate-400';
 const card =

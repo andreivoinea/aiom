@@ -269,6 +269,41 @@ test('a key held on Apply import does not replace a newer export another device 
   await expect(importer(a)).toContainText('Current export: v2.2.21');
 });
 
+test('a key held on Replace saved export does not replace the same export imported again elsewhere', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const saved = exportOf('v2.2.22', 46002);
+  await importText(a, saved);
+  await expect(importer(b)).toContainText('Current export: v2.2.22');
+
+  // B checks an older export and holds Space on Replace saved export.
+  await importer(b).getByLabel('Export text').fill(exportOf('v2.2.21', 46001));
+  const replace = summaryOf(b).getByRole('button', {
+    name: 'Replace saved export',
+  });
+  await replace.focus();
+  await b.keyboard.down(' ');
+  // A imports the saved text again, with a buff ticked.
+  await importer(a).getByLabel('Export text').fill(saved);
+  await summaryOf(a).getByLabel('2x Ore', { exact: true }).check();
+  await summaryOf(a).getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer(b)).toContainText('Buffs running at export: 2x Ore.');
+  await b.keyboard.up(' ');
+  await expect(importer(b)).toContainText('Current export: v2.2.22');
+  await expect(importer(b).getByRole('status')).toBeEmpty();
+  await expect(replace).toBeVisible();
+
+  // A new press confirms it.
+  await replace.click();
+  await expect(importer(a)).toContainText('Current export: v2.2.21');
+});
+
 /**
  * Clear and the select ask first until a value has been on screen this long, and a page load
  * starts with none seen. After a prompt asks again, it takes no answer for `REASKED_PAUSE_MS` (D46).

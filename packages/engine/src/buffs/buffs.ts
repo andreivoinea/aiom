@@ -132,12 +132,21 @@ const isYes = (stat: EffectiveStat | undefined) =>
 const permanentIn = (stats: Stats) =>
   timedBuffs.filter((buff) => isYes(stats[`permanent_${buff.id}`]));
 
-const activeIn = (loaded: LoadedProfile, stats: Stats) => {
+/**
+ * The buffs ticked as running at the stored export's import (ids this version doesn't know are
+ * ignored); undefined when it has no valid ticks for that import.
+ */
+export const tickedBuffs = (
+  loaded: LoadedProfile,
+): readonly TimedBuff[] | undefined => {
   const { ids } = checkActiveBuffs(loaded.stored.export);
   return ids === undefined
-    ? permanentIn(stats)
+    ? undefined
     : timedBuffs.filter((buff) => ids.includes(buff.id));
 };
+
+const activeIn = (loaded: LoadedProfile, stats: Stats) =>
+  tickedBuffs(loaded) ?? permanentIn(stats);
 
 /** The buffs the player marked as always running (`permanent_<id>`, D49). */
 export const permanentBuffs = (loaded: LoadedProfile): readonly TimedBuff[] =>
