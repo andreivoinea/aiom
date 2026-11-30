@@ -593,6 +593,17 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   await expect(conflict).toContainText('Saved: 150. Yours: not set.');
   await expect(rowB).toContainText('150 (manual)');
 
+  // A held press: the button takes focus, and a Shift tap on it is no press of its own.
+  await inputB.fill('140');
+  await useMine.hover();
+  await b.mouse.down();
+  await expect(conflict).toContainText('Saved: 150. Yours: 140.');
+  await b.keyboard.press('Shift');
+  await b.waitForTimeout(slow);
+  await b.mouse.up();
+  await expect(conflict).toContainText('Saved: 150. Yours: 140.');
+  await expect(rowB).toContainText('150 (manual)');
+
   // A double-click: its first press puts up a new prompt again, its second click is too soon.
   await inputB.fill('130');
   await useMine.dblclick();
@@ -605,4 +616,19 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   await useMine.click();
   await expect(rowA).toContainText('130 (manual)');
   await expect(conflict).toHaveCount(0);
+
+  // A prompt where none was: B's draft began on 130, and A saves 170 once it has seen 130. B
+  // double-clicks: the first press, beside the field, puts the prompt up, and the second lands on
+  // Use mine.
+  await inputB.fill('160');
+  await a.waitForTimeout(SEEN_AFTER_MS);
+  await saveA('170');
+  await expect(rowB).toContainText('170 (manual)');
+  await rowB.getByText('(manual)').click();
+  await useMine.hover();
+  await b.mouse.down({ clickCount: 2 });
+  await b.mouse.up({ clickCount: 2 });
+  await expect(conflict).toContainText('Saved: 170. Yours: 160.');
+  await expect(rowB).toContainText('170 (manual)');
+  await expect(rowA).toContainText('170 (manual)');
 });
