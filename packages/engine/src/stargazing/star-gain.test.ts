@@ -229,7 +229,6 @@ describe('starGainEstimate', () => {
     expect(every.floorsPerHour).toBe(10000);
     expect(every.assumptions).toEqual([
       'rates-as-given',
-      'rolls-multiply',
       'chance-cap',
       'spawn-chance-uncapped',
       'super-stars-offline',
@@ -244,7 +243,6 @@ describe('starGainEstimate', () => {
     ).toEqual([
       'rates-as-given',
       'all-floors-unlocked',
-      'rolls-multiply',
       'spawn-chance-uncapped',
       'super-stars-offline',
     ]);
@@ -266,10 +264,9 @@ describe('starGainEstimate', () => {
     // A chance of exactly 100% needs no cap.
     expect(listed({ doubleSpawnChance: 100 })).toEqual(['rates-as-given']);
     expect(listed({ tripleSpawnChance: 100 })).toEqual(['rates-as-given']);
-    // A double and a triple together multiply, which can be too high (D45 [67]).
+    // A double and a triple together multiply, as the game shows (D45 [65], [67]).
     expect(listed({ doubleSpawnChance: 50, tripleSpawnChance: 50 })).toEqual([
       'rates-as-given',
-      'rolls-multiply',
     ]);
     // (1/50) × 50 is exactly one spawn per clear.
     expect(listed({ starSpawnRate: 50 })).toEqual(['rates-as-given']);
@@ -283,14 +280,14 @@ describe('starGainEstimate', () => {
     );
     // (1/100) × 100 is exactly one Super Star spawn per star spawn.
     expect(listed({ superStarSpawnRate: 100 })).toEqual(superStars);
-    // A Super Star triple and 10x together multiply too; a star and a Super Star chance don't.
+    // A Super Star triple and 10x together multiply too (check [66]: 30 seen): no assumption.
     expect(
       listed({
         superStarSpawnRate: 1,
         superTripleChance: 5,
         superTenChance: 5,
       }),
-    ).toEqual(['rates-as-given', 'rolls-multiply', 'super-stars-offline']);
+    ).toEqual(superStars);
     expect(
       listed({
         superStarSpawnRate: 1,
