@@ -11,10 +11,19 @@ const emulatorEnv = {
   VITE_FIREBASE_EMULATORS: 'true',
 };
 
+// CI splits the tests over runners, each with its own emulators: E2E_SHARD=<current>/<total>.
+const shard = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD ?? '');
+
 // Sign-in and sync against the Firebase emulators, which `pnpm e2e:sync` (repo root) starts.
 export default defineConfig(
   e2eConfig('e2e-sync', 'pnpm build --mode emulators', emulatorEnv),
   // One emulator suite, wiped before each test: tests must not overlap. fullyParallel lets CI shard
   // the tests of one file over runners; one worker still runs them one at a time.
-  { workers: 1, fullyParallel: true },
+  {
+    workers: 1,
+    fullyParallel: true,
+    shard: shard
+      ? { current: Number(shard[1]), total: Number(shard[2]) }
+      : null,
+  },
 );

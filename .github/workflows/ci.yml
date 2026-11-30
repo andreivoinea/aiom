@@ -141,10 +141,9 @@ jobs:
 
       - run: pnpm --filter @aiom/web exec playwright install --with-deps --only-shell chromium
 
-      # `pnpm e2e:sync` with one shard of the tests.
-      - run: >-
-          pnpm firebase emulators:exec --only auth,firestore
-          "pnpm --filter @aiom/web e2e:sync --shard=${{ matrix.shard }}/3"
+      - run: pnpm e2e:sync
+        env:
+          E2E_SHARD: ${{ matrix.shard }}/3
 
   ci:
     needs: [changes, lint, test, e2e]
