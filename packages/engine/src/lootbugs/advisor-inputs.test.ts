@@ -9,7 +9,7 @@ import {
   type Profile,
   setManualStat,
 } from '../profile/profile';
-import { lootbugAdvice } from './advisor';
+import { type LootbugAdvice, lootbugAdvice } from './advisor';
 import { readLootbugAdvisorInputs } from './advisor-inputs';
 
 const now = new Date('2026-11-30T12:00:00.000Z');
@@ -223,5 +223,94 @@ describe('readLootbugAdvisorInputs', () => {
     expect(chestsOnly).toHaveProperty('gaps', {
       itemChests: { tooLarge: itemChests },
     });
+  });
+});
+
+describe('readLootbugAdvisorInputs with permanent buffs (D49)', () => {
+  /** The owner's export with the Permanent flag of timed buff `id` set to `value`. */
+  const flagged = (id: string, value: boolean) =>
+    Effect.runSync(
+      setManualStat(imported(ownerExport.stats), `permanent_${id}`, value, now),
+    );
+  const advise = (profile: Profile) => {
+    const result = read(profile);
+    if (!('inputs' in result)) throw new Error('inputs not read');
+    return { result, advice: lootbugAdvice(result.inputs) };
+  };
+  const option = (advice: LootbugAdvice, id: string) =>
+    advice.options.find((o) => o.id === id);
+
+  it("gives a permanent 2x Game Speed and the Item Chests' Blue Cows 0 gems back", () => {
+    const { result, advice } = advise(flagged('2x_game_speed', true));
+    expect(result).toMatchObject({ speedPermanent: true });
+    expect(option(advice, 'gem_2x_game_speed')).toEqual({
+      id: 'gem_2x_game_speed',
+      name: '2x Game Speed',
+      price: 12,
+      permanent: 'buff',
+      gems: { back: 0, net: -12 },
+    });
+    // A Blue Cow's 2x Game Speed adds to the same timer (in-game check, 2026-11-30).
+    expect(option(advice, 'gem_item_chest')).toMatchObject({
+      permanent: 'blue-cows',
+      gems: { back: 0, net: -12 },
+    });
+    // Nothing else rests on the freebie stats, so no estimate or assumption is left.
+    expect(advice).not.toHaveProperty('gemsPerFreebieCooldown');
+    expect(advice).not.toHaveProperty('speed');
+    expect(advice).not.toHaveProperty('itemChests');
+    expect(advice.assumptions).toEqual([]);
+  });
+
+  it('keeps the reason of a permanent buff it does not compute', () => {
+    const { advice } = advise(flagged('2x_star_spawn_rate', true));
+    expect(option(advice, 'gem_2x_star_spawn_rate')).toMatchObject({
+      permanent: 'buff',
+      gems: { notComputed: 'no-gems' },
+    });
+    expect(option(advice, 'gem_2x_game_speed')).not.toHaveProperty('permanent');
+    expect(advice.speed?.gems).toBeCloseTo(140.141419, 5);
+  });
+
+  it('changes nothing for a player whose permanent buffs no lootbug sells', () => {
+    const unset = advise(imported(ownerExport.stats));
+    // No Lootbug buff gives 3x Experience: it is read, and changes no option.
+    const other = advise(flagged('3x_experience', true));
+    expect(other.result.inputs.permanent?.map((b) => b.id)).toEqual([
+      '3x_experience',
+    ]);
+    expect(other.advice).toEqual(unset.advice);
+    expect(unset.advice.options.some((o) => 'permanent' in o)).toBe(false);
+  });
+
+  it('asks only for the price stat when a permanent 2x Game Speed settles both estimates', () => {
+    const profile = Effect.runSync(
+      setManualStat(emptyProfile(now), 'permanent_2x_game_speed', true, now),
+    );
+    expect(read(profile)).toEqual({
+      missing: ['lootbug_gem_cost_reduction'],
+      invalid: [],
+    });
+    const priced = Effect.runSync(
+      setManualStat(profile, 'lootbug_gem_cost_reduction', 3, now),
+    );
+    const { result, advice } = advise(priced);
+    expect(result.gaps).toEqual({});
+    expect(option(advice, 'gem_2x_game_speed')?.gems).toEqual({
+      back: 0,
+      net: -12,
+    });
+    expect(option(advice, 'gem_item_chest')?.gems).toEqual({
+      back: 0,
+      net: -12,
+    });
+  });
+
+  it('tells a 2x Game Speed flag set to no apart from one not set', () => {
+    const unset = advise(imported(ownerExport.stats));
+    const no = advise(flagged('2x_game_speed', false));
+    expect(unset.result).not.toHaveProperty('speedPermanent');
+    expect(no.result).toEqual({ ...unset.result, speedPermanent: false });
+    expect(no.advice).toEqual(unset.advice);
   });
 });

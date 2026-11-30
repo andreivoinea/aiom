@@ -1,5 +1,6 @@
 import { lootbugData } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
+import { timedBuffs } from '../buffs/buffs';
 import {
   type LootbugAdvice,
   type LootbugAdvisorInputs,
@@ -284,5 +285,34 @@ describe('lootbugAdvice guards', () => {
       expect(lootbugAdviceFits(inputs({ ...base, ...changes }))).toBe(false);
       expect(() => advise(changes)).toThrow(RangeError);
     }
+  });
+});
+
+describe('lootbugAdvice with permanent buffs (D49)', () => {
+  it('counts a permanent 2x Game Speed whose estimates would be too large to count', () => {
+    const speed = timedBuffs.filter((b) => b.id === '2x_game_speed');
+    const huge = {
+      ...inputs({ ...base, gemCostReduction: 3, lootbugLootMulti: 1e308 }),
+      permanent: speed,
+    };
+    expect(lootbugAdviceFits(huge)).toBe(true);
+    expect(option(lootbugAdvice(huge), 'gem_2x_game_speed').gems).toEqual({
+      back: 0,
+      net: -12,
+    });
+  });
+
+  it('counts 0 gems for a permanent 2x Game Speed and its Blue Cows, without their stats', () => {
+    // The time a purchase adds is never reached, whatever the freebie stats are.
+    const speed = timedBuffs.filter((b) => b.id === '2x_game_speed');
+    const advice = lootbugAdvice({ gemCostReduction: 3, permanent: speed });
+    expect(option(advice, 'gem_2x_game_speed').gems).toEqual({
+      back: 0,
+      net: -12,
+    });
+    expect(option(advice, 'gem_item_chest').gems).toEqual({
+      back: 0,
+      net: -12,
+    });
   });
 });

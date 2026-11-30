@@ -6,6 +6,7 @@ import {
   type LootbugEstimateGap,
   type LootbugNotComputed,
   type LootbugOptionGems,
+  type LootbugPermanent,
   type LootbugUnusableStats,
   readLootbugAdvisorInputs,
   statDefinitions,
@@ -43,6 +44,20 @@ const reasonText: Record<LootbugNotComputed, string> = {
   'no-gems':
     'Gives no gems, and the wiki puts no gem value on what it gives instead.',
 };
+
+/** Why an option brings nothing through a buff the player marked as permanent (D49). */
+const permanentText: Record<LootbugPermanent, string> = {
+  buff: 'Permanent: buying adds time you never reach.',
+  'blue-cows':
+    'Your 2x Game Speed is permanent: the Blue Cows in these chests add time you never reach.',
+};
+
+/** An option's permanent note, when it has one. */
+const PermanentNote = (props: { permanent: LootbugPermanent | undefined }) => (
+  <Show when={props.permanent}>
+    {(permanent) => <p class={muted}>{permanentText[permanent()]}</p>}
+  </Show>
+);
 
 interface Current {
   readonly inputs: LootbugAdvisorInputs;
@@ -162,7 +177,12 @@ export function LootbugAdvisorTool() {
       const { gems } = option;
       return 'notComputed' in gems ? [{ ...option, gems }] : [];
     });
-    return { ...current, advice, estimated, unestimated, skipped };
+    // The freebie stats count only when an estimate uses them.
+    const freebies =
+      advice.gemsPerFreebieCooldown === undefined
+        ? undefined
+        : current.inputs.speed;
+    return { ...current, advice, estimated, unestimated, skipped, freebies };
   });
   return (
     <div class="space-y-4">
@@ -219,6 +239,7 @@ export function LootbugAdvisorTool() {
                         <tr>
                           <th scope="row" class="pr-3 text-left font-normal">
                             {rowName[option.id] ?? option.name}
+                            <PermanentNote permanent={option.permanent} />
                           </th>
                           <td class={cell}>{formatAmount(option.price)}</td>
                           <Show
@@ -251,14 +272,18 @@ export function LootbugAdvisorTool() {
                   and Chaos Totems bring gems only through extra bomb shots and
                   are left out.
                 </p>
-                <p class={muted}>
-                  If your 2x Game Speed already runs all the time and its timer
-                  keeps growing, for example because the Elixir gives you more
-                  than you use, buying more adds time you never reach. Then 2x
-                  Game Speed brings you no extra freebie gems, and neither do
-                  the Blue Cows in Item Chests. Your export doesn't show this,
-                  so the estimates above don't allow for it.
-                </p>
+                <Show when={current().speedPermanent === undefined}>
+                  <p class={muted}>
+                    If your 2x Game Speed already runs all the time and its
+                    timer keeps growing, for example because the Elixir gives
+                    you more than you use, buying more adds time you never
+                    reach. Then 2x Game Speed brings you no extra freebie gems,
+                    and neither do the Blue Cows in Item Chests. Your export
+                    doesn't show this, so the estimates above don't allow for
+                    it. Say so with Permanent 2x Game Speed on your{' '}
+                    <UserPageLink />.
+                  </p>
+                </Show>
                 <Show when={current().stonks === 'no-skill-tree'}>
                   <p class={muted}>
                     Your export has no skill tree, so Stonks counts as locked
@@ -294,6 +319,7 @@ export function LootbugAdvisorTool() {
                         <p class={muted}>
                           {reasonText[option.gems.notComputed]}
                         </p>
+                        <PermanentNote permanent={option.permanent} />
                       </li>
                     )}
                   </For>
@@ -325,7 +351,7 @@ export function LootbugAdvisorTool() {
                     {formatAmount(current().inputs.gemCostReduction)} Lootbug
                     Gem Cost Reduction
                   </li>
-                  <Show when={current().inputs.speed}>
+                  <Show when={current().freebies}>
                     {(speed) => (
                       <li>
                         A freebie cooldown brings{' '}

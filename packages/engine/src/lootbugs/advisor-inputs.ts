@@ -1,4 +1,5 @@
 import { skills } from '@aiom/data';
+import { permanentBuffs, timedBuffs } from '../buffs/buffs';
 import { effectiveStats, type LoadedProfile } from '../profile/profile';
 import {
   type LootbugAdvisorInputs,
@@ -7,6 +8,7 @@ import {
   type LootbugEstimate,
   type LootbugSpeedStats,
   lowestLootbugGemCost,
+  settledByPermanentBuffs,
 } from './advisor';
 
 /** The Stonks skill in the export's `skill_tree_nodes_array`. */
@@ -14,6 +16,15 @@ const STONKS_INDEX = (() => {
   const skill = skills.find((s) => s.id === 'stonks');
   if (skill === undefined) throw new Error('Skill-tree data has no Stonks');
   return skill.jsonIndex;
+})();
+
+/** The player's flag for the timed buff a 2x Game Speed purchase adds to (D49). */
+const SPEED_FLAG = (() => {
+  const buff = timedBuffs.find((b) =>
+    b.lootbugBuffs.includes('gem_2x_game_speed'),
+  );
+  if (buff === undefined) throw new Error('Buff data has no 2x Game Speed');
+  return `permanent_${buff.id}`;
 })();
 
 /**
@@ -47,6 +58,8 @@ export type LootbugAdvisorRead =
        * `locked`, or `no-skill-tree` when the export has none, which counts as locked.
        */
       readonly stonks: 'unlocked' | 'locked' | 'no-skill-tree';
+      /** The player's Permanent 2x Game Speed flag; absent while they haven't set it. */
+      readonly speedPermanent?: boolean;
     };
 
 /**
@@ -55,7 +68,7 @@ export type LootbugAdvisorRead =
  * usable or are too large to count. Item Chests need the 2x Game Speed stats too. Stonks counts
  * only when the export's skill tree has the Stonks skill; then Stonks Chance and Multiplier are
  * read too. An export without a skill tree counts Stonks as locked: no manual stat can stand in
- * for the tree.
+ * for the tree. The buffs the player marked as permanent (`permanentBuffs`) go in too.
  *
  * A value outside what the stat allows isn't usable: below 0, a Lootbug Gem Cost Reduction of
  * `lowestLootbugGemCost` or more, a freebie cooldown of 0, a jackpot or Stonks chance above 100, or
@@ -65,6 +78,8 @@ export function readLootbugAdvisorInputs(
   loaded: LoadedProfile,
 ): LootbugAdvisorRead {
   const stats = effectiveStats(loaded);
+  const permanent = permanentBuffs(loaded);
+  const flag = stats[SPEED_FLAG];
   /** Stats without a usable value, with the input group that reads them. */
   const unusable: {
     readonly id: string;
@@ -117,8 +132,14 @@ export function readLootbugAdvisorInputs(
       invalid: of.filter((u) => u.imported).map((u) => u.id),
     };
   };
+  // A permanent 2x Game Speed settles its estimates at 0, so their stats aren't asked for.
+  const settled = settledByPermanentBuffs(permanent);
   if (unusable.some((u) => u.group === 'price')) {
-    return unusableIn(['price', 'speed', 'itemChests']);
+    return unusableIn([
+      'price',
+      ...(settled.speed && settled.itemChests ? [] : (['speed'] as const)),
+      ...(settled.itemChests ? [] : (['itemChests'] as const)),
+    ]);
   }
   const stonksScales = stonksUnlocked ? ['stonks_multi'] : [];
   const speedGap = gap(
@@ -148,12 +169,18 @@ export function readLootbugAdvisorInputs(
       gemCostReduction,
       ...(speedGap === undefined ? { speed } : {}),
       ...(chestsGap === undefined ? { itemChests } : {}),
+      ...(permanent.length === 0 ? {} : { permanent }),
     },
     gaps: {
-      ...(speedGap === undefined ? {} : { speed: speedGap }),
-      ...(chestsGap === undefined ? {} : { itemChests: chestsGap }),
+      ...(speedGap === undefined || settled.speed ? {} : { speed: speedGap }),
+      ...(chestsGap === undefined || settled.itemChests
+        ? {}
+        : { itemChests: chestsGap }),
     },
     stonks,
+    ...(flag === undefined || flag.source === 'missing'
+      ? {}
+      : { speedPermanent: flag.value === true }),
   };
 }
 

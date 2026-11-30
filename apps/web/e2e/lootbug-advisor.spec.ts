@@ -159,3 +159,77 @@ test('the lootbug advisor asks for a new export when an imported value is out of
     0,
   );
 });
+
+test('a Permanent 2x Game Speed set on the user page brings 0 gems back', async ({
+  page,
+}) => {
+  // The select asks first until its row has been on screen for 2 s (D46).
+  await page.clock.install();
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Enable Lootbug advisor' }).click();
+  await page.goto('/me');
+  const importer = main.getByRole('region', { name: 'Import game export' });
+  await importer.getByLabel('Or pick a file').setInputFiles(ownerExport);
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.52 export.',
+  );
+
+  /** Sets a Permanent flag (2x Game Speed by default) on /me, then opens the advisor. */
+  const setFlag = async (
+    choice: 'Yes' | 'No',
+    label = 'Permanent 2x Game Speed',
+  ) => {
+    const stats = main.getByRole('region', { name: 'Manual stats' });
+    await stats.getByLabel('Filter stats').fill(label);
+    const row = stats
+      .getByRole('listitem')
+      .filter({ has: page.getByText(label, { exact: true }) });
+    await page.clock.fastForward(2000);
+    await row.getByLabel(label, { exact: true }).selectOption(choice);
+    await expect(row).toContainText(`${choice} (manual)`);
+    await openTool(page);
+  };
+  const gems = main.getByRole('region', { name: 'Gems back' });
+  const speed = gems.getByRole('row', { name: /^2x Game Speed/ });
+  const itemChests = gems.getByRole('row', { name: /^Item Chests/ });
+  const fixedNote = 'If your 2x Game Speed already runs all the time';
+
+  await setFlag('Yes');
+  await expect(speed.getByRole('rowheader')).toHaveText(
+    '2x Game SpeedPermanent: buying adds time you never reach.',
+  );
+  await expect(speed.getByRole('cell')).toHaveText(['12', '0', '-12']);
+  // A Blue Cow's 2x Game Speed adds to the same timer (in-game check, 2026-11-30).
+  await expect(itemChests.getByRole('rowheader')).toHaveText(
+    'Item Chests (Blue Cows only)Your 2x Game Speed is permanent: the Blue Cows in these chests add time you never reach.',
+  );
+  await expect(itemChests.getByRole('cell')).toHaveText(['12', '0', '-12']);
+  await expect(gems).not.toContainText(fixedNote);
+  // Nothing left rests on the freebie stats.
+  await expect(main.getByRole('region', { name: 'Assumptions' })).toHaveCount(
+    0,
+  );
+  await expect(main).not.toContainText('A freebie cooldown brings');
+
+  // A permanent buff the advisor doesn't compute keeps its reason and gets the note.
+  await page.goto('/me');
+  await setFlag('Yes', 'Permanent 2x Star Spawn Rate');
+  const starSpawn = main
+    .getByRole('region', { name: 'Not computed' })
+    .getByRole('listitem')
+    .filter({ hasText: '2x Star Spawn Rate' });
+  await expect(starSpawn).toContainText('Gives no gems');
+  await expect(starSpawn).toContainText(
+    'Permanent: buying adds time you never reach.',
+  );
+
+  // No: the player says it runs out, so the estimates count and the fixed note goes too.
+  await page.goto('/me');
+  await setFlag('No');
+  await expect(speed.getByRole('rowheader')).toHaveText('2x Game Speed');
+  await expect(speed.getByRole('cell')).toHaveText(['12', '140', '+128']);
+  await expect(gems).not.toContainText(fixedNote);
+  await expect(main).toContainText('A freebie cooldown brings');
+});
