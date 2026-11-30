@@ -567,14 +567,15 @@ test('a click on Use mine does not answer a prompt that its press put up', async
     await inputA.fill(value);
     await inputA.press('Enter');
   };
-  await a.waitForTimeout(SEEN_AFTER_MS);
-  await saveA('100');
   const rowB = await statRow(b, 'Player Level');
-  await expect(rowB).toContainText('100 (manual)');
 
-  // B types 120 while 100 is not seen yet, and keeps the field focused.
+  // B types 120 while the stat is not set, and keeps the field focused. A saves 100 meanwhile, so
+  // B's commit asks, whether B has seen 100 or not.
   const inputB = rowB.getByLabel('Player Level', { exact: true });
   await inputB.fill('120');
+  await a.waitForTimeout(SEEN_AFTER_MS);
+  await saveA('100');
+  await expect(rowB).toContainText('100 (manual)');
   await inputB.press('Enter');
   const conflict = rowB.getByRole('alert');
   await expect(conflict).toContainText('Saved: 100. Yours: 120.');
@@ -587,7 +588,8 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   const useMine = conflict.getByRole('button', {
     name: 'Use mine for Player Level',
   });
-  await useMine.click({ delay: REASKED_PAUSE_MS });
+  const slow = REASKED_PAUSE_MS + 400;
+  await useMine.click({ delay: slow });
   await expect(conflict).toContainText('Saved: 150. Yours: not set.');
   await expect(rowB).toContainText('150 (manual)');
 
