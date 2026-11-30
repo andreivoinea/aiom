@@ -99,13 +99,13 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
     ).toHaveText(`${name}${String(price)} gems${reason}`);
   }
 
-  // In-game check, 2026-11-30: the cost reduction, the lootbug's 2x Game Speed timer and stacking,
-  // and the Item Chest size are settled. Left: rates as given, freebies only, Stonks, the Blue
-  // Cow's timer and duration, chest chance rounding and the 5.75 chests' rounding.
+  // In-game check, 2026-11-30: the cost reduction, the lootbug's and the Blue Cow's 2x Game Speed
+  // timer and stacking, and the Item Chest size are settled. Left: rates as given, freebies only,
+  // Stonks, the Blue Cow's duration, chest chance rounding and the 5.75 chests' rounding.
   const assumptions = main.getByRole('region', { name: 'Assumptions' });
-  await expect(assumptions.getByRole('listitem')).toHaveCount(7);
+  await expect(assumptions.getByRole('listitem')).toHaveCount(6);
   await expect(main).not.toContainText("comes off every buff's cost");
-  await expect(assumptions).toContainText(
+  await expect(main).not.toContainText(
     "A Blue Cow's 2x Game Speed works like a lootbug's",
   );
   await expect(assumptions).toContainText('2.4x Stonks Multiplier');

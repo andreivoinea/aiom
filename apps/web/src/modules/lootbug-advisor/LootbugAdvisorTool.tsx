@@ -60,8 +60,6 @@ const assumptionText: Record<
     "2x Game Speed brings gems only through extra freebies, as the wiki's Lootbug Speed calculator counts them. Left out: faster Gem and Cherry Bomb shots, the extra lootbugs that spawn meanwhile with their gem rolls, each extra freebie's own Item Chest with its Blue Cows, and Stonks' Item Chests.",
   'stonks-as-calculator': ({ inputs }) =>
     `Stonks counts as the calculator counts it: its gem reward × your ${amountOf(inputs.speed?.stonksMulti)}x Stonks Multiplier, at your ${amountOf(inputs.speed?.stonksChance)}% Stonks Chance. Super and Ultra Stonks are left out.`,
-  'blue-cow-timer': () =>
-    "A Blue Cow's 2x Game Speed works like a lootbug's: it adds its time to a running 2x Game Speed, and its own 2x doesn't speed up its timer. That's been checked in-game for the lootbug's only; a Blue Cow's may run on a timer of its own.",
   'blue-cow-duration': ({ inputs, advice }) =>
     `A Blue Cow's 2x Game Speed lasts its base time × your ${amountOf(inputs.itemChests?.itemDurationMulti)}x Item Duration Multiplier: ${amountOf(advice.itemChests?.blueCowSeconds)} s. The wiki doesn't say how the multiplier applies.`,
   'chest-chance-rounded': () =>
