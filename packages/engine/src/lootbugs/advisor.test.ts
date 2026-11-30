@@ -5,15 +5,31 @@ import {
   type LootbugAdvisorInputs,
   lootbugAdvice,
   lootbugAdviceFits,
+  type LootbugChestStats,
+  type LootbugSpeedStats,
   lowestLootbugGemCost,
 } from './advisor';
+
+/** One player's advisor stats, flat; `inputs` groups them. */
+type Stats = LootbugSpeedStats &
+  LootbugChestStats & { readonly gemCostReduction: number };
+const inputs = ({
+  gemCostReduction,
+  itemsPerChest,
+  itemDurationMulti,
+  ...speed
+}: Stats): LootbugAdvisorInputs => ({
+  gemCostReduction,
+  speed,
+  itemChests: { itemsPerChest, itemDurationMulti },
+});
 
 /**
  * Calculator:LootbugSpeed rev 30835's defaults (5 gems a freebie, 600 s cooldown, no jackpot,
  * refresh or Stonks), with no cost reduction, base multipliers and the 1 item per chest a player
  * starts with (Chests rev 32677).
  */
-const base: LootbugAdvisorInputs = {
+const base: Stats = {
   gemCostReduction: 0,
   lootbugLootMulti: 1,
   itemsPerChest: 1,
@@ -23,8 +39,8 @@ const base: LootbugAdvisorInputs = {
   jackpotChance: 0,
   refreshChance: 0,
 };
-const advise = (changes: Partial<LootbugAdvisorInputs>) =>
-  lootbugAdvice({ ...base, ...changes });
+const advise = (changes: Partial<Stats>) =>
+  lootbugAdvice(inputs({ ...base, ...changes }));
 const option = (advice: LootbugAdvice, id: string) => {
   const found = advice.options.find((o) => o.id === id);
   if (found === undefined) throw new Error(`no option ${id}`);
@@ -109,12 +125,12 @@ describe('lootbugAdvice gems back', () => {
       itemsPerChest: 18,
       itemDurationMulti: 2,
     });
-    expect(itemChests.chests).toBe(6);
-    expect(itemChests.items).toBe(108);
-    expect(itemChests.blueCows).toBeCloseTo(0.216, 12);
-    expect(itemChests.blueCowSeconds).toBe(1200);
-    expect(itemChests.gemsPerBlueCow).toBe(10);
-    expect(itemChests.gems).toBeCloseTo(2.16, 12);
+    expect(itemChests?.chests).toBe(6);
+    expect(itemChests?.items).toBe(108);
+    expect(itemChests?.blueCows).toBeCloseTo(0.216, 12);
+    expect(itemChests?.blueCowSeconds).toBe(1200);
+    expect(itemChests?.gemsPerBlueCow).toBe(10);
+    expect(itemChests?.gems).toBeCloseTo(2.16, 12);
   });
 
   it('gives no gems back for buffs whose gems the wiki gives no way to count, and says why', () => {
@@ -134,6 +150,39 @@ describe('lootbugAdvice gems back', () => {
     ]) {
       expect(gems.get(id)).toEqual({ notComputed: 'no-gems' });
     }
+  });
+});
+
+describe("lootbugAdvice without an estimate's stats", () => {
+  it('prices every gem buff from the reduction alone, and says which estimates it left out', () => {
+    const advice = lootbugAdvice({ gemCostReduction: 3 });
+    expect(advice.options.map((o) => o.price)).toEqual([
+      12, 12, 12, 12, 12, 12, 12, 22, 22, 22, 32,
+    ]);
+    expect(option(advice, 'gem_2x_game_speed').gems).toEqual({
+      unestimated: 'speed',
+    });
+    expect(option(advice, 'gem_item_chest').gems).toEqual({
+      unestimated: 'itemChests',
+    });
+    expect(option(advice, 'gem_fishing_ticks').gems).toEqual({
+      notComputed: 'no-gems',
+    });
+    expect(advice).not.toHaveProperty('speed');
+    expect(advice).not.toHaveProperty('itemChests');
+    expect(advice.assumptions).toEqual(['reduction-on-every-cost']);
+  });
+
+  it('estimates 2x Game Speed without the Item Chests stats', () => {
+    const advice = lootbugAdvice({ ...inputs(base), itemChests: undefined });
+    expect(option(advice, 'gem_2x_game_speed').gems).toEqual({
+      back: 5,
+      net: -10,
+    });
+    expect(option(advice, 'gem_item_chest').gems).toEqual({
+      unestimated: 'itemChests',
+    });
+    expect(advice.assumptions).not.toContain('blue-cow-duration');
   });
 });
 
@@ -212,15 +261,17 @@ describe('lootbugAdvice guards', () => {
   });
 
   it('says when the gems are too large to count, and refuses to count them', () => {
-    expect(lootbugAdviceFits(base)).toBe(true);
-    expect(lootbugAdviceFits({ ...base, lootbugLootMulti: 1e300 })).toBe(true);
+    expect(lootbugAdviceFits(inputs(base))).toBe(true);
+    expect(
+      lootbugAdviceFits(inputs({ ...base, lootbugLootMulti: 1e300 })),
+    ).toBe(true);
     for (const changes of [
       { lootbugLootMulti: 1e308 },
       { itemsPerChest: 1e308 },
       { itemDurationMulti: 1e308 },
       { freebieGems: 1e308, jackpotChance: 100 },
     ]) {
-      expect(lootbugAdviceFits({ ...base, ...changes })).toBe(false);
+      expect(lootbugAdviceFits(inputs({ ...base, ...changes }))).toBe(false);
       expect(() => advise(changes)).toThrow(RangeError);
     }
   });

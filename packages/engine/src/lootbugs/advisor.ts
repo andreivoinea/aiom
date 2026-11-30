@@ -82,16 +82,34 @@ const notComputed: ReadonlyMap<string, LootbugNotComputed> = new Map([
   ['gem_fishing_ticks', 'no-gems'],
 ]);
 
-/** The player's stats a lootbug advice reads (`readLootbugAdvisorInputs`). */
-export interface LootbugAdvisorInputs extends FreebieStats {
-  /** Lootbug Gem Cost Reduction: gems off a gem buff's cost, less than `lowestLootbugGemCost`. */
-  readonly gemCostReduction: number;
+/** The stats the 2x Game Speed estimate reads. */
+export interface LootbugSpeedStats extends FreebieStats {
   /** Lootbug Loot Multiplier (1 = base). */
   readonly lootbugLootMulti: number;
+}
+
+/** The stats the Item Chests estimate reads on top of `LootbugSpeedStats`. */
+export interface LootbugChestStats {
   /** Items Contained In Chests: items an Item Chest holds. */
   readonly itemsPerChest: number;
   /** Item Duration Multiplier (1 = base). */
   readonly itemDurationMulti: number;
+}
+
+/** The gem buffs whose gems back are estimated from the player's stats. */
+export type LootbugEstimate = 'speed' | 'itemChests';
+
+/**
+ * The player's stats a lootbug advice reads (`readLootbugAdvisorInputs`). Prices need only the
+ * reduction. Leave out a group the player has no usable stats for: its estimate is then left out.
+ */
+export interface LootbugAdvisorInputs {
+  /** Lootbug Gem Cost Reduction: gems off a gem buff's cost, less than `lowestLootbugGemCost`. */
+  readonly gemCostReduction: number;
+  /** Omit to leave out the 2x Game Speed and Item Chests estimates. */
+  readonly speed?: LootbugSpeedStats | undefined;
+  /** Omit to leave out the Item Chests estimate. Counted only together with `speed`. */
+  readonly itemChests?: LootbugChestStats | undefined;
 }
 
 /**
@@ -125,9 +143,13 @@ export type LootbugAdvisorAssumption =
   | 'chest-chance-rounded'
   | 'loot-rounding';
 
-/** Expected gems back per purchase and the net (back − price), or why there are none. */
+/**
+ * Expected gems back per purchase and the net (back − price); or `unestimated`, the estimate whose
+ * stats the inputs left out; or why the wiki gives no way to count them.
+ */
 export type LootbugOptionGems =
   | { readonly back: number; readonly net: number }
+  | { readonly unestimated: LootbugEstimate }
   | { readonly notComputed: LootbugNotComputed };
 
 export interface LootbugOption {
@@ -139,72 +161,93 @@ export interface LootbugOption {
   readonly gems: LootbugOptionGems;
 }
 
+/** 2x Game Speed: its seconds after the Lootbug Loot Multiplier, the freebies they add, gems. */
+export interface LootbugSpeedEstimate {
+  readonly seconds: number;
+  readonly freebies: number;
+  readonly gems: number;
+}
+
+/** Item Chests: chests and items per purchase, the Blue Cows among them, their gems. */
+export interface LootbugChestsEstimate {
+  readonly chests: number;
+  readonly items: number;
+  readonly blueCows: number;
+  /** One Blue Cow's 2x Game Speed seconds, after Item Duration Multiplier. */
+  readonly blueCowSeconds: number;
+  readonly gemsPerBlueCow: number;
+  readonly gems: number;
+}
+
 export interface LootbugAdvice {
   /** Every gem buff a lootbug can offer, in the Lootbugs page's order. */
   readonly options: readonly LootbugOption[];
-  /** Expected gems per freebie cooldown (`gemsPerFreebieCooldown`). */
-  readonly gemsPerFreebieCooldown: number;
-  /** 2x Game Speed: its seconds after the Lootbug Loot Multiplier, the freebies they add, gems. */
-  readonly speed: {
-    readonly seconds: number;
-    readonly freebies: number;
-    readonly gems: number;
-  };
-  /** Item Chests: chests and items per purchase, the Blue Cows among them, their gems. */
-  readonly itemChests: {
-    readonly chests: number;
-    readonly items: number;
-    readonly blueCows: number;
-    /** One Blue Cow's 2x Game Speed seconds, after Item Duration Multiplier. */
-    readonly blueCowSeconds: number;
-    readonly gemsPerBlueCow: number;
-    readonly gems: number;
-  };
+  /** Gems per freebie cooldown (`gemsPerFreebieCooldown`); absent without `inputs.speed`. */
+  readonly gemsPerFreebieCooldown?: number;
+  /** The 2x Game Speed estimate; absent without `inputs.speed`. */
+  readonly speed?: LootbugSpeedEstimate;
+  /** The Item Chests estimate; absent without both `inputs.speed` and `inputs.itemChests`. */
+  readonly itemChests?: LootbugChestsEstimate;
   /** The assumptions that change these numbers, in `LootbugAdvisorAssumption` order. */
   readonly assumptions: readonly LootbugAdvisorAssumption[];
 }
 
-function check(inputs: LootbugAdvisorInputs): void {
-  const values: readonly (readonly [string, number])[] = [
-    ['gemCostReduction', inputs.gemCostReduction],
-    ['lootbugLootMulti', inputs.lootbugLootMulti],
-    ['itemsPerChest', inputs.itemsPerChest],
-    ['itemDurationMulti', inputs.itemDurationMulti],
+function check({
+  gemCostReduction,
+  speed,
+  itemChests,
+}: LootbugAdvisorInputs): void {
+  const values: readonly (readonly [string, number | undefined])[] = [
+    ['gemCostReduction', gemCostReduction],
+    ['lootbugLootMulti', speed?.lootbugLootMulti],
+    ['itemsPerChest', itemChests?.itemsPerChest],
+    ['itemDurationMulti', itemChests?.itemDurationMulti],
   ];
   for (const [name, value] of values) {
-    if (!(Number.isFinite(value) && value >= 0)) {
+    if (value !== undefined && !(Number.isFinite(value) && value >= 0)) {
       throw new RangeError(
         `${name} ${String(value)} must be a finite number ≥ 0`,
       );
     }
   }
-  if (inputs.gemCostReduction >= lowestLootbugGemCost) {
+  if (gemCostReduction >= lowestLootbugGemCost) {
     throw new RangeError(
       `gemCostReduction must be less than ${String(lowestLootbugGemCost)}`,
     );
   }
 }
 
-/** The gem steps of an advice, which need only the stats. */
-function steps(inputs: LootbugAdvisorInputs) {
+type Steps = Pick<
+  LootbugAdvice,
+  'gemsPerFreebieCooldown' | 'speed' | 'itemChests'
+>;
+
+/** The 2x Game Speed and Item Chests steps of an advice, for the input groups it has. */
+function steps(inputs: LootbugAdvisorInputs): Steps {
   check(inputs);
-  const perCooldown = gemsPerFreebieCooldown(inputs);
+  const { speed, itemChests } = inputs;
+  if (speed === undefined) return {};
+  const perCooldown = gemsPerFreebieCooldown(speed);
   /** Gems from the extra freebies `seconds` of 2x Game Speed add (Calculator:LootbugSpeed). */
   const speedGems = (seconds: number) =>
-    (seconds / inputs.freebieCooldown) * perCooldown;
-  const speedSeconds = SPEED_SECONDS * inputs.lootbugLootMulti;
-  const chests = ITEM_CHESTS * inputs.lootbugLootMulti;
-  const items = chests * inputs.itemsPerChest;
+    (seconds / speed.freebieCooldown) * perCooldown;
+  const speedSeconds = SPEED_SECONDS * speed.lootbugLootMulti;
+  const speedEstimate: LootbugSpeedEstimate = {
+    seconds: speedSeconds,
+    freebies: speedSeconds / speed.freebieCooldown,
+    gems: speedGems(speedSeconds),
+  };
+  if (itemChests === undefined) {
+    return { gemsPerFreebieCooldown: perCooldown, speed: speedEstimate };
+  }
+  const chests = ITEM_CHESTS * speed.lootbugLootMulti;
+  const items = chests * itemChests.itemsPerChest;
   const blueCows = items * BLUE_COW.chance;
-  const blueCowSeconds = BLUE_COW.seconds * inputs.itemDurationMulti;
+  const blueCowSeconds = BLUE_COW.seconds * itemChests.itemDurationMulti;
   const gemsPerBlueCow = speedGems(blueCowSeconds);
   return {
     gemsPerFreebieCooldown: perCooldown,
-    speed: {
-      seconds: speedSeconds,
-      freebies: speedSeconds / inputs.freebieCooldown,
-      gems: speedGems(speedSeconds),
-    },
+    speed: speedEstimate,
     itemChests: {
       chests,
       items,
@@ -217,9 +260,11 @@ function steps(inputs: LootbugAdvisorInputs) {
 }
 
 /** Whether every number of these steps is finite. */
-const fits = ({ speed, itemChests }: ReturnType<typeof steps>) =>
-  [...Object.values(speed), ...Object.values(itemChests)].every((n) =>
-    Number.isFinite(n),
+const fits = ({ speed, itemChests }: Steps) =>
+  [speed, itemChests].every(
+    (estimate) =>
+      estimate === undefined ||
+      Object.values(estimate).every((n) => Number.isFinite(n)),
   );
 
 /**
@@ -232,7 +277,8 @@ export function lootbugAdviceFits(inputs: LootbugAdvisorInputs): boolean {
 
 /**
  * What each gem buff a lootbug offers costs and, where the wiki gives enough, the gems it brings
- * back. `assumptions` lists what the numbers rest on beyond the wiki. Throws a RangeError for an
+ * back. Each estimate needs its input group; without it, its buff's gems are `unestimated`.
+ * `assumptions` lists what the numbers rest on beyond the wiki. Throws a RangeError for an
  * input that isn't a finite number ≥ 0, a Lootbug Gem Cost Reduction of `lowestLootbugGemCost` or
  * more, freebie stats `gemsPerFreebieCooldown` refuses, or stats that don't `lootbugAdviceFits`.
  *
@@ -257,9 +303,9 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
       'The lootbug gems are too large to count; check lootbugAdviceFits first',
     );
   }
-  const back = new Map([
-    [SPEED_ID, computed.speed.gems],
-    [ITEM_CHESTS_ID, computed.itemChests.gems],
+  const estimates = new Map([
+    [SPEED_ID, ['speed', computed.speed?.gems] as const],
+    [ITEM_CHESTS_ID, ['itemChests', computed.itemChests?.gems] as const],
   ]);
   const options = gemBuffs.map((buff): LootbugOption => {
     const option = {
@@ -267,9 +313,16 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
       name: buff.name,
       price: baseCost(buff) - inputs.gemCostReduction,
     };
-    const gems = back.get(buff.id);
-    if (gems !== undefined) {
-      return { ...option, gems: { back: gems, net: gems - option.price } };
+    const estimate = estimates.get(buff.id);
+    if (estimate !== undefined) {
+      const [name, gems] = estimate;
+      return {
+        ...option,
+        gems:
+          gems === undefined
+            ? { unestimated: name }
+            : { back: gems, net: gems - option.price },
+      };
     }
     const reason = notComputed.get(buff.id);
     if (reason === undefined) {
@@ -277,15 +330,17 @@ export function lootbugAdvice(inputs: LootbugAdvisorInputs): LootbugAdvice {
     }
     return { ...option, gems: { notComputed: reason } };
   });
+  const speed = computed.speed !== undefined;
+  const chests = computed.itemChests;
   const used: readonly (readonly [LootbugAdvisorAssumption, boolean])[] = [
     ['reduction-on-every-cost', inputs.gemCostReduction > 0],
-    ['rates-as-given', true],
-    ['freebies-only', true],
-    ['one-speed-buff', true],
-    ['stonks-as-calculator', inputs.stonksMulti !== undefined],
-    ['blue-cow-duration', true],
-    ['chest-chance-rounded', true],
-    ['loot-rounding', !Number.isInteger(computed.itemChests.chests)],
+    ['rates-as-given', speed],
+    ['freebies-only', speed],
+    ['one-speed-buff', speed],
+    ['stonks-as-calculator', inputs.speed?.stonksMulti !== undefined],
+    ['blue-cow-duration', chests !== undefined],
+    ['chest-chance-rounded', chests !== undefined],
+    ['loot-rounding', chests !== undefined && !Number.isInteger(chests.chests)],
   ];
   return {
     ...computed,
