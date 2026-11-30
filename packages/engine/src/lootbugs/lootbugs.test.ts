@@ -1,6 +1,7 @@
 import { lootbugData, lootfrogData } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
 import {
+  gemsPerFreebieCooldown,
   lootbugBuffChances,
   lootbugBuffWeight,
   lootbugSpeedGems,
@@ -100,6 +101,32 @@ describe('lootbug rewards', () => {
         stonksMulti: 1,
       }),
     ).toBe(24); // (5 + 5 + 2) / 0.5
+  });
+});
+
+describe('gemsPerFreebieCooldown', () => {
+  const defaults = {
+    freebieGems: 5,
+    freebieCooldown: 600,
+    jackpotChance: 0,
+    refreshChance: 0,
+  };
+
+  it('refuses freebie stats that would count endless or impossible gems', () => {
+    // A refresh chance of 100% refreshes forever; a jackpot can't come more than always.
+    expect(() =>
+      gemsPerFreebieCooldown({ ...defaults, refreshChance: 100 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      gemsPerFreebieCooldown({ ...defaults, jackpotChance: 101 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      gemsPerFreebieCooldown({ ...defaults, freebieCooldown: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      gemsPerFreebieCooldown({ ...defaults, freebieGems: Number.NaN }),
+    ).toThrow(RangeError);
+    expect(gemsPerFreebieCooldown(defaults)).toBe(5);
   });
 });
 
