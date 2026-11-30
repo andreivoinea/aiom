@@ -35,6 +35,15 @@ describe('bombDamageMultiplier', () => {
       bombDamageMultiplier(bomb('gem_bomb'), -1, bombMultiplierCap),
     ).toThrow(RangeError);
   });
+
+  it('rejects a negative or non-finite cap', () => {
+    expect(() => bombDamageMultiplier(bomb('gem_bomb'), 0, -1)).toThrow(
+      RangeError,
+    );
+    expect(() => bombDamageMultiplier(bomb('gem_bomb'), 0, NaN)).toThrow(
+      RangeError,
+    );
+  });
 });
 
 describe('cherry charges', () => {
