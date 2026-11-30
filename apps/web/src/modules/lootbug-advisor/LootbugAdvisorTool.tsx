@@ -55,7 +55,7 @@ const assumptionText: Record<
   (current: Current) => string
 > = {
   'reduction-on-every-cost': ({ inputs }) =>
-    `Your Lootbug Gem Cost Reduction of ${formatAmount(inputs.gemCostReduction)} comes off every buff's cost, the 25 and 35 gem ones too. The wiki's example is a 15 gem buff.`,
+    `Your Lootbug Gem Cost Reduction of ${formatAmount(inputs.gemCostReduction)} comes off every buff's cost. The wiki's example shows it only on one of the cheapest buffs.`,
   'rates-as-given': () =>
     "Your export's freebie stats hold as they are: gems, cooldown, jackpot, refresh and Stonks. An export may count a buff that was running when you exported.",
   'game-time-timers': () =>
@@ -65,7 +65,7 @@ const assumptionText: Record<
   'one-speed-buff': () =>
     "Each 2x Game Speed, from a lootbug or a Blue Cow, runs while no other one does. The wiki doesn't say whether two stack.",
   'stonks-as-calculator': ({ inputs }) =>
-    `Stonks counts as the calculator counts it: your ${amountOf(inputs.speed?.stonksChance)}% Stonks Chance of 200 gems × your ${amountOf(inputs.speed?.stonksMulti)}x Stonks Multiplier. Super and Ultra Stonks are left out.`,
+    `Stonks counts as the calculator counts it: its gem reward × your ${amountOf(inputs.speed?.stonksMulti)}x Stonks Multiplier, at your ${amountOf(inputs.speed?.stonksChance)}% Stonks Chance. Super and Ultra Stonks are left out.`,
   'blue-cow-duration': ({ inputs, advice }) =>
     `A Blue Cow's 2x Game Speed lasts its base time × your ${amountOf(inputs.itemChests?.itemDurationMulti)}x Item Duration Multiplier: ${amountOf(advice.itemChests?.blueCowSeconds)} s. The wiki doesn't say how the multiplier applies.`,
   'items-per-chest': ({ inputs }) =>
