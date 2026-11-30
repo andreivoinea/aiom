@@ -57,7 +57,7 @@ const assumptionText: Record<
   (current: { inputs: StarGainStats; estimate: StarGainEstimate }) => string
 > = {
   'rates-as-given': () =>
-    "Your export's rates hold on the star's floor the whole time: Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Multiplier, the double, triple, Super Star triple and 10x chances, and Star Auto Catch Chance. Your export's Game Speed Multiplier includes the speed penalty of the world you export on (World 3: × 0.7, unless a Fishing notice reward removed it), and your export counts the buffs running when you make it. So export on the star's world with your usual buffs.",
+    "Your export's rates hold on the star's floor the whole time: Game Speed Multiplier, Star Spawn Rate, Super Star Spawn Multiplier, the double, triple, Super Star triple and 10x chances, and Star Auto Catch Chance. Your export's Game Speed Multiplier includes the speed penalty of the world you export on (World 3: × 0.7, unless the Fishing upgrade Remove World 3 -30% Game Speed Mod removed it), and your export counts the buffs running when you make it. So export on the star's world with your usual buffs.",
   'all-floors-unlocked': () =>
     "All 5 of the star's floors are unlocked. Following loses a fifth of the offline gain for each one that isn't: set Star floors unlocked if you have fewer.",
   'roll-order': () =>
