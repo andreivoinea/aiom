@@ -48,7 +48,7 @@ export function Layout(props: ParentProps) {
             aria-label="User page"
             class="group -mr-1 ml-auto flex size-11 items-center justify-center rounded-full"
           >
-            <span class="flex size-9 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-slate-600 ring-1 ring-slate-200 transition-[background-color,color,scale] duration-150 ease-ui group-hover:bg-slate-200 group-hover:text-slate-900 group-active:scale-95 motion-reduce:transition-colors dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800 dark:group-hover:bg-slate-800 dark:group-hover:text-white">
+            <span class="flex size-9 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-slate-600 ring-1 ring-slate-200 transition-[background-color,color,scale] duration-150 ease-ui group-hover:bg-slate-200 group-hover:text-slate-900 group-active:scale-95 motion-reduce:transition-colors motion-reduce:group-active:scale-100 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800 dark:group-hover:bg-slate-800 dark:group-hover:text-white">
               <Show
                 when={photo()}
                 fallback={
