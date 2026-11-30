@@ -43,5 +43,5 @@
 }
 
 @utility text-link {
-  @apply font-medium text-sky-700 underline decoration-sky-700/30 underline-offset-2 transition-[text-decoration-color] duration-150 hover:decoration-sky-700 dark:text-sky-400 dark:decoration-sky-400/30 dark:hover:decoration-sky-400;
+  @apply font-medium text-sky-700 underline underline-offset-2 dark:text-sky-400;
 }
