@@ -35,16 +35,18 @@ export function bombDamageMultiplier(
 /**
  * Cherry charges from a gift (Store "Gifts"): (Obelisk Level − 36) / 6 × roll + round(Bomb Cap /
  * 100). `roll` is the gift's roll, which the page does not specify further. Throws a RangeError
- * unless the Obelisk level is an integer >= 0 and the roll and Bomb Cap are finite and >= 0.
+ * unless the Obelisk level is an integer >= 36 (below it the formula goes negative and the page
+ * states no minimum, so we refuse rather than invent one) and the roll and Bomb Cap are finite
+ * and >= 0.
  */
 export function giftCherryCharges(
   obeliskLevel: number,
   roll: number,
   bombCap: number,
 ): number {
-  if (!Number.isInteger(obeliskLevel) || obeliskLevel < 0) {
+  if (!Number.isInteger(obeliskLevel) || obeliskLevel < 36) {
     throw new RangeError(
-      `obeliskLevel must be an integer >= 0, got ${String(obeliskLevel)}`,
+      `obeliskLevel must be an integer >= 36, got ${String(obeliskLevel)}`,
     );
   }
   checkNonNegative('roll', roll);

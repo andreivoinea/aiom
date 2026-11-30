@@ -59,4 +59,9 @@ describe('cherry charges', () => {
     expect(() => giftCherryCharges(42, Infinity, 100)).toThrow(RangeError);
     expect(() => giftCherryCharges(42, 1, -100)).toThrow(RangeError);
   });
+
+  it('rejects an Obelisk level below 36, where the formula would go negative', () => {
+    expect(() => giftCherryCharges(35, 5, 1000)).toThrow(RangeError);
+    expect(() => giftCherryCharges(0, 5, 1000)).toThrow(RangeError);
+  });
 });
