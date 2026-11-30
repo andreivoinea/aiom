@@ -30,6 +30,7 @@ import {
   ArcanistCost,
   ArcanistUpgrade,
   Essence,
+  EssenceDebuff,
   FishTradeCost,
   Orb,
   Rune,
@@ -80,6 +81,19 @@ describe('arcanist data decodes', () => {
     ],
   ] as const)('%s', (_, schema, value) => {
     decodes(schema, value);
+  });
+});
+
+describe('essence debuffs', () => {
+  it('ties the modifier to Weaken and Daze', () => {
+    // Arcanist rev 32861: Stun rows have Chance and Duration; Weaken and Daze add a Modifier.
+    const decode = Schema.decodeUnknownSync(EssenceDebuff);
+    expect(() => decode({ debuff: 'Weaken', chance: 2, duration: 8 })).toThrow(
+      /Weaken and Daze need one/,
+    );
+    expect(() =>
+      decode({ debuff: 'Stun', chance: 5, duration: 2, modifier: 0.5 }),
+    ).toThrow(/Stun has no modifier/);
   });
 });
 

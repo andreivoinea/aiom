@@ -27,7 +27,13 @@ export const EssenceDebuff = Schema.Struct({
   chance: Percent,
   duration: Positive,
   modifier: Schema.optionalKey(Positive),
-});
+}).check(
+  Schema.makeFilter((d) =>
+    (d.debuff === 'Stun') === (d.modifier === undefined)
+      ? undefined
+      : 'Stun has no modifier; Weaken and Daze need one',
+  ),
+);
 export type EssenceDebuff = typeof EssenceDebuff.Type;
 
 /** An essence block: `regeneration` in HP per second, `respawn` in seconds. */
