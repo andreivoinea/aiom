@@ -128,8 +128,9 @@ export interface LootbugAdvisorInputs {
  *   D game-seconds adds D game-seconds whatever the player's game speed. The freebie cooldown is
  *   in game seconds too, so Game Speed Multiplier cancels out and isn't read.
  * - `freebies-only`: 2x Game Speed brings gems only through extra freebies, as
- *   Calculator:LootbugSpeed counts them. Gem and Cherry Bombs also fire faster meanwhile; that's
- *   left out, so the numbers are low.
+ *   Calculator:LootbugSpeed counts them. Left out: faster Gem and Cherry Bomb shots; the extra
+ *   lootbugs that spawn meanwhile, each with its gem roll (Lootbugs rev 31651); each extra
+ *   freebie's own Item Chest with its Blue Cows, and Stonks' Item Chests (Store rev 31921).
  * - `one-speed-buff`: each 2x Game Speed, from the lootbug or a Blue Cow, runs while no other one
  *   does. The wiki doesn't say whether two stack or wait for each other.
  * - `stonks-as-calculator`: Stonks counts as Calculator:LootbugSpeed counts it, 200 gems × Stonks
