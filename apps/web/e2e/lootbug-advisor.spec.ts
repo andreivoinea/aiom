@@ -22,6 +22,24 @@ const openTool = async (page: Page) => {
   ).toBeVisible();
 };
 
+const bombShots =
+  "Brings gems only through extra bomb shots: a Gem Bomb's gems or, for a Founder, a Founders Bomb's 2x Game Speed. Your export has no Gem Bomb Gem Chance, and the wiki doesn't say how the extra recharge or charges turn into shots of either bomb.";
+const noGems =
+  'Gives no gems, and the wiki puts no gem value on what it gives instead.';
+
+/** The owner's Not computed buffs: name, price (cost − 3) and reason. */
+const notComputed = [
+  ['Relic Chest', 12, noGems],
+  ['Cherry Charges', 12, bombShots],
+  ['2x Ore Income', 12, noGems],
+  ['3x Vein Spawn Rate', 12, noGems],
+  ['10x Bomb Recharge', 12, bombShots],
+  ['2x Star Spawn Rate', 22, noGems],
+  ['100% Auto-Catch', 22, noGems],
+  ['Archaeology Banked Seconds', 22, noGems],
+  ['Fishing Ticks', 32, noGems],
+] as const;
+
 test('the lootbug advisor shows prices and gems back from an imported export', async ({
   page,
 }) => {
@@ -61,17 +79,17 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
     'Item Chests (Blue Cows only)',
   );
   await expect(itemChests.getByRole('cell')).toHaveText(['12', '41', '+29']);
-  await expect(gems.getByRole('row', { name: /^2x Game Speed/ })).toHaveText(
-    /2x Game Speed\s*12\s*140\s*\+128/,
-  );
+  const speed = gems.getByRole('row', { name: /^2x Game Speed/ });
+  await expect(speed.getByRole('cell')).toHaveText(['12', '140', '+128']);
 
   const skipped = main.getByRole('region', { name: 'Not computed' });
-  await expect(
-    skipped.getByRole('listitem').filter({ hasText: '10x Bomb Recharge' }),
-  ).toContainText('12 gems');
-  await expect(
-    skipped.getByRole('listitem').filter({ hasText: 'Fishing Ticks' }),
-  ).toContainText('32 gems');
+  await expect(skipped.getByRole('listitem')).toHaveCount(notComputed.length);
+  for (const [name, price, reason] of notComputed) {
+    // The name, the price and the reason, and no gems back.
+    await expect(
+      skipped.getByRole('listitem').filter({ hasText: name }),
+    ).toHaveText(`${name}${String(price)} gems${reason}`);
+  }
 
   const assumptions = main.getByRole('region', { name: 'Assumptions' });
   await expect(assumptions).toContainText(
