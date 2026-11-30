@@ -144,6 +144,31 @@ describe('lootbug and lootfrog values match the wiki', () => {
     });
   });
 
+  it('keeps a menu marked × apart from an unmarked menu', () => {
+    // Stats/Lootbugs rev 30615: Banked Lootbug Cap marks Skins × and its other menus +; Golden
+    // Lootbug Chance marks none.
+    const listings: readonly StatListing[] = bugStats.lootbugStatMenus;
+    const markers = (stat: string) =>
+      listings
+        .find((e) => e.stat === stat)
+        ?.menus.map((m) => [m.menu, m.stacking, m.marker]);
+    expect(markers('Banked Lootbug Cap')).toContainEqual([
+      'Skins',
+      'multiply',
+      'multiply',
+    ]);
+    expect(markers('Banked Lootbug Cap')).toContainEqual([
+      'Store',
+      'add',
+      'add',
+    ]);
+    expect(markers('Golden Lootbug Chance')).toEqual([
+      ['Store', 'multiply', undefined],
+      ['Cards', 'multiply', undefined],
+      ['Stargazing', 'multiply', undefined],
+    ]);
+  });
+
   it('lootfrog loot weights total 978 and caps match', () => {
     const total = frogs.lootfrogRewards.reduce((sum, r) => sum + r.weight, 0);
     expect(total).toBe(978);

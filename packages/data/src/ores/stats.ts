@@ -15,16 +15,19 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Items',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Items#EyeOfNewt'] }],
       },
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#RareRelic_TripleRockChance'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W1_TripleRockChance'] }],
       },
     ],
@@ -134,31 +137,37 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Items',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Items#Lasagna'] }],
       },
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Store#GoldenOreBundle'] }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#IBuriedItHere'] }],
       },
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Challenges#tabber-Divine_2'] }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Nagini_2'] }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Construct#Zuiqiang'], stacking: 'add' },
           { refs: ['Construct#Kripp'] },
@@ -167,6 +176,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Stargazing#Orion'], stacking: 'add' },
           { refs: ['Stargazing#GoldenOreChance_SSUpgrade'] },
@@ -175,6 +185,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Contracts',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Contracts#Upgrades_W3_GoldenOreChance'] }],
       },
     ],
@@ -281,6 +292,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#MythicRelic_GoldenFloorChance'] }],
       },
       {
@@ -405,16 +417,19 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Items',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Items#RainbowLollipop'] }],
       },
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#DivineRelic_RainbowFloorChance'] }],
       },
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Store#PetTrainerBundle'] },
           { refs: ['Store#FounderT9'] },
@@ -423,6 +438,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Skill-Tree#OpticalPhenomenon'] },
           { refs: ['Skill-Tree#ImRunningOutOfCreativeNames'] },
@@ -431,6 +447,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Pets#tabber-Penguin_2'], stacking: 'add' },
           { refs: ['Pets#tabber-Leprechaun_2'], stacking: 'add' },
@@ -440,6 +457,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Construct#SalutenPlatinized'], stacking: 'add' },
           { refs: ['Construct#Celio'] },
@@ -449,14 +467,21 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Fishing#Upgrades_T1_RainbowFloorChance'] }],
       },
       {
         menu: 'Contracts',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Contracts#Upgrades_W3_RainbowFloorChance'] }],
       },
-      { menu: 'Floors', stacking: 'add', sources: [{ refs: ['Floors#WQ2'] }] },
+      {
+        menu: 'Floors',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ refs: ['Floors#WQ2'] }],
+      },
     ],
   },
   {
@@ -547,6 +572,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Drones',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Drones#prismDrone'] },
           { refs: ['Drones#Drone_Suit_Upgrades'] },
@@ -555,16 +581,19 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#IBuriedItHere'] }],
       },
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Challenges#ExtremeReward_GalacticRainbowChance'] }],
       },
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Cards#CardEffects_Pets_Nagini'] },
           { refs: ['Cards#CardEffects_Pets_Leprechaun'] },
@@ -573,11 +602,13 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Butterfly_2'] }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Construct#Julk'], stacking: 'add' },
           { refs: ['Construct#Kripp'] },
@@ -586,6 +617,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Stargazing#Draco'], stacking: 'add' },
           {
@@ -598,11 +630,13 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Archaeology',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Archaeology#Sisyphus'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [
           {
             refs: ['Upgrades#Upgrades_W3_GalacticRainbowChance'],
@@ -611,7 +645,12 @@ export const oreStatListings: readonly StatListing[] = [
           { refs: ['Upgrades#Upgrades_W4_GalacticRainbowChance'] },
         ],
       },
-      { menu: 'Floors', stacking: 'add', sources: [{ refs: ['Floors#WQ13'] }] },
+      {
+        menu: 'Floors',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ refs: ['Floors#WQ13'] }],
+      },
     ],
   },
   {
@@ -657,11 +696,13 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Drones',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Drones#Drone_Suit_Buffs'] }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#MessWithTheBull'] }],
       },
       {
@@ -672,6 +713,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Construct#LuteGilded'] },
           { refs: ['Construct#Kripp'] },
@@ -688,9 +730,15 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W4_PrismaticFloorChance'] }],
       },
-      { menu: 'Floors', stacking: 'add', sources: [{ refs: ['Floors#WQ8'] }] },
+      {
+        menu: 'Floors',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ refs: ['Floors#WQ8'] }],
+      },
       {
         menu: 'Misc',
         stacking: 'multiply',
@@ -829,6 +877,7 @@ export const oreStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#MoreOreMoreProblems'] }],
       },
     ],
@@ -847,6 +896,7 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Prestige',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Prestige#Artifacts_T1_FreeCraftChance'] }],
       },
     ],
@@ -857,21 +907,25 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#OreEfficiency'], stacking: 'add' }],
       },
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Challenges#RegularReward_DoubleCraftChance'] }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Axolotl_2'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Upgrades#Upgrades_W1_DoubleCraftChance'], stacking: 'add' },
         ],
@@ -884,16 +938,19 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Prestige',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Prestige#Artifacts_T1_TripleCraftChance'] }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Skill-Tree#HeftyHammers'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W1_TripleCraftChance'] }],
       },
       {
@@ -909,6 +966,7 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#LegendaryRelic_5xCraftChance'] }],
       },
     ],
@@ -919,6 +977,7 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Store#CraftmasterBundle'], stacking: 'add' },
           { refs: ['Store#Founders Bundle'], stacking: 'add' },
@@ -928,6 +987,7 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Skill-Tree#Skills'] },
           { refs: ['Skill-Tree#ImRunningOutOfCreativeNames'] },
@@ -936,11 +996,13 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Fishing#Upgrades_T1_10xCraftChance'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W3_10xCraftChance'] }],
       },
       {
@@ -956,6 +1018,7 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Chests#MythicRelic_20xCraftChance'] }],
       },
     ],
@@ -966,26 +1029,31 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Store#CraftmasterBundle'], stacking: 'add' }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Construct#Julk'] }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Stargazing#Orion'] }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Fishing#Upgrades_T2_100xCraftChance'] }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Upgrades#Upgrades_W3_100xCraftChance'] }],
       },
     ],
@@ -1039,6 +1107,7 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Challenges#RegularReward_BarUpgradeCosts'] }],
       },
       {
@@ -1054,6 +1123,7 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { refs: ['Skill-Tree#MoreOreMoreProblems'], stacking: 'add' },
           { refs: ['Skill-Tree#ImRunningOutOfCreativeNames'] },
@@ -1062,21 +1132,25 @@ export const craftingStatListings: readonly StatListing[] = [
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Challenges#RegularReward_BarCraftCosts'] }],
       },
       {
         menu: 'Cards',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Cards#CardEffects_Pets_Axolotl'] }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Pets#tabber-Axolotl_2'] }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ refs: ['Stargazing#Aquarius'] }],
       },
     ],

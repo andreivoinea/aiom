@@ -33,7 +33,10 @@ import { Schema } from 'effect';
  *    that adds to a multiplier's base, whatever its menu (step 1's `+Nx`). The registry format
  *    does not decide this step, except that a chance stat's menus of added chances add (Stats rev
  *    32987: chances generally add even across menus): Disco Wizard Exchange Chance is 0.10% +
- *    0.05% × level. A menu that holds only factors multiplies whatever its marker, since a product
+ *    0.05% × level, its Arcanist menu unmarked (Stats/Arcanist rev 30619). A chance menu the page
+ *    marks `×` still multiplies: the page's markers note its exceptions to that rule. So an
+ *    unmarked menu and an explicit `×` one both store `stacking: 'multiply'`, and `marker` keeps
+ *    the page's own. A menu that holds only factors multiplies whatever its marker, since a product
  *    of factors has no unit to add in: Transmuter Applies Bomb of Plenty Chance
  *    (Stats/Bombs-Unlisted rev 31416) is (Workshop 25 + Pets 24) × Construct 2 = 98 in
  *    Guides/Working With ExportStats/example.json rev 26131 (the Pets 24 is inferred from the 98).
@@ -114,8 +117,16 @@ const StatListingTerm = Schema.Union([StatListingSource, StatListingGroup]);
 
 const StatListingMenu = Schema.Struct({
   menu: Schema.NonEmptyString,
-  /** How this menu's bonus combines with the other menus: the menu's marker, else `multiply`. */
+  /**
+   * How this menu's bonus combines with the other menus: the menu's marker, else `multiply`, or
+   * `add` where the article says the bonuses add across menus.
+   */
   stacking: Stacking,
+  /**
+   * The marker the page writes after the menu's name, where it writes one. It tells an explicit
+   * `×` menu from an unmarked one, which both store `stacking: 'multiply'` (step 2 above).
+   */
+  marker: Schema.optionalKey(Stacking),
   sources: Schema.Array(StatListingTerm),
 });
 

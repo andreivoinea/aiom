@@ -15,20 +15,28 @@ export const droneStatMenus = [
   {
     stat: 'Number Of Drones',
     menus: [
-      { menu: 'Drones', stacking: 'add', sources: [{ name: 'Drone Upgrade' }] },
+      {
+        menu: 'Drones',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Drone Upgrade' }],
+      },
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Gem Unlock or the Permanent Drone Bundle' }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: "Three's A Crowd Skill" }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Cthulhu Second Tribute', stacking: 'add' },
           { name: 'Blackened Basker Second Tribute' },
@@ -111,10 +119,16 @@ export const droneStatMenus = [
     stat: 'Drone Suit Upgrade Cap',
     base: { value: 5, unit: '' },
     menus: [
-      { menu: 'Drones', stacking: 'add', sources: [{ name: 'Coal Upgrade' }] },
+      {
+        menu: 'Drones',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Coal Upgrade' }],
+      },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Mechanical Evolution Skill' }],
       },
     ],
@@ -126,6 +140,7 @@ export const droneStatMenus = [
       {
         menu: 'Drones',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Coal Upgrade', stacking: 'add' },
           { name: 'Elixir Drone Buff' },
@@ -134,6 +149,7 @@ export const droneStatMenus = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Gasoline Guzzler Skill' }],
       },
     ],
@@ -222,10 +238,16 @@ export const droneStatMenus = [
   {
     stat: 'Fuel Save Chance',
     menus: [
-      { menu: 'Drones', stacking: 'add', sources: [{ name: 'Coal Upgrade' }] },
+      {
+        menu: 'Drones',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Coal Upgrade' }],
+      },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Infernite Bar Upgrade' }],
       },
     ],
@@ -284,31 +306,37 @@ export const droneStatMenus = [
       {
         menu: 'Drones',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Void Drone' }, { name: 'Void Drone Suit Upgrade' }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Portal Schmortal Skill' }],
       },
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '25th Black Hole Bonus' }],
       },
       {
         menu: 'Archaeology',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Themis Idol' }],
       },
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: "Rainbow Rift spell's Passive effect" }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Slipperite Bar Upgrade' }],
       },
       {
@@ -360,6 +388,7 @@ export const droneStatMenus = [
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Omniportal Bundle' },
           { name: 'Void Overdrive Bundle' },
@@ -368,42 +397,55 @@ export const droneStatMenus = [
       {
         menu: 'Workshop',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 4: Golden Void Portal Chance' }],
       },
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'I Buried It Here (55.251920, -6.483423)' }],
       },
       {
         menu: 'Challenges',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Golden Void Portal Chance' }],
       },
       {
         menu: 'Pets',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Nagini Pet Quest' }],
       },
-      { menu: 'Stargazing', stacking: 'add', sources: [{ name: 'Corvus' }] },
+      {
+        menu: 'Stargazing',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Corvus' }],
+      },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: "Dune's Eelworm First Tribute" }],
       },
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Exchange Upgrade' }],
       },
       {
         menu: 'Upgrades',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Djinnium Bar Upgrade' }],
       },
       {
         menu: 'Contracts',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'World 4: Golden Void Portal Chance' }],
       },
     ],
@@ -448,17 +490,25 @@ export const droneStatMenus = [
       {
         menu: 'Relics',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Divine Rainbow Portal Chance Relic' }],
       },
       {
         menu: 'Store',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Omniportal Bundle' }],
       },
-      { menu: 'Pets', stacking: 'add', sources: [{ name: 'Butterfly Pet' }] },
+      {
+        menu: 'Pets',
+        stacking: 'add',
+        marker: 'add',
+        sources: [{ name: 'Butterfly Pet' }],
+      },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'World 4: Statue of Semblance Per World 4 Statue owned' },
         ],
@@ -466,26 +516,31 @@ export const droneStatMenus = [
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '11th Black Hole Bonus' }],
       },
       {
         menu: 'Archaeology',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Cronus Idol' }],
       },
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Melting Gibbous First Tribute' }],
       },
       {
         menu: 'Arcanist',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Exchange Upgrade' }],
       },
       {
         menu: 'Floors',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: '6th World 4 Quest' }],
       },
     ],
@@ -525,11 +580,13 @@ export const droneStatMenus = [
       {
         menu: 'Skill-Tree',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: 'Portal Schmortal skill' }],
       },
       {
         menu: 'Construct',
         stacking: 'add',
+        marker: 'add',
         sources: [
           {
             name: 'World 4: Gilded Statue of Crochet Per World 4 G.Statue owned',
@@ -539,6 +596,7 @@ export const droneStatMenus = [
       {
         menu: 'Stargazing',
         stacking: 'add',
+        marker: 'add',
         sources: [
           { name: 'Vulpecula Star' },
           { name: '20th Black Hole Bonus' },
@@ -621,6 +679,7 @@ export const droneStatMenus = [
       {
         menu: 'Fishing',
         stacking: 'add',
+        marker: 'add',
         sources: [{ name: "Dune's Eelworm Second Tribute" }],
       },
     ],
