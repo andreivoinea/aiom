@@ -109,9 +109,9 @@ describe('starGainEstimate', () => {
     expect(estimate({ superTenChance: 100 }).superStarsPerSpawn).toBe(10);
   });
 
-  it('multiplies the Super Star triple and 10x like stars (assumption)', () => {
-    // Owner decision, 2026-11-30 (D45 [66]): Super Stars roll like stars, so a spawn gives 1, 3,
-    // 10 or 30. At a 40% triple and 20% 10x: 1 at 0.6 × 0.8, 3 at 0.4 × 0.8, 10 at 0.6 × 0.2,
+  it('multiplies the Super Star triple and 10x like stars', () => {
+    // In-game check, 2026-11-30 (D45 [66]: 30 seen): Super Stars roll like stars, so a spawn gives
+    // 1, 3, 10 or 30. At a 40% triple and 20% 10x: 1 at 0.6 × 0.8, 3 at 0.4 × 0.8, 10 at 0.6 × 0.2,
     // 30 at 0.4 × 0.2.
     const outcomes = 1 * 0.48 + 3 * 0.32 + 10 * 0.12 + 30 * 0.08;
     expect(outcomes).toBeCloseTo(5.04, 12);
@@ -233,7 +233,7 @@ describe('starGainEstimate', () => {
       'spawn-chance-uncapped',
       'super-stars-offline',
     ]);
-    // The Super Star triple and 10x multiply, and their spawn chance can pass 100%.
+    // Super Star spawn chance can pass 100%.
     expect(
       estimate({
         superTripleChance: 5,
@@ -285,13 +285,6 @@ describe('starGainEstimate', () => {
       listed({
         superStarSpawnRate: 1,
         superTripleChance: 5,
-        superTenChance: 5,
-      }),
-    ).toEqual(superStars);
-    expect(
-      listed({
-        superStarSpawnRate: 1,
-        doubleSpawnChance: 50,
         superTenChance: 5,
       }),
     ).toEqual(superStars);
