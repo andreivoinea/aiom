@@ -436,6 +436,19 @@ test('the buff ticks start from the permanent buffs, stay through a saved change
   await expect(box('2x Ore')).not.toBeChecked();
   await expect(box('2x Game Speed')).toBeChecked();
   await expect(box('3x Experience')).toBeChecked();
+
+  // After an import here, the next export starts from its ticks plus the permanent buffs.
+  await box('2x Ore').check();
+  await box('2x Game Speed').uncheck();
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  await importer
+    .getByLabel('Export text')
+    .fill(exportText.replace('46000.5', '46002.5'));
+  await expect(box('2x Ore')).toBeChecked();
+  await expect(box('2x Game Speed')).toBeChecked();
 });
 
 test('the buff ticks of the last import start ticked for the next one', async ({
