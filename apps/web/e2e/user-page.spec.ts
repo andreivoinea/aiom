@@ -281,17 +281,26 @@ test('Clear asks until the row has shown the value for 2 s: category open, not f
   await expect(row).toContainText('— (missing)');
 });
 
-test('Use mine takes a click with no press, as from assistive tech, 500 ms after the prompt appeared', async ({
-  page,
-}) => {
-  await page.clock.install();
+/**
+ * Seeds a manual Player Level of 100 and opens its row with time standing still: a press comes as
+ * the prompt appears until `fastForward` moves time. The clock pauses a minute after it starts, so
+ * loading the page can't run past the pause.
+ */
+const pausedRow = async (page: Page) => {
+  const start = Date.parse('2026-11-01T10:00:00.000Z');
+  await page.clock.install({ time: start });
   await seedProfile(page, {
     ...rejectedProfile,
     manual: { player_level: 100 },
   });
-  const row = await statRow(page, 'Player Level');
-  // Time stands still from here: the first click comes as the prompt appears.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1));
+  await page.clock.pauseAt(start + 60_000);
+  return statRow(page, 'Player Level');
+};
+
+test('Use mine takes a click with no press, as from assistive tech, 500 ms after the prompt appeared', async ({
+  page,
+}) => {
+  const row = await pausedRow(page);
   await row.getByRole('button', { name: 'Clear Player Level' }).click();
   const conflict = row.getByRole('alert');
   await expect(conflict).toContainText('Saved: 100. Yours: not set.');
