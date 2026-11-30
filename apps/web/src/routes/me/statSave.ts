@@ -234,6 +234,11 @@ export interface SeenStats {
   readonly hide: (id: string, now: number) => void;
   /** This tab saved `saved` over `previous` (`UserStore.onUpdate`): each part it changed is seen. */
   readonly saved: (saved: UserDoc, previous: UserDoc) => void;
+  /**
+   * Sync took `doc` over `previous` (`UserStore.onReplace`): each part it changed is unseen, also
+   * in a row that is not mounted, until its row shows it for `SEEN_AFTER_MS`.
+   */
+  readonly synced: (doc: UserDoc, previous: UserDoc) => void;
   /** True when every one of `parts` of stat `id`'s row is seen at `now`. */
   readonly seen: (id: string, parts: RowParts, now: number) => boolean;
 }
@@ -256,6 +261,22 @@ export const createSeenStats = (): SeenStats => {
     }
     rows.set(id, next);
   };
+  /** Each part `doc` changed from `previous`, with its new value: `seen` or not. */
+  const mark = (doc: UserDoc, previous: UserDoc, seen: boolean) => {
+    const before = partsIn(previous);
+    const after = partsIn(doc);
+    for (const { id } of statDefinitions) {
+      const was = before(id);
+      const changed = [...after(id)].filter(
+        ([key, value]) => was.get(key) !== value,
+      );
+      if (changed.length === 0) continue;
+      const row = new Map(rows.get(id));
+      for (const [key, value] of changed)
+        row.set(key, { value, seen, since: undefined });
+      rows.set(id, row);
+    }
+  };
   return {
     show,
     hide: (id, now) => {
@@ -269,19 +290,10 @@ export const createSeenStats = (): SeenStats => {
       );
     },
     saved: (saved, previous) => {
-      const before = partsIn(previous);
-      const after = partsIn(saved);
-      for (const { id } of statDefinitions) {
-        const was = before(id);
-        const changed = [...after(id)].filter(
-          ([key, value]) => was.get(key) !== value,
-        );
-        if (changed.length === 0) continue;
-        const row = new Map(rows.get(id));
-        for (const [key, value] of changed)
-          row.set(key, { value, seen: true, since: undefined });
-        rows.set(id, row);
-      }
+      mark(saved, previous, true);
+    },
+    synced: (doc, previous) => {
+      mark(doc, previous, false);
     },
     seen: (id, parts, now) => {
       const row = rows.get(id);
