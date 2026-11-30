@@ -9,6 +9,7 @@ import type { StatTable } from './definitions';
  * rev 26131), "Prestige" rev 29989 (artifacts), "Template:GetArtifactCap" rev 8823 and
  * "Template:GetTier4ArtifactCap" rev 8826 (artifact caps), "Archaeology" rev 32882 (ascension 0-2),
  * "Floors" rev 31647 (floor clears: the game checks once per second, so at most 60 per minute).
+ * Floor clears scaling with game speed: in-game check, 2026-11-30 (not from the wiki).
  * Ids below are ours, except the Arcanist ids marked "wiki json_name": those copy the export key
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
  *
@@ -167,7 +168,7 @@ export const manualStatTable = {
         min: 0,
         max: 60,
         description:
-          'Floor clears per minute at 1x game speed. The wiki gives at most 60, or 48 with bombs or drones, without saying at which game speed. The star gain estimator assumes clears scale with Game Speed Multiplier and multiplies this by it.',
+          'Floor clears per minute at 1x game speed, at most 60. On auto the base rate is about 48 a minute times your game speed; manual tapping is faster. E.g. at 4.05x game speed: 195 a minute on auto (48 × 4.05 = 194.4) and 238 by hand (238 / 4.05 ≈ 58.8 at 1x). The star gain estimator multiplies this by Game Speed Multiplier.',
       },
     ],
   },
