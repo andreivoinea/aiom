@@ -3,7 +3,9 @@ import { Schema } from 'effect';
 /**
  * How a bonus combines, from the markers of a `Stats/*` page: `+` add, `×` multiply, `?` unknown.
  * Stats rev 32987: different menus multiply and one menu's bonuses add unless a marker says
- * otherwise.
+ * otherwise. No value maps any other marker, and the extraction stops on one: Stats/Stars rev
+ * 30612 writes `=` after Star Auto-Catch Chance › Drones, so that page needs a rule for it before
+ * it is extracted.
  *
  * Evaluation order: a marker tags the term it is written after, it is not an operator between two
  * terms, so a list has no order or precedence to get wrong. A list of terms is the sum of its add
@@ -22,7 +24,10 @@ import { Schema } from 'effect';
  *    this order: (1) a line whose own value is a multiplier (`1.10x`; `+Nx` on a stat that is not
  *    itself a multiplier) multiplies (D26) — on a multiplier stat `+Nx` adds N to it, as
  *    Module:StatSource does (Hamburger: 3.00 + 0.12 × level); (2) otherwise an explicit
- *    `multiply` marker multiplies; (3) otherwise the stat's format from the stat registry decides
+ *    `multiply` marker multiplies; on Stats/Pickaxe a mid-line `× +N%` is both the line's
+ *    per-level value and its `multiply` marker, and it beats the `+` the next line starts with
+ *    (rev 29802, Pickaxe Crit Chance: `Copper + Tin Upgrade × +2%`, then
+ *    `+ Gold Coin Upgrade × +2%`); (3) otherwise the stat's format from the stat registry decides
  *    (a percent, chance or flat line adds, as Module:StatSource adds `±N%`); (4) otherwise the
  *    line adds. The menu's terms then fold into one value. Stats/Lootbugs rev 30615, Banked
  *    Lootbug Cap › Store: the unmarked `1.10x` Three Quarter Bundle multiplies the `+N` bundles by
@@ -49,12 +54,13 @@ import { Schema } from 'effect';
  * 3. Stat-wide lines. A line the page says "multiplies everything" scales the whole stat after
  *    the menus combine, not its own menu's sum. Banked Lootbug Cap › Stargazing's 8th Black Hole
  *    (`1.20x`, Stargazing rev 32700) with, say, 10 from Items and 1 from Stargazing gives
- *    (10 + 1) × 1.20 = 13.2, not 10 + 1 × 1.20 = 11.2. Data marks such a line `everything`.
- *    Others the wiki names: the Drone Cloner on Fishing Drone Capacity (Stats/Fishing rev 30616,
- *    not extracted yet), and Comfort and Rodentia on Pickaxe Damage, which multiply as separate
- *    factors despite (4). The Golden Transmuter's ×2 needs no mark: its Construct menu holds only
- *    that factor, so step 2 already multiplies the other menus by it (Stats/Bombs-Unlisted rev
- *    31416).
+ *    (10 + 1) × 1.20 = 13.2, not 10 + 1 × 1.20 = 11.2. Data marks such a line `everything`: the
+ *    8th Black Hole, and Banked Freebie Cap › Skins' 21st Miner Skin Reward, which "Multiplies ALL
+ *    Freebie Cap" (Stats/Chests rev 30618). Others the wiki names are not marked: the Drone Cloner
+ *    on Fishing Drone Capacity (Stats/Fishing rev 30616, not extracted yet), and Comfort and
+ *    Rodentia on Pickaxe Damage, which multiply as separate factors despite (4). The Golden
+ *    Transmuter's ×2 needs no mark: its Construct menu holds only that factor, so step 2 already
+ *    multiplies the other menus by it (Stats/Bombs-Unlisted rev 31416).
  */
 export const Stacking = Schema.Literals(['add', 'multiply', 'unknown']);
 export type Stacking = typeof Stacking.Type;
