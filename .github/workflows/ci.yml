@@ -109,14 +109,14 @@ jobs:
       - run: pnpm e2e
 
   # Sign-in, sync and the Firestore rules against the Firebase emulators. The sync tests are split
-  # over two runners, each with its own emulators.
+  # over three runners, each with its own emulators.
   sync:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
 
@@ -144,7 +144,7 @@ jobs:
       # `pnpm e2e:sync` with one shard of the tests.
       - run: >-
           pnpm firebase emulators:exec --only auth,firestore
-          "pnpm --filter @aiom/web e2e:sync --shard=${{ matrix.shard }}/2"
+          "pnpm --filter @aiom/web e2e:sync --shard=${{ matrix.shard }}/3"
 
   ci:
     needs: [changes, lint, test, e2e]
