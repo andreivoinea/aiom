@@ -1,4 +1,4 @@
-import type { LootbugBuff } from '@aiom/data';
+import { type LootbugBuff, storeData } from '@aiom/data';
 import { requirementMet } from '../core/requirement';
 
 type ValueOf = (criteriaId: string, criteriaMenu?: string) => number;
@@ -94,20 +94,24 @@ function checkFreebie(freebie: FreebieStats): void {
   }
 }
 
+const { jackpotRolls, stonksChance, stonksGems } = storeData.freebieConstants;
+
 /**
  * Expected gems per freebie cooldown (Calculator:LootbugSpeed rev 30835): the gems per freebie,
- * plus a jackpot's 4 freebies more at the jackpot chance, plus Stonks' 1 % × 200 × its
- * multiplier, divided by 1 − instant refresh chance. Throws a RangeError for a value that isn't a
- * finite number ≥ 0, a cooldown of 0, a jackpot chance above 100 or a refresh chance of 100 or
- * more.
+ * plus a jackpot's extra rolls (it rolls 5 times, Store rev 31921) at the jackpot chance, plus
+ * Stonks' 1 % × 200 gems × its multiplier, divided by 1 − instant refresh chance. Throws a
+ * RangeError for a value that isn't a finite number ≥ 0, a cooldown of 0, a jackpot chance above
+ * 100 or a refresh chance of 100 or more.
  */
 export function gemsPerFreebieCooldown(freebie: FreebieStats): number {
   checkFreebie(freebie);
   const stonks =
-    freebie.stonksMulti === undefined ? 0 : 0.01 * 200 * freebie.stonksMulti;
+    freebie.stonksMulti === undefined
+      ? 0
+      : (stonksChance / 100) * stonksGems * freebie.stonksMulti;
   const perFreebie =
     freebie.freebieGems +
-    (freebie.jackpotChance / 100) * freebie.freebieGems * 4 +
+    (freebie.jackpotChance / 100) * freebie.freebieGems * (jackpotRolls - 1) +
     stonks;
   return perFreebie / (1 - freebie.refreshChance / 100);
 }
