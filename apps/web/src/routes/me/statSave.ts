@@ -375,11 +375,11 @@ export const clearNote = (
  * replacing another or asking again. A press can put a prompt up, and the second click of a
  * double-click can land on one the first put up (D46).
  */
-export const REASKED_PAUSE_MS = 500;
+export const PROMPT_PAUSE_MS = 500;
 
 /**
  * Use mine or Keep saved (`settleConflict`), pressed at `pressed` on a prompt that appeared at
- * `shown` (`undefined`: no pause). Less than `REASKED_PAUSE_MS` after that it does nothing and
+ * `shown` (`undefined`: no pause). Less than `PROMPT_PAUSE_MS` after that it does nothing and
  * returns `undefined`.
  */
 export const answer = (
@@ -390,6 +390,6 @@ export const answer = (
   shown: number | undefined,
   pressed: number,
 ): SaveResult | undefined =>
-  shown !== undefined && pressed - shown < REASKED_PAUSE_MS
+  shown !== undefined && pressed - shown < PROMPT_PAUSE_MS
     ? undefined
     : settleConflict(user, id, held, choice);

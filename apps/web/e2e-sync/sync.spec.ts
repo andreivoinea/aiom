@@ -307,10 +307,10 @@ test('a key held on Replace saved export does not replace the same export import
 /**
  * Clear, the select and a typed draft ask first until a value has been on screen this long, and a
  * page load starts with none seen. Use mine and Keep saved answer only a press that began
- * `REASKED_PAUSE_MS` after the prompt appeared (D46).
+ * `PROMPT_PAUSE_MS` after the prompt appeared (D46).
  */
 const SEEN_AFTER_MS = 2000;
-const REASKED_PAUSE_MS = 500;
+const PROMPT_PAUSE_MS = 500;
 
 /** The manual-stats row whose label is exactly `label`, after filtering for it. */
 const statRow = async (page: Page, label: string) => {
@@ -356,7 +356,7 @@ test('a draft begun before another device saved the stat asks before replacing i
   await expect(rowB).toContainText('150 (manual)');
   await expect(rowA).toContainText('150 (manual)');
 
-  await b.waitForTimeout(REASKED_PAUSE_MS);
+  await b.waitForTimeout(PROMPT_PAUSE_MS);
   await conflict
     .getByRole('button', { name: 'Use mine for Player Level' })
     .click();
@@ -533,10 +533,10 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
   ] as const) {
     await saveA(value);
     await expect(rowB).toContainText(`${value} (manual)`);
-    await b.waitForTimeout(REASKED_PAUSE_MS);
+    await b.waitForTimeout(PROMPT_PAUSE_MS);
     await conflict.getByRole('button', { name: button }).focus();
     await b.keyboard.down('Enter');
-    await b.waitForTimeout(REASKED_PAUSE_MS);
+    await b.waitForTimeout(PROMPT_PAUSE_MS);
     await b.keyboard.down('Enter');
     await b.keyboard.up('Enter');
     await expect(conflict).toContainText(`Saved: ${value}. Yours: 120.`);
@@ -544,7 +544,7 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
   }
 
   // A new press answers it, once the pause after asking again is over.
-  await b.waitForTimeout(REASKED_PAUSE_MS);
+  await b.waitForTimeout(PROMPT_PAUSE_MS);
   await conflict
     .getByRole('button', { name: 'Use mine for Player Level' })
     .press('Enter');
@@ -588,7 +588,7 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   const useMine = conflict.getByRole('button', {
     name: 'Use mine for Player Level',
   });
-  const slow = REASKED_PAUSE_MS + 400;
+  const slow = PROMPT_PAUSE_MS + 400;
   await useMine.click({ delay: slow });
   await expect(conflict).toContainText('Saved: 150. Yours: not set.');
   await expect(rowB).toContainText('150 (manual)');
@@ -612,7 +612,7 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   await expect(rowA).toContainText('150 (manual)');
 
   // A new click after the pause answers it.
-  await b.waitForTimeout(REASKED_PAUSE_MS);
+  await b.waitForTimeout(PROMPT_PAUSE_MS);
   await useMine.click();
   await expect(rowA).toContainText('130 (manual)');
   await expect(conflict).toHaveCount(0);

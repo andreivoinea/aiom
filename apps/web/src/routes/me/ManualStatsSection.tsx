@@ -172,7 +172,7 @@ function StatRow(props: {
     show(apply(input));
   };
   /**
-   * Use mine or Keep saved, clicked. It answers only if its press began `REASKED_PAUSE_MS` after
+   * Use mine or Keep saved, clicked. It answers only if its press began `PROMPT_PAUSE_MS` after
    * the prompt appeared: a press may have put the prompt up, by blurring the field (D46). A click
    * with no press of its own on this button, e.g. from assistive tech, began when it came.
    */
