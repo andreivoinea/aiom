@@ -68,10 +68,27 @@ const changeText = (change: StatChange) =>
 const savedText = (held: Conflict) =>
   'note' in held ? held.note.saved : valueText(held.saved);
 
-/** A held Enter clicks again on each repeat: a prompt that asks again needs a new press. */
-const ignoreRepeat = (event: KeyboardEvent) => {
-  if (event.key === 'Enter' && event.repeat) event.preventDefault();
-};
+/** A press on Use mine (`mine`) or Keep saved (`saved`), and when it began. */
+interface Press {
+  readonly choice: 'mine' | 'saved';
+  readonly at: number;
+}
+
+/**
+ * When an input event happened: its time stamp, not when its handler ran after a busy main thread.
+ * Capped at now, for a browser that stamps on another clock.
+ */
+const timeOf = (event: Event) => Math.min(event.timeStamp, performance.now());
+
+/** A touch or pen by its `pointerId`, and the mouse as `mouse`: a chord's mousedown has no id. */
+type Pointer = number | 'mouse';
+const pointerOf = (event: PointerEvent): Pointer =>
+  event.pointerType === 'mouse' ? 'mouse' : event.pointerId;
+/**
+ * A primary mousedown while another mouse button is held: a chord, whose press fires no
+ * pointerdown. A touch's compatibility mousedown holds no other button, so it is never one.
+ */
+const isChord = (event: MouseEvent) => event.button === 0 && event.buttons > 1;
 
 /** Which values each row has shown long enough (D46): kept across route changes and remounts. */
 const seen = createSeenStats();
@@ -106,8 +123,11 @@ function StatRow(props: {
   const [conflict, setConflict] = createSignal<Conflict>();
   /** The manual value in use when the draft started: its commit is checked against it. */
   let base: DraftBase | undefined;
-  /** When the prompt last asked again: Use mine and Keep saved pause after it. */
-  let askedAgain: number | undefined;
+  /** When the prompt's held values were last set: new, replacing another or asking again. */
+  let shownAt = 0;
+  /** Pointer presses on Use mine or Keep saved, latest last, and the last Enter or Space press. */
+  const pointers = new Map<Pointer, Press>();
+  let key: Press | undefined;
   const inUse = () => manualValue(props.stat);
   /** What Clear, a pick or a note's Clear acts on: they ask first until it is seen (D46). */
   const values = createMemo(() => rowValues(props.stat, props.unused));
@@ -145,6 +165,7 @@ function StatRow(props: {
     base = undefined;
   };
   const show = (result: SaveResult) => {
+    if (result.kind === 'conflict') shownAt = performance.now();
     setConflict(result.kind === 'conflict' ? result : undefined);
     // An error shown before was about an earlier draft, not the one the prompt holds back.
     if (result.kind === 'conflict') setError(undefined);
@@ -161,24 +182,96 @@ function StatRow(props: {
     }
     show(apply(input));
   };
-  const settle = (choice: 'mine' | 'saved') => {
+  /**
+   * Use mine or Keep saved, clicked. It answers only if its press began `PROMPT_PAUSE_MS` after
+   * the prompt appeared: a press may have put the prompt up, by blurring the field (D46). A click
+   * with no press of its own on this button, e.g. from assistive tech, began when it came.
+   */
+  const settle = (choice: 'mine' | 'saved', event: MouseEvent) => {
+    // A pointer's click counts its clicks; a key's or a script's has none.
+    const byPointer = event.detail > 0;
+    const press = byPointer ? takePointer(event) : key;
+    if (!byPointer) key = undefined;
     const held = conflict();
     if (held === undefined) return;
-    const now = performance.now();
     const result = answer(
       user,
       props.definition.id,
       held,
       choice,
-      askedAgain,
-      now,
+      shownAt,
+      press?.choice === choice ? press.at : timeOf(event),
     );
     if (result === undefined) return;
-    askedAgain = result.kind === 'conflict' ? now : undefined;
     show(result);
     // The prompt goes away: keep focus in this row. A prompt that asks again keeps it.
     if (result.kind !== 'conflict') field?.focus();
   };
+  const pressPointer = (
+    choice: 'mine' | 'saved',
+    id: Pointer,
+    event: MouseEvent,
+  ) => {
+    pointers.delete(id);
+    pointers.set(id, { choice, at: timeOf(event) });
+  };
+  /**
+   * The press a pointer's click began with, which the click consumes: its own pointer's, or the
+   * latest where the click names no pointer (a browser whose click is no PointerEvent).
+   */
+  const takePointer = (event: MouseEvent) => {
+    const id =
+      event instanceof PointerEvent
+        ? pointerOf(event)
+        : [...pointers.keys()].at(-1);
+    if (id === undefined) return undefined;
+    const press = pointers.get(id);
+    pointers.delete(id);
+    return press;
+  };
+  /**
+   * Only a first Enter or Space keydown presses, not Shift, Tab and the like. A repeat does nothing:
+   * a held Enter would click again, and a held Space would arm the button that focus moved to.
+   */
+  const pressKey = (choice: 'mine' | 'saved', event: KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.repeat) event.preventDefault();
+    else key = { choice, at: timeOf(event) };
+  };
+  /** Use mine or Keep saved: it records its presses for `settle`. */
+  const promptButton = (
+    choice: 'mine' | 'saved',
+    label: string,
+    text: string,
+  ) => (
+    <button
+      type="button"
+      class={clearButton}
+      aria-label={label}
+      onPointerDown={(event) => {
+        pressPointer(choice, pointerOf(event), event);
+      }}
+      onMouseDown={(event) => {
+        if (isChord(event)) pressPointer(choice, 'mouse', event);
+      }}
+      onPointerCancel={(event) => {
+        pointers.delete(pointerOf(event));
+      }}
+      onKeyDown={(event) => {
+        pressKey(choice, event);
+      }}
+      // A key press belongs to the button it began on. Its key is released elsewhere only once
+      // focus has left.
+      onBlur={() => {
+        key = undefined;
+      }}
+      onClick={(event) => {
+        settle(choice, event);
+      }}
+    >
+      {text}
+    </button>
+  );
   /** Clears the unused value a note names. */
   const clear = (note: UnusedManual) => {
     // Clearing never adds the stat to the export, so the row keeps or lacks its input.
@@ -322,28 +415,16 @@ function StatRow(props: {
               {savedText(held())}. Yours: {changeText(held().mine)}.
             </p>
             <div class="flex flex-wrap gap-2">
-              <button
-                type="button"
-                class={clearButton}
-                aria-label={`Keep saved ${props.definition.label}`}
-                onKeyDown={ignoreRepeat}
-                onClick={() => {
-                  settle('saved');
-                }}
-              >
-                Keep saved
-              </button>
-              <button
-                type="button"
-                class={clearButton}
-                aria-label={`Use mine for ${props.definition.label}`}
-                onKeyDown={ignoreRepeat}
-                onClick={() => {
-                  settle('mine');
-                }}
-              >
-                Use mine
-              </button>
+              {promptButton(
+                'saved',
+                `Keep saved ${props.definition.label}`,
+                'Keep saved',
+              )}
+              {promptButton(
+                'mine',
+                `Use mine for ${props.definition.label}`,
+                'Use mine',
+              )}
             </div>
           </div>
         )}

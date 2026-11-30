@@ -251,6 +251,7 @@ test('Clear asks until the row has shown the value for 2 s: category open, not f
   const clearAsks = async () => {
     await clear.click();
     await expect(row.getByRole('alert')).toContainText('Saved: 100.');
+    await page.clock.fastForward(500); // The prompt's buttons take a press after 500 ms (D46).
     await row.getByRole('button', { name: 'Keep saved Player Level' }).click();
   };
   const setTab = (state: string) =>
@@ -278,6 +279,109 @@ test('Clear asks until the row has shown the value for 2 s: category open, not f
   await letSee(page);
   await clear.click();
   await expect(row).toContainText('— (missing)');
+});
+
+/**
+ * Seeds a manual Player Level of 100 and opens its row with time standing still: a press comes as
+ * the prompt appears until `fastForward` moves time. The clock pauses a minute after it starts, so
+ * loading the page can't run past the pause.
+ */
+const pausedRow = async (page: Page) => {
+  const start = Date.parse('2026-11-01T10:00:00.000Z');
+  await page.clock.install({ time: start });
+  await seedProfile(page, {
+    ...rejectedProfile,
+    manual: { player_level: 100 },
+  });
+  await page.clock.pauseAt(start + 60_000);
+  return statRow(page, 'Player Level');
+};
+
+test('Use mine takes a click with no press, as from assistive tech, 500 ms after the prompt appeared', async ({
+  page,
+}) => {
+  const row = await pausedRow(page);
+  await row.getByRole('button', { name: 'Clear Player Level' }).click();
+  const conflict = row.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  const click = () =>
+    conflict
+      .getByRole('button', { name: 'Use mine for Player Level' })
+      .evaluate((button: HTMLElement) => {
+        button.click();
+      });
+  await click();
+  await expect(row).toContainText('100 (manual)');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  await page.clock.fastForward(500);
+  await click();
+  await expect(row).toContainText('— (missing)');
+  await expect(conflict).toHaveCount(0);
+});
+
+test('Space pressed on Keep saved and released on Use mine after a Tab answers nothing', async ({
+  page,
+}) => {
+  const row = await pausedRow(page);
+  await row.getByRole('button', { name: 'Clear Player Level' }).click();
+  const conflict = row.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  await conflict
+    .getByRole('button', { name: 'Keep saved Player Level' })
+    .focus();
+  await page.keyboard.down(' ');
+  await page.keyboard.press('Tab');
+  await page.clock.fastForward(500);
+  // Space still held: it repeats on Use mine and is released there.
+  await page.keyboard.down(' ');
+  await page.keyboard.up(' ');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  await expect(row).toContainText('100 (manual)');
+});
+
+test('a left press on Use mine while the right button is held counts from that press', async ({
+  page,
+}) => {
+  const row = await pausedRow(page);
+  await row.getByRole('button', { name: 'Clear Player Level' }).click();
+  const conflict = row.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  // A chord: the left press fires a mousedown but no pointerdown.
+  await page.mouse.move(1, 1);
+  await page.mouse.down({ button: 'right' });
+  await conflict
+    .getByRole('button', { name: 'Use mine for Player Level' })
+    .hover();
+  await page.mouse.down();
+  await page.clock.fastForward(700);
+  await page.mouse.up();
+  await page.mouse.up({ button: 'right' });
+  await expect(conflict).toContainText('Saved: 100. Yours: not set.');
+  await expect(row).toContainText('100 (manual)');
+});
+
+test('a double-click whose first press puts up a prompt answers nothing', async ({
+  page,
+}) => {
+  const row = await pausedRow(page);
+  // The draft begins before 100 has been seen, so its commit asks.
+  await row.getByLabel('Player Level', { exact: true }).fill('120');
+  // The first press, beside the field, puts the prompt up, and the second lands on Use mine.
+  await row.getByText('(manual)').click();
+  const conflict = row.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: 120.');
+  const useMine = conflict.getByRole('button', {
+    name: 'Use mine for Player Level',
+  });
+  await useMine.hover();
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await expect(conflict).toContainText('Saved: 100. Yours: 120.');
+  await expect(row).toContainText('100 (manual)');
+  await page.clock.fastForward(500);
+  await useMine.click();
+  await expect(row).toContainText('120 (manual)');
+  await expect(conflict).toHaveCount(0);
 });
 
 test('Clear keeps focus in its row, also for a manual value the export hides', async ({
@@ -436,6 +540,45 @@ test('the buff ticks start from the permanent buffs, stay through a saved change
   await expect(box('2x Ore')).not.toBeChecked();
   await expect(box('2x Game Speed')).toBeChecked();
   await expect(box('3x Experience')).toBeChecked();
+
+  // After an import here, the next export starts from its ticks plus the permanent buffs.
+  await box('2x Ore').check();
+  await box('2x Game Speed').uncheck();
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  await importer
+    .getByLabel('Export text')
+    .fill(exportText.replace('46000.5', '46002.5'));
+  await expect(box('2x Ore')).toBeChecked();
+  await expect(box('2x Game Speed')).toBeChecked();
+});
+
+test('the buff ticks of the last import start ticked for the next one', async ({
+  page,
+}) => {
+  await page.goto('/me');
+  const importer = importSection(page);
+  const buffs = importer.getByRole('group', {
+    name: 'Buffs running when you exported',
+  });
+  const box = (name: string) => buffs.getByLabel(name, { exact: true });
+  await importer.getByLabel('Export text').fill(exportText);
+  await box('2x Ore').check();
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  await page.reload();
+  await importer
+    .getByLabel('Export text')
+    .fill(exportText.replace('46000.5', '46001.5'));
+  await expect(box('2x Ore')).toBeChecked();
+  await expect(box('2x Game Speed')).not.toBeChecked();
+  await expect(buffs).toContainText(
+    'The buffs you ticked at your last import and your permanent buffs start ticked.',
+  );
 });
 
 test('the user page says when the buffs at export were not recorded, and the checklist how it starts', async ({

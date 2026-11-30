@@ -416,6 +416,28 @@ describe('buffs running at export', () => {
     expect(defaultActiveBuffs({ kind: 'empty' })).toEqual([]);
   });
 
+  it("starts a new import with the last import's ticks plus the permanent buffs", () => {
+    const doc = Result.getOrThrow(
+      editProfile(
+        Result.getOrThrow(
+          reimport(imported(46000), ['3x_experience', '2x_ore']),
+        ),
+        setManual('permanent_2x_game_speed', true),
+        later,
+      ),
+    );
+    expect(defaultActiveBuffs(readProfile(doc.profile))).toEqual([
+      '2x_game_speed',
+      '2x_ore',
+      '3x_experience',
+    ]);
+    // Ticked and permanent: listed once.
+    const both = Result.getOrThrow(reimport(doc, ['2x_game_speed']));
+    expect(defaultActiveBuffs(readProfile(both.profile))).toEqual([
+      '2x_game_speed',
+    ]);
+  });
+
   it('still refuses ticks when the saved export changed, and saves them once checked again', () => {
     const checked = ready(
       checkImport(exportText(46001), readProfile(imported(46000).profile)),

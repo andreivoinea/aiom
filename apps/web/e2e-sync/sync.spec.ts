@@ -306,11 +306,11 @@ test('a key held on Replace saved export does not replace the same export import
 
 /**
  * Clear, the select and a typed draft ask first until a value has been on screen this long, and a
- * page load starts with none seen. After a prompt asks again, it takes no answer for
- * `REASKED_PAUSE_MS` (D46).
+ * page load starts with none seen. Use mine and Keep saved answer only a press that began
+ * `PROMPT_PAUSE_MS` after the prompt appeared (D46).
  */
 const SEEN_AFTER_MS = 2000;
-const REASKED_PAUSE_MS = 500;
+const PROMPT_PAUSE_MS = 500;
 
 /** The manual-stats row whose label is exactly `label`, after filtering for it. */
 const statRow = async (page: Page, label: string) => {
@@ -356,6 +356,7 @@ test('a draft begun before another device saved the stat asks before replacing i
   await expect(rowB).toContainText('150 (manual)');
   await expect(rowA).toContainText('150 (manual)');
 
+  await b.waitForTimeout(PROMPT_PAUSE_MS);
   await conflict
     .getByRole('button', { name: 'Use mine for Player Level' })
     .click();
@@ -429,6 +430,38 @@ test('a key held on Clear does not erase a value another device saved meanwhile'
   );
   await expect(rowB).toContainText('150 (manual)');
   await expect(rowA).toContainText('150 (manual)');
+});
+
+test('a key held on Apply import does not import buff ticks that changed meanwhile', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  // B checks an export with 3x Experience unticked and holds Space on Apply import.
+  await importer(b).getByLabel('Export text').fill(exportOf('v2.2.21', 46001));
+  const experience = summaryOf(b).getByLabel('3x Experience', { exact: true });
+  await expect(experience).not.toBeChecked();
+  await summaryOf(b).getByRole('button', { name: 'Apply import' }).focus();
+  await b.keyboard.down(' ');
+  // A marks it permanent: B's untouched checklist ticks it.
+  const label = 'Permanent 3x Experience';
+  const rowA = await statRow(a, label);
+  await a.waitForTimeout(SEEN_AFTER_MS);
+  await rowA.getByLabel(label, { exact: true }).selectOption('Yes');
+  await expect(experience).toBeChecked();
+  await b.keyboard.up(' ');
+  await expect(importer(b).getByRole('status')).toBeEmpty();
+  await expect(importer(b)).not.toContainText('Current export');
+
+  // A new press imports what it shows.
+  await summaryOf(b).getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer(a)).toContainText(
+    'Buffs running at export: 3x Experience.',
+  );
 });
 
 test('a yes/no pick begun before another device saved the stat asks before replacing it', async ({
@@ -532,9 +565,10 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
   ] as const) {
     await saveA(value);
     await expect(rowB).toContainText(`${value} (manual)`);
+    await b.waitForTimeout(PROMPT_PAUSE_MS);
     await conflict.getByRole('button', { name: button }).focus();
     await b.keyboard.down('Enter');
-    await b.waitForTimeout(REASKED_PAUSE_MS);
+    await b.waitForTimeout(PROMPT_PAUSE_MS);
     await b.keyboard.down('Enter');
     await b.keyboard.up('Enter');
     await expect(conflict).toContainText(`Saved: ${value}. Yours: 120.`);
@@ -542,10 +576,92 @@ test('Enter held on Use mine or Keep saved does not answer the prompt it asks ag
   }
 
   // A new press answers it, once the pause after asking again is over.
-  await b.waitForTimeout(REASKED_PAUSE_MS);
+  await b.waitForTimeout(PROMPT_PAUSE_MS);
   await conflict
     .getByRole('button', { name: 'Use mine for Player Level' })
     .press('Enter');
   await expect(rowA).toContainText('120 (manual)');
+  await expect(conflict).toHaveCount(0);
+});
+
+test('a click on Use mine does not answer a prompt that its press put up', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  const rowA = await statRow(a, 'Player Level');
+  const inputA = rowA.getByLabel('Player Level', { exact: true });
+  const saveA = async (value: string) => {
+    await inputA.fill(value);
+    await inputA.press('Enter');
+  };
+  const rowB = await statRow(b, 'Player Level');
+
+  // B types 120 while the stat is not set, and keeps the field focused. A saves 100 meanwhile, so
+  // B's commit asks, whether B has seen 100 or not.
+  const inputB = rowB.getByLabel('Player Level', { exact: true });
+  await inputB.fill('120');
+  await a.waitForTimeout(SEEN_AFTER_MS);
+  await saveA('100');
+  await expect(rowB).toContainText('100 (manual)');
+  await inputB.press('Enter');
+  const conflict = rowB.getByRole('alert');
+  await expect(conflict).toContainText('Saved: 100. Yours: 120.');
+
+  // A saves 150. B empties the field and clicks Use mine on the 120 prompt: the press blurs the
+  // field, whose change puts up a prompt for 150. The click answers neither, even a slow one.
+  await saveA('150');
+  await expect(rowB).toContainText('150 (manual)');
+  await inputB.fill('');
+  const useMine = conflict.getByRole('button', {
+    name: 'Use mine for Player Level',
+  });
+  const slow = PROMPT_PAUSE_MS + 400;
+  await useMine.click({ delay: slow });
+  await expect(conflict).toContainText('Saved: 150. Yours: not set.');
+  await expect(rowB).toContainText('150 (manual)');
+
+  // A held press: the button takes focus, and a Shift tap on it after the pause is no press of
+  // its own.
+  await inputB.fill('140');
+  await useMine.hover();
+  await b.mouse.down();
+  await expect(conflict).toContainText('Saved: 150. Yours: 140.');
+  await b.waitForTimeout(slow);
+  await b.keyboard.press('Shift');
+  await b.mouse.up();
+  await expect(conflict).toContainText('Saved: 150. Yours: 140.');
+  await expect(rowB).toContainText('150 (manual)');
+
+  // A double-click: its first press puts up a new prompt again, its second click is too soon.
+  await inputB.fill('130');
+  await useMine.dblclick();
+  await expect(conflict).toContainText('Saved: 150. Yours: 130.');
+  await expect(rowB).toContainText('150 (manual)');
+  await expect(rowA).toContainText('150 (manual)');
+
+  // A new click after the pause answers it.
+  await b.waitForTimeout(PROMPT_PAUSE_MS);
+  await useMine.click();
+  await expect(rowA).toContainText('130 (manual)');
+  await expect(conflict).toHaveCount(0);
+
+  // A prompt where none was: B's draft began on 130, and A saves 170 once it has seen 130. A press
+  // beside the field puts the prompt up, and Use mine answers it after the pause. The smoke test
+  // pins a double-click whose second press lands on Use mine within the pause.
+  await inputB.fill('160');
+  await a.waitForTimeout(SEEN_AFTER_MS);
+  await saveA('170');
+  await expect(rowB).toContainText('170 (manual)');
+  await rowB.getByText('(manual)').click();
+  await expect(conflict).toContainText('Saved: 170. Yours: 160.');
+  await expect(rowA).toContainText('170 (manual)');
+  await b.waitForTimeout(PROMPT_PAUSE_MS);
+  await useMine.click();
+  await expect(rowA).toContainText('160 (manual)');
   await expect(conflict).toHaveCount(0);
 });
