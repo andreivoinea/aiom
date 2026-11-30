@@ -38,6 +38,11 @@ const KnownExport = Schema.Struct({
   /** The export JSON as pasted (trimmed); see `ParsedExport.text`. */
   text: Schema.String,
   importedAt: IsoTimestamp,
+  /**
+   * The timed buffs the player ticked as running at export, as `{ importedAt, ids }`. Decoded as
+   * opaque, so a bad value cannot fail the profile; `load` checks it (`checkActiveBuffs`).
+   */
+  activeBuffs: Schema.optionalKey(Schema.Unknown),
 });
 
 /** The stored export: the pasted text. Everything else about it is derived on load. */
@@ -73,8 +78,8 @@ const ManualValue = Schema.Union([StatValue, Schema.String]);
 const isManualValue = Schema.is(ManualValue);
 
 /**
- * Everything AIOM stores for one player: strings, finite numbers, booleans and maps only, so it
- * saves to Firestore or JSON (localStorage) as-is and loads back the same.
+ * Everything AIOM stores for one player: strings, finite numbers, booleans, lists and maps only, so
+ * it saves to Firestore or JSON (localStorage) as-is and loads back the same.
  */
 export type Profile = Omit<
   typeof KnownProfile.Type,
@@ -93,9 +98,10 @@ export interface LoadedProfile {
   readonly export: ParsedExport | undefined;
   /**
    * Stored values this version cannot use: `export.text` (the export no longer parses),
-   * `manual.<id>` (wrong type or kind, or out of range) or `quarantinedManual.<id>`. They stay in
-   * `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it quarantined
-   * under another id, `quarantinedManual.<id>` values it re-encoded as text, and `manual.<id>` or
+   * `export.activeBuffs` (malformed, or ticked for an earlier import), `manual.<id>` (wrong type
+   * or kind, or out of range) or `quarantinedManual.<id>`. They stay in `stored` and are not used.
+   * From `decodeProfile`, also `manual.<id>` values it quarantined under another id,
+   * `quarantinedManual.<id>` values it re-encoded as text, and `manual.<id>` or
    * `quarantinedManual.<id>` values it dropped. Only the dropped ones are not in `stored`.
    */
   readonly issues: readonly Issue[];
@@ -275,6 +281,41 @@ const checkManual = (manual: Profile['manual']) => {
   return { valid, issues };
 };
 
+/** `importedAt` ties the ticks to one import: `applyImport` keeps fields it does not set. */
+const ActiveBuffs = Schema.Struct({
+  importedAt: IsoTimestamp,
+  ids: Schema.Array(Schema.String),
+});
+const decodeActiveBuffs = Schema.decodeUnknownResult(ActiveBuffs);
+
+/**
+ * The ids of the buffs ticked as running at the stored export, when it has valid ticks for its
+ * own import. Malformed ticks, or ticks of an earlier import, are not used; `issues` says why.
+ */
+export const checkActiveBuffs = (
+  stored: StoredExport | undefined,
+): {
+  readonly ids?: readonly string[];
+  readonly issues: readonly Issue[];
+} => {
+  if (stored?.activeBuffs === undefined) return { issues: [] };
+  const path = 'export.activeBuffs';
+  const decoded = decodeActiveBuffs(stored.activeBuffs, decodeOptions);
+  if (Result.isFailure(decoded)) {
+    const issues = toIssues(decoded.failure).map((issue) => ({
+      path: issue.path === '' ? path : `${path}.${issue.path}`,
+      message: issue.message,
+    }));
+    return { issues };
+  }
+  const { importedAt, ids } = decoded.success;
+  if (importedAt !== stored.importedAt) {
+    const message = `Not used: ticked for the import of ${importedAt}, not this one`;
+    return { issues: [{ path, message }] };
+  }
+  return { ids, issues: [] };
+};
+
 /** `moved`: ids `decodeProfile` just moved out of `manual`. Only their issue says why. */
 const quarantineIssues = (
   quarantined: Readonly<Record<string, string>>,
@@ -302,6 +343,7 @@ const load = (stored: Profile, moved: ReadonlySet<string>): LoadedProfile => {
       ...(parsed !== undefined && Result.isFailure(parsed)
         ? exportIssues(parsed.failure)
         : []),
+      ...checkActiveBuffs(stored.export).issues,
       ...checkManual(stored.manual).issues,
       ...quarantineIssues(stored.quarantinedManual ?? {}, moved),
     ],

@@ -655,3 +655,48 @@ describe('decodeProfile', () => {
     expect(error.message).toMatch(/^The saved profile is invalid:\n- /);
   });
 });
+
+describe('export.activeBuffs', () => {
+  const imported = applyImport(emptyProfile(t0), exportData({}), t1);
+  const withTicks = (activeBuffs: unknown) => ({
+    ...imported,
+    export: {
+      text: imported.export?.text,
+      importedAt: t1.toISOString(),
+      activeBuffs,
+    },
+  });
+
+  it('reports ticks of an earlier import and still loads', () => {
+    const current = { importedAt: t1.toISOString(), ids: ['2x_ore'] };
+    const kept = Effect.runSync(decodeProfile(withTicks(current)));
+    expect(kept.issues).toEqual([]);
+    expect(kept.stored.export?.activeBuffs).toEqual(current);
+    const loaded = Effect.runSync(
+      decodeProfile(withTicks({ ...current, importedAt: t0.toISOString() })),
+    );
+    expect(loaded.export).toEqual(loadProfile(imported).export);
+    expect(loaded.issues).toEqual([
+      {
+        path: 'export.activeBuffs',
+        message:
+          'Not used: ticked for the import of 2026-11-01T10:00:00.000Z, not this one',
+      },
+    ]);
+  });
+
+  it('reports malformed ticks and still loads', () => {
+    const loaded = Effect.runSync(
+      decodeProfile(withTicks({ importedAt: 'yesterday', ids: [1] })),
+    );
+    expect(loaded.export).toEqual(loadProfile(imported).export);
+    expect(loaded.issues.map((issue) => issue.path)).toEqual([
+      'export.activeBuffs.importedAt',
+      'export.activeBuffs.ids[0]',
+    ]);
+    const notAnObject = Effect.runSync(decodeProfile(withTicks('2x_ore')));
+    expect(notAnObject.issues.map((issue) => issue.path)).toEqual([
+      'export.activeBuffs',
+    ]);
+  });
+});
