@@ -6,7 +6,7 @@ import { Section } from './Section';
 
 const button =
   'rounded-md border border-transparent px-3 py-1.5 text-sm font-medium disabled:opacity-60';
-const muted = 'text-sm text-slate-600 dark:text-slate-400';
+const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 
 export function AccountSection() {
   const user = useContext(UserContext);
@@ -66,7 +66,7 @@ export function AccountSection() {
                 type="button"
                 class={[
                   button,
-                  'border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800',
+                  'border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800',
                 ]}
                 disabled={
                   sync.popupOpen() ||
@@ -96,7 +96,10 @@ export function AccountSection() {
           </Show>
           <button
             type="button"
-            class={[button, 'bg-sky-700 text-white hover:bg-sky-800']}
+            class={[
+              button,
+              'bg-fuchsia-700 text-white hover:bg-fuchsia-800 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset',
+            ]}
             disabled={kind() === 'connecting'}
             onClick={() => {
               sync.signIn();

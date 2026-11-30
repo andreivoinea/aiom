@@ -3,6 +3,7 @@ import { Layout } from './Layout';
 import { Router } from './router';
 import { SyncProvider } from './sync/SyncProvider';
 import { UserProvider } from './user/UserProvider';
+import '@fontsource-variable/inter/wght.css';
 import './index.css';
 
 const root = document.getElementById('root');
