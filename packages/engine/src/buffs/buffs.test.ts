@@ -205,6 +205,22 @@ describe('toolStats', () => {
     expect(toolStats(loaded).game_speed_multi).toMatchObject({ value: 3 });
   });
 
+  it('passes an export value no buff touches through unchanged, -0 included', () => {
+    // JSON.stringify writes -0 as 0, so the export text is written out.
+    const text =
+      '{"version":"v2.2.61","time":46356,"stats":{"coal_generation_seconds":-0}}';
+    const profile = applyImport(
+      emptyProfile(t0),
+      Effect.runSync(parseExport(text)),
+      t0,
+    );
+    expect(
+      toolStats(loadProfile(profile)).coal_generation_seconds,
+    ).toMatchObject({
+      value: -0,
+    });
+  });
+
   it('uses manual values as entered', () => {
     let profile = ticked(imported({}), ['3x_super_star_spawn_rate']);
     profile = permanent(profile, '2x_game_speed');
