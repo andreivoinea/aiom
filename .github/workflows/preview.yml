@@ -117,23 +117,6 @@ jobs:
           echo "PREVIEW_URL=${urls[0]}" >> "$GITHUB_ENV"
           echo "::notice::Preview: ${urls[0]}"
 
-      # The PR page's "View deployment" button. A deployment of its own in `preview-site`, because
-      # GitHub marks older deployments in an environment inactive (no button) when a new one with a
-      # url succeeds, unless its status sets auto_inactive: false. required_contexts: [] deploys
-      # without waiting for this commit's other checks.
-      - name: Link the View deployment button
-        if: steps.current.outputs.deploy == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          id=$(jq -n --arg ref "$HEAD_REF" \
-            '{ref: $ref, environment: "preview-site", transient_environment: true,
-              auto_merge: false, required_contexts: []}' |
-            gh api -X POST "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
-          gh api -X POST "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=success \
-            -f environment_url="$PREVIEW_URL" -F auto_inactive=false --silent
-
       - name: Comment the preview URL
         if: steps.current.outputs.deploy == 'true'
         env:
@@ -143,3 +126,21 @@ jobs:
         run: |
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --edit-last --create-if-none --body \
             "Preview of $HEAD_SHA (merged into its base): $PREVIEW_URL (expires 7 days after this deploy)"
+
+      # The PR page's "View deployment" button. A deployment of its own in `preview-site`, because
+      # GitHub marks older deployments in an environment inactive (no button) when a new one with a
+      # url succeeds, unless its status sets auto_inactive: false. required_contexts: [] deploys
+      # without waiting for this commit's other checks. The ref is the deployed commit, not the
+      # branch, which may have moved. After the comment, so a failure here still leaves the URL.
+      - name: Link the View deployment button
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          id=$(jq -n --arg ref "$HEAD_SHA" \
+            '{ref: $ref, environment: "preview-site", transient_environment: true,
+              auto_merge: false, required_contexts: []}' |
+            gh api -X POST "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
+          gh api -X POST "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=success \
+            -f environment_url="$PREVIEW_URL" -F auto_inactive=false --silent
