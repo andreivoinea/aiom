@@ -1,5 +1,10 @@
 import type { LocalRecord } from '../user/storage';
-import { decodeUserDoc, emptyUserDoc, type UserDoc } from '../user/userDoc';
+import {
+  decodeUserDoc,
+  emptyUserDoc,
+  isNewerDoc,
+  type UserDoc,
+} from '../user/userDoc';
 import type { RemoteSnapshot } from './adapter';
 
 export type Decision =
@@ -9,8 +14,19 @@ export type Decision =
   | { readonly action: 'push' }
   /** `doc` replaces the local one: the account's doc, or an empty one. */
   | { readonly action: 'pull'; readonly doc: UserDoc }
-  /** Not a doc this version can read (newer schema or corrupt): never overwrite it. */
+  /**
+   * The local doc should be written, but it or the remote doc is a newer version's (`isNewerDoc`):
+   * this version writes neither. The local doc stays as it is until a newer AIOM syncs it.
+   */
+  | { readonly action: 'hold' }
+  /** Not a doc this version can read (corrupt, or newer and missing fields): never overwrite it. */
   | { readonly action: 'unreadable' };
+
+/** `push`, unless that writes a newer version's doc or over one. */
+const push = (local: UserDoc, remote?: UserDoc): Decision =>
+  isNewerDoc(local) || (remote !== undefined && isNewerDoc(remote))
+    ? { action: 'hold' }
+    : { action: 'push' };
 
 /**
  * How the local doc meets the signed-in account `uid`'s doc.
@@ -29,7 +45,7 @@ export const decide = (
   if (!remote.exists) {
     if (remote.fromCache) return { action: 'wait' };
     return local.owner === null || local.owner === uid
-      ? { action: 'push' }
+      ? push(local.doc)
       : { action: 'pull', doc: emptyUserDoc() };
   }
   const doc = decodeUserDoc(remote.data);
@@ -38,5 +54,5 @@ export const decide = (
     return { action: 'pull', doc };
   return Date.parse(doc.updatedAt) >= Date.parse(local.doc.updatedAt)
     ? { action: 'pull', doc }
-    : { action: 'push' };
+    : push(local.doc, doc);
 };

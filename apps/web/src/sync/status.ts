@@ -8,6 +8,8 @@ export const statusText: Record<SyncStatus, string> = {
   synced: 'Synced across your devices.',
   unreadable:
     'Your synced data was saved by a newer version of AIOM. Reload the page to update; nothing syncs until then.',
+  newer:
+    'Data here or in your account was saved by a newer version of AIOM. Reload the page to update; nothing syncs until then, and changes stay in this browser.',
   error:
     'Sync failed. Your changes stay in this browser; your next change or a reload tries again.',
   paused:
@@ -40,6 +42,7 @@ const warnEverywhere: ReadonlySet<SyncStatus> = new Set([
   'paused',
   'disconnected',
   'unreadable',
+  'newer',
 ]);
 
 /** The warning for the banner on every page, if any. */

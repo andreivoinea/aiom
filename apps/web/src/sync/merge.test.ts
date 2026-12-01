@@ -86,11 +86,38 @@ describe('decide', () => {
   });
 
   it.each([
-    ['a newer schema version', { ...newer, schemaVersion: 2 }],
+    [
+      'a newer schema version missing a field',
+      { schemaVersion: 2, profile: null, updatedAt: newer.updatedAt },
+    ],
     ['corrupt data', { enabledTools: 'sample' }],
   ])('refuses to touch %s', (_, data) => {
     expect(decide(mine(older), ME, remote(data))).toEqual({
       action: 'unreadable',
+    });
+  });
+
+  describe('a newer schema version', () => {
+    const v2 = (doc: UserDoc): UserDoc => ({ ...doc, schemaVersion: 2 });
+
+    it('pulls it like any doc', () => {
+      expect(decide(mine(older), ME, remote(v2(newer)))).toEqual({
+        action: 'pull',
+        doc: v2(newer),
+      });
+    });
+
+    it('holds instead of writing over it', () => {
+      expect(decide(mine(newer), ME, remote(v2(older)))).toEqual({
+        action: 'hold',
+      });
+    });
+
+    it.each([
+      ['the server has none', serverHasNone],
+      ['the remote doc is older', remote(older)],
+    ])('holds instead of uploading a local one when %s', (_, server) => {
+      expect(decide(mine(v2(newer)), ME, server)).toEqual({ action: 'hold' });
     });
   });
 });

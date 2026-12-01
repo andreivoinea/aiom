@@ -1,5 +1,6 @@
 import { Show, useContext } from 'solid-js';
 import { type SaveState, UserContext } from './store';
+import { isNewerDoc } from './userDoc';
 
 const warnings: Record<Exclude<SaveState, 'saved'>, string> = {
   blocked:
@@ -25,10 +26,14 @@ export function Warning(props: { readonly text: string | undefined }) {
   );
 }
 
+const newer =
+  'Your data was saved by a newer version of AIOM. Reload the page to update; until then, this version shows it but saves no changes.';
+
 /** Shown on every page while changes are not being saved. */
 export function StorageWarning() {
   const user = useContext(UserContext);
   const warning = () => {
+    if (isNewerDoc(user.doc)) return newer;
     const state = user.saving();
     return state === 'saved' ? undefined : warnings[state];
   };

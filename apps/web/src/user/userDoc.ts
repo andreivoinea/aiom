@@ -22,13 +22,17 @@ const Present = Schema.Unknown.check(
   }),
 );
 
+/** The doc shape this version writes. A newer version's doc is read, never written over. */
+const USER_DOC_VERSION = 1;
+
 /**
  * Everything AIOM keeps for one user, in this browser and (signed in) in the cloud.
  * Keys this version does not know are kept: a newer app on another device must not lose data.
  */
 export const UserDoc = Schema.StructWithRest(
   Schema.Struct({
-    schemaVersion: Schema.Literal(1),
+    /** Newer versions are decoded with this version's fields (D42): see `isNewerDoc`. */
+    schemaVersion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
     /** Tool ids. Ids this version does not ship are kept and ignored. */
     enabledTools: Schema.Array(Schema.String),
     /** Owned by @aiom/engine; opaque here. `null` until the user adds stats. */
@@ -48,9 +52,13 @@ export type UserDoc = typeof UserDoc.Type;
 export const decodeUserDoc = (input: unknown): UserDoc | undefined =>
   Result.getOrUndefined(Schema.decodeUnknownResult(UserDoc)(input));
 
+/** Saved by a newer version: this version reads it but never changes, saves or uploads it (D21). */
+export const isNewerDoc = (doc: UserDoc): boolean =>
+  doc.schemaVersion > USER_DOC_VERSION;
+
 /** Dated at the epoch so it never wins against saved data. */
 export const emptyUserDoc = (): UserDoc => ({
-  schemaVersion: 1,
+  schemaVersion: USER_DOC_VERSION,
   enabledTools: [],
   profile: null,
   updatedAt: new Date(0).toISOString(),

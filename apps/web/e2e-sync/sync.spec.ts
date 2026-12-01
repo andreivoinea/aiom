@@ -938,3 +938,44 @@ test('a tool field refuses a save over a value another device saved after its fo
   );
   await expect(cost(a)).toHaveValue('9');
 });
+
+test("a newer version's doc is read and shown, and never written over", async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  await a.goto('/tools');
+  await toggleTool(a, 'Add');
+  await signIn(a, ALICE);
+
+  // A newer AIOM on another device raises schemaVersion and removes the tool.
+  const url = await docUrl(request, ALICE);
+  const { fields } = Schema.decodeUnknownSync(RawDoc)(
+    await (await request.get(url, { headers: ADMIN })).json(),
+  );
+  const { stringValue } = Schema.decodeUnknownSync(RawString)(fields.updatedAt);
+  const later = new Date(Date.parse(stringValue) + 60_000).toISOString();
+  const data = {
+    fields: {
+      ...fields,
+      schemaVersion: { integerValue: '2' },
+      enabledTools: { arrayValue: {} },
+      updatedAt: { stringValue: later },
+    },
+  };
+  expect((await request.patch(url, { headers: ADMIN, data })).ok()).toBe(true);
+  const newer = await serverDoc(request, ALICE);
+
+  await goTo(a, 'AIOM');
+  await expect(toolOnDashboard(a)).toHaveCount(0);
+  await expect(
+    a.getByRole('alert').filter({ hasText: 'saved by a newer version' }),
+  ).toBeVisible();
+  await goTo(a, 'Modules');
+  await toggleTool(a, 'Add');
+  await goTo(a, 'AIOM');
+  await expect(toolOnDashboard(a)).toHaveCount(0);
+  await goTo(a, 'User page');
+  await expect(syncStatus(a)).toHaveText(SYNCED);
+  expect(await serverDoc(request, ALICE)).toEqual(newer);
+});

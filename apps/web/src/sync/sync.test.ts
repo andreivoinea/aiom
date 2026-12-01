@@ -48,6 +48,12 @@ const doc = (updatedAt: string, enabledTools: string[]): UserDoc => ({
 });
 const monday = doc('2026-11-02T10:00:00.000Z', ['monday']);
 const tuesday = doc('2026-11-03T10:00:00.000Z', ['tuesday']);
+/** A newer version's doc this version cannot read: it lacks `enabledTools`. */
+const unreadable = ({ updatedAt }: UserDoc) => ({
+  schemaVersion: 2,
+  profile: null,
+  updatedAt,
+});
 
 const start = (
   cloud: ReturnType<typeof fakeCloud>,
@@ -201,7 +207,7 @@ describe('startSync', () => {
   });
 
   it('never writes over a doc it cannot read', async () => {
-    const remote = { ...tuesday, schemaVersion: 2 };
+    const remote = unreadable(tuesday);
     const cloud = fakeCloud(remote);
     const local = localWith(monday);
     const { statuses } = start(cloud, local);
@@ -211,6 +217,52 @@ describe('startSync', () => {
     expect(cloud.writes).toEqual([]);
     expect(cloud.stored()).toEqual(remote);
     expect(statuses.at(-1)).toBe('unreadable');
+  });
+
+  describe("a newer version's doc", () => {
+    const v2 = (d: UserDoc): UserDoc => ({ ...d, schemaVersion: 2 });
+
+    it('is read and shown, then neither changed nor written over', async () => {
+      const cloud = fakeCloud(v2(tuesday));
+      const local = localWith(monday);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(v2(tuesday));
+      expect(statuses.at(-1)).toBe('synced');
+      local.update((d) => withToolEnabled(d, 'sample', true));
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(v2(tuesday));
+      expect(cloud.writes).toEqual([]);
+    });
+
+    it('missing a field never replaces the one read before, nor is written over', async () => {
+      const cloud = fakeCloud(v2(tuesday));
+      const local = localWith(monday);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      const broken = unreadable(doc('2026-12-01T10:00:00.000Z', []));
+      cloud.anotherDeviceWrites(broken);
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(v2(tuesday));
+      expect(cloud.stored()).toEqual(broken);
+      expect(cloud.writes).toEqual([]);
+      expect(statuses.at(-1)).toBe('unreadable');
+    });
+
+    it('older than the local doc keeps local edits here and is never written over', async () => {
+      const cloud = fakeCloud(v2(monday));
+      const local = localWith(tuesday);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      local.update((d) => withToolEnabled(d, 'sample', true));
+      await vi.runAllTimersAsync();
+      expect(local.current().enabledTools).toEqual(['tuesday', 'sample']);
+      expect(cloud.stored()).toEqual(v2(monday));
+      expect(cloud.writes).toEqual([]);
+      expect(statuses.at(-1)).toBe('newer');
+    });
   });
 
   it('flush writes an edit waiting for the debounce at once, and only once', async () => {
@@ -548,7 +600,7 @@ describe('startSync with writes the server refuses', () => {
 
   it('never writes over a newer schema that reached the server while offline', async () => {
     const { cloud, local, statuses } = inStep();
-    const newerApp = { ...later, schemaVersion: 2 };
+    const newerApp = unreadable(later);
     cloud.goOffline();
     local.update((d) => withToolEnabled(d, 'offline', true));
     await vi.runAllTimersAsync();
@@ -598,7 +650,7 @@ describe('startSync with writes the server refuses', () => {
     cloud.serverSends();
     local.update((d) => withToolEnabled(d, 'a', true));
     flush();
-    cloud.anotherDeviceWrites({ ...later, schemaVersion: 2 });
+    cloud.anotherDeviceWrites(unreadable(later));
     await vi.runAllTimersAsync();
     expect(statuses.at(-1)).toBe('unreadable');
   });

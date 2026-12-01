@@ -29,6 +29,11 @@ describe('decodeUserDoc', () => {
     expect(decodeUserDoc(newer)).toEqual(newer);
   });
 
+  it('reads a newer schema version with the fields it knows, keeping the rest', () => {
+    const newer = { ...doc, schemaVersion: 2, layout: 'grid' };
+    expect(decodeUserDoc(newer)).toEqual(newer);
+  });
+
   it('accepts a null profile', () => {
     expect(decodeUserDoc({ ...doc, profile: null })?.profile).toBeNull();
   });
@@ -37,7 +42,12 @@ describe('decodeUserDoc', () => {
     ['null', null],
     ['a string', 'doc'],
     ['an array', [doc]],
-    ['a newer schema version', { ...doc, schemaVersion: 2 }],
+    [
+      'a newer schema version missing a field',
+      { ...without('enabledTools'), schemaVersion: 2 },
+    ],
+    ['schema version 0', { ...doc, schemaVersion: 0 }],
+    ['a fractional schema version', { ...doc, schemaVersion: 1.5 }],
     ['a missing profile', without('profile')],
     ['an undefined profile', { ...doc, profile: undefined }],
     ['a non-string tool id', { ...doc, enabledTools: ['sample', 3] }],

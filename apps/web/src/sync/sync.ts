@@ -8,6 +8,8 @@ export type SyncStatus =
   | 'saving'
   | 'synced'
   | 'unreadable'
+  /** A newer version's doc is here or in the account, and local data would win: nothing syncs. */
+  | 'newer'
   | 'error'
   /**
    * A save to this browser that must come first failed: nothing was replaced or uploaded. A pull
@@ -125,10 +127,10 @@ export const startSync = (
       remote,
     );
     if (decision.action === 'wait') return;
-    if (decision.action === 'unreadable') {
+    if (decision.action === 'unreadable' || decision.action === 'hold') {
       inStep = false;
       cancelTimer();
-      status('unreadable');
+      status(decision.action === 'hold' ? 'newer' : 'unreadable');
       return;
     }
     if (decision.action === 'pull') {
