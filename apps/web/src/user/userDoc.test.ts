@@ -134,7 +134,7 @@ describe('withToolMoved', () => {
     ...doc,
     enabledTools,
   });
-  const moved = (tools: string[], id: string, delta: number) =>
+  const moved = (tools: string[], id: string, delta: -1 | 1) =>
     withToolMoved(ordered(tools), id, delta, shown).enabledTools;
 
   it('moves a tool later and earlier, keeping the rest of the doc', () => {
@@ -142,14 +142,12 @@ describe('withToolMoved', () => {
       ordered(['b', 'a', 'c']),
     );
     expect(moved(['a', 'b', 'c'], 'c', -1)).toEqual(['a', 'c', 'b']);
-    expect(moved(['a', 'b', 'c'], 'a', 2)).toEqual(['b', 'c', 'a']);
   });
 
-  it('returns the same doc at either end, for no move or an id not shown', () => {
+  it('returns the same doc at either end or for an id not shown', () => {
     const tools = ordered(['a', 'x', 'b', 'a']);
     expect(withToolMoved(tools, 'a', -1, shown)).toBe(tools);
     expect(withToolMoved(tools, 'b', 1, shown)).toBe(tools);
-    expect(withToolMoved(tools, 'a', 0, shown)).toBe(tools);
     expect(withToolMoved(tools, 'x', 1, shown)).toBe(tools);
     expect(withToolMoved(tools, 'c', -1, shown)).toBe(tools);
   });

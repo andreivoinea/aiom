@@ -75,14 +75,15 @@ export const withToolEnabled = (
 };
 
 /**
- * Moves tool `id` by `delta` places among the tools the dashboard shows: each id once, in first
- * occurrence order, only those `shown` accepts. Other ids (unknown, repeated) keep their index.
- * Returns `doc` itself when nothing changes; a move past either end stops there.
+ * Moves tool `id` one place earlier (`-1`) or later (`1`) among the tools the dashboard shows: each
+ * id once, in first occurrence order, only those `shown` accepts. It swaps the two first
+ * occurrences; other ids (unknown, repeated) keep their index. Only adjacent moves: a longer one
+ * could put a repeat ahead of the moved id. Returns `doc` itself at either end or for an id not shown.
  */
 export const withToolMoved = (
   doc: UserDoc,
   id: string,
-  delta: number,
+  delta: -1 | 1,
   shown: (id: string) => boolean,
 ): UserDoc => {
   const slots: number[] = [];
@@ -92,14 +93,14 @@ export const withToolMoved = (
     slots.push(index);
     order.push(tool);
   });
-  const from = order.indexOf(id);
-  const to = Math.min(Math.max(from + delta, 0), order.length - 1);
-  if (from === -1 || to === from) return doc;
-  order.splice(to, 0, ...order.splice(from, 1));
+  const at = order.indexOf(id);
+  const from = slots[at];
+  const to = slots[at + delta];
+  const other = order[at + delta];
+  if (from === undefined || to === undefined || other === undefined) return doc;
   const enabledTools = [...doc.enabledTools];
-  order.forEach((tool, i) => {
-    enabledTools[slots[i] ?? i] = tool;
-  });
+  enabledTools[from] = other;
+  enabledTools[to] = id;
   return { ...doc, enabledTools };
 };
 
