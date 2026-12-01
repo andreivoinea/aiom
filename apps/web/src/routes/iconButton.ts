@@ -1,6 +1,8 @@
+/** Grows a control's hit area 4px each way: 44px around a 36px control, as `size-11` elsewhere. */
+export const hitArea = 'relative after:absolute after:-inset-1';
+
 /** Shape and motion of a 36px square button or link around one `<Icon>`; give it an `aria-label`. */
-export const iconButtonBase =
-  'flex size-9 shrink-0 items-center justify-center rounded-md transition-[background-color,color,scale] duration-150 ease-ui active:scale-95 motion-reduce:active:scale-100';
+export const iconButtonBase = `${hitArea} flex size-9 shrink-0 items-center justify-center rounded-md transition-[background-color,color,scale] duration-150 ease-ui active:scale-95 motion-reduce:active:scale-100`;
 
 /** Grey until hovered. Colours live apart from the base so an accent variant never fights them. */
 export const iconButton = `${iconButtonBase} text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white`;

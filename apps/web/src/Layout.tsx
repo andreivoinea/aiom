@@ -1,14 +1,14 @@
 import { ENGINE_VERSION } from '@aiom/engine';
 import { Show, useContext, type ParentProps } from 'solid-js';
 import { Icon } from './icons/Icon';
+import { hitArea } from './routes/iconButton';
 import { accountOf, SyncContext } from './sync/session';
 import { syncWarning } from './sync/status';
 import { StorageWarning, Warning } from './user/StorageWarning';
 import { UserContext } from './user/store';
 import { WikiCredit } from './WikiCredit';
 
-const modulesLink =
-  'flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-neutral-600 transition-[background-color,color,scale] duration-150 ease-ui hover:bg-neutral-100 hover:text-neutral-900 active:scale-[0.97] aria-[current=page]:text-fuchsia-700 motion-reduce:active:scale-100 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white dark:aria-[current=page]:text-fuchsia-400';
+const modulesLink = `${hitArea} flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-neutral-600 transition-[background-color,color,scale] duration-150 ease-ui hover:bg-neutral-100 hover:text-neutral-900 active:scale-[0.97] aria-[current=page]:text-fuchsia-700 motion-reduce:active:scale-100 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white dark:aria-[current=page]:text-fuchsia-400`;
 
 /** Top bar, main column and footer share it. */
 const column = 'mx-auto w-full max-w-400 px-4';
