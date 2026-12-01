@@ -11,9 +11,10 @@ const ownerExport = fileURLToPath(
 );
 
 const openTool = async (page: Page) => {
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
   await page
-    .getByRole('navigation', { name: 'Tools' })
-    .getByRole('link', { name: 'Star gain estimator' })
+    .getByRole('main')
+    .getByRole('link', { name: 'Open Star gain estimator' })
     .click();
   await expect(
     page
@@ -26,7 +27,7 @@ const enableTool = async (page: Page) => {
   await page.goto('/tools');
   await page
     .getByRole('main')
-    .getByRole('button', { name: 'Enable Star gain estimator' })
+    .getByRole('button', { name: 'Add Star gain estimator' })
     .click();
   await openTool(page);
 };

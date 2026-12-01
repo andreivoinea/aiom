@@ -11,9 +11,10 @@ const ownerExport = fileURLToPath(
 );
 
 const openTool = async (page: Page) => {
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
   await page
-    .getByRole('navigation', { name: 'Tools' })
-    .getByRole('link', { name: 'Lootbug advisor' })
+    .getByRole('main')
+    .getByRole('link', { name: 'Open Lootbug advisor' })
     .click();
   await expect(
     page
@@ -45,7 +46,7 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
 }) => {
   const main = page.getByRole('main');
   await page.goto('/tools');
-  await main.getByRole('button', { name: 'Enable Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
   await openTool(page);
   await expect(main).toContainText('Import your stats export');
 
@@ -119,7 +120,7 @@ test('the lootbug advisor asks for a new export when an imported value is out of
 }) => {
   const main = page.getByRole('main');
   await page.goto('/tools');
-  await main.getByRole('button', { name: 'Enable Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
 
   // A jackpot chance above 100% can't be right; the user page can't edit an imported stat.
   const text = readFileSync(ownerExport, 'utf8');
@@ -167,7 +168,7 @@ test('a Permanent 2x Game Speed set on the user page brings 0 gems back', async 
   await page.clock.install();
   const main = page.getByRole('main');
   await page.goto('/tools');
-  await main.getByRole('button', { name: 'Enable Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
   await page.goto('/me');
   const importer = main.getByRole('region', { name: 'Import game export' });
   await importer.getByLabel('Or pick a file').setInputFiles(ownerExport);

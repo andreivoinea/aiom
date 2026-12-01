@@ -1,8 +1,10 @@
 import type { RouteProps } from '@solidjs/router';
-import { dynamic } from '@solidjs/web';
-import { createMemo, Loading, Show, useContext } from 'solid-js';
+import { createMemo, Show, useContext } from 'solid-js';
+import { Icon } from '../icons/Icon';
 import { findTool } from '../modules/registry';
 import { UserContext } from '../user/store';
+import { iconButton } from './iconButton';
+import { ModuleView } from './ModuleView';
 
 export function ToolPage(props: RouteProps<'/tools/:id'>) {
   const user = useContext(UserContext);
@@ -12,17 +14,16 @@ export function ToolPage(props: RouteProps<'/tools/:id'>) {
       ? found
       : undefined;
   });
-  const Tool = dynamic(() => tool()?.component);
   return (
     <Show
       when={tool()}
       fallback={
         <section class="space-y-2">
-          <h1 class="text-2xl font-semibold">Tool not available</h1>
+          <h1 class="text-2xl font-semibold">Module not available</h1>
           <p>
-            This tool does not exist or is not enabled.{' '}
+            This module does not exist or is not on your dashboard.{' '}
             <a href="/tools" class="text-link">
-              Browse the tools
+              Browse modules
             </a>
             .
           </p>
@@ -30,11 +31,26 @@ export function ToolPage(props: RouteProps<'/tools/:id'>) {
       }
     >
       {(found) => (
-        <section class="space-y-4">
-          <h1 class="text-2xl font-semibold">{found().title}</h1>
-          <Loading fallback={<p>Loading…</p>}>
-            <Tool />
-          </Loading>
+        <section class="space-y-6">
+          <header class="flex items-center gap-3">
+            <a
+              href="/"
+              aria-label="Back to dashboard"
+              class={`-ml-2 ${iconButton}`}
+            >
+              <Icon name="arrow-left" class="size-5" />
+            </a>
+            <Icon
+              name={found().icon}
+              class="size-6 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
+            />
+            <h1 class="text-2xl font-semibold tracking-tight">
+              {found().title}
+            </h1>
+          </header>
+          <div class="@container">
+            <ModuleView component={found().component} />
+          </div>
         </section>
       )}
     </Show>
