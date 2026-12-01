@@ -132,17 +132,17 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 
 ## Review protocol
 
-Every PR gets three independent reviewers in parallel: Claude Opus 5.5, GPT-6.2 Sol, Muse Wonder Full. Each reviews the diff without seeing the others' findings.
+Every PR gets two independent reviewers in parallel: Claude Opus 5.5 and GPT-6.2 Sol. Each reviews the diff without seeing the other's findings. Muse Wonder Full was dropped (owner decision W10, 2026-12-01); Gemini Neon joins as third reviewer once set up.
 
 - Reviewers post one PR comment: `gh pr comment <n> --body-file <file>`. Header line: `Review by <model>`.
 - Each finding: severity (`high` / `medium` / `low`), `file:line`, the defect, a concrete failure scenario, and a fix.
 - Check: correctness, rules in this file, lint/type escapes, test quality, scope creep, engine/web boundary, commit messages.
 - End with a verdict: `approve` or `request changes`.
 - Loop: the author fixes findings in new commits; a round after round 1 reviews only `git diff <last reviewed head>..<new head>`. Max 5 rounds. The overseer stops the loop early when a round finds nothing above `low`.
-- The overseer merges the three reviews into one numbered fix list (duplicates merged, highest severity wins) and may re-rate severity with a stated reason. A fresh worker fixes the whole list and posts a `Round N fixes` comment mapping each finding to a commit SHA or a decision.
+- The overseer merges the reviews into one numbered fix list (duplicates merged, highest severity wins) and may re-rate severity with a stated reason. A fresh worker fixes the whole list and posts a `Round N fixes` comment mapping each finding to a commit SHA or a decision.
 - Each new test must fail without its fix: the author verifies this by running it against the pre-fix code.
 - Low findings are fixed when cheap; the rest go to a follow-up issue. One-line fixes may be done by the overseer directly.
-- Unavailable reviewer (owner decision W7, 2026-11-29): when Muse or Sol is out of quota, a PR may merge once Claude Opus approves the latest round and confirms the unavailable reviewer's earlier findings are fixed, with CI green. The unavailable reviewer reviews after the merge; its findings become follow-up PRs.
+- Unavailable reviewer (owner decision W7, 2026-11-29): when Sol is out of quota, a PR may merge once Claude Opus approves the latest round and confirms the unavailable reviewer's earlier findings are fixed, with CI green. The unavailable reviewer reviews after the merge; its findings become follow-up PRs.
 
 ## Autonomy for delegated agents
 
