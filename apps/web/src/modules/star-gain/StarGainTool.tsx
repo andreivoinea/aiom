@@ -18,7 +18,6 @@ import {
   Match,
   Show,
   Switch,
-  untrack,
   useContext,
 } from 'solid-js';
 import { type IconName, Icon } from '../../icons/Icon';
@@ -144,16 +143,28 @@ export function StarGainTool() {
   const update = (change: Partial<StarGainSettings>) =>
     setSettings({ ...settings(), ...change });
   const followName = createUniqueId();
-  const [goalText, setGoalText] = createSignal(
-    untrack(() => settings().goal?.toString() ?? ''),
-  );
+  /** What the player typed; the field shows the stored goal unless focused and different. */
+  const [goalDraft, setGoalDraft] = createSignal<string>();
+  const [goalFocused, setGoalFocused] = createSignal(false);
+  const storesGoal = (text: string) => {
+    const trimmed = text.trim();
+    return trimmed === ''
+      ? settings().goal === undefined
+      : parseNumber(trimmed) === settings().goal;
+  };
+  const goalText = () => {
+    const draft = goalDraft();
+    return draft !== undefined && (goalFocused() || storesGoal(draft))
+      ? draft
+      : (settings().goal?.toString() ?? '');
+  };
   const goalError = () => {
     const text = goalText().trim();
     const goal = parseNumber(text);
     return text !== '' && (goal === undefined || goal < 0);
   };
   const setGoal = (text: string) => {
-    setGoalText(text);
+    setGoalDraft(text);
     const goal = parseNumber(text.trim());
     if (text.trim() === '') setSettings(Struct.omit(settings(), ['goal']));
     else if (goal !== undefined && goal >= 0) update({ goal });
@@ -272,6 +283,8 @@ export function StarGainTool() {
                   aria-invalid={goalError() ? 'true' : 'false'}
                   class={field}
                   value={goalText()}
+                  onFocus={() => setGoalFocused(true)}
+                  onBlur={() => setGoalFocused(false)}
                   onInput={(event) => {
                     setGoal(event.currentTarget.value);
                   }}
