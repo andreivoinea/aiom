@@ -37,6 +37,7 @@ import { Schema } from 'effect';
 import { effectAt } from '../core/stat';
 import { resolveStat } from '../core/stat-key';
 import type { ExportStats } from '../profile/export';
+import { wikiLineAt } from '../skill-tree/layout';
 import {
   evaluateListing,
   type ListingEvaluation,
@@ -176,12 +177,11 @@ export function lineValue(
             };
   } else {
     const { operator, unit } = effect;
-    const gain = effect.value * level;
+    const gain = wikiLineAt(effect, level).value;
     if (effect.per !== undefined) value = `counts per ${effect.per}`;
     else if (operator === '=') value = 'sets the stat';
-    else if (operator === 'x') value = { factor: gain };
-    else if (unit === 'x' && operator === '') {
-      value = { factor: 1 + (effect.value - 1) * level };
+    else if (operator === 'x' || (unit === 'x' && operator === '')) {
+      value = { factor: gain };
     } else if (unit === 'x') {
       value = format === 'multiplier' ? { toBase: gain } : { factor: 1 + gain };
     } else if (unit === '%' && format === 'flat') {
