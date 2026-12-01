@@ -152,6 +152,14 @@ export class ManualStatError extends Schema.TaggedError<ManualStatError>()(
 export const isNewerProfile = (profile: Profile): boolean =>
   profile.schemaVersion > PROFILE_SCHEMA_VERSION;
 
+/** Like `isNewerProfile`, for saved data that may not decode: its `schemaVersion` is newer. */
+export const isNewerProfileData = (input: unknown): boolean =>
+  typeof input === 'object' &&
+  input !== null &&
+  'schemaVersion' in input &&
+  typeof input.schemaVersion === 'number' &&
+  input.schemaVersion > PROFILE_SCHEMA_VERSION;
+
 export const emptyProfile = (now: Date): Profile => ({
   schemaVersion: PROFILE_SCHEMA_VERSION,
   manual: {},

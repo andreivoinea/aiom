@@ -14,6 +14,7 @@ import {
   type EntryView,
   emptyProfile,
   isNewerProfile,
+  isNewerProfileData,
   loadProfile,
   type LoadedProfile,
   type ParsedExport,
@@ -49,6 +50,14 @@ export const readProfile = (profile: unknown): ProfileView => {
     ? { kind: 'loaded', loaded: result.success }
     : { kind: 'invalid', message: result.failure.message };
 };
+
+/** The doc or its profile was saved by a newer version: this version never writes it (D21). */
+export const hasNewerData = (doc: UserDoc): boolean =>
+  isNewerDoc(doc) || isNewerProfileData(doc.profile);
+
+/** Newer data this version cannot read (D42): never taken in over data it can. */
+export const isUnreadableNewer = (doc: UserDoc): boolean =>
+  hasNewerData(doc) && readProfile(doc.profile).kind === 'invalid';
 
 const noStats = loadProfile(emptyProfile(new Date(0)));
 

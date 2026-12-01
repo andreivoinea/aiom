@@ -38,6 +38,7 @@ export {
   effectiveStats,
   emptyProfile,
   isNewerProfile,
+  isNewerProfileData,
   loadProfile,
   type LoadedProfile,
   ManualStatError,

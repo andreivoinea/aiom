@@ -120,4 +120,33 @@ describe('decide', () => {
       expect(decide(mine(v2(newer)), ME, server)).toEqual({ action: 'hold' });
     });
   });
+
+  describe("a newer version's profile", () => {
+    /** A newer profile without `manual`, which this version needs. */
+    const unreadableProfile = {
+      schemaVersion: 2,
+      updatedAt: newer.updatedAt,
+    };
+    const readableProfile = { ...unreadableProfile, manual: {} };
+
+    it.each([
+      ['a newer doc', 2],
+      ['a doc of this version', 1],
+    ])(
+      'refuses to take in %s whose newer profile it cannot read',
+      (_, schemaVersion) => {
+        const data = { ...newer, schemaVersion, profile: unreadableProfile };
+        expect(decide(mine(older), ME, remote(data))).toEqual({
+          action: 'unreadable',
+        });
+      },
+    );
+
+    it('holds instead of writing over it', () => {
+      const data = { ...older, profile: readableProfile };
+      expect(decide(mine(newer), ME, remote(data))).toEqual({
+        action: 'hold',
+      });
+    });
+  });
 });

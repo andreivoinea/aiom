@@ -1,10 +1,6 @@
+import { hasNewerData, isUnreadableNewer } from '../user/profile';
 import type { LocalRecord } from '../user/storage';
-import {
-  decodeUserDoc,
-  emptyUserDoc,
-  isNewerDoc,
-  type UserDoc,
-} from '../user/userDoc';
+import { decodeUserDoc, emptyUserDoc, type UserDoc } from '../user/userDoc';
 import type { RemoteSnapshot } from './adapter';
 
 export type Decision =
@@ -15,16 +11,20 @@ export type Decision =
   /** `doc` replaces the local one: the account's doc, or an empty one. */
   | { readonly action: 'pull'; readonly doc: UserDoc }
   /**
-   * The local doc should be written, but it or the remote doc is a newer version's (`isNewerDoc`):
-   * this version writes neither. The local doc stays as it is until a newer AIOM syncs it.
+   * The local doc should be written, but it or the remote doc holds a newer version's doc or
+   * profile (`hasNewerData`): this version writes neither. The local doc stays as it is until a
+   * newer AIOM syncs it.
    */
   | { readonly action: 'hold' }
-  /** Not a doc this version can read (corrupt, or newer and missing fields): never overwrite it. */
+  /**
+   * Not a doc this version can read (corrupt, or newer and missing fields, in it or its profile):
+   * never take it in nor overwrite it.
+   */
   | { readonly action: 'unreadable' };
 
-/** `push`, unless that writes a newer version's doc or over one. */
+/** `push`, unless that writes a newer version's data or over it. */
 const push = (local: UserDoc, remote?: UserDoc): Decision =>
-  isNewerDoc(local) || (remote !== undefined && isNewerDoc(remote))
+  hasNewerData(local) || (remote !== undefined && hasNewerData(remote))
     ? { action: 'hold' }
     : { action: 'push' };
 
@@ -49,7 +49,8 @@ export const decide = (
       : { action: 'pull', doc: emptyUserDoc() };
   }
   const doc = decodeUserDoc(remote.data);
-  if (doc === undefined) return { action: 'unreadable' };
+  if (doc === undefined || isUnreadableNewer(doc))
+    return { action: 'unreadable' };
   if (local.owner !== uid || local.behind === true)
     return { action: 'pull', doc };
   return Date.parse(doc.updatedAt) >= Date.parse(local.doc.updatedAt)
