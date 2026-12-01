@@ -1,4 +1,4 @@
-import { Result, Schema } from 'effect';
+import { Result, Schema, SchemaAST } from 'effect';
 import { useContext } from 'solid-js';
 import { UserContext, type UserStore } from './store';
 import {
@@ -60,12 +60,25 @@ const survivesSave = (value: unknown): boolean => {
 };
 
 /**
+ * The top-level keys `schema` writes: its struct's encoded field names. `undefined` when it is not
+ * a struct with fixed fields, so it owns every key.
+ */
+const ownedKeys = (
+  ast: SchemaAST.AST,
+): ReadonlySet<PropertyKey> | undefined => {
+  const encoded = SchemaAST.toEncoded(ast);
+  if (!SchemaAST.isObjects(encoded) || encoded.indexSignatures.length > 0)
+    return undefined;
+  return new Set(encoded.propertySignatures.map(({ name }) => name));
+};
+
+/**
  * The saved settings of tool `id`, decoded with the tool's own `schema`. An entry that does not
  * decode is left as stored until the tool saves a new value.
  *
- * A save keeps the stored entry's top-level keys that `schema` drops (a newer app version's
- * fields), so an older version never deletes them. Keys `schema` knows are written as encoded:
- * one the value leaves out is removed.
+ * A save keeps the stored entry's top-level keys that `schema`'s struct does not declare (a newer
+ * app version's fields), even when the entry does not decode, so an older version never deletes
+ * them. Keys the struct declares are written as encoded: one the value leaves out is removed.
  */
 export const toolSettings = <T, E>(
   user: UserStore,
@@ -80,16 +93,12 @@ export const toolSettings = <T, E>(
     const settings = toolSettingsOf(doc);
     return Object.hasOwn(settings, id) ? settings[id] : undefined;
   };
-  /** `encoded` plus the keys of `entry` that this schema drops on a decode and encode. */
+  const owned = ownedKeys(schema.ast);
+  /** `encoded` plus the keys of `entry` that this schema does not own. */
   const withUnknownKeys = (entry: unknown, encoded: unknown): unknown => {
-    if (!isPlainObject(entry) || !isPlainObject(encoded)) return encoded;
-    const known = Result.flatMap(decode(entry), encode);
-    if (Result.isFailure(known) || !isPlainObject(known.success))
+    if (owned === undefined || !isPlainObject(entry) || !isPlainObject(encoded))
       return encoded;
-    const kept = known.success;
-    const unknown = Object.entries(entry).filter(
-      ([key]) => !Object.hasOwn(kept, key),
-    );
+    const unknown = Object.entries(entry).filter(([key]) => !owned.has(key));
     return { ...Object.fromEntries(unknown), ...encoded };
   };
   return [

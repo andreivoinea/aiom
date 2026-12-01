@@ -114,6 +114,20 @@ describe('toolSettings', () => {
     });
   });
 
+  it('keeps the keys a newer app version added to an entry that does not decode', () => {
+    const user = storeWith({ star: 9, goal: 10 });
+    const UpToEight = Schema.Struct({
+      star: Schema.Number.check(Schema.isLessThanOrEqualTo(8)),
+    });
+    const [value, set] = toolSettings(user, 'sample', UpToEight, defaults);
+    expect(value()).toEqual(defaults);
+    set({ star: 2 });
+    expect(user.current().toolSettings).toEqual({
+      sample: { star: 2, goal: 10 },
+      other: { kept: true },
+    });
+  });
+
   it('removes a key the schema knows when the value leaves it out', () => {
     const user = storeWith({ star: 3, note: 'old', goal: 10 });
     const WithNote = Schema.Struct({
