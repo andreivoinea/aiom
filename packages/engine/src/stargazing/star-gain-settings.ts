@@ -22,11 +22,32 @@ const CTRL_S_INDEX = (() => {
 
 const starIds: ReadonlySet<string> = new Set(stars.map((s) => s.id));
 
-/** The stars a player can farm, in game order: id and name. */
-export const starChoices: readonly {
+/** A star the player can pick: id and name. */
+export interface StarChoice {
   readonly id: string;
   readonly name: string;
-}[] = stars.map((s) => ({ id: s.id, name: s.sourceId }));
+}
+
+const choice = (star: (typeof stars)[number]): StarChoice => ({
+  id: star.id,
+  name: star.sourceId,
+});
+
+/** Every star, in game order. */
+export const starChoices: readonly StarChoice[] = stars.map(choice);
+
+/**
+ * The stars the player has unlocked, in game order: level ≥ 1 in the export's
+ * `stars_star_level_array`, as a star at level 0 isn't unlocked yet (owner, 2026-12-01, D57).
+ * Every star when the export lacks the array.
+ */
+export function unlockedStars(loaded: LoadedProfile): readonly StarChoice[] {
+  const levels = loaded.export?.stats.stars_star_level_array;
+  return levels === undefined
+    ? starChoices
+    : stars.filter((s) => (levels[s.jsonIndex] ?? 0) >= 1).map(choice);
+}
+
 const Floor = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 
 /** The star gain estimator's choices, stored per user (D55). */
@@ -104,6 +125,10 @@ const floorStat = (loaded: LoadedProfile, id: string) => {
 };
 
 export interface StarGainResult {
+  /** The stars the player can pick (`unlockedStars`). */
+  readonly stars: readonly StarChoice[];
+  /** Id of the star counted: the chosen one, or the first unlocked when it isn't unlocked. */
+  readonly star: string;
   readonly followUnlocked: boolean;
   /** Ctrl+S Stars from the export's skill tree; false without a skill tree, which can't tell. */
   readonly wishUnlocked: boolean;
@@ -122,17 +147,25 @@ export interface StarGainResult {
 }
 
 export type StarGainOutput =
-  Exclude<StarGainRead, { readonly inputs: StarGainStats }> | StarGainResult;
+  | Exclude<StarGainRead, { readonly inputs: StarGainStats }>
+  /** No star is unlocked yet (`unlockedStars`). */
+  | { readonly noStars: true }
+  | StarGainResult;
 
 /**
  * The star gain estimator's output for `settings`: stars and Super Stars per hour, online and
- * offline (`starGainEstimate`), and the hours to the goal. Following counts the star's floors
- * `unlockedStarFloors` finds unlocked; a mode that isn't unlocked counts as `none`.
+ * offline (`starGainEstimate`), and the hours to the goal. A star that isn't unlocked counts as
+ * the first unlocked one. Following counts the star's floors `unlockedStarFloors` finds unlocked; a
+ * mode that isn't unlocked counts as `none`.
  */
 export function starGain(
   loaded: LoadedProfile,
   settings: StarGainSettings,
 ): StarGainOutput {
+  const choices = unlockedStars(loaded);
+  const star = (choices.find((c) => c.id === settings.star) ?? choices.at(0))
+    ?.id;
+  if (star === undefined) return { noStars: true };
   const read = readStarGainInputs(loaded);
   if (!('inputs' in read)) return read;
   const node = loaded.export?.stats.skill_tree_nodes_array?.[CTRL_S_INDEX];
@@ -142,7 +175,7 @@ export function starGain(
     settings.following !== 'none' && unlocked[settings.following]
       ? settings.following
       : 'none';
-  const floors = stars.find((s) => s.id === settings.star)?.floors ?? [];
+  const floors = stars.find((s) => s.id === star)?.floors ?? [];
   const progress = {
     worldsUnlocked: floorStat(loaded, 'worlds_unlocked'),
     currentFloor: floorStat(loaded, 'current_floor'),
@@ -166,6 +199,8 @@ export function starGain(
       : estimate.offline;
   const { goal } = settings;
   return {
+    stars: choices,
+    star,
     followUnlocked: read.followUnlocked,
     wishUnlocked,
     following,
