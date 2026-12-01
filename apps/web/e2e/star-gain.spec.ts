@@ -82,6 +82,7 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await expect(main.getByLabel('Wish', { exact: true })).toHaveCount(0);
 
   await main.getByLabel('Star goal').fill('5000');
+  await main.getByLabel('Star goal').press('Enter');
   await expect(main.getByRole('region', { name: 'Time to goal' })).toHaveText(
     /Online\s*28m\s*Offline\s*33m/,
   );
@@ -188,4 +189,38 @@ test('online counts only auto-caught stars, and offline modes need their skills'
   await expect(gain.getByRole('region', { name: 'Offline' })).toHaveText(
     /4\.59k.*82\.5/,
   );
+});
+
+test('the star goal saves only a committed entry and announces the time to it', async ({
+  page,
+}) => {
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await setFloorsPerMinute(page);
+
+  const main = page.getByRole('main');
+  const goal = main.getByLabel('Star goal');
+  const status = main.getByRole('status');
+  // Nothing is saved or announced while typing; Enter saves the goal and announces its time
+  // (offline without follow: five times as long).
+  await goal.pressSequentially('5000');
+  await expect(status).toBeEmpty();
+  await goal.press('Enter');
+  await expect(status).toHaveText(/Online\s*28m\s*Offline\s*2h 43m/);
+  // Typed key by key, `5,000` passes through `5`, which must not replace the saved goal.
+  await goal.selectText();
+  await goal.pressSequentially('5,000');
+  await expect(goal).toHaveAttribute('aria-invalid', 'true');
+  await goal.blur();
+  await expect(goal).toHaveValue('5000');
+  await expect(goal).toHaveAttribute('aria-invalid', 'false');
+  await expect(status).toHaveText(/Online\s*28m\s*Offline\s*2h 43m/);
+  // Leaving the field saves a valid entry too.
+  await goal.selectText();
+  await goal.pressSequentially('1k');
+  await goal.blur();
+  await expect(goal).toHaveValue('1000');
+  await page.reload();
+  await expect(main.getByLabel('Star goal')).toHaveValue('1000');
 });
