@@ -64,14 +64,19 @@ const StoredDoc = Schema.Struct({
   }),
 });
 
-/** `person`'s doc as the server holds it; `undefined` when there is none. */
-const serverDoc = async (request: APIRequestContext, person: Person) => {
+/** The REST URL of `person`'s doc. */
+const docUrl = async (request: APIRequestContext, person: Person) => {
   const lookup = await request.post(
     `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`,
     { headers: ADMIN, data: { email: [person.email] } },
   );
   const [user] = Schema.decodeUnknownSync(Lookup)(await lookup.json()).users;
-  const response = await request.get(`${DOCS}/users/${user.localId}`, {
+  return `${DOCS}/users/${user.localId}`;
+};
+
+/** `person`'s doc as the server holds it; `undefined` when there is none. */
+const serverDoc = async (request: APIRequestContext, person: Person) => {
+  const response = await request.get(await docUrl(request, person), {
     headers: ADMIN,
   });
   if (response.status() === 404) return undefined;
@@ -721,4 +726,126 @@ test('a tool field takes a pick after a focus left unchanged, and keeps a draft 
     'Changed on another device.',
   );
   await expect(field(a, cost)).toHaveValue('3');
+});
+
+const RawDoc = Schema.Struct({
+  fields: Schema.Record(Schema.String, Schema.Unknown),
+});
+const RawMap = Schema.Struct({
+  mapValue: Schema.Struct({
+    fields: Schema.Record(Schema.String, Schema.Unknown),
+  }),
+});
+const RawString = Schema.Struct({ stringValue: Schema.String });
+
+/**
+ * As another device would, in one write: replaces `person`'s saved edits with `edits` and dates
+ * the doc a minute later, so a signed-in device takes it (`UserStore.replace`).
+ */
+const saveEditsElsewhere = async (
+  request: APIRequestContext,
+  person: Person,
+  edits: Readonly<Record<string, number>>,
+) => {
+  const url = await docUrl(request, person);
+  const { fields } = Schema.decodeUnknownSync(RawDoc)(
+    await (await request.get(url, { headers: ADMIN })).json(),
+  );
+  const profile = Schema.decodeUnknownSync(RawMap)(fields.profile);
+  const { stringValue } = Schema.decodeUnknownSync(RawString)(fields.updatedAt);
+  const later = new Date(Date.parse(stringValue) + 60_000).toISOString();
+  const levels = Object.entries(edits).map(
+    ([key, level]) => [key, { integerValue: String(level) }] as const,
+  );
+  const data = {
+    fields: {
+      ...fields,
+      updatedAt: { stringValue: later },
+      profile: {
+        mapValue: {
+          fields: {
+            ...profile.mapValue.fields,
+            edits: { mapValue: { fields: Object.fromEntries(levels) } },
+          },
+        },
+      },
+    },
+  };
+  expect((await request.patch(url, { headers: ADMIN, data })).ok()).toBe(true);
+};
+
+const EDITS_CHANGED =
+  'Changed elsewhere meanwhile, so nothing was saved. Check the levels and try again.';
+
+/** Signed in on the user page, with an export of Crab and Dwarf at level 1 and no edits. */
+const withPets = async (page: Page) => {
+  await page.goto('/');
+  await signIn(page, ALICE);
+  await importText(
+    page,
+    JSON.stringify({
+      version: 'v2.2.20',
+      time: 46000,
+      stats: { obelisk_level: 12, pet_array: [1, 1] },
+    }),
+  );
+  return page.getByRole('main').getByRole('region', { name: 'Pets' });
+};
+
+test('a key held on reset-all does not reset an edit synced in meanwhile', async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  const pets = await withPets(a);
+  await pets.getByRole('button', { name: 'Raise Crab' }).click();
+  await expect(syncStatus(a)).toHaveText(SYNCED);
+
+  // A holds Space on reset-all; another device replaces the Crab edit with one for Dwarf.
+  const reset = pets.getByRole('button', { name: 'Reset 1 Pets edit' });
+  await reset.focus();
+  await a.keyboard.down(' ');
+  await saveEditsElsewhere(request, ALICE, { 'pet_array[1]': 3 });
+  const dwarf = pets.getByLabel('Dwarf', { exact: true });
+  await expect(dwarf).toHaveValue('3');
+  await expect(pets.getByLabel('Crab', { exact: true })).toHaveValue('1');
+  await expect(reset).toBeFocused();
+  await a.keyboard.up(' ');
+  await expect(pets.getByRole('alert')).toHaveText(EDITS_CHANGED);
+  await expect(dwarf).toHaveValue('3');
+
+  // A new press resets the edit it shows.
+  await reset.click();
+  await expect(dwarf).toHaveValue('1');
+});
+
+test('a typed level keeps its draft through a synced edit of another entry, and is refused when its own entry changed', async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  const pets = await withPets(a);
+  const crab = pets.getByLabel('Crab', { exact: true });
+  const dwarf = pets.getByLabel('Dwarf', { exact: true });
+
+  // A starts typing 20; another device raises Dwarf meanwhile.
+  await crab.fill('2');
+  await saveEditsElsewhere(request, ALICE, { 'pet_array[1]': 3 });
+  await expect(dwarf).toHaveValue('3');
+  await expect(crab).toHaveValue('2');
+  await crab.press('0');
+  await crab.press('Enter');
+  await expect(crab).toHaveValue('20');
+  await expect(syncStatus(a)).toHaveText(SYNCED);
+
+  // A starts typing 5; another device sets Crab to 7 (and Dwarf to 4) meanwhile.
+  await crab.fill('5');
+  await saveEditsElsewhere(request, ALICE, {
+    'pet_array[0]': 7,
+    'pet_array[1]': 4,
+  });
+  await expect(dwarf).toHaveValue('4');
+  await crab.press('Enter');
+  await expect(crab).toHaveAccessibleDescription(EDITS_CHANGED);
+  await expect(crab).toHaveValue('7');
 });
