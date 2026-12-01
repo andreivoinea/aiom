@@ -120,10 +120,14 @@ const statLabel: Readonly<Record<string, string>> = {
 const duration = (hours: number | undefined) =>
   hours === undefined ? '—' : formatDuration(hours);
 
-/** The highest floor the player reached; an invalid entry keeps its text, marked, and saves nothing. */
+/**
+ * The highest floor the player reached; an invalid entry, or one the save refuses, keeps its text,
+ * marked, and saves nothing.
+ */
 function HighestFloorField(props: {
   saved: number | undefined;
-  onSave: (floor: number | undefined) => void;
+  /** False when the floor wasn't saved. */
+  onSave: (floor: number | undefined) => boolean;
 }) {
   const errorId = createUniqueId();
   /** The invalid text the field keeps showing; undefined while the entry is valid. */
@@ -132,12 +136,11 @@ function HighestFloorField(props: {
     const text = input.value.trim();
     const floor = Number(text);
     const valid = text === '' || (/^\d+$/.test(text) && floor >= 1);
-    if (!valid) {
+    if (!valid || !props.onSave(text === '' ? undefined : floor)) {
       setInvalid(input.value);
       return;
     }
     setInvalid(undefined);
-    props.onSave(text === '' ? undefined : floor);
   };
   return (
     <div class="space-y-1">
@@ -369,13 +372,13 @@ export function StarGainTool() {
               <Show when={current().asksHighestFloor}>
                 <HighestFloorField
                   saved={settings().highestFloor}
-                  onSave={(highestFloor) => {
+                  onSave={(highestFloor) =>
                     setSettings(
                       highestFloor === undefined
                         ? Struct.omit(settings(), ['highestFloor'])
                         : { ...settings(), highestFloor },
-                    );
-                  }}
+                    )
+                  }
                 />
               </Show>
             </div>

@@ -125,6 +125,12 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await expect(highest).toHaveValue('1e');
   await expect(highest).toHaveAttribute('aria-invalid', 'true');
   await expect(offline).toHaveText(/7\.35k.*132/);
+  // A floor the settings can't store (above 2^53) is marked, not dropped silently.
+  await highest.fill('9007199254740993');
+  await highest.press('Enter');
+  await expect(highest).toHaveValue('9007199254740993');
+  await expect(highest).toHaveAttribute('aria-invalid', 'true');
+  await expect(offline).toHaveText(/7\.35k.*132/);
   // The error belongs to the field: hiding it and showing it again shows the saved floor, valid.
   await main.getByLabel('No follow', { exact: true }).check();
   await expect(highest).toHaveCount(0);
