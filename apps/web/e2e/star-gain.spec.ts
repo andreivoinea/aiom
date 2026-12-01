@@ -224,3 +224,19 @@ test('the star goal saves only a committed entry and announces the time to it', 
   await page.reload();
   await expect(main.getByLabel('Star goal')).toHaveValue('1000');
 });
+
+test('the star picker lists only the unlocked stars', async ({ page }) => {
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await setFloorsPerMinute(page);
+
+  // The owner's export has stars 1 to 14 above level 0: Aries to Orion, not Hercules on.
+  const options = page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Star' })
+    .getByRole('option');
+  await expect(options).toHaveCount(14);
+  await expect(options.first()).toHaveText('Aries');
+  await expect(options.last()).toHaveText('Orion');
+});
