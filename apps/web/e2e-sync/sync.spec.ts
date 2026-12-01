@@ -777,7 +777,7 @@ const saveEditsElsewhere = async (
 const EDITS_CHANGED =
   'Changed elsewhere meanwhile, so nothing was saved. Check the levels and try again.';
 
-/** Signed in on the user page, with an export of Crab and Dwarf at level 1 and no edits. */
+/** Signed in on the user page, with a synced export of Crab and Dwarf at level 1 and no edits. */
 const withPets = async (page: Page) => {
   await page.goto('/');
   await signIn(page, ALICE);
@@ -789,6 +789,7 @@ const withPets = async (page: Page) => {
       stats: { obelisk_level: 12, pet_array: [1, 1] },
     }),
   );
+  await expect(syncStatus(page)).toHaveText(SYNCED);
   return page.getByRole('main').getByRole('region', { name: 'Pets' });
 };
 
