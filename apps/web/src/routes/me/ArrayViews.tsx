@@ -184,11 +184,15 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
   const edits = () => editedEntries(props.view).length;
   /**
    * What the reset-all press acts on (`shownEdits`), from when it began: a sync before the click
-   * must not change its targets. A click with no press of its own began when it came.
+   * must not change its targets. A press that ends without a click (other button, scrolled,
+   * dragged off, focus moved) is dropped. A click with no press of its own began when it came.
    */
   let pressed: string | undefined;
   const press = () => {
     pressed = shownEdits(user.doc.profile, props.view.key);
+  };
+  const cancel = () => {
+    pressed = undefined;
   };
   const errorOf = (index?: number) => {
     const refusal = error();
@@ -203,7 +207,14 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
             type="button"
             class={`flex items-center gap-1 rounded-md px-2 py-1 text-sm ${accent} hover:bg-neutral-100 dark:hover:bg-neutral-800`}
             aria-label={`Reset ${String(edits())} ${props.view.title} edit${edits() === 1 ? '' : 's'}`}
-            onPointerDown={press}
+            onPointerDown={(event) => {
+              if (event.button === 0) press();
+            }}
+            onPointerCancel={cancel}
+            onPointerLeave={(event) => {
+              if (event.buttons !== 0) cancel();
+            }}
+            onBlur={cancel}
             onKeyDown={(event) => {
               if (!event.repeat && (event.key === 'Enter' || event.key === ' '))
                 press();

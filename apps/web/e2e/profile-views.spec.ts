@@ -117,3 +117,27 @@ test('a typed level taken back before leaving the field shows the next change', 
   await expect(level).toHaveValue('2');
   await expect(tree.getByRole('alert')).toHaveCount(0);
 });
+
+test('reset-all activated without a press of its own acts on what it shows then', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  await tree.getByRole('button', { name: `Raise ${skill}` }).click();
+  // A press that never becomes a click.
+  await tree
+    .getByRole('button', { name: 'Reset 1 Skill tree edit' })
+    .click({ button: 'right' });
+  await tree.getByRole('button', { name: 'Lower Lucky Strikes' }).click();
+  // E.g. a screen reader's activation: a click with no press.
+  await tree
+    .getByRole('button', { name: 'Reset 2 Skill tree edits' })
+    .evaluate((button) => {
+      if (button instanceof HTMLElement) button.click();
+    });
+  await expect(tree.getByRole('alert')).toHaveCount(0);
+  await expect(
+    tree.getByRole('button', { name: /^Reset \d+ Skill tree edit/u }),
+  ).toHaveCount(0);
+  await expect(tree.getByLabel(skill, { exact: true })).toHaveValue('0');
+});
