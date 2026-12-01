@@ -6,6 +6,7 @@ import {
   sameContent,
   type UserDoc,
   withToolEnabled,
+  withToolSettings,
 } from './userDoc';
 
 const doc: UserDoc = {
@@ -26,6 +27,11 @@ describe('decodeUserDoc', () => {
   it('keeps fields a newer app version added', () => {
     const newer = { ...doc, theme: 'dark', pinned: { tool: 'sample' } };
     expect(decodeUserDoc(newer)).toEqual(newer);
+  });
+
+  it('reads tool settings', () => {
+    const withSettings = { ...doc, toolSettings: { sample: { star: 3 } } };
+    expect(decodeUserDoc(withSettings)).toEqual(withSettings);
   });
 
   it('accepts a null profile', () => {
@@ -52,6 +58,7 @@ describe('decodeUserDoc', () => {
       { ...doc, updatedAt: '2026-11-01T24:00:00.000Z' },
     ],
     ['a missing updatedAt', without('updatedAt')],
+    ['toolSettings as an array', { ...doc, toolSettings: [{ star: 3 }] }],
   ])('rejects %s', (_, input) => {
     expect(decodeUserDoc(input)).toBeUndefined();
   });
@@ -125,6 +132,46 @@ describe('withToolEnabled', () => {
   });
 });
 
+describe('withToolSettings', () => {
+  const settled: UserDoc = {
+    ...doc,
+    toolSettings: { sample: { star: 3, goal: 10 }, other: 'kept' },
+  };
+
+  it('adds the first entry', () => {
+    expect(withToolSettings(doc, 'sample', { star: 3 })).toEqual({
+      ...doc,
+      toolSettings: { sample: { star: 3 } },
+    });
+  });
+
+  it("replaces a tool's entry and keeps the other tools' entries", () => {
+    expect(withToolSettings(settled, 'sample', { star: 4 })).toEqual({
+      ...settled,
+      toolSettings: { sample: { star: 4 }, other: 'kept' },
+    });
+  });
+
+  it('returns the same doc when the entry has that content, in any key order', () => {
+    expect(withToolSettings(settled, 'sample', { goal: 10, star: 3 })).toBe(
+      settled,
+    );
+  });
+
+  it('keeps fields a newer app version added', () => {
+    const newer = { ...doc, theme: 'dark' };
+    expect(withToolSettings(newer, 'sample', 1)).toEqual({
+      ...newer,
+      toolSettings: { sample: 1 },
+    });
+  });
+
+  it('does not change the input', () => {
+    withToolSettings(settled, 'sample', { star: 4 });
+    expect(settled.toolSettings?.sample).toEqual({ star: 3, goal: 10 });
+  });
+});
+
 describe('sameContent', () => {
   it('ignores updatedAt and key order, nested too', () => {
     const reordered: UserDoc = {
@@ -144,5 +191,14 @@ describe('sameContent', () => {
     expect(sameContent(doc, deeper)).toBe(false);
     const tools = (enabledTools: string[]) => ({ ...doc, enabledTools });
     expect(sameContent(tools(['a', 'b']), tools(['b', 'a']))).toBe(false);
+  });
+
+  it('sees a change in tool settings', () => {
+    const settings = (star: number) => ({
+      ...doc,
+      toolSettings: { sample: { star } },
+    });
+    expect(sameContent(settings(3), settings(4))).toBe(false);
+    expect(sameContent(doc, settings(3))).toBe(false);
   });
 });

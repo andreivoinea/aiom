@@ -34,6 +34,8 @@ export const UserDoc = Schema.StructWithRest(
     /** Owned by @aiom/engine; opaque here. `null` until the user adds stats. */
     profile: Present,
     updatedAt: IsoTimestamp,
+    /** Each tool's saved choices by tool id, opaque here: the tool decodes its own entry. */
+    toolSettings: Schema.optionalKey(Schema.Record(Schema.String, Present)),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 );
@@ -82,3 +84,14 @@ const canonical = (value: unknown): string =>
 /** The same data apart from `updatedAt`. Key order is ignored: Firestore does not keep it. */
 export const sameContent = (a: UserDoc, b: UserDoc): boolean =>
   canonical({ ...a, updatedAt: null }) === canonical({ ...b, updatedAt: null });
+
+/** Returns `doc` itself when the stored entry already has this content. */
+export const withToolSettings = (
+  doc: UserDoc,
+  id: string,
+  value: unknown,
+): UserDoc => {
+  const settings = doc.toolSettings ?? {};
+  if (canonical(settings[id]) === canonical(value)) return doc;
+  return { ...doc, toolSettings: { ...settings, [id]: value } };
+};
