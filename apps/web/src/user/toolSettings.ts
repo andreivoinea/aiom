@@ -1,7 +1,12 @@
 import { Result, Schema } from 'effect';
 import { useContext } from 'solid-js';
 import { UserContext, type UserStore } from './store';
-import { toolSettingsOf, type UserDoc, withToolSettings } from './userDoc';
+import {
+  isPlainObject,
+  toolSettingsOf,
+  type UserDoc,
+  withToolSettings,
+} from './userDoc';
 
 export type ToolSettings<T> = readonly [
   /** Reactive: the stored entry decoded, or `defaults` while it is missing or does not decode. */
@@ -42,6 +47,10 @@ const isJsonData = (value: unknown): boolean => {
 /**
  * The saved settings of tool `id`, decoded with the tool's own `schema`. An entry that does not
  * decode is left as stored until the tool saves a new value.
+ *
+ * A save keeps the stored entry's top-level keys that `schema` drops (a newer app version's
+ * fields), so an older version never deletes them. Keys `schema` knows are written as encoded:
+ * one the value leaves out is removed.
  */
 export const toolSettings = <T, E>(
   user: UserStore,
@@ -56,6 +65,18 @@ export const toolSettings = <T, E>(
     const settings = toolSettingsOf(doc);
     return Object.hasOwn(settings, id) ? settings[id] : undefined;
   };
+  /** `encoded` plus the keys of `entry` that this schema drops on a decode and encode. */
+  const withUnknownKeys = (entry: unknown, encoded: unknown): unknown => {
+    if (!isPlainObject(entry) || !isPlainObject(encoded)) return encoded;
+    const known = Result.flatMap(decode(entry), encode);
+    if (Result.isFailure(known) || !isPlainObject(known.success))
+      return encoded;
+    const kept = known.success;
+    const unknown = Object.entries(entry).filter(
+      ([key]) => !Object.hasOwn(kept, key),
+    );
+    return { ...Object.fromEntries(unknown), ...encoded };
+  };
   return [
     () => {
       const entry = entryOf(user.doc);
@@ -66,7 +87,8 @@ export const toolSettings = <T, E>(
       const encoded = encode(value);
       if (Result.isFailure(encoded) || !isJsonData(encoded.success))
         return false;
-      user.update((doc) => withToolSettings(doc, id, encoded.success));
+      const next = withUnknownKeys(entryOf(user.current()), encoded.success);
+      user.update((doc) => withToolSettings(doc, id, next));
       return true;
     },
   ];

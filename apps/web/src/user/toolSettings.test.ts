@@ -87,6 +87,47 @@ describe('toolSettings', () => {
     expect(user.current().updatedAt).toBe('2026-11-02T10:00:00.000Z');
   });
 
+  it('saves the encoded value', () => {
+    const user = storeWith(null);
+    const [value, set] = toolSettings(
+      user,
+      'sample',
+      Schema.Struct({ star: Schema.NumberFromString }),
+      defaults,
+    );
+    set({ star: 5 });
+    flush();
+    expect(user.current().toolSettings).toEqual({
+      sample: { star: '5' },
+      other: { kept: true },
+    });
+    expect(value()).toEqual({ star: 5 });
+  });
+
+  it('keeps the keys a newer app version added to the entry', () => {
+    const user = storeWith({ star: 3, goal: 10 });
+    const [value, set] = toolSettings(user, 'sample', Settings, defaults);
+    set({ ...value(), star: 4 });
+    expect(user.current().toolSettings).toEqual({
+      sample: { star: 4, goal: 10 },
+      other: { kept: true },
+    });
+  });
+
+  it('removes a key the schema knows when the value leaves it out', () => {
+    const user = storeWith({ star: 3, note: 'old', goal: 10 });
+    const WithNote = Schema.Struct({
+      star: Schema.Number,
+      note: Schema.optionalKey(Schema.String),
+    });
+    const [, set] = toolSettings(user, 'sample', WithNote, defaults);
+    set({ star: 4 });
+    expect(user.current().toolSettings).toEqual({
+      sample: { star: 4, goal: 10 },
+      other: { kept: true },
+    });
+  });
+
   describe('saves nothing and returns false for a value', () => {
     const rejects = <T, E>(schema: Schema.Codec<T, E>, input: T) => {
       const user = storeWith({ star: 3 });
