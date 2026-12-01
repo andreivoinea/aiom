@@ -19,7 +19,13 @@ export type ToolSettings<T> = readonly [
   set: (value: T) => boolean,
 ];
 
-/** True when `value`, read back from JSON as `json`, is the same data. No array may hold an array. */
+/** Field names Firestore refuses: empty, or `__.*__`. */
+const reservedKey = /^$|^__.*__$/s;
+
+/**
+ * True when `value`, read back from JSON as `json`, is the same data. No array may hold an array
+ * and no field name may be one Firestore refuses.
+ */
 const sameData = (json: unknown, value: unknown): boolean => {
   if (Array.isArray(json))
     return (
@@ -38,7 +44,10 @@ const sameData = (json: unknown, value: unknown): boolean => {
     return (
       keys.length === Object.keys(json).length &&
       keys.every(
-        (key) => Object.hasOwn(json, key) && sameData(json[key], value[key]),
+        (key) =>
+          !reservedKey.test(key) &&
+          Object.hasOwn(json, key) &&
+          sameData(json[key], value[key]),
       )
     );
   }
@@ -46,10 +55,10 @@ const sameData = (json: unknown, value: unknown): boolean => {
 };
 
 /**
- * True when a save keeps `value` as is: JSON reads it back unchanged and no array directly holds
- * an array (Firestore refuses the whole doc then). False for `undefined`, NaN, ±Infinity, sparse
- * array slots, cycles, Dates, Maps and class instances: the tool would read its defaults after a
- * reload, or sync would stop.
+ * True when a save keeps `value` as is: JSON reads it back unchanged, no array directly holds an
+ * array and no field name is empty or `__.*__` (Firestore refuses the whole doc then). False for
+ * `undefined`, NaN, ±Infinity, sparse array slots, cycles, Dates, Maps and class instances: the
+ * tool would read its defaults after a reload, or sync would stop.
  */
 const survivesSave = (value: unknown): boolean => {
   try {

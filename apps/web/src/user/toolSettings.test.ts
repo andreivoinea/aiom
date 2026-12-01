@@ -163,6 +163,18 @@ describe('toolSettings', () => {
 
     const Opaque = Schema.Struct({ data: Schema.Unknown });
 
+    const Counts = Schema.Struct({
+      counts: Schema.Record(Schema.String, Schema.Number),
+    });
+
+    it('Firestore refuses: an empty field name', () => {
+      rejects(Counts, { counts: { '': 1 } });
+    });
+
+    it('Firestore refuses: a reserved field name', () => {
+      rejects(Counts, { counts: { __name__: 1 } });
+    });
+
     it('a save would not keep: a sparse array slot', () => {
       rejects(Opaque, { data: new Array(1) });
     });
