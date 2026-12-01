@@ -176,3 +176,32 @@ test('the top bar links are the primary navigation', async ({ page }) => {
     await expect(nav.getByRole('link', { name })).toBeVisible();
   }
 });
+
+test('a control keyboard focus moves to is not hidden under the sticky top bar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  const banner = page.getByRole('banner');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await banner.getByRole('link', { name: 'AIOM' }).click();
+  const open = main.getByRole('link', { name: 'Open Lootbug advisor' });
+  await expect(open).toBeVisible();
+
+  // Scrolled so the first card's header sits under the top bar, yet still inside the viewport.
+  await page.evaluate(() => {
+    window.scrollTo(0, 85);
+  });
+  await banner.getByRole('link', { name: 'User page' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(open).toBeFocused();
+
+  const bar = await banner.boundingBox();
+  if (!bar) throw new Error('top bar is not rendered');
+  // The focus ring is 2px wide and 2px off the control: it must clear the bar too.
+  await expect
+    .poll(async () => ((await open.boundingBox())?.y ?? 0) - 4)
+    .toBeGreaterThanOrEqual(bar.y + bar.height);
+});
