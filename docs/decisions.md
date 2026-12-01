@@ -320,6 +320,19 @@ Why: these readings are the ones that reproduce real export values.
 
 ## Tools and UI
 
+### D45 First real tool: star gain estimator
+
+The first module estimates stars and super stars per hour, online and offline, plus time to a goal.
+Formulas live in the engine with wiki-cited tests; the UI is a module in `apps/web`. Manual inputs:
+floors cleared per minute and online/offline.
+
+- Floor clears already scale with game speed, and the export's Game Speed includes the world's speed
+  penalty; the export's stats include buffs running at export time (D50 divides them out).
+- Stars per spawn = (1 + double) × (1 + 2 × triple): double and triple roll independently and
+  multiply. Super Stars follow the same rule.
+
+Why: our own implementation (L3); every reading above was confirmed in-game.
+
 ### D48 Tool 2: Lootbug purchase advisor scope
 
 - For each of the 11 gem buffs, show the price and the gems it brings back, or why it can't. No
@@ -335,6 +348,34 @@ Why: these readings are the ones that reproduce real export values.
 
 Why: our own implementation (L3) limited to what the export and wiki support; timer model confirmed
 in-game.
+
+### D49 Permanent buffs
+
+A player can mark a timed buff as permanent (it always runs and its timer keeps growing). The advisor
+then says buying it adds time the player won't reach: 0 gems back for 2x Game Speed, and Item
+Chests' Blue Cows bring 0 too, since they add to the same 2x timer. Players who leave the flag unset
+keep D48's note. D50 widens the flag to every derived buff.
+Why: the export only shows that a buff is running, not that it is permanent.
+
+### D50 Buffs active at export, divided out and reapplied
+
+- **Formula** (export values only): tool stats = (exported − active additions) ÷ Π active factors
+  × Π permanent factors + permanent additions. Manual values are used as entered; the world speed
+  penalty stays in.
+- **Buff list:** derived in the engine from `@aiom/data` (lootbug timed buffs and Elixir buffs,
+  merged by effect; Blue Cow joins 2x Game Speed by id). No values are copied into the engine. Only
+  buffs that purely multiply or add an export stat are covered; 3x Fishing Tick Speed, items other
+  than Blue Cow, and obelisk, gift and Founder buffs are left out.
+- Factors not yet proven by an export or in-game check stay labelled `buff-factors`.
+- **Storage:** ticks go on the saved export as `activeBuffs: { importedAt, ids }`; missing or stale
+  ticks mean active = permanent. Permanent flags are manual-stat booleans in a `Buffs` category
+  (`permanent_<buff id>`). No rules, sync or `schemaVersion` change.
+- **Importer checklist:** manual, never pre-ticked from the export; it starts from the previous
+  import's ticks plus any permanent buff.
+- **Seam:** engine `toolStats(loaded)` wraps `effectiveStats`. Star gain reads it; the advisor keeps
+  `effectiveStats` while no timed buff touches a stat it reads; the user page shows raw values.
+
+Why: tools need base stats, and the export bakes in whatever buffs happened to be running.
 
 ### D54 Tools UI redesign: dashboard of modules
 
