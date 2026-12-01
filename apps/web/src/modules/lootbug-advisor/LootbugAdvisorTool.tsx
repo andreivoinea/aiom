@@ -155,9 +155,10 @@ export function LootbugAdvisorTool() {
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                    <For each={rows()}>
+                    {/* By id: a save updates the rows in place, so a click on a mark lands. */}
+                    <For each={rows()} keyed={(row) => row.option.id}>
                       {(row) => (
-                        <OptionRow option={row.option} dash={row.dash} />
+                        <OptionRow option={row().option} dash={row().dash} />
                       )}
                     </For>
                   </tbody>

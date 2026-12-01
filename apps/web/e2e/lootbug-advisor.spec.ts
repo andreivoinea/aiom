@@ -325,3 +325,33 @@ test('a Permanent 2x Game Speed set in the advisor brings 0 gems back', async ({
     speed.getByRole('img', { name: 'Permanent: adds time you never reach' }),
   ).toHaveCount(0);
 });
+
+test('a click on a mark that leaves a saving field lands', async ({ page }) => {
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await importExport(
+    page,
+    changedExport('"lootbug_gem_cost_reduction": 3.0,', ''),
+  );
+  await openTool(page);
+
+  const field = main.getByLabel('Lootbug Gem Cost Reduction');
+  await field.fill('3');
+  await field.press('Enter');
+  const itemChests = main
+    .getByRole('table', { name: 'Gem buffs' })
+    .getByRole('row', { name: /^Item Chests/ });
+  await expect(itemChests.getByRole('cell').first()).toHaveText('12');
+  // Leaving the field saves the new reduction, which reprices the row under the click.
+  await field.fill('4');
+  const funnel = itemChests.getByRole('button', {
+    name: 'Counts Blue Cows only',
+  });
+  await funnel.click();
+  await expect(itemChests.getByRole('cell').first()).toHaveText('11');
+  await expect(itemChests.getByRole('rowheader')).toContainText(
+    'Counts Blue Cows only',
+  );
+  await expect(funnel).toBeFocused();
+});
