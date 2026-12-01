@@ -228,8 +228,8 @@ Why: keeps data as written while giving every effect one resolved key.
 
 ### D36 Rows changed by a later patch keep the current value, marked
 
-When a page tagged at the baseline version shows a value a later patch introduced, store the wiki's
-current value and mark the changed part with its patch (`since: '2.2.29'`). Older values aren't
+When a page tagged at an older game version (the wiki's version, recorded per data file) shows a
+value a later patch introduced, store the wiki's current value and mark the changed part with its patch (`since: '2.2.29'`). Older values aren't
 stored unless the page still states them.
 Why: tools can tell which values are newer than the page's tag.
 
@@ -268,25 +268,31 @@ Why: matches the sandbox damage model and the Bombs stats page.
 ### D32 Stat-listing evaluation precedence
 
 - **Line level** (within a menu): a `+`/`×` marker tags its line; groups evaluate first. Per line,
-  in order: (1) the line's value is a multiplier → multiply; (2) an explicit `×` marker → multiply
-  (a line's own `×` beats a leading `+` join); (3) registry format percent/chance/flat → add; (4) an
-  unmarked line adds. A menu's base is an add term; a list with no add terms is the product of its
-  factors.
+  in order: (1) the line's value is a multiplier → multiply (`1.10x`; `+Nx` only on a stat that is
+  not itself a multiplier, see D44 (b)); (2) an explicit `×` marker → multiply (on Stats/Pickaxe a
+  mid-line `× +N%` is both a multiply marker and a per-level value; a line's own `×` beats a leading
+  `+` join); (3) registry format percent/chance/flat → add; (4) an unmarked line adds. A menu's base
+  is an add term; a list with no add terms is the product of its factors.
 - **Menu level:** menus combine by their own marker, else multiply. Exceptions: chance stats'
   menus add, and menus whose article states the bonuses add across menus are marked `add` in data.
-- **Stat level:** lines that "multiply everything" apply to the whole stat after menus combine.
+- **Stat level:** lines that "multiply everything" (8th Black Hole, Drone Cloner) apply to the whole
+  stat after menus combine. Golden Transmuter's ×2 is not one of them: it is a menu-level factor
+  (D44 (a)).
 - Known exception: Comfort and Rodentia on Pickaxe Damage multiply per the sandbox formula.
+- D44 amends the line and menu levels by stat kind.
 
 Why: reproduces export values (e.g. Bar Upgrade Cost: Challenges 0.85 × Contracts 0.40 = 0.34).
 
 ### D38 Owner in-game answers
 
-In-game observations from the owner outrank wiki modules where they conflict. Resolved values
-(e.g. Midas drone +1% per level, star auto-catch capped at 100%, Contracts Pickaxe Crit Damage +8%
-per level, Rabbit −0.03x per level linear, the drone export order) are encoded in data and tests.
-Why: the game is the final source.
+The owner resolved these in-game: Midas drone +1% per level, star auto-catch capped at 100%,
+Contracts Pickaxe Crit Damage +8% per level, Rabbit −0.03x per level linear, the drone export order.
+The answers are encoded in data and tests; D40 applies them and the observations reconciled later.
+Why: the owner checked each value in the game.
 
 ### D40 Applying the owner's in-game answers
+
+Numbers like #14 are the owner's in-game question numbers, not GitHub issues.
 
 - Offline star auto-catch caps at 100%.
 - A pet quest at rank r needs XP row r + 1; the requirement multiplier applies before the floor and
@@ -294,9 +300,14 @@ Why: the game is the final source.
 - The Aphrodite idol upgrade is a factor 1 + 0.002·n on the Rainbow Lollipop effect (data cap 3.72;
   the engine computes the max).
 - Minotaur suit level 15 is 127.5sp (D29: suits follow base × 55/96/143/196/255 at levels 11–15).
-- Where the data page plus one other source outvote a third, the repo keeps that value and the item
-  stays open for an in-game check.
+- #14 and #21 keep 5: in each, the data page plus one other source outvote the third. Both stay open
+  for an in-game check. This is not a general rule; D10 still decides other conflicts.
 - Unit tests encode the owner's matching observations.
+- Final batch (PR #57): #38 positions stay as the repo has them (the article's layout for that row is
+  wrong); #9 is settled for the formula (D25); #39 odds match (1,500 / 7,500), gilding gem costs
+  stay open; #12 Archaeology level 1→2 costs 14 XP; #46 the rank + 1 rule holds at rank 0; Free
+  Cherry Charges keep weight 20 after Fishing, and the later unexplained weight 0 stays in the data
+  (Fishing isn't its trigger); #23, #47 and #49 stay open.
 
 Why: turns the confirmed in-game answers into data and engine rules.
 
@@ -304,7 +315,8 @@ Why: turns the confirmed in-game answers into data and engine rules.
 
 - (a) A menu of factors only multiplies, whatever its marker. Chance menus of added chances add,
   unless the page marks the menu `×` (recorded as an optional `marker`). `=` menu markers have no
-  rule yet; generators stop on them.
+  rule yet; generators stop on them. Golden Transmuter's ×2 is a menu-level factor (its Construct
+  menu holds only it), not a stat-level line.
 - (b) On a multiplier stat, `+N`/`+Nx` lines add to the base whatever their menu; plain `Nx` factors
   multiply; only `%` lines form a menu's 1 + Σ.
 - (b2) On a stat that is not a multiplier, `+Nx` is a factor 1 + N × level (in-game confirmed; this
@@ -320,7 +332,9 @@ Why: turns the confirmed in-game answers into data and engine rules.
 - (f) A listing's "factored into" note (`StatListing.factoredIn`) multiplies the stat by the named
   stat, or leaves it unresolved while that stat is.
 - (g) A data line counts only if a listing line in its menu names it, or pairs one for one with a
-  listing line that names none; any extra data line makes the stat unresolved.
+  listing line that names none of the menu's data lines (a line with a label or link that matches no
+  data line qualifies); any extra data line makes the stat unresolved. Many menus pass on the count
+  alone; line links (an optional `of` field) are the planned fix.
 
 Why: these readings are the ones that reproduce real export values.
 
