@@ -60,16 +60,12 @@ const survivesSave = (value: unknown): boolean => {
 };
 
 /**
- * The top-level keys `schema` writes: its struct's encoded field names. `undefined` when it is not
- * a struct with fixed fields, so it owns every key.
+ * A struct schema (`Schema.Struct`, optionally with checks or annotations). Its fields are the
+ * entry's top-level keys the tool owns; unions and records may appear inside fields.
  */
-const ownedKeys = (
-  ast: SchemaAST.AST,
-): ReadonlySet<PropertyKey> | undefined => {
-  const encoded = SchemaAST.toEncoded(ast);
-  if (!SchemaAST.isObjects(encoded) || encoded.indexSignatures.length > 0)
-    return undefined;
-  return new Set(encoded.propertySignatures.map(({ name }) => name));
+export type SettingsSchema<T, E> = Schema.Codec<T, E> & {
+  readonly fields: Schema.Struct.Fields;
+  readonly ast: SchemaAST.Objects;
 };
 
 /**
@@ -83,7 +79,7 @@ const ownedKeys = (
 export const toolSettings = <T, E>(
   user: UserStore,
   id: string,
-  schema: Schema.Codec<T, E>,
+  schema: SettingsSchema<T, E>,
   defaults: T,
 ): ToolSettings<T> => {
   const decode = Schema.decodeUnknownResult(schema);
@@ -93,12 +89,12 @@ export const toolSettings = <T, E>(
     const settings = toolSettingsOf(doc);
     return Object.hasOwn(settings, id) ? settings[id] : undefined;
   };
-  const owned = ownedKeys(schema.ast);
-  /** `encoded` plus the keys of `entry` that this schema does not own. */
+  /** `encoded` plus the keys of `entry` that the schema's struct does not declare. */
   const withUnknownKeys = (entry: unknown, encoded: unknown): unknown => {
-    if (owned === undefined || !isPlainObject(entry) || !isPlainObject(encoded))
-      return encoded;
-    const unknown = Object.entries(entry).filter(([key]) => !owned.has(key));
+    if (!isPlainObject(entry) || !isPlainObject(encoded)) return encoded;
+    const unknown = Object.entries(entry).filter(
+      ([key]) => !Object.hasOwn(schema.fields, key),
+    );
     return { ...Object.fromEntries(unknown), ...encoded };
   };
   return [
@@ -121,7 +117,7 @@ export const toolSettings = <T, E>(
 /** `toolSettings` for the signed-in (or local) user's doc. Call it in a tool's component. */
 export const useToolSettings = <T, E>(
   id: string,
-  schema: Schema.Codec<T, E>,
+  schema: SettingsSchema<T, E>,
   defaults: T,
 ): ToolSettings<T> =>
   toolSettings(useContext(UserContext), id, schema, defaults);
