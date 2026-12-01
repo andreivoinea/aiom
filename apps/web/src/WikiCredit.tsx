@@ -17,3 +17,17 @@ export function WikiCredit() {
     </>
   );
 }
+
+/** The game art credit, next to the wiki credit in the footer and on the credits page. */
+export function GameArtCredit() {
+  return (
+    <>
+      Game icons © the developers of Idle Obelisk Miner, from the Idle Obelisk
+      Miner Wiki. Not affiliated (
+      <a href="/game/NOTICE.txt" class="text-link">
+        notice
+      </a>
+      ).
+    </>
+  );
+}
