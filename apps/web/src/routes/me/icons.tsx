@@ -31,10 +31,3 @@ export const ResetIcon = () => (
     <path d="M4 4v4.5h4.5" />
   </svg>
 );
-
-/** A filled dot: the entry's level differs from the export's. */
-export const EditedIcon = () => (
-  <svg viewBox="0 0 8 8" aria-hidden="true" class="size-2 shrink-0">
-    <circle cx="4" cy="4" r="4" fill="currentColor" />
-  </svg>
-);

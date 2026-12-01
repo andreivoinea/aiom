@@ -69,3 +69,32 @@ test('a raised skill is kept as an edit after a reload; reset restores the expor
     tree.getByRole('button', { name: /^Reset \d+ Skill tree edit/u }),
   ).toHaveCount(0);
 });
+
+test('a refused level shows its reason next to the field until the next change', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  const level = tree.getByLabel(skill, { exact: true });
+  for (const typed of ['', 'abc', '1.5']) {
+    await level.fill(typed);
+    await level.press('Enter');
+    await expect(level).toHaveValue('0');
+    await expect(level).toHaveAccessibleDescription(
+      'Enter a whole number from 0 to 3.',
+    );
+  }
+  await level.fill('4');
+  await level.press('Enter');
+  await expect(level).toHaveAccessibleDescription(/between 0 and 3, got 4/u);
+  await expect(tree.getByRole('alert')).toHaveCount(1);
+
+  // Another entry's change clears it.
+  await tree.getByRole('button', { name: 'Lower Lucky Strikes' }).click();
+  await expect(tree.getByRole('alert')).toHaveCount(0);
+  await expect(level).toHaveAccessibleDescription('');
+  await expect(tree.getByText('Export: 1')).toBeVisible();
+  await expect(
+    tree.getByRole('button', { name: 'Reset Lucky Strikes to 1' }),
+  ).toBeVisible();
+});

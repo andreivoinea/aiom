@@ -1,5 +1,12 @@
 import { type ArrayView, arrayViews, type EntryView } from '@aiom/engine';
-import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  useContext,
+} from 'solid-js';
 import {
   editedEntries,
   editEntry,
@@ -10,107 +17,144 @@ import {
   updateProfile,
 } from '../../user/profile';
 import { UserContext } from '../../user/store';
-import { EditedIcon, MinusIcon, PlusIcon, ResetIcon } from './icons';
+import { MinusIcon, PlusIcon, ResetIcon } from './icons';
 import { Section } from './Section';
 
 const iconButton =
-  'grid size-7 place-items-center rounded-md text-neutral-600 transition-colors duration-150 ease-ui hover:bg-neutral-100 hover:text-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100';
-const columns = 'gap-x-6 sm:columns-2 lg:columns-3 2xl:columns-4';
+  'grid size-7 shrink-0 place-items-center rounded-md text-neutral-600 transition-colors duration-150 ease-ui hover:bg-neutral-100 hover:text-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100';
+/** Columns by the section's own width (`@container`): the page is capped, and two fit its names. */
+const columns = 'gap-x-6 @2xl:columns-2';
 const accent = 'text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400';
+const muted = 'text-neutral-500 dark:text-neutral-400';
 
-/** One entry: name, then − level / cap +, and a reset while it is edited. */
+/**
+ * One entry: its name (wrapping) and, while edited, the export's level; then reset, − level /cap +
+ * together. `error`: why its last change was refused.
+ */
 function EntryRow(props: {
   readonly entry: EntryView;
+  readonly error: string | undefined;
   readonly apply: (edit: ProfileEdit) => void;
+  readonly refuse: (message: string) => void;
 }) {
+  const errorId = createUniqueId();
   const edited = () => props.entry.editedFrom !== undefined;
+  const from = () => String(props.entry.editedFrom);
   const set = (value: number) => {
     props.apply(editEntry(props.entry.key, props.entry.index, value));
   };
   return (
-    <li class="flex break-inside-avoid items-center gap-1 py-0.5">
-      <span
-        class={['min-w-0 flex-1 truncate text-sm', edited() && accent]}
-        title={props.entry.name}
-      >
-        {props.entry.name}
-      </span>
-      <Show when={edited()}>
-        <span
-          class={accent}
-          title={`Export: ${String(props.entry.editedFrom)}`}
-        >
-          <EditedIcon />
-        </span>
-        <button
-          type="button"
-          class={iconButton}
-          aria-label={`Reset ${props.entry.name}`}
-          title={`Reset to ${String(props.entry.editedFrom)}`}
-          onClick={() => {
-            props.apply(resetEntry(props.entry.key, props.entry.index));
-          }}
-        >
-          <ResetIcon />
-        </button>
+    <li class="break-inside-avoid py-1">
+      <div class="flex items-center gap-2">
+        <div class="min-w-0 flex-1 text-sm break-words">
+          <span class={edited() ? accent : ''}>{props.entry.name}</span>
+          <Show when={edited()}>
+            <span class={`block text-xs ${muted}`}>
+              Export: {props.entry.editedFrom}
+            </span>
+          </Show>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
+          <Show when={edited()} fallback={<span class="size-7" />}>
+            <button
+              type="button"
+              class={iconButton}
+              aria-label={`Reset ${props.entry.name} to ${from()}`}
+              title={`Reset to ${from()}`}
+              onClick={() => {
+                props.apply(resetEntry(props.entry.key, props.entry.index));
+              }}
+            >
+              <ResetIcon />
+            </button>
+          </Show>
+          <button
+            type="button"
+            class={iconButton}
+            aria-label={`Lower ${props.entry.name}`}
+            disabled={props.entry.value <= 0}
+            onClick={() => {
+              set(props.entry.value - 1);
+            }}
+          >
+            <MinusIcon />
+          </button>
+          <input
+            type="text"
+            inputmode="numeric"
+            aria-label={props.entry.name}
+            aria-invalid={props.error === undefined ? undefined : 'true'}
+            aria-describedby={props.error === undefined ? undefined : errorId}
+            value={String(props.entry.value)}
+            onChange={(event) => {
+              const text = event.currentTarget.value.trim();
+              if (/^\d+$/u.test(text)) set(Number(text));
+              else {
+                const max = String(props.entry.max);
+                props.refuse(`Enter a whole number from 0 to ${max}.`);
+              }
+              event.currentTarget.value = String(props.entry.value);
+            }}
+            class={[
+              'w-9 rounded-md border bg-white px-1 py-0.5 text-right text-sm tabular-nums dark:bg-neutral-950',
+              edited()
+                ? 'border-fuchsia-500'
+                : 'border-neutral-300 dark:border-neutral-700',
+            ]}
+          />
+          <span class={`w-7 text-sm tabular-nums ${muted}`}>
+            /{props.entry.cap}
+          </span>
+          <button
+            type="button"
+            class={iconButton}
+            aria-label={`Raise ${props.entry.name}`}
+            disabled={props.entry.value >= props.entry.max}
+            onClick={() => {
+              set(props.entry.value + 1);
+            }}
+          >
+            <PlusIcon />
+          </button>
+        </div>
+      </div>
+      <Show when={props.error}>
+        {(message) => (
+          <p
+            id={errorId}
+            role="alert"
+            class="mt-0.5 text-xs text-red-700 dark:text-red-400"
+          >
+            {message()}
+          </p>
+        )}
       </Show>
-      <button
-        type="button"
-        class={iconButton}
-        aria-label={`Lower ${props.entry.name}`}
-        disabled={props.entry.value <= 0}
-        onClick={() => {
-          set(props.entry.value - 1);
-        }}
-      >
-        <MinusIcon />
-      </button>
-      <input
-        type="text"
-        inputmode="numeric"
-        aria-label={props.entry.name}
-        value={String(props.entry.value)}
-        onChange={(event) => {
-          const text = event.currentTarget.value.trim();
-          const value = Number(text);
-          if (text !== '' && Number.isInteger(value)) set(value);
-          event.currentTarget.value = String(props.entry.value);
-        }}
-        class={[
-          'w-9 rounded-md border bg-white px-1 py-0.5 text-right text-sm tabular-nums dark:bg-neutral-950',
-          edited()
-            ? 'border-fuchsia-500'
-            : 'border-neutral-300 dark:border-neutral-700',
-        ]}
-      />
-      <span class="w-7 text-sm text-neutral-500 tabular-nums dark:text-neutral-400">
-        /{props.entry.cap}
-      </span>
-      <button
-        type="button"
-        class={iconButton}
-        aria-label={`Raise ${props.entry.name}`}
-        disabled={props.entry.value >= props.entry.cap}
-        onClick={() => {
-          set(props.entry.value + 1);
-        }}
-      >
-        <PlusIcon />
-      </button>
     </li>
   );
+}
+
+/** Why the last change was refused, and the entry it was about (none: reset-all). */
+interface Refusal {
+  readonly index: number | undefined;
+  readonly message: string;
 }
 
 /** One menu: its groups as compact cards, and a reset of the edits it shows. */
 function ArrayViewSection(props: { readonly view: ArrayView }) {
   const user = useContext(UserContext);
-  const [error, setError] = createSignal<string>();
-  const apply = (edit: ProfileEdit) => {
-    setError(updateProfile(user, edit));
+  const [error, setError] = createSignal<Refusal>();
+  /** Every change replaces the last refusal: it is about an earlier change. */
+  const apply = (edit: ProfileEdit, index?: number) => {
+    const message = updateProfile(user, edit);
+    setError(message === undefined ? undefined : { index, message });
   };
   /** One unlabelled group: its entries take the columns instead of the cards. */
   const single = () => props.view.groups.length === 1;
   const edits = () => editedEntries(props.view).length;
+  const errorOf = (index?: number) => {
+    const refusal = error();
+    return refusal?.index === index ? refusal?.message : undefined;
+  };
   return (
     <Section
       title={props.view.title}
@@ -130,34 +174,49 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
         </Show>
       }
     >
-      <Show when={error()}>
+      <Show when={errorOf()}>
         {(message) => (
           <p role="alert" class="text-sm text-red-700 dark:text-red-400">
             {message()}
           </p>
         )}
       </Show>
-      <div class={single() ? '' : columns}>
-        <For each={props.view.groups} keyed={(group) => group.label}>
-          {(group) => (
-            <div
-              role="group"
-              aria-label={group().label || undefined}
-              class="mb-3 min-w-0 break-inside-avoid rounded-md border border-neutral-200 px-3 py-2 motion-safe:animate-enter dark:border-neutral-800"
-            >
-              <Show when={group().label}>
-                <h3 class="mb-1 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
-                  {group().label}
-                </h3>
-              </Show>
-              <ul class={single() ? columns : ''}>
-                <For each={group().entries} keyed={(entry) => entry.index}>
-                  {(entry) => <EntryRow entry={entry()} apply={apply} />}
-                </For>
-              </ul>
-            </div>
-          )}
-        </For>
+      <div class="@container">
+        <div class={single() ? '' : columns}>
+          <For each={props.view.groups} keyed={(group) => group.label}>
+            {(group) => (
+              <div
+                role="group"
+                aria-label={group().label || undefined}
+                class="mb-3 min-w-0 break-inside-avoid rounded-md border border-neutral-200 px-3 py-2 motion-safe:animate-enter dark:border-neutral-800"
+              >
+                <Show when={group().label}>
+                  <h3
+                    class={`mb-1 text-xs font-medium tracking-wide uppercase ${muted}`}
+                  >
+                    {group().label}
+                  </h3>
+                </Show>
+                <ul class={single() ? columns : ''}>
+                  <For each={group().entries} keyed={(entry) => entry.index}>
+                    {(entry) => (
+                      <EntryRow
+                        entry={entry()}
+                        error={errorOf(entry().index)}
+                        apply={(edit) => {
+                          apply(edit, entry().index);
+                        }}
+                        refuse={(message) => {
+                          setError({ index: entry().index, message });
+                        }}
+                      />
+                    )}
+                  </For>
+                </ul>
+              </div>
+            )}
+          </For>
+        </div>
       </div>
     </Section>
   );
