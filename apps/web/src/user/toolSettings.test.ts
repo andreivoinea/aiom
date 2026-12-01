@@ -273,8 +273,8 @@ describe('toolSettings', () => {
       });
     });
 
-    it('index budget: over 1,000 leaf values across the settings map', () => {
-      // 1,000 array elements and the other tool's `kept`.
+    it('index budget: over 500 nodes across the settings map', () => {
+      // 1,000 array elements (over 500 nodes on their own) and the other tool's `kept`.
       rejects(Opaque, { data: new Array<number>(1000).fill(1) });
     });
 
@@ -332,7 +332,7 @@ describe('toolSettings', () => {
       expect(value()).toEqual({ data: smaller });
     });
 
-    it('saves a value that shrinks a map already over 1,000 leaves, refuses one that grows it', () => {
+    it('saves a value that shrinks a map already over 500 nodes, refuses one that grows it', () => {
       const user = storeWithSettings({
         sample: { data: new Array<number>(1002).fill(1) },
       });
