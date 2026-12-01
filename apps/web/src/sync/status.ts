@@ -9,7 +9,7 @@ export const statusText: Record<SyncStatus, string> = {
   unreadable:
     'Your synced data was saved by a newer version of AIOM. Reload the page to update; nothing syncs until then.',
   newer:
-    'Data here or in your account was saved by a newer version of AIOM. Reload the page to update; nothing syncs until then, and changes stay in this browser.',
+    'Data here or in your account was saved by a newer version of AIOM. Reload the page to update; nothing syncs until then.',
   error:
     'Sync failed. Your changes stay in this browser; your next change or a reload tries again.',
   paused:
