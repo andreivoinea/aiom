@@ -53,6 +53,28 @@ describe('skillTreeNodes', () => {
       effects: [],
       unlocks: 'Unlock Gem Bomb',
     });
+    // Skill-Tree rev 32714: Auto-Prestige does not function offline.
+    expect(node('take_it_back_now_yall')).toMatchObject({
+      unlocks: 'Unlock Auto Prestige',
+      onlineOnly: true,
+    });
+    expect(node('gem_bomb').onlineOnly).toBeUndefined();
+  });
+
+  it('keeps the unlock requirement: parents and Obelisk Level', () => {
+    expect(node('fronks')).toMatchObject({
+      name: 'Fronks',
+      parents: ['straight_outta_yanille'],
+      obeliskLevel: 72,
+    });
+    expect(node('lucky_strikes').obeliskLevel).toBe(4);
+    expect(node('bigger_blasts').obeliskLevel).toBeUndefined();
+  });
+
+  it('keeps the cap of a per quantity', () => {
+    // Skill-Tree rev 32714: Pond Yield is capped at 5000 Golden Frogs.
+    expect(node('pond_yield').perCap).toBe(5000);
+    expect(node('call_of_the_void').perCap).toBeUndefined();
   });
 });
 
