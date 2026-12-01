@@ -19,13 +19,16 @@ export {
   type ParsedExport,
 } from './profile/export';
 export type { Issue } from './profile/issues';
+export { type EditableArray, editCap, editKey } from './profile/edits';
 export {
   applyImport,
   checkActiveBuffs,
+  clearEdit,
   clearManualStat,
   clearStoredValue,
   decodeProfile,
   type EffectiveStat,
+  EditError,
   effectiveStats,
   emptyProfile,
   loadProfile,
@@ -33,6 +36,7 @@ export {
   ManualStatError,
   type Profile,
   ProfileDecodeError,
+  setEdit,
   setManualStat,
   StatValue,
   type StoredExport,
