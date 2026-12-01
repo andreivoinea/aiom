@@ -19,6 +19,7 @@ import {
 import { Icon, type IconName } from '../../icons/Icon';
 import { UserContext } from '../../user/store';
 import { MinusIcon, PlusIcon, ResetIcon } from './icons';
+import { petArt } from './petArt';
 import { Section } from './Section';
 
 const iconButton =
@@ -28,28 +29,8 @@ const columns = 'gap-x-6 @2xl:columns-2';
 const accent = 'text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400';
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
-/** Each pet's game art, by its name in the Pets menu. */
-const petArt: Readonly<Partial<Record<string, IconName>>> = {
-  Axolotl: 'game:pet-axolotl',
-  Butterfly: 'game:pet-butterfly',
-  Crab: 'game:pet-crab',
-  Dino: 'game:pet-dino',
-  Duck: 'game:pet-duck',
-  Dwarf: 'game:pet-dwarf',
-  'Happy-Bot': 'game:pet-happy-bot',
-  Leprechaun: 'game:pet-leprechaun',
-  'Mr Nibbles': 'game:pet-mr-nibbles',
-  Nagini: 'game:pet-nagini',
-  Penguin: 'game:pet-penguin',
-  Rabbit: 'game:pet-rabbit',
-  Rhino: 'game:pet-rhino',
-  Starfish: 'game:pet-starfish',
-  Totem: 'game:pet-totem',
-  Whale: 'game:pet-whale',
-};
-
 const artOf = (entry: EntryView): IconName | undefined =>
-  entry.key === 'pet_array' ? petArt[entry.name] : undefined;
+  entry.key === 'pet_array' ? petArt[entry.id] : undefined;
 
 /**
  * One entry: its art if any, its name (wrapping) and, while edited, the export's level; then reset, − level /cap +
