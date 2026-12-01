@@ -434,8 +434,10 @@ Why: the player climbs back before farming, and unlocking a star needs its world
 
 ### D33 Firestore rules and emulator testing
 
-Rules: `users/{uid}` read/write only by that user; deletes denied for everyone (a deleted doc would
-let a stale device re-seed); account deletion later needs a rule change. Emulator tests run
+Rules: `users/{uid}` read/write only by that user; an update must raise `updatedAt` and keep or raise
+`schemaVersion`, so a stale offline write can't replace newer data (the stale-write guard from D21,
+still under review); deletes denied for everyone (a deleted doc would let a stale device re-seed);
+account deletion later needs a rule change. Emulator tests run
 firebase-tools via `pnpm dlx` (pinned) in their own CI jobs; e2e is served on 127.0.0.1 (the
 emulator sign-in iframe breaks cross-site on localhost); one emulator run per machine (fixed
 ports).
@@ -445,7 +447,8 @@ Why: rules are tested without a real project, and the app never deletes.
 
 Firebase project `aiom-544da` (Spark plan), Firestore location `eur3`, Google sign-in, custom
 domain. Everything merges to `main`; `production` holds stable releases and is the only branch CI
-deploys (Hosting and Firestore rules). A release is a PR `main` → `production`, opened by the
+deploys to prod (Hosting and Firestore rules; PR previews go to the separate `aiom-preview` project,
+see AGENTS.md). A release is a PR `main` → `production`, opened by the
 overseer and merged by the owner. Web config comes from GitHub Actions variables `VITE_FIREBASE_*`
 (public config, not secrets); the deploy credential is a GitHub secret. `.firebaserc` keeps
 `demo-aiom` as default so local commands never hit production. Storage, Messaging and Analytics
@@ -469,9 +472,11 @@ Why: the change was strictly better than before; the loop stops when nothing abo
 
 - Jobs `lint`, `test`, `e2e`, `sync` (3-shard matrix via `E2E_SHARD`, own emulators per runner),
   plus summary jobs `ci` and `emulators` that keep the required check names, always run, and fail
-  unless every needed job passed.
-- Build and tests are skipped for licence/text-only changes (`changes` diffs the PR merge commit
-  against its first parent, or a push's before/after; if the diff fails, everything runs).
+  unless every needed job passed; a skipped job passes only when `changes` reported a
+  licence/`.txt`-only diff.
+- Build and tests are skipped for licence/`.txt`-only changes; a Markdown-only PR still runs them
+  (`changes` diffs the PR merge commit against its first parent, or a push's before/after; if the
+  diff fails, everything runs).
 - Release PRs keep both push and pull_request runs as a second check before prod.
 - No lint cache (type-aware rules) and no Playwright browser cache (restore costs about the same as
   the download).
