@@ -166,6 +166,55 @@ test('the lootbug advisor asks for a stat the export lacks and saves it as a man
   ).toContainText('14 (manual)');
 });
 
+test('the lootbug advisor refuses a value it cannot use, at its field', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await importExport(
+    page,
+    changedExport('"lootbug_gem_cost_reduction": 3.0,', ''),
+  );
+  await openTool(page);
+
+  // The cheapest buff costs 15 gems: a reduction of 15 or more prices nothing.
+  const field = main.getByLabel('Lootbug Gem Cost Reduction');
+  await field.fill('20');
+  await field.press('Enter');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toHaveAccessibleDescription('Must be below 15.');
+  await expect(field).toHaveValue('20');
+  await field.fill('3');
+  await field.press('Enter');
+  await expect(field).toHaveAttribute('aria-invalid', 'false');
+  await expect(
+    main
+      .getByRole('table', { name: 'Gem buffs' })
+      .getByRole('row', { name: /^2x Game Speed/ })
+      .getByRole('cell'),
+  ).toHaveText(['12', '140', '+128']);
+
+  // The user page takes any reduction; the advisor names the one it can't use, at its field.
+  await page.clock.install();
+  await page.goto('/me');
+  const stats = main.getByRole('region', { name: 'Manual stats' });
+  await stats.getByLabel('Filter stats').fill('Lootbug Gem Cost Reduction');
+  const row = stats.getByRole('listitem').filter({
+    has: page.getByText('Lootbug Gem Cost Reduction', { exact: true }),
+  });
+  // The row's value counts as seen after 2 s on screen (D46).
+  await page.clock.fastForward(2000);
+  const input = row.getByLabel('Lootbug Gem Cost Reduction', { exact: true });
+  await input.fill('20');
+  await input.press('Enter');
+  await expect(row).toContainText('20 (manual)');
+  await openTool(page);
+  await expect(field).toHaveValue('20');
+  await expect(field).toHaveAccessibleDescription('Must be below 15.');
+  await expect(main.getByRole('table', { name: 'Gem buffs' })).toHaveCount(0);
+});
+
 test('a Permanent 2x Game Speed set in the advisor brings 0 gems back', async ({
   page,
 }) => {

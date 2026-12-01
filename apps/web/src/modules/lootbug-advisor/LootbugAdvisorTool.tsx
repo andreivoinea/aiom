@@ -1,12 +1,14 @@
 import {
   lootbugAdvice,
-  lootbugBuffIsTimed,
   lootbugAdvisorManualStats,
+  lootbugAdvisorRefusal,
+  lootbugBuffIsTimed,
   type LootbugEstimateGap,
   type LootbugOption,
   type LootbugUnusableStats,
   readLootbugAdvisorInputs,
   statDefinitions,
+  type StatValue,
 } from '@aiom/engine';
 import { createMemo, For, Match, Show, Switch, useContext } from 'solid-js';
 import { Icon, type IconName } from '../../icons/Icon';
@@ -39,6 +41,12 @@ const gapDash = (gap: LootbugEstimateGap | undefined): Dash => {
   if (gap.invalid.length > 0)
     return ['circle-alert', 'Export value out of range'];
   return ['circle-alert', 'Needs your input'];
+};
+
+/** The tool's reason it can't use a value of stat `id`, shown at its field. */
+const checkFor = (id: string) => (value: StatValue) => {
+  const range = lootbugAdvisorRefusal(id, value);
+  return range === undefined ? undefined : `Must be ${range}.`;
 };
 
 const permanentLabel = {
@@ -153,6 +161,7 @@ export function LootbugAdvisorTool() {
                 {(id) => (
                   <ManualStatField
                     id={id}
+                    check={checkFor(id)}
                     {...(id.startsWith('permanent_')
                       ? { icon: 'infinity' as const }
                       : {})}
