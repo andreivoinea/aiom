@@ -37,6 +37,7 @@ describe('arrayViews', () => {
     expect(tree?.groups[0]?.entries[0]).toEqual({
       key: 'skill_tree_nodes_array',
       index: 0,
+      id: 'lucky_strikes',
       name: 'Lucky Strikes',
       value: 1,
       cap: 1,
@@ -48,6 +49,7 @@ describe('arrayViews', () => {
     expect(pets?.groups).toHaveLength(1);
     expect(pets?.groups[0]?.entries).toHaveLength(16);
     expect(pets?.groups[0]?.entries[0]).toMatchObject({
+      id: 'crab',
       name: 'Crab',
       value: 16,
       cap: 25,

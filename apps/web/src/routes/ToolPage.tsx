@@ -42,7 +42,7 @@ export function ToolPage(props: RouteProps<'/tools/:id'>) {
             </a>
             <Icon
               name={found().icon}
-              class="size-6 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
+              class="size-6 text-fuchsia-600 dark:text-fuchsia-400"
             />
             <h1 class="text-2xl font-semibold tracking-tight">
               {found().title}

@@ -18,8 +18,10 @@ import {
   shownEdits,
   updateProfile,
 } from '../../user/profile';
+import { Icon, type IconName } from '../../icons/Icon';
 import { UserContext } from '../../user/store';
 import { MinusIcon, PlusIcon, ResetIcon } from './icons';
+import { petArt } from './petArt';
 import { Section } from './Section';
 
 const iconButton =
@@ -29,11 +31,15 @@ const columns = 'gap-x-6 @2xl:columns-2';
 const accent = 'text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400';
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
+const artOf = (entry: EntryView): IconName | undefined =>
+  entry.key === 'pet_array' ? petArt[entry.id] : undefined;
+
 /**
- * One entry: its name (wrapping) and, while edited, the export's level; then reset, − level /cap +
- * together, under the name when the row is too narrow for both (`@container`), so names wrap only
- * between words. `error`: why its last change was refused. A typed level is a draft until Enter or
- * blur: other entries' updates leave it, and it is refused if this entry or the export changed.
+ * One entry: its art if any, its name (wrapping) and, while edited, the export's level; then reset,
+ * − level /cap + together, under the name when the row is too narrow for both (`@container`), so
+ * names wrap only between words. `error`: why its last change was refused. A typed level is a draft
+ * until Enter or blur: other entries' updates leave it, and it is refused if this entry or the
+ * export changed.
  */
 function EntryRow(props: {
   readonly entry: EntryView;
@@ -54,13 +60,18 @@ function EntryRow(props: {
   return (
     <li class="@container break-inside-avoid py-1">
       <div class="flex flex-col gap-0.5 @2xs:flex-row @2xs:items-center @2xs:gap-2">
-        <div class="min-w-0 flex-1 text-sm break-words">
-          <span class={edited() ? accent : ''}>{props.entry.name}</span>
-          <Show when={edited()}>
-            <span class={`block text-xs ${muted}`}>
-              Export: {props.entry.editedFrom}
-            </span>
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <Show when={artOf(props.entry)}>
+            {(name) => <Icon name={name()} class="size-8" />}
           </Show>
+          <div class="min-w-0 flex-1 text-sm break-words">
+            <span class={edited() ? accent : ''}>{props.entry.name}</span>
+            <Show when={edited()}>
+              <span class={`block text-xs ${muted}`}>
+                Export: {props.entry.editedFrom}
+              </span>
+            </Show>
+          </div>
         </div>
         <div class="flex shrink-0 items-center gap-1 self-end @2xs:self-auto">
           <Show when={edited()} fallback={<span class="size-7" />}>

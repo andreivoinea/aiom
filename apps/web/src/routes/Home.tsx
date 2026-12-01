@@ -28,7 +28,7 @@ function ModuleCard(props: { tool: ToolModule }) {
       <header class="flex h-12 shrink-0 items-center gap-2.5 border-b border-neutral-200 pr-1.5 pl-4 dark:border-neutral-800">
         <Icon
           name={props.tool.icon}
-          class="size-4 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
+          class="size-4 text-fuchsia-600 dark:text-fuchsia-400"
         />
         <h2 class="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
           {props.tool.title}

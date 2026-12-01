@@ -82,7 +82,7 @@ export function Catalog() {
                   <li class="flex items-start gap-3 py-2 pr-2 pl-4">
                     <Icon
                       name={tool.icon}
-                      class="size-5 shrink-0 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
+                      class="size-5 shrink-0 text-fuchsia-600 dark:text-fuchsia-400"
                     />
                     {/* The actions wrap under the description once the text would get under 10rem. */}
                     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
