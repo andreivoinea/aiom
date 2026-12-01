@@ -129,6 +129,21 @@ describe('toolSettings', () => {
     expect(user.current()).toBe(before);
   });
 
+  it('removes a key the value sets to undefined', () => {
+    const user = storeWith({ star: 3, note: 'old', goal: 10 });
+    const WithNote = Schema.Struct({
+      star: Schema.Number,
+      note: Schema.optional(Schema.String),
+    });
+    const [, set] = toolSettings(user, 'sample', WithNote, defaults);
+    const cleared: typeof WithNote.Type = { star: 4, note: undefined };
+    expect(set(cleared)).toBe(true);
+    expect(user.current().toolSettings).toEqual({
+      sample: { star: 4, goal: 10 },
+      other: { kept: true },
+    });
+  });
+
   describe('saves nothing and returns false for a value', () => {
     const rejects = <T, E>(schema: SettingsSchema<T, E>, input: T) => {
       const user = storeWith({ star: 3 });

@@ -12,9 +12,9 @@ export type ToolSettings<T> = readonly [
   /** Reactive: the stored entry decoded, or `defaults` while it is missing or does not decode. */
   value: () => T,
   /**
-   * Saves `value` (encoded) as the tool's entry through `user.update`. False, saving nothing, when
-   * the schema rejects it or the entry to save, with the stored keys it keeps, would not survive a
-   * save (see `survivesSave`).
+   * Saves `value` (encoded) as the tool's entry through `user.update`; a field set to `undefined`
+   * is removed. False, saving nothing, when the schema rejects it or the entry to save, with the
+   * stored keys it keeps, would not survive a save (see `survivesSave`).
    */
   set: (value: T) => boolean,
 ];
@@ -84,7 +84,8 @@ export type SettingsSchema<T, E> = Schema.Codec<T, E> & {
  *
  * A save keeps the stored entry's top-level keys that `schema`'s struct does not declare (a newer
  * app version's fields), even when the entry does not decode, so an older version never deletes
- * them. Keys the struct declares are written as encoded: one the value leaves out is removed.
+ * them. Keys the struct declares are written as encoded: one the value leaves out or sets to
+ * `undefined` is removed.
  */
 export const toolSettings = <T, E>(
   user: UserStore,
@@ -99,13 +100,21 @@ export const toolSettings = <T, E>(
     const settings = toolSettingsOf(doc);
     return Object.hasOwn(settings, id) ? settings[id] : undefined;
   };
-  /** `encoded` plus the keys of `entry` that the schema's struct does not declare. */
-  const withUnknownKeys = (entry: unknown, encoded: unknown): unknown => {
-    if (!isPlainObject(entry) || !isPlainObject(encoded)) return encoded;
-    const unknown = Object.entries(entry).filter(
-      ([key]) => !Object.hasOwn(schema.fields, key),
+  /**
+   * `encoded` without its `undefined` fields (cleared), plus the keys of `entry` that the schema's
+   * struct does not declare.
+   */
+  const toEntry = (entry: unknown, encoded: unknown): unknown => {
+    if (!isPlainObject(encoded)) return encoded;
+    const unknown = isPlainObject(entry)
+      ? Object.entries(entry).filter(
+          ([key]) => !Object.hasOwn(schema.fields, key),
+        )
+      : [];
+    const set = Object.entries(encoded).filter(
+      ([, field]) => field !== undefined,
     );
-    return { ...Object.fromEntries(unknown), ...encoded };
+    return Object.fromEntries([...unknown, ...set]);
   };
   return [
     () => {
@@ -116,7 +125,7 @@ export const toolSettings = <T, E>(
     (value) => {
       const encoded = encode(value);
       if (Result.isFailure(encoded)) return false;
-      const next = withUnknownKeys(entryOf(user.current()), encoded.success);
+      const next = toEntry(entryOf(user.current()), encoded.success);
       if (!survivesSave(next)) return false;
       user.update((doc) => withToolSettings(doc, id, next));
       return true;
