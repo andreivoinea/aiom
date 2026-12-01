@@ -158,6 +158,17 @@ export function StarGainTool() {
     if (text.trim() === '') setSettings(Struct.omit(settings(), ['goal']));
     else if (goal !== undefined && goal >= 0) update({ goal });
   };
+  const floorErrorId = createUniqueId();
+  const [floorError, setFloorError] = createSignal(false);
+  const setHighestFloor = (input: HTMLInputElement) => {
+    const text = input.value.trim();
+    const floor = Number(text);
+    const valid = Number.isInteger(floor) && floor >= 1;
+    setFloorError(input.validity.badInput || (text !== '' && !valid));
+    if (input.validity.badInput) return;
+    if (text === '') setSettings(Struct.omit(settings(), ['highestFloor']));
+    else if (valid) update({ highestFloor: floor });
+  };
   const modes = (current: StarGainResult): readonly StarFollowing[] => [
     'none',
     ...(current.followUnlocked ? (['follow'] as const) : []),
@@ -293,20 +304,30 @@ export function StarGainTool() {
                 </fieldset>
               </Show>
               <Show when={current().asksHighestFloor}>
-                <Field icon="layers" label="Highest floor reached">
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    class={field}
-                    value={settings().highestFloor ?? ''}
-                    onChange={(event) => {
-                      const floor = Number(event.currentTarget.value);
-                      if (Number.isInteger(floor) && floor >= 1)
-                        update({ highestFloor: floor });
-                    }}
-                  />
-                </Field>
+                <div class="space-y-1">
+                  <Field icon="layers" label="Highest floor reached">
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      aria-invalid={floorError() ? 'true' : 'false'}
+                      aria-describedby={floorError() ? floorErrorId : undefined}
+                      class={field}
+                      value={settings().highestFloor ?? ''}
+                      onChange={(event) => {
+                        setHighestFloor(event.currentTarget);
+                      }}
+                    />
+                  </Field>
+                  <Show when={floorError()}>
+                    <p
+                      id={floorErrorId}
+                      class="text-xs text-red-700 dark:text-red-400"
+                    >
+                      Whole number from 1.
+                    </p>
+                  </Show>
+                </div>
               </Show>
             </div>
           </div>

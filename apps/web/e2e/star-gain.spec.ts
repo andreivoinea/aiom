@@ -99,6 +99,18 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await expect(main.getByLabel('Follow', { exact: true })).toBeChecked();
   await expect(main.getByLabel('Star goal')).toHaveValue('5000');
   await expect(offline).toHaveText(/7\.35k.*132/);
+
+  // An invalid highest floor is marked and changes nothing; an empty one removes the saved one.
+  const highest = main.getByLabel('Highest floor reached');
+  await highest.fill('74.5');
+  await highest.press('Enter');
+  await expect(highest).toHaveAttribute('aria-invalid', 'true');
+  await expect(highest).toHaveAccessibleDescription('Whole number from 1.');
+  await expect(offline).toHaveText(/7\.35k.*132/);
+  await highest.fill('');
+  await highest.press('Enter');
+  await expect(highest).toHaveAttribute('aria-invalid', 'false');
+  await expect(offline).toHaveText(/—.*—/);
   await page.goto('/me');
   const stats = main.getByRole('region', { name: 'Manual stats' });
   await stats.getByLabel('Filter stats').fill('Floors Cleared per Minute');
