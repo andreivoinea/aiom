@@ -67,8 +67,9 @@ const lastFloorBefore = (world: number) =>
 /**
  * How many of a star's floors (`stars[].floors`) are unlocked: one the player has reached (floors
  * advance one by one, Floors rev 31647), not one in a world not unlocked yet (Offline rev 31039:
- * Orion's floors split between World 2 and World 3). With `highestFloor`, every floor above the
- * floors known reached is locked; without it, such a floor in an unlocked world gives `undefined`.
+ * Orion's floors split between World 2 and World 3), even below `highestFloor`. With
+ * `highestFloor`, every floor above the floors known reached is locked; without it, such a floor in
+ * an unlocked world gives `undefined`.
  */
 export function unlockedStarFloors(
   floors: readonly number[],
@@ -82,13 +83,13 @@ export function unlockedStarFloors(
   );
   let unlocked = 0;
   for (const floor of floors) {
-    if (floor <= reached) unlocked += 1;
-    else if (
-      progress.highestFloor === undefined &&
-      (worldsUnlocked === undefined ||
-        worldOfFloor(floor, zones) <= worldsUnlocked)
+    if (
+      worldsUnlocked !== undefined &&
+      worldOfFloor(floor, zones) > worldsUnlocked
     )
-      return undefined;
+      continue;
+    if (floor <= reached) unlocked += 1;
+    else if (progress.highestFloor === undefined) return undefined;
   }
   return unlocked;
 }
@@ -149,9 +150,10 @@ export function starGain(
   const asksHighestFloor =
     following === 'follow' &&
     unlockedStarFloors(floors, progress) === undefined;
+  // A stored highest floor counts only while the tool asks for it, so the player sees it.
   const unlockedFloors = unlockedStarFloors(floors, {
     ...progress,
-    highestFloor: settings.highestFloor,
+    highestFloor: asksHighestFloor ? settings.highestFloor : undefined,
   });
   const estimate = starGainEstimate({
     ...read.inputs,
