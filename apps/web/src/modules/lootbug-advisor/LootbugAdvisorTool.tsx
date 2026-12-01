@@ -212,7 +212,6 @@ function Reason(props: { dash: Dash }) {
   return (
     <button
       type="button"
-      aria-expanded={open() ? 'true' : 'false'}
       onClick={() => {
         setOpen((shown) => !shown);
       }}
