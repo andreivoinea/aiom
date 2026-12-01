@@ -13,8 +13,37 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The checks run as parallel jobs. The production ruleset requires the checks `ci` and `emulators`:
+# the two jobs of those names at the end pass only when every job they need passed, or was skipped
+# for a licence/text-only diff.
 jobs:
-  ci:
+  # Licences and .txt files feed no lint, build or test: a diff of only those skips every job but
+  # lint. When the diff can't be computed, everything runs.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: diff
+        env:
+          # PR: the merge commit CI tests against its base (first parent). Push: before vs after.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          code=true
+          # --no-renames: a .ts renamed to .txt lists the deleted .ts too. quotePath off: names
+          # with non-ASCII letters aren't quoted, so `café.txt` still ends in .txt.
+          if files=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE" HEAD) &&
+            [ -n "$files" ] && ! grep -qvE '(^|/)LICENSE[^/]*$|\.txt$' <<< "$files"; then
+            code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "::notice::code=$code"
+
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -39,16 +68,55 @@ jobs:
           --to ${{ github.event.pull_request.head.sha }}
 
       - run: pnpm lint
+
+  test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
 
-      - run: pnpm --filter @aiom/web exec playwright install --with-deps chromium
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @aiom/web exec playwright install --with-deps --only-shell chromium
       - run: pnpm e2e
 
-  # Sign-in, sync and the Firestore rules against the Firebase emulators.
-  emulators:
+  # Sign-in, sync and the Firestore rules against the Firebase emulators. The sync tests are split
+  # over three runners, each with its own emulators.
+  sync:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
 
@@ -57,7 +125,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Firebase 13's packages declare node >= 24.12; the other job stays on .nvmrc.
+      # Firebase 13's packages declare node >= 24.12; the other jobs stay on .nvmrc.
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -67,6 +135,52 @@ jobs:
           cache: true
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:rules
-      - run: pnpm --filter @aiom/web exec playwright install --with-deps chromium
+
+      - if: matrix.shard == 1
+        run: pnpm test:rules
+
+      - run: pnpm --filter @aiom/web exec playwright install --with-deps --only-shell chromium
+
       - run: pnpm e2e:sync
+        env:
+          E2E_SHARD: ${{ matrix.shard }}/3
+
+  ci:
+    needs: [changes, lint, test, e2e]
+    # always(): a summary skipped in a cancelled run would count as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          # A job may be skipped only when `changes` found a licence/text-only diff.
+          echo "code=$CODE, needed jobs: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success) ;;
+              skipped) [ "$CODE" = false ] || exit 1 ;;
+              *) exit 1 ;;
+            esac
+          done
+
+  emulators:
+    needs: [changes, sync]
+    # always(): a summary skipped in a cancelled run would count as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          # A job may be skipped only when `changes` found a licence/text-only diff.
+          echo "code=$CODE, needed jobs: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success) ;;
+              skipped) [ "$CODE" = false ] || exit 1 ;;
+              *) exit 1 ;;
+            esac
+          done

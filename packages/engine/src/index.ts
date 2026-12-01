@@ -19,13 +19,22 @@ export {
   type ParsedExport,
 } from './profile/export';
 export type { Issue } from './profile/issues';
+export { type EditableArray, editCap, editKey } from './profile/edits';
+export {
+  type ArrayView,
+  arrayViews,
+  type EntryGroup,
+  type EntryView,
+} from './profile/views';
 export {
   applyImport,
   checkActiveBuffs,
+  clearEdit,
   clearManualStat,
   clearStoredValue,
   decodeProfile,
   type EffectiveStat,
+  EditError,
   effectiveStats,
   emptyProfile,
   loadProfile,
@@ -33,6 +42,7 @@ export {
   ManualStatError,
   type Profile,
   ProfileDecodeError,
+  setEdit,
   setManualStat,
   StatValue,
   type StoredExport,
@@ -75,6 +85,7 @@ export * from './fishing/fishing';
 export * from './stargazing/stargazing';
 export * from './stargazing/star-gain';
 export * from './stargazing/star-gain-inputs';
+export * from './stargazing/star-gain-settings';
 
 export * from './cards';
 

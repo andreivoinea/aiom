@@ -34,6 +34,11 @@ export const UserDoc = Schema.StructWithRest(
     /** Owned by @aiom/engine; opaque here. `null` until the user adds stats. */
     profile: Present,
     updatedAt: IsoTimestamp,
+    /**
+     * Each tool's saved choices by tool id. Opaque here, so a malformed map never makes the doc
+     * unreadable: `toolSettingsOf` reads it and each tool decodes its own entry.
+     */
+    toolSettings: Schema.optionalKey(Schema.Unknown),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 );
@@ -69,10 +74,19 @@ export const withToolEnabled = (
   return { ...doc, enabledTools: enabled ? [...others, id] : others };
 };
 
+/** An object literal or `Object.create(null)`: not an array, Date, Map or class instance. */
+export const isPlainObject = (
+  value: unknown,
+): value is Readonly<Record<string, unknown>> => {
+  if (value === null || typeof value !== 'object') return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
+
 /** JSON with object keys sorted, so key order never matters. */
 const canonical = (value: unknown): string =>
   JSON.stringify(value, (_key, field: unknown) =>
-    field !== null && typeof field === 'object' && !Array.isArray(field)
+    isPlainObject(field)
       ? Object.fromEntries(
           Object.entries(field).sort(([a], [b]) => (a < b ? -1 : 1)),
         )
@@ -82,3 +96,23 @@ const canonical = (value: unknown): string =>
 /** The same data apart from `updatedAt`. Key order is ignored: Firestore does not keep it. */
 export const sameContent = (a: UserDoc, b: UserDoc): boolean =>
   canonical({ ...a, updatedAt: null }) === canonical({ ...b, updatedAt: null });
+
+/** The tool settings map; empty when missing or malformed (kept as stored until a settings write). */
+export const toolSettingsOf = (
+  doc: UserDoc,
+): Readonly<Record<string, unknown>> =>
+  isPlainObject(doc.toolSettings) ? doc.toolSettings : {};
+
+/**
+ * Returns `doc` itself when the stored entry already has this content. A malformed map is
+ * replaced by one holding only this entry.
+ */
+export const withToolSettings = (
+  doc: UserDoc,
+  id: string,
+  value: unknown,
+): UserDoc => {
+  const settings = toolSettingsOf(doc);
+  if (canonical(settings[id]) === canonical(value)) return doc;
+  return { ...doc, toolSettings: { ...settings, [id]: value } };
+};

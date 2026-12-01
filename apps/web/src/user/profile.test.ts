@@ -1,20 +1,27 @@
+import { arrayViews } from '@aiom/engine';
 import { Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   checkImport,
   clearManual,
   defaultActiveBuffs,
+  editedEntries,
+  editEntry,
+  EDITS_CHANGED,
   editProfile,
   exportTime,
+  ifEditsAre,
   ifManualIs,
   importExport,
   MANUAL_CHANGED,
   manualValue,
   readProfile,
+  resetEdited,
   SAVED_EXPORT_CHANGED,
   sameSavedExport,
   savedActiveBuffs,
   setManual,
+  shownEdits,
   statsOf,
   UNREADABLE_PROFILE,
   unusedManual,
@@ -177,6 +184,56 @@ describe('clearManual', () => {
     expect(
       unusedManual(readProfile(cleared.profile)).get('player_level'),
     ).toEqual(unused);
+  });
+});
+
+describe('resetEdited', () => {
+  it('removes the edits its view counts and keeps the stored edits it does not show', () => {
+    const edits = {
+      'skill_tree_nodes_array[0]': 0, // Lucky Strikes 1 -> 0: shown and counted
+      'skill_tree_nodes_array[1]': 9, // above its cap: unusable, not shown
+      'skill_tree_nodes_array[999]': 1, // a newer version's skill: not shown
+    };
+    const doc = docWith(
+      profileWith({
+        ...savedExport(exportText(46000, { skill_tree_nodes_array: [1, 0] })),
+        edits,
+      }),
+    );
+    const view = readProfile(doc.profile);
+    if (view.kind !== 'loaded') throw new Error('not loaded');
+    const [tree] = arrayViews(view.loaded);
+    if (tree === undefined) throw new Error('no skill tree view');
+    expect(editedEntries(tree).map(({ index }) => index)).toEqual([0]);
+    const reset = Result.getOrThrow(editProfile(doc, resetEdited(tree), now));
+    expect(reset.profile).toMatchObject({
+      edits: {
+        'skill_tree_nodes_array[1]': 9,
+        'skill_tree_nodes_array[999]': 1,
+      },
+    });
+    expect(reset.profile).not.toHaveProperty([
+      'edits',
+      'skill_tree_nodes_array[0]',
+    ]);
+  });
+});
+
+describe('ifEditsAre', () => {
+  it("refuses a typed level after a sync saved its entry an edit this version can't use", () => {
+    const key = 'skill_tree_nodes_array';
+    const exported = savedExport(
+      exportText(46000, { skill_tree_nodes_array: [1, 0] }),
+    );
+    const start = docWith(profileWith(exported));
+    const shown = shownEdits(start.profile, key, 0);
+    // Above Lucky Strikes' cap: not used, so the row still shows the export's level.
+    const synced = docWith(
+      profileWith({ ...exported, edits: { [`${key}[0]`]: 9 } }),
+    );
+    const edit = ifEditsAre(key, 0, shown, editEntry(key, 0, 0));
+    expect(Result.isSuccess(editProfile(start, edit, now))).toBe(true);
+    expect(editProfile(synced, edit, now)).toEqual(Result.fail(EDITS_CHANGED));
   });
 });
 

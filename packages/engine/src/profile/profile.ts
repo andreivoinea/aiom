@@ -1,6 +1,14 @@
 import { statDefinitions, type StatDefinition } from '@aiom/data';
 import { Effect, Result, Schema } from 'effect';
 import {
+  applyEdits,
+  checkLevel,
+  type EditableArray,
+  editKey,
+  exportedEntry,
+  NOT_IN_EXPORT,
+} from './edits';
+import {
   readExport,
   statValue,
   type ExportParseError,
@@ -64,6 +72,13 @@ const KnownProfile = Schema.Struct({
   quarantinedManual: Schema.optionalKey(
     Schema.Record(Schema.String, Schema.Unknown),
   ),
+  /**
+   * The player's changes to exported array entries, by `editKey` (`skill_tree_nodes_array[12]`):
+   * the stored export text is never rewritten. Decoded as opaque like `export.activeBuffs`, so a
+   * bad value cannot fail the profile; `load` uses it only when it is an object, then checks each
+   * edit and applies the usable ones. Unknown keys are kept.
+   */
+  edits: Schema.optionalKey(Schema.Unknown),
   updatedAt: IsoTimestamp,
 });
 
@@ -94,15 +109,22 @@ export type Profile = Omit<
 export interface LoadedProfile {
   /** The profile as stored. Edit and save this, never the derived fields. */
   readonly stored: Profile;
-  /** The stored export, parsed. Undefined when there is none or it no longer parses. */
+  /**
+   * The stored export, parsed, with the usable `edits` applied to its `stats`. Undefined when
+   * there is none or it no longer parses.
+   */
   readonly export: ParsedExport | undefined;
+  /** The export's own value of each entry an applied edit changes, by edit key. */
+  readonly editedFrom: Readonly<Record<string, number>>;
   /**
    * Stored values this version cannot use: `export.text` (the export no longer parses),
    * `export.activeBuffs` (malformed, or ticked for an earlier import), `manual.<id>` (wrong type
-   * or kind, or out of range) or `quarantinedManual.<id>`. They stay in `stored` and are not used.
-   * From `decodeProfile`, also `manual.<id>` values it quarantined under another id,
-   * `quarantinedManual.<id>` values it re-encoded as text, and `manual.<id>` or
-   * `quarantinedManual.<id>` values it dropped. Only the dropped ones are not in `stored`.
+   * or kind, or out of range), `quarantinedManual.<id>`, `edits` (not an object) or `edits.<key>`
+   * (not an integer from 0 to the entry's `editMax`, or of an entry the export lacks). They stay
+   * in `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it quarantined
+   * under another id, `quarantinedManual.<id>` and `edits(.<key>)` values it re-encoded as text,
+   * `edits` it replaced by `UNSTORABLE_EDITS`, and `manual.<id>`, `quarantinedManual.<id>` or
+   * `edits.<key>` values it dropped. Only the dropped and replaced ones are not in `stored`.
    */
   readonly issues: readonly Issue[];
 }
@@ -111,6 +133,11 @@ export class ProfileDecodeError extends Schema.TaggedError<ProfileDecodeError>()
   'ProfileDecodeError',
   { message: Schema.String, issues: Schema.Array(Issue) },
 ) {}
+
+export class EditError extends Schema.TaggedError<EditError>()('EditError', {
+  key: Schema.String,
+  message: Schema.String,
+}) {}
 
 export class ManualStatError extends Schema.TaggedError<ManualStatError>()(
   'ManualStatError',
@@ -137,9 +164,52 @@ const importTime = (profile: Profile, now: Date): string => {
 };
 
 /**
+ * A plain map, as JSON and Firestore give maps. Arrays and class values (e.g. a Firestore
+ * `Timestamp`) are not: edits written into one would replace it with a map.
+ */
+const isRecord = (
+  value: unknown,
+): value is Readonly<Record<string, unknown>> => {
+  if (typeof value !== 'object' || value === null) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
+
+/** The stored edits by key; none when `edits` is not an object (reported by `load`). */
+const storedEdits = ({ edits }: Profile): Readonly<Record<string, unknown>> =>
+  isRecord(edits) ? edits : {};
+
+/**
+ * `profile` with `edits` (without the field when empty), or `profile` itself when they are the
+ * same.
+ */
+const withEdits = (
+  profile: Profile,
+  edits: Readonly<Record<string, unknown>>,
+  now: Date,
+): Profile => {
+  const { edits: stored, ...rest } = profile;
+  const previous = isRecord(stored) ? stored : {};
+  const keys = Object.keys(edits);
+  const same =
+    keys.length === Object.keys(previous).length &&
+    keys.every(
+      (key) =>
+        Object.hasOwn(previous, key) && Object.is(previous[key], edits[key]),
+    );
+  if (same && (keys.length > 0 || profile.edits === undefined)) return profile;
+  return {
+    ...rest,
+    ...(keys.length === 0 ? {} : { edits }),
+    updatedAt: now.toISOString(),
+  };
+};
+
+/**
  * Stores `parsed` as the export: sets its `text` and `importedAt`, and with `activeBuffs` (ids of
- * the timed buffs running at export) its `activeBuffs` for this import. Fields of the stored
- * export written by a newer AIOM version, manual stats and other profile fields are kept.
+ * the timed buffs running at export) its `activeBuffs` for this import. Clears every edit: the
+ * new export is newer truth. Fields of the stored export written by a newer AIOM version, manual
+ * stats and other profile fields are kept.
  */
 export const applyImport = (
   profile: Profile,
@@ -149,7 +219,7 @@ export const applyImport = (
 ): Profile => {
   const importedAt = importTime(profile, now);
   return {
-    ...profile,
+    ...withEdits(profile, {}, now),
     export: {
       ...profile.export,
       text: parsed.text,
@@ -273,6 +343,85 @@ export const clearStoredValue = (
   };
 };
 
+const editError = (key: EditableArray, index: number, message: string) =>
+  new EditError({ key: editKey(key, index), message });
+
+/**
+ * Whether this version can read the stored `edits`. While it cannot (e.g. a newer version stored
+ * another shape), edit writes are refused so sync does not wipe them; a new import replaces them.
+ */
+const editsReadable = ({ edits }: Profile): boolean =>
+  edits === undefined || isRecord(edits);
+
+const UNREADABLE_EDITS =
+  "Saved edits are in a format this version can't read. Import an export to replace them.";
+
+/**
+ * Sets an exported array entry to `value`, an integer from 0 to its `editMax`, as an edit: the
+ * stored export text stays. Setting the export's own value removes the edit. Refused without a
+ * readable export, for an entry it lacks, or while the stored `edits` are unreadable.
+ */
+export const setEdit = (
+  profile: Profile,
+  key: EditableArray,
+  index: number,
+  value: number,
+  now: Date,
+): Effect.Effect<Profile, EditError> => {
+  if (!editsReadable(profile)) {
+    return Effect.fail(editError(key, index, UNREADABLE_EDITS));
+  }
+  const parsed =
+    profile.export === undefined ? undefined : readExport(profile.export.text);
+  const stats =
+    parsed !== undefined && Result.isSuccess(parsed)
+      ? parsed.success.stats
+      : undefined;
+  if (stats === undefined) {
+    return Effect.fail(editError(key, index, 'Import an export first.'));
+  }
+  const exported = exportedEntry(stats, key, index);
+  if (exported === undefined) {
+    return Effect.fail(editError(key, index, NOT_IN_EXPORT));
+  }
+  const checked = checkLevel(key, index, exported, value);
+  if (Result.isFailure(checked)) {
+    const message = checked.failure.map((issue) => issue.message).join('; ');
+    return Effect.fail(editError(key, index, message));
+  }
+  const id = editKey(key, index);
+  const others = omitKey(storedEdits(profile), id);
+  return Effect.succeed(
+    withEdits(
+      profile,
+      checked.success === exported
+        ? others
+        : { ...others, [id]: checked.success },
+      now,
+    ),
+  );
+};
+
+/**
+ * Removes the edit of one entry, usable or not; the export's value applies again. Refused while
+ * the stored `edits` are unreadable.
+ */
+export const clearEdit = (
+  profile: Profile,
+  key: EditableArray,
+  index: number,
+  now: Date,
+): Effect.Effect<Profile, EditError> =>
+  editsReadable(profile)
+    ? Effect.succeed(
+        withEdits(
+          profile,
+          omitKey(storedEdits(profile), editKey(key, index)),
+          now,
+        ),
+      )
+    : Effect.fail(editError(key, index, UNREADABLE_EDITS));
+
 const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
   issues.length === 0
     ? [{ path: 'export.text', message }]
@@ -357,9 +506,17 @@ const load = (stored: Profile, moved: ReadonlySet<string>): LoadedProfile => {
     parsed !== undefined && Result.isSuccess(parsed)
       ? parsed.success
       : undefined;
+  const edited =
+    exported === undefined
+      ? undefined
+      : { exported, ...applyEdits(exported.stats, storedEdits(stored)) };
   return {
     stored,
-    export: exported,
+    export:
+      edited === undefined
+        ? undefined
+        : { ...edited.exported, stats: edited.stats },
+    editedFrom: edited?.editedFrom ?? {},
     issues: [
       ...(parsed !== undefined && Result.isFailure(parsed)
         ? exportIssues(parsed.failure)
@@ -367,6 +524,10 @@ const load = (stored: Profile, moved: ReadonlySet<string>): LoadedProfile => {
       ...checkActiveBuffs(stored.export).issues,
       ...checkManual(stored.manual).issues,
       ...quarantineIssues(stored.quarantinedManual ?? {}, moved),
+      ...(editsReadable(stored)
+        ? []
+        : [{ path: 'edits', message: 'Not used: expected edits by entry' }]),
+      ...(edited?.issues ?? []),
     ],
   };
 };
@@ -397,10 +558,14 @@ const exactJson = (value: unknown): string | undefined => {
   return Result.isSuccess(text) && lost.length === 0 ? text.success : undefined;
 };
 
-const droppedIssue = (path: string, value: unknown): Issue => {
-  const what = typeof value === 'number' ? String(value) : 'this value exactly';
-  return { path, message: `Dropped: JSON cannot store ${what}` };
-};
+/** Why JSON cannot hold `value`, for an issue. */
+const unstorable = (value: unknown): string =>
+  `JSON cannot store ${typeof value === 'number' ? String(value) : 'this value exactly'}`;
+
+const droppedIssue = (path: string, value: unknown): Issue => ({
+  path,
+  message: `Dropped: ${unstorable(value)}`,
+});
 
 /**
  * The first of `id~2`, `id~3`, ... that neither `taken` nor a saved manual value uses, so clearing
@@ -492,11 +657,76 @@ const sortManual = ({
   return { profile, issues, moved };
 };
 
+/** JSON and Firestore hold these as they are. */
+const isScalar = (value: unknown): boolean =>
+  value === null ||
+  typeof value === 'string' ||
+  typeof value === 'boolean' ||
+  Number.isFinite(value);
+
+/**
+ * `value` if it is a scalar, otherwise its JSON text (Firestore cannot hold e.g. nested arrays),
+ * or undefined with an issue when JSON cannot hold it exactly.
+ */
+const scalarOrText = (
+  path: string,
+  value: unknown,
+  issues: Issue[],
+): unknown => {
+  if (isScalar(value)) return value;
+  const text = exactJson(value);
+  if (text === undefined) issues.push(droppedIssue(path, value));
+  else issues.push({ path, message: 'Kept as its JSON text and not used' });
+  return text;
+};
+
+/**
+ * Stored in place of an `edits` that is not a map and that JSON cannot hold exactly. Like any
+ * `edits` that is not a map it is unreadable, so edit writes stay refused until an import.
+ */
+export const UNSTORABLE_EDITS = 'unstorable';
+
+/**
+ * `edits` that is not a map, as its JSON text, or `UNSTORABLE_EDITS` when JSON cannot hold it
+ * exactly. Never dropped: a missing `edits` would let edit writes replace it.
+ */
+const editsText = (edits: unknown, issues: Issue[]): string => {
+  const text = exactJson(edits);
+  const message =
+    text === undefined
+      ? `Replaced by "${UNSTORABLE_EDITS}" and not used: ${unstorable(edits)}`
+      : 'Kept as its JSON text and not used';
+  issues.push({ path: 'edits', message });
+  return text ?? UNSTORABLE_EDITS;
+};
+
+/**
+ * Makes saved `edits` save to Firestore and JSON as they are, like `sortManual`: an edit that is
+ * not a scalar is kept as its JSON text, or dropped when JSON cannot hold it exactly. An `edits`
+ * that is neither a map nor a scalar becomes text (`editsText`).
+ */
+const sortEdits = (profile: Profile) => {
+  const issues: Issue[] = [];
+  const { edits, ...rest } = profile;
+  if (edits === undefined || isScalar(edits)) return { profile, issues };
+  const sorted = isRecord(edits)
+    ? Object.fromEntries(
+        Object.entries(edits).flatMap(([key, value]) => {
+          const kept = scalarOrText(`edits.${key}`, value, issues);
+          return kept === undefined ? [] : [[key, kept] as const];
+        }),
+      )
+    : editsText(edits, issues);
+  if (issues.length === 0) return { profile, issues };
+  return { profile: { ...rest, edits: sorted }, issues };
+};
+
 const decodeSaved = Schema.decodeUnknownEffect(SavedProfile);
 
 /**
  * Loads a persisted profile (e.g. from Firestore or localStorage). Manual values that are not a
- * number, boolean or string move to `quarantinedManual`, so `stored` saves to either as-is.
+ * number, boolean or string move to `quarantinedManual`, and such edits become JSON text, so
+ * `stored` saves to either as-is.
  */
 export const decodeProfile = (
   input: unknown,
@@ -510,9 +740,13 @@ export const decodeProfile = (
       });
     }),
     Effect.map((saved) => {
-      const { profile, issues, moved } = sortManual(saved);
-      const loaded = load(profile, moved);
-      return { ...loaded, issues: [...loaded.issues, ...issues] };
+      const sorted = sortManual(saved);
+      const { profile, issues } = sortEdits(sorted.profile);
+      const loaded = load(profile, sorted.moved);
+      return {
+        ...loaded,
+        issues: [...loaded.issues, ...sorted.issues, ...issues],
+      };
     }),
   );
 

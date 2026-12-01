@@ -30,7 +30,7 @@ import {
   matchesQuery,
   parseStatInput,
   rangeHint,
-} from './statInput';
+} from '../../user/statInput';
 import {
   answer,
   clearNote,

@@ -1,5 +1,7 @@
+import { Timestamp } from 'firebase/firestore';
 import { flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
+import { editEntry, updateProfile } from './profile';
 import { REPLACED_KEY, STORAGE_KEY, UNREADABLE_KEY } from './storage';
 import { createUserStore } from './store';
 import { type UserDoc, withToolEnabled } from './userDoc';
@@ -187,6 +189,29 @@ describe('replace and claim', () => {
     });
     expect(listener).not.toHaveBeenCalled();
     expect([user.owner(), user.synced()]).toEqual(['uid-1', true]);
+  });
+
+  it('keeps edits locked across a reload when the cloud saved them as a Timestamp', () => {
+    const exported = JSON.stringify({
+      version: 'v2.2.20',
+      time: 46000,
+      stats: { skill_tree_nodes_array: [1, 0] },
+    });
+    const locked: UserDoc = {
+      ...cloud,
+      profile: {
+        schemaVersion: 1,
+        manual: {},
+        updatedAt: '2026-11-01T10:00:00.000Z',
+        export: { text: exported, importedAt: '2026-11-01T10:00:00.000Z' },
+        edits: new Timestamp(1, 0),
+      },
+    };
+    const lower = editEntry('skill_tree_nodes_array', 0, 0);
+    const storage = memoryStorage(savedEntries);
+    createUserStore(storage, now).replace(locked, 'uid-1', false);
+    const reloaded = createUserStore(storage, now);
+    expect(updateProfile(reloaded, lower)).toMatch(/can't read/u);
   });
 
   it('an edit keeps the owner and is no longer synced', () => {

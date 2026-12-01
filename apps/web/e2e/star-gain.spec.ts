@@ -11,9 +11,10 @@ const ownerExport = fileURLToPath(
 );
 
 const openTool = async (page: Page) => {
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
   await page
-    .getByRole('navigation', { name: 'Tools' })
-    .getByRole('link', { name: 'Star gain estimator' })
+    .getByRole('main')
+    .getByRole('link', { name: 'Open Star gain estimator' })
     .click();
   await expect(
     page
@@ -26,7 +27,7 @@ const enableTool = async (page: Page) => {
   await page.goto('/tools');
   await page
     .getByRole('main')
-    .getByRole('button', { name: 'Enable Star gain estimator' })
+    .getByRole('button', { name: 'Add Star gain estimator' })
     .click();
   await openTool(page);
 };
@@ -47,80 +48,123 @@ const importExport = async (
   );
 };
 
+/** Saves the floor clear rate the export lacks, in the tool itself. */
 const setFloorsPerMinute = async (page: Page) => {
-  await page.goto('/me');
-  const stats = page
-    .getByRole('main')
-    .getByRole('region', { name: 'Manual stats' });
-  await stats.getByLabel('Filter stats').fill('Floors Cleared per Minute');
-  const input = stats.getByLabel('Floors Cleared per Minute', { exact: true });
-  // A typed value saves once the row has shown it for 2 s (D46); the test installs the clock.
-  await page.clock.fastForward(2000);
+  const input = page.getByRole('main').getByLabel('Floors Cleared per Minute');
   await input.fill('48');
   await input.press('Enter');
-  await expect(
-    stats
-      .getByRole('listitem')
-      .filter({ hasText: 'Floors Cleared per Minute' }),
-  ).toContainText('48 (manual)');
 };
 
 test('the star gain estimator shows stars per hour from an imported export', async ({
   page,
 }) => {
-  await page.clock.install();
   const main = page.getByRole('main');
   await enableTool(page);
   await expect(main).toContainText('Import your stats export');
 
   await importExport(page, ownerExport);
   await openTool(page);
-  await expect(main.getByRole('listitem')).toHaveText([
-    'Floors Cleared per Minute',
-  ]);
-
-  await setFloorsPerMinute(page);
-  await openTool(page);
-  const gain = main.getByRole('region', { name: 'Star gain' });
-  const offline = gain.getByRole('row', { name: /^Offline/ });
-  // 48 × 60 × 4.03x game speed × 1/50 × 12.1x spawn rate × 3.84 stars per spawn.
-  await expect(gain.getByRole('row', { name: /^Online/ })).toHaveText(
-    /Online\s*10\.8k\s*194/,
-  );
-  // No follow until the player picks one: a fifth of the offline gain.
-  await expect(offline).toHaveText(/Offline\s*1\.84k\s*33/);
-  await gain.getByLabel('Follow', { exact: true }).check();
-  await expect(offline).toHaveText(/Offline\s*9\.19k\s*165/);
-  const assumptions = main.getByRole('region', { name: 'Assumptions' });
-  await expect(assumptions).toContainText("All 5 of the star's floors");
-
-  const goal = main.getByRole('region', { name: 'Star goal' });
-  await goal.getByLabel('Stars to gain').fill('5000');
-  await expect(goal.getByRole('status')).toHaveText('5k stars offline: 33m.');
-  await goal.getByLabel('Online').check();
-  await expect(goal.getByRole('status')).toHaveText('5k stars online: 28m.');
-
-  // Following with 3 of the star's 5 floors keeps 3/5 offline.
-  await gain.getByLabel('Star floors unlocked').selectOption('3');
-  await expect(offline).toHaveText(/Offline\s*5\.51k\s*99/);
-  await expect(assumptions).not.toContainText("All 5 of the star's floors");
-
+  // The rate the engine scales by Game Speed Multiplier is asked at 1x.
   await expect(
-    main.getByRole('region', { name: 'Not included' }),
-  ).toContainText('All Star Multiplier');
+    main.getByText('Floors cleared per minute at 1x speed'),
+  ).toBeVisible();
+  await setFloorsPerMinute(page);
+  const gain = main.getByRole('region', { name: 'Star gain' });
+  const online = gain.getByRole('region', { name: 'Online' });
+  const offline = gain.getByRole('region', { name: 'Offline' });
+  // 48 × 60 × 4.03x game speed × 1/50 × 12.1x spawn rate × 3.84 stars per spawn.
+  await expect(online).toHaveText(/10\.8k.*194/);
+  // No follow until the player picks one: a fifth of the offline gain.
+  await expect(offline).toHaveText(/1\.84k.*33/);
+  await main.getByLabel('Follow', { exact: true }).check();
+  await expect(offline).toHaveText(/9\.19k.*165/);
+  // The owner's export has no Ctrl+S Stars (skill node 68), so Wish isn't offered.
+  await expect(main.getByLabel('Wish', { exact: true })).toHaveCount(0);
+
+  await main.getByLabel('Star goal').fill('5000');
+  await main.getByLabel('Star goal').press('Enter');
+  await expect(main.getByRole('region', { name: 'Time to goal' })).toHaveText(
+    /Online\s*28m\s*Offline\s*33m/,
+  );
+  // Text that doesn't parse leaves the goal as it was, and the field shows it again from blur on.
+  const goal = main.getByLabel('Star goal');
+  await goal.fill('abc');
+  await goal.blur();
+  await expect(goal).toHaveValue('5000');
+  await goal.focus();
+  await expect(goal).toHaveValue('5000');
+
+  // Orion's floors 73 and 75 are in World 3, the owner's highest world, above Current Floor 69:
+  // only the highest floor reached tells whether they are unlocked.
+  await main.getByRole('combobox', { name: 'Star' }).selectOption('Orion');
+  await expect(offline).toHaveText(/—.*—/);
+  await main.getByLabel('Highest floor reached').fill('74');
+  await main.getByLabel('Highest floor reached').press('Enter');
+  // 4 of Orion's 5 floors keep 4/5 of the followed gain.
+  await expect(offline).toHaveText(/7\.35k.*132/);
+
+  // The choices and the floor rate stay after a reload; the rate is the /me manual stat.
+  await page.reload();
+  await expect(main.getByRole('combobox', { name: 'Star' })).toHaveValue(
+    'orion',
+  );
+  await expect(main.getByLabel('Follow', { exact: true })).toBeChecked();
+  await expect(main.getByLabel('Star goal')).toHaveValue('5000');
+  await expect(offline).toHaveText(/7\.35k.*132/);
+
+  // An invalid highest floor is marked and changes nothing; an empty one removes the saved one.
+  const highest = main.getByLabel('Highest floor reached');
+  await highest.fill('74.5');
+  await highest.press('Enter');
+  await expect(highest).toHaveValue('74.5');
+  await expect(highest).toHaveAttribute('aria-invalid', 'true');
+  await expect(highest).toHaveAccessibleDescription('Whole number from 1.');
+  await expect(offline).toHaveText(/7\.35k.*132/);
+  // Text a number can't be read from stays as typed, marked.
+  await highest.fill('1e');
+  await highest.press('Enter');
+  await expect(highest).toHaveValue('1e');
+  await expect(highest).toHaveAttribute('aria-invalid', 'true');
+  await expect(offline).toHaveText(/7\.35k.*132/);
+  // A floor the settings can't store (above 2^53) is marked, not dropped silently.
+  await highest.fill('9007199254740993');
+  await highest.press('Enter');
+  await expect(highest).toHaveValue('9007199254740993');
+  await expect(highest).toHaveAttribute('aria-invalid', 'true');
+  await expect(offline).toHaveText(/7\.35k.*132/);
+  // The error belongs to the field: hiding it and showing it again shows the saved floor, valid.
+  await main.getByLabel('No follow', { exact: true }).check();
+  await expect(highest).toHaveCount(0);
+  await main.getByLabel('Follow', { exact: true }).check();
+  await expect(highest).toHaveValue('74');
+  await expect(highest).toHaveAttribute('aria-invalid', 'false');
+  await highest.fill('');
+  await highest.press('Enter');
+  await expect(highest).toHaveAttribute('aria-invalid', 'false');
+  await expect(offline).toHaveText(/—.*—/);
+  await page.goto('/me');
+  const stats = main.getByRole('region', { name: 'Manual stats' });
+  await stats.getByLabel('Filter stats').fill('Floors Cleared per Minute');
+  await expect(
+    stats
+      .getByRole('listitem')
+      .filter({ hasText: 'Floors Cleared per Minute' }),
+  ).toContainText('48 (manual)');
 });
 
-test('online counts only auto-caught stars, and Follow needs Ctrl+F', async ({
+test('online counts only auto-caught stars, and offline modes need their skills', async ({
   page,
 }) => {
-  await page.clock.install();
-  // The owner's export at 50% auto-catch, without Ctrl+F 'Stars' (skill node 38).
+  // The owner's export at 50% auto-catch, without Ctrl+F 'Stars' (skill node 38) and with
+  // Ctrl+S Stars (node 68).
   const variant: unknown = JSON.parse(
     await readFile(ownerExport, 'utf8'),
     (key: string, value: unknown) => {
       if (key === 'star_auto_catch_chance') return 50;
       if (key === 'skill_tree_nodes_array' && Array.isArray(value)) {
-        return value.map((level: unknown, i) => (i === 38 ? 0 : level));
+        return value.map((level: unknown, i) =>
+          i === 38 ? 0 : i === 68 ? 1 : level,
+        );
       }
       return value;
     },
@@ -131,25 +175,125 @@ test('online counts only auto-caught stars, and Follow needs Ctrl+F', async ({
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(variant)),
   });
-  await setFloorsPerMinute(page);
   await openTool(page);
+  await setFloorsPerMinute(page);
 
+  const main = page.getByRole('main');
+  const gain = main.getByRole('region', { name: 'Star gain' });
+  // Half of the 10.8k stars and 194 Super Stars that spawn.
+  await expect(gain.getByRole('region', { name: 'Online' })).toHaveText(
+    /5\.4k.*97\.1/,
+  );
+  await expect(main.getByLabel('Follow', { exact: true })).toHaveCount(0);
+  await main.getByLabel('Wish', { exact: true }).check();
+  await expect(gain.getByRole('region', { name: 'Offline' })).toHaveText(
+    /4\.59k.*82\.5/,
+  );
+});
+
+test('the star goal saves only a committed entry and announces the time to it', async ({
+  page,
+}) => {
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await setFloorsPerMinute(page);
+
+  const main = page.getByRole('main');
+  const goal = main.getByLabel('Star goal');
+  const status = main.getByRole('status');
+  // Nothing is saved or announced while typing; Enter saves the goal and announces its time
+  // (offline without follow: five times as long).
+  await goal.pressSequentially('5000');
+  await expect(status).toBeEmpty();
+  await goal.press('Enter');
+  await expect(status).toHaveText(/Online\s*28m\s*Offline\s*2h 43m/);
+  // Typed key by key, `5,000` passes through `5`, which must not replace the saved goal.
+  await goal.selectText();
+  await goal.pressSequentially('5,000');
+  await expect(goal).toHaveAttribute('aria-invalid', 'true');
+  await goal.blur();
+  await expect(goal).toHaveValue('5000');
+  await expect(goal).toHaveAttribute('aria-invalid', 'false');
+  await expect(status).toHaveText(/Online\s*28m\s*Offline\s*2h 43m/);
+  // Leaving the field saves a valid entry too.
+  await goal.selectText();
+  await goal.pressSequentially('1k');
+  await goal.blur();
+  await expect(goal).toHaveValue('1000');
+  await page.reload();
+  await expect(main.getByLabel('Star goal')).toHaveValue('1000');
+});
+
+test('the star picker lists only the unlocked stars', async ({ page }) => {
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await setFloorsPerMinute(page);
+
+  // The owner's export has stars 1 to 14 above level 0: Aries to Orion, not Hercules on.
+  const options = page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Star' })
+    .getByRole('option');
+  await expect(options).toHaveCount(14);
+  await expect(options.first()).toHaveText('Aries');
+  await expect(options.last()).toHaveText('Orion');
+});
+
+test('the star goal explains an invalid entry, saves -0 as 0 and names the time to it', async ({
+  page,
+}) => {
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await setFloorsPerMinute(page);
+
+  const main = page.getByRole('main');
+  const goal = main.getByLabel('Star goal');
+  await goal.fill('5,000');
+  await expect(goal).toHaveAttribute('aria-invalid', 'true');
+  await expect(goal).toHaveAccessibleDescription(
+    'A number, e.g. 5000 or 1.5m.',
+  );
+  // A save refuses -0 (JSON turns it into 0), so the field saves 0.
+  await goal.fill('-0');
+  await goal.press('Enter');
+  await expect(goal).toHaveAttribute('aria-invalid', 'false');
+  await goal.blur();
+  await expect(goal).toHaveValue('0');
+  // The announcement says what its durations are.
+  await expect(main.getByRole('status')).toHaveText(
+    /^Time to goal:\s*Online\s*0m\s*Offline\s*0m$/,
+  );
+});
+
+test('the online and offline rates stay level when a header wraps', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await setFloorsPerMinute(page);
+
+  // The dashboard card at phone width wraps "auto-caught" under ONLINE.
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
   const gain = page
     .getByRole('main')
     .getByRole('region', { name: 'Star gain' });
-  // Half of the 10.8k stars and 194 Super Stars that spawn.
-  await expect(gain.getByRole('row', { name: /^Online/ })).toHaveText(
-    /Online\s*5\.4k\s*97\.1/,
+  const box = (mode: string, selector: string) =>
+    gain
+      .getByRole('region', { name: mode })
+      .locator(selector)
+      .first()
+      .boundingBox();
+  const onlineHeader = await box('Online, auto-caught', 'h3');
+  const offlineHeader = await box('Offline', 'h3');
+  expect(onlineHeader?.height).toBeGreaterThan(
+    offlineHeader?.height ?? Infinity,
   );
-  await expect(gain).toContainText(
-    'At 100% catch, the estimate is 10.8k stars and 194 Super Stars an hour in total.',
-  );
-  await expect(gain.getByLabel('Follow', { exact: true })).toBeDisabled();
-  await expect(gain).toContainText(
-    "Follow needs Ctrl+F 'Stars', and your export's skill tree says it isn't unlocked.",
-  );
-  await gain.getByLabel('Wish', { exact: true }).check();
-  await expect(gain.getByRole('row', { name: /^Offline/ })).toHaveText(
-    /Offline\s*4\.59k\s*82\.5/,
-  );
+  const online = await box('Online, auto-caught', 'dd');
+  expect(online?.y).toBeDefined();
+  expect((await box('Offline', 'dd'))?.y).toBe(online?.y);
 });

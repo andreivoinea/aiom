@@ -1,33 +1,32 @@
 import { expect, test } from '@playwright/test';
 
-test('an enabled tool shows on home and in the nav, opens, and stays enabled after a reload', async ({
+test('a module added in the explorer shows on the dashboard, opens, and stays enabled after a reload', async ({
   page,
 }) => {
   const main = page.getByRole('main');
-  const nav = page.getByRole('navigation', { name: 'Tools' });
+  const banner = page.getByRole('banner');
+  const card = main.getByRole('article', { name: 'Star gain estimator' });
 
   await page.goto('/');
   await expect(
-    main.getByRole('link', { name: 'Browse the tools' }),
+    main.getByRole('link', { name: 'Browse modules' }),
   ).toBeVisible();
+  await expect(card).toHaveCount(0);
   await expect(
-    nav.getByRole('link', { name: 'Star gain estimator' }),
-  ).toHaveCount(0);
+    main.getByRole('heading', { level: 1, name: 'Dashboard' }),
+  ).toHaveCount(1);
 
-  await nav.getByRole('link', { name: 'All tools' }).click();
-  await main
-    .getByRole('button', { name: 'Enable Star gain estimator' })
-    .click();
+  await banner.getByRole('link', { name: 'Modules' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
   await expect(
-    main.getByRole('button', { name: 'Disable Star gain estimator' }),
-  ).toBeVisible();
-
-  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
-  await expect(
-    main.getByRole('link', { name: /Star gain estimator/ }),
+    main.getByRole('button', { name: 'Remove Star gain estimator' }),
   ).toBeVisible();
 
-  await nav.getByRole('link', { name: 'Star gain estimator' }).click();
+  await banner.getByRole('link', { name: 'AIOM' }).click();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Import your stats export');
+
+  await card.getByRole('link', { name: 'Open Star gain estimator' }).click();
   await expect(page).toHaveURL(/\/tools\/star-gain$/);
   await expect(
     main.getByRole('heading', { level: 1, name: 'Star gain estimator' }),
@@ -40,17 +39,96 @@ test('an enabled tool shows on home and in the nav, opens, and stays enabled aft
   await expect(
     main.getByRole('heading', { level: 1, name: 'Star gain estimator' }),
   ).toBeVisible();
-  await expect(
-    nav.getByRole('link', { name: 'Star gain estimator' }),
-  ).toBeVisible();
+  await main.getByRole('link', { name: 'Back to dashboard' }).click();
+  await expect(card).toBeVisible();
 });
 
-test('a tool that is not enabled is not available', async ({ page }) => {
+test('the explorer search filters modules by title, ignoring case', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  const search = main.getByRole('searchbox', { name: 'Search modules' });
+
+  await search.fill('LOOTBUG');
+  await expect(main.getByRole('region', { name: 'Lootbugs' })).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Add Lootbug advisor' }),
+  ).toBeVisible();
+  await expect(main.getByRole('region', { name: 'Stargazing' })).toHaveCount(0);
+  await expect(
+    main.getByRole('button', { name: 'Add Star gain estimator' }),
+  ).toHaveCount(0);
+
+  await search.fill('no such module');
+  await expect(main).toContainText('No modules match.');
+
+  await search.fill('');
+  await expect(main.getByRole('button', { name: /^Add / })).toHaveCount(2);
+});
+
+test('dashboard cards keep the enabled order and a fixed size; their body scrolls', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+
+  const cards = main.getByRole('article');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0).getByRole('heading')).toHaveText('Lootbug advisor');
+  await expect(cards.nth(1).getByRole('heading')).toHaveText(
+    'Star gain estimator',
+  );
+
+  const card = cards.nth(0);
+  const body = card.locator(':scope > div');
+  // Content far taller than the card: the card must not grow, its body must scroll.
+  await body.evaluate((element) => {
+    const tall = document.createElement('div');
+    tall.style.height = '3000px';
+    element.append(tall);
+  });
+  for (const [width, cardWidth] of [
+    [1440, 380],
+    // Two 380px cards don't fit side by side at 700px: each takes the full width.
+    [700, 700 - 2 * 16],
+    [390, 390 - 2 * 16],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = await card.boundingBox();
+    expect(box?.width).toBeCloseTo(cardWidth, 1);
+    expect(box?.height).toBeCloseTo(520, 1);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+
+  // A wheel over the card scrolls its body; at the body's end, the page scrolls on.
+  const scrollTop = () => body.evaluate((element) => element.scrollTop);
+  const pageScroll = () => page.evaluate(() => window.scrollY);
+  const box = await body.boundingBox();
+  if (!box) throw new Error('card body is not rendered');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(scrollTop).toBeGreaterThan(0);
+  expect(await pageScroll()).toBe(0);
+
+  await body.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await page.mouse.wheel(0, 200);
+  await expect.poll(pageScroll).toBeGreaterThan(0);
+});
+
+test('a module that is not enabled is not available', async ({ page }) => {
   await page.goto('/tools/star-gain');
   await expect(
     page
       .getByRole('main')
-      .getByRole('heading', { level: 1, name: 'Tool not available' }),
+      .getByRole('heading', { level: 1, name: 'Module not available' }),
   ).toBeVisible();
 });
 
@@ -65,4 +143,117 @@ test('the user button in the top bar opens the user page', async ({ page }) => {
   for (const name of ['Account', 'Import game export', 'Manual stats']) {
     await expect(main.getByRole('region', { name })).toBeVisible();
   }
+});
+
+test('a module whose code fails to load says so and does not freeze the app', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  const banner = page.getByRole('banner');
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+
+  // Its chunk is fetched only when the card first shows: offline, that fetch fails.
+  await context.setOffline(true);
+  await banner.getByRole('link', { name: 'AIOM' }).click();
+  await expect(
+    main.getByRole('article', { name: 'Star gain estimator' }),
+  ).toContainText("This module didn't load.");
+
+  await banner.getByRole('link', { name: 'Modules' }).click();
+  await expect(
+    main.getByRole('heading', { level: 1, name: 'Modules' }),
+  ).toBeVisible();
+});
+
+test('the top bar links are the primary navigation', async ({ page }) => {
+  await page.goto('/');
+  const nav = page
+    .getByRole('banner')
+    .getByRole('navigation', { name: 'Primary' });
+  for (const name of ['AIOM', 'Modules', 'User page']) {
+    await expect(nav.getByRole('link', { name })).toBeVisible();
+  }
+});
+
+test('a control keyboard focus moves to is not hidden under the sticky top bar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  const banner = page.getByRole('banner');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await banner.getByRole('link', { name: 'AIOM' }).click();
+  const open = main.getByRole('link', { name: 'Open Lootbug advisor' });
+  await expect(open).toBeVisible();
+
+  // Scrolled so the first card's header sits under the top bar, yet still inside the viewport.
+  await page.evaluate(() => {
+    window.scrollTo(0, 85);
+  });
+  await banner.getByRole('link', { name: 'User page' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(open).toBeFocused();
+
+  const bar = await banner.boundingBox();
+  if (!bar) throw new Error('top bar is not rendered');
+  // The focus ring is 2px wide and 2px off the control: it must clear the bar too.
+  await expect
+    .poll(async () => ((await open.boundingBox())?.y ?? 0) - 4)
+    .toBeGreaterThanOrEqual(bar.y + bar.height);
+});
+
+test('at 320px an explorer row keeps its whole title and puts its actions under the description', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  const row = main.getByRole('listitem').filter({
+    has: page.getByRole('button', { name: 'Remove Lootbug advisor' }),
+  });
+
+  const title = row.getByRole('heading', { level: 3, name: 'Lootbug advisor' });
+  expect(
+    await title.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  const description = await row.locator('p').boundingBox();
+  if (!description) throw new Error('description is not rendered');
+  for (const control of [
+    row.getByRole('link', { name: 'Open Lootbug advisor' }),
+    row.getByRole('button', { name: 'Remove Lootbug advisor' }),
+  ]) {
+    const box = await control.boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(description.y + description.height);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test('the explorer search announces how many modules match', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  const status = main.getByRole('status');
+  const search = main.getByRole('searchbox', { name: 'Search modules' });
+  // Screen readers announce changes to a live region that stays in the page, not a new one.
+  await status.evaluate((element) => {
+    element.setAttribute('data-probe', 'kept');
+  });
+
+  await search.fill('LOOTBUG');
+  await expect(status).toHaveText('1 module matches.');
+  await search.fill('no such module');
+  await expect(status).toHaveText('No modules match.');
+  await search.fill('');
+  await expect(status).toHaveText('2 modules match.');
+  await expect(status).toHaveAttribute('data-probe', 'kept');
 });

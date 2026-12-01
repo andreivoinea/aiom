@@ -52,7 +52,7 @@ pnpm test:rules  # apps/web/rules: Firestore rules tests (Vitest) in the Firesto
 pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2E_PORT as for e2e
 ```
 
-- Run both before pushing changes to `apps/web/src/sync`, `apps/web/src/user` or `firestore.rules`. CI runs them in the `emulators` job.
+- Run both before pushing changes to `apps/web/src/sync`, `apps/web/src/user` or `firestore.rules`. CI runs them in the `sync` jobs, which report as the `emulators` check.
 - Emulator ports are fixed in `firebase.json` (auth 9099, firestore 8080, websocket 9150): one emulator run per machine at a time. If a run collides with another agent's emulators, wait and retry; never change the ports.
 - The sign-in popup loads Google's `gapi` scripts, so `e2e:sync` needs internet.
 - By hand: `pnpm firebase emulators:start --only auth,firestore`, then `pnpm --filter @aiom/web dev --mode emulators` (`.env.emulators`). The popup lets you add fake accounts.
@@ -75,6 +75,7 @@ pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2
 
 - Every data file in `packages/data` records its source: wiki page title, revision id, permalink (`https://shminer.miraheze.org/w/index.php?oldid=<revid>`) and fetch date.
 - Everything in `packages/data` (data and its schema code) is CC BY-NC-SA 4.0, the wiki's license (see `packages/data/LICENSE`). Code outside `packages/data` is MIT. The project is non-commercial.
+- `apps/web/public/game/` holds game art from the wiki's file uploads: under neither license, covered by its `NOTICE.txt`; `manifest.json` there lists every file's source (owner decision L9, 2026-12-01).
 - Wiki-derived tables and value lists go in `packages/data`, never in `engine` or `web`; engine and web stay MIT (owner decision, 2026-11-29). Engine formulas are our own implementations of game mechanics; don't port wiki Lua line by line. Engine tests may use a few wiki-stated values as expectations (cite page + revid), never a full table.
 - No Discord material (spreadsheets, tools, posts, files) goes into the repo, and nothing links to Discord spreadsheets or files: not the app, docs, code comments or data source fields. We build our own implementation of anything we learned there (owner decision, 2026-11-29). The owner-approved list on the credits page (`/credits`, `apps/web/src/routes/creditNames.ts`) names the Discord community members we drew on; the owner approves every change to it.
 - The web app shows a site-wide footer credit line: Idle Obelisk Miner Wiki contributors with a link to the wiki, a link to CC BY-NC-SA 4.0, a note that values were extracted and restructured, and credit to the IOM Discord community for strategies.

@@ -64,14 +64,19 @@ const StoredDoc = Schema.Struct({
   }),
 });
 
-/** `person`'s doc as the server holds it; `undefined` when there is none. */
-const serverDoc = async (request: APIRequestContext, person: Person) => {
+/** The REST URL of `person`'s doc. */
+const docUrl = async (request: APIRequestContext, person: Person) => {
   const lookup = await request.post(
     `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`,
     { headers: ADMIN, data: { email: [person.email] } },
   );
   const [user] = Schema.decodeUnknownSync(Lookup)(await lookup.json()).users;
-  const response = await request.get(`${DOCS}/users/${user.localId}`, {
+  return `${DOCS}/users/${user.localId}`;
+};
+
+/** `person`'s doc as the server holds it; `undefined` when there is none. */
+const serverDoc = async (request: APIRequestContext, person: Person) => {
+  const response = await request.get(await docUrl(request, person), {
     headers: ADMIN,
   });
   if (response.status() === 404) return undefined;
@@ -85,18 +90,16 @@ const serverDoc = async (request: APIRequestContext, person: Person) => {
 };
 
 /** In-app links only: a page load would drop what the SDK has not sent yet. */
-const goTo = async (page: Page, name: 'All tools' | 'User page') => {
+const goTo = async (page: Page, name: 'AIOM' | 'Modules' | 'User page') => {
   await page.getByRole('link', { name, exact: true }).click();
 };
 
-/** The nav lists the tool exactly when this device has it enabled. */
-const toolInNav = (page: Page) =>
-  page
-    .getByRole('navigation', { name: 'Tools' })
-    .getByRole('link', { name: 'Star gain estimator' });
+/** On the dashboard: the tool's card shows exactly when this device has it enabled. */
+const toolOnDashboard = (page: Page) =>
+  page.getByRole('main').getByRole('article', { name: 'Star gain estimator' });
 
-/** On the tools page: enables or disables the Star gain estimator. */
-const toggleTool = async (page: Page, action: 'Enable' | 'Disable') => {
+/** On the modules page: adds or removes the Star gain estimator. */
+const toggleTool = async (page: Page, action: 'Add' | 'Remove') => {
   await page
     .getByRole('main')
     .getByRole('button', { name: `${action} Star gain estimator` })
@@ -134,7 +137,7 @@ test('first sign-in seeds the account, and an edit reaches the other device', as
 }) => {
   const a = await device();
   await a.goto('/tools');
-  await toggleTool(a, 'Enable');
+  await toggleTool(a, 'Add');
   await signIn(a, ALICE);
   expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([
     'star-gain',
@@ -142,13 +145,14 @@ test('first sign-in seeds the account, and an edit reaches the other device', as
 
   const b = await device();
   await b.goto('/');
-  await expect(toolInNav(b)).toHaveCount(0);
+  await expect(toolOnDashboard(b)).toHaveCount(0);
   await signIn(b, ALICE);
-  await expect(toolInNav(b)).toBeVisible();
+  await goTo(b, 'AIOM');
+  await expect(toolOnDashboard(b)).toBeVisible();
 
-  await goTo(a, 'All tools');
-  await toggleTool(a, 'Disable');
-  await expect(toolInNav(b)).toHaveCount(0);
+  await goTo(a, 'Modules');
+  await toggleTool(a, 'Remove');
+  await expect(toolOnDashboard(b)).toHaveCount(0);
   expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([]);
 });
 
@@ -167,17 +171,17 @@ test('a stale offline write is refused by the rules, and that device takes the n
 
   // B edits offline: the write waits in the SDK.
   await b.context().setOffline(true);
-  await goTo(b, 'All tools');
-  await toggleTool(b, 'Enable');
+  await goTo(b, 'Modules');
+  await toggleTool(b, 'Add');
   await goTo(b, 'User page');
   await expect(syncStatus(b)).toHaveText('Saving…');
 
   // Later, A enables the tool and disables it again: a newer doc without it. A then closes, so
   // only the rules stand between B's older write and A's doc.
-  await goTo(a, 'All tools');
-  await toggleTool(a, 'Enable');
-  await toggleTool(a, 'Disable');
-  // One snapshot must show both: the Enable alone can reach the server first.
+  await goTo(a, 'Modules');
+  await toggleTool(a, 'Add');
+  await toggleTool(a, 'Remove');
+  // One snapshot must show both: the Add alone can reach the server first.
   let newer: Awaited<ReturnType<typeof serverDoc>>;
   await expect
     .poll(async () => {
@@ -190,9 +194,11 @@ test('a stale offline write is refused by the rules, and that device takes the n
     .toBe(true);
   await a.context().close();
 
-  await expect(toolInNav(b)).toBeVisible();
+  await goTo(b, 'AIOM');
+  await expect(toolOnDashboard(b)).toBeVisible();
   await b.context().setOffline(false);
-  await expect(toolInNav(b)).toHaveCount(0);
+  await expect(toolOnDashboard(b)).toHaveCount(0);
+  await goTo(b, 'User page');
   await expect(syncStatus(b)).toHaveText(SYNCED);
   expect(await serverDoc(request, ALICE)).toEqual(newer);
   // B's refused edit is kept aside, not lost.
@@ -210,12 +216,13 @@ test('signing in to a second, empty account does not bring the first account dat
 }) => {
   const a = await device();
   await a.goto('/tools');
-  await toggleTool(a, 'Enable');
+  await toggleTool(a, 'Add');
   await signIn(a, ALICE);
 
   await a.getByRole('button', { name: 'Sign out' }).click();
   await signIn(a, BOB);
-  await expect(toolInNav(a)).toHaveCount(0);
+  await goTo(a, 'AIOM');
+  await expect(toolOnDashboard(a)).toHaveCount(0);
   expect((await serverDoc(request, BOB))?.enabledTools ?? []).toEqual([]);
   expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([
     'star-gain',
@@ -664,4 +671,270 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   await useMine.click();
   await expect(rowA).toContainText('160 (manual)');
   await expect(conflict).toHaveCount(0);
+});
+
+test('a tool field takes a pick after a focus left unchanged, and keeps a draft through a sync', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  // An export without the lootbug stats: the advisor asks for each of them.
+  await importText(a, exportOf('v2.2.20', 46000));
+  await goTo(a, 'Modules');
+  await a
+    .getByRole('main')
+    .getByRole('button', { name: 'Add Lootbug advisor' })
+    .click();
+  for (const page of [a, b]) {
+    await goTo(page, 'AIOM');
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Open Lootbug advisor' })
+      .click();
+  }
+  const field = (page: Page, label: string) =>
+    page.getByRole('main').getByLabel(label, { exact: true });
+
+  // B focuses the flag and leaves it; A sets it meanwhile. B's pick then saves over A's value,
+  // which B saw.
+  const flag = 'Permanent 2x Game Speed';
+  await field(b, flag).focus();
+  await field(b, flag).blur();
+  await field(a, flag).selectOption('Yes');
+  await expect(field(b, flag)).toHaveValue('true');
+  await field(b, flag).selectOption('No');
+  await expect(field(a, flag)).toHaveValue('false');
+  await expect(field(b, flag)).not.toHaveAccessibleDescription(/./u);
+
+  // B types; A saves the same stat meanwhile, which prices the buffs on B. B's text stays until B
+  // leaves the field, and then the save is refused and the field shows A's value.
+  const cost = 'Lootbug Gem Cost Reduction';
+  await field(b, cost).fill('2');
+  await field(a, cost).fill('3');
+  await field(a, cost).press('Enter');
+  await expect(
+    b.getByRole('main').getByRole('table', { name: 'Gem buffs' }),
+  ).toBeVisible();
+  await expect(field(b, cost)).toHaveValue('2');
+  await field(b, cost).blur();
+  await expect(field(b, cost)).toHaveValue('3');
+  await expect(field(b, cost)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(field(a, cost)).toHaveValue('3');
+});
+
+const RawDoc = Schema.Struct({
+  fields: Schema.Record(Schema.String, Schema.Unknown),
+});
+const RawMap = Schema.Struct({
+  mapValue: Schema.Struct({
+    fields: Schema.Record(Schema.String, Schema.Unknown),
+  }),
+});
+const RawString = Schema.Struct({ stringValue: Schema.String });
+
+/**
+ * As another device would, in one write: replaces `person`'s saved edits with `edits` and dates
+ * the doc a minute later, so a signed-in device takes it (`UserStore.replace`).
+ */
+const saveEditsElsewhere = async (
+  request: APIRequestContext,
+  person: Person,
+  edits: Readonly<Record<string, number>>,
+) => {
+  const url = await docUrl(request, person);
+  const { fields } = Schema.decodeUnknownSync(RawDoc)(
+    await (await request.get(url, { headers: ADMIN })).json(),
+  );
+  const profile = Schema.decodeUnknownSync(RawMap)(fields.profile);
+  const { stringValue } = Schema.decodeUnknownSync(RawString)(fields.updatedAt);
+  const later = new Date(Date.parse(stringValue) + 60_000).toISOString();
+  const levels = Object.entries(edits).map(
+    ([key, level]) => [key, { integerValue: String(level) }] as const,
+  );
+  const data = {
+    fields: {
+      ...fields,
+      updatedAt: { stringValue: later },
+      profile: {
+        mapValue: {
+          fields: {
+            ...profile.mapValue.fields,
+            edits: { mapValue: { fields: Object.fromEntries(levels) } },
+          },
+        },
+      },
+    },
+  };
+  expect((await request.patch(url, { headers: ADMIN, data })).ok()).toBe(true);
+};
+
+const EDITS_CHANGED =
+  'Changed elsewhere meanwhile, so nothing was saved. Check the levels and try again.';
+
+/** Signed in on the user page, with a synced export of Crab and Dwarf at level 1 and no edits. */
+const withPets = async (page: Page) => {
+  await page.goto('/');
+  await signIn(page, ALICE);
+  await importText(
+    page,
+    JSON.stringify({
+      version: 'v2.2.20',
+      time: 46000,
+      stats: { obelisk_level: 12, pet_array: [1, 1] },
+    }),
+  );
+  await expect(syncStatus(page)).toHaveText(SYNCED);
+  return page.getByRole('main').getByRole('region', { name: 'Pets' });
+};
+
+test('a key held on reset-all does not reset an edit synced in meanwhile', async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  const pets = await withPets(a);
+  await pets.getByRole('button', { name: 'Raise Crab' }).click();
+  await expect(syncStatus(a)).toHaveText(SYNCED);
+
+  // A holds Space on reset-all; another device replaces the Crab edit with one for Dwarf.
+  const reset = pets.getByRole('button', { name: 'Reset 1 Pets edit' });
+  await reset.focus();
+  await a.keyboard.down(' ');
+  await saveEditsElsewhere(request, ALICE, { 'pet_array[1]': 3 });
+  const dwarf = pets.getByLabel('Dwarf', { exact: true });
+  await expect(dwarf).toHaveValue('3');
+  await expect(pets.getByLabel('Crab', { exact: true })).toHaveValue('1');
+  await expect(reset).toBeFocused();
+  await a.keyboard.up(' ');
+  await expect(pets.getByRole('alert')).toHaveText(EDITS_CHANGED);
+  await expect(dwarf).toHaveValue('3');
+
+  // A new press resets the edit it shows.
+  await reset.click();
+  await expect(dwarf).toHaveValue('1');
+});
+
+test('a typed level keeps its draft through a synced edit of another entry, and is refused when its own entry changed', async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  const pets = await withPets(a);
+  const crab = pets.getByLabel('Crab', { exact: true });
+  const dwarf = pets.getByLabel('Dwarf', { exact: true });
+
+  // A starts typing 20; another device raises Dwarf meanwhile.
+  await crab.fill('2');
+  await saveEditsElsewhere(request, ALICE, { 'pet_array[1]': 3 });
+  await expect(dwarf).toHaveValue('3');
+  await expect(crab).toHaveValue('2');
+  await crab.press('0');
+  await crab.press('Enter');
+  await expect(crab).toHaveValue('20');
+  await expect(syncStatus(a)).toHaveText(SYNCED);
+
+  // A starts typing 5; another device sets Crab to 7 (and Dwarf to 4) meanwhile.
+  await crab.fill('5');
+  await saveEditsElsewhere(request, ALICE, {
+    'pet_array[0]': 7,
+    'pet_array[1]': 4,
+  });
+  await expect(dwarf).toHaveValue('4');
+  await crab.press('Enter');
+  await expect(crab).toHaveAccessibleDescription(EDITS_CHANGED);
+  await expect(crab).toHaveValue('7');
+});
+
+test('a tool field refuses a save over a value another device saved after its focus', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  // An export without the lootbug stats: the advisor asks for each of them.
+  await importText(a, exportOf('v2.2.20', 46000));
+  await goTo(a, 'Modules');
+  await a
+    .getByRole('main')
+    .getByRole('button', { name: 'Add Lootbug advisor' })
+    .click();
+  for (const page of [a, b]) {
+    await goTo(page, 'AIOM');
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Open Lootbug advisor' })
+      .click();
+  }
+  const cost = (page: Page) =>
+    page
+      .getByRole('main')
+      .getByLabel('Lootbug Gem Cost Reduction', { exact: true });
+  const save = async (page: Page, value: string) => {
+    await cost(page).fill(value);
+    await cost(page).press('Enter');
+  };
+  await save(a, '3');
+  await expect(cost(b)).toHaveValue('3');
+
+  // B's draft is refused and kept after B leaves; A saves meanwhile. B's correction of that draft
+  // began before A's save, so it is refused.
+  await save(b, '20');
+  await expect(cost(b)).toHaveAccessibleDescription('Must be below 15.');
+  await cost(b).blur();
+  await save(a, '4');
+  // Relic Chest costs 15 gems, less the reduction.
+  await expect(
+    b
+      .getByRole('main')
+      .getByRole('row', { name: /^Relic Chest/u })
+      .getByRole('cell')
+      .first(),
+  ).toHaveText('11');
+  await expect(cost(b)).toHaveValue('20');
+  await save(b, '2');
+  await expect(cost(b)).toHaveValue('4');
+  await expect(cost(b)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(cost(a)).toHaveValue('4');
+  await cost(b).blur();
+
+  // B focuses the field; A saves before B's first key. B's edit began at focus, so it is refused.
+  await cost(b).focus();
+  await save(a, '5');
+  await expect(cost(b)).toHaveValue('5');
+  await save(b, '6');
+  await expect(cost(b)).toHaveValue('5');
+  await expect(cost(b)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(cost(a)).toHaveValue('5');
+
+  // B keeps the field after each Enter. After the refusal, B's next edit begins at A's value, and
+  // after each save at the saved one: B's own saves go through, and A's later save is guarded.
+  await expect(cost(b)).toBeFocused();
+  await save(b, '7');
+  await expect(cost(a)).toHaveValue('7');
+  await save(b, '8');
+  await expect(cost(a)).toHaveValue('8');
+  await expect(cost(b)).toHaveAttribute('aria-invalid', 'false');
+  // A's own edit began at A's last Enter: A leaves the field and begins anew at B's 8.
+  await cost(a).blur();
+  await save(a, '9');
+  await expect(cost(b)).toHaveValue('9');
+  await save(b, '10');
+  await expect(cost(b)).toHaveValue('9');
+  await expect(cost(b)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(cost(a)).toHaveValue('9');
 });
