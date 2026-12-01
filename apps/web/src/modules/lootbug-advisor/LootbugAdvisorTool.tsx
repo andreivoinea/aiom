@@ -170,9 +170,10 @@ export function LootbugAdvisorTool() {
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                    <For each={rows()}>
+                    {/* By id: a save updates the rows in place, so a click on a mark lands. */}
+                    <For each={rows()} keyed={(row) => row.option.id}>
                       {(row) => (
-                        <OptionRow option={row.option} dash={row.dash} />
+                        <OptionRow option={row().option} dash={row().dash} />
                       )}
                     </For>
                   </tbody>
@@ -239,11 +240,17 @@ function Reason(props: {
     <>
       <button
         type="button"
-        onClick={() => {
+        // Focus moves at the click, not the press: leaving a field saves it, and a save can move
+        // the table (inputs first while one is missing) between press and release.
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
+        onClick={(event) => {
           setOpen((shown) => !shown);
+          event.currentTarget.focus();
         }}
         class={[
-          'relative inline-flex transition-colors after:absolute after:-inset-2 duration-150 ease-ui motion-reduce:transition-none',
+          '-my-0.5 inline-flex min-h-6 min-w-6 items-center justify-center transition-colors duration-150 ease-ui motion-reduce:transition-none',
           props.class,
         ]}
       >

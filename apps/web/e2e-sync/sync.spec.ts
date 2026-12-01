@@ -722,3 +722,91 @@ test('a tool field takes a pick after a focus left unchanged, and keeps a draft 
   );
   await expect(field(a, cost)).toHaveValue('3');
 });
+
+test('a tool field refuses a save over a value another device saved after its focus', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  // An export without the lootbug stats: the advisor asks for each of them.
+  await importText(a, exportOf('v2.2.20', 46000));
+  await goTo(a, 'Modules');
+  await a
+    .getByRole('main')
+    .getByRole('button', { name: 'Add Lootbug advisor' })
+    .click();
+  for (const page of [a, b]) {
+    await goTo(page, 'AIOM');
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Open Lootbug advisor' })
+      .click();
+  }
+  const cost = (page: Page) =>
+    page
+      .getByRole('main')
+      .getByLabel('Lootbug Gem Cost Reduction', { exact: true });
+  const save = async (page: Page, value: string) => {
+    await cost(page).fill(value);
+    await cost(page).press('Enter');
+  };
+  await save(a, '3');
+  await expect(cost(b)).toHaveValue('3');
+
+  // B's draft is refused and kept after B leaves; A saves meanwhile. B's correction of that draft
+  // began before A's save, so it is refused.
+  await save(b, '20');
+  await expect(cost(b)).toHaveAccessibleDescription('Must be below 15.');
+  await cost(b).blur();
+  await save(a, '4');
+  // Relic Chest costs 15 gems, less the reduction.
+  await expect(
+    b
+      .getByRole('main')
+      .getByRole('row', { name: /^Relic Chest/u })
+      .getByRole('cell')
+      .first(),
+  ).toHaveText('11');
+  await expect(cost(b)).toHaveValue('20');
+  await save(b, '2');
+  await expect(cost(b)).toHaveValue('4');
+  await expect(cost(b)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(cost(a)).toHaveValue('4');
+  await cost(b).blur();
+
+  // B focuses the field; A saves before B's first key. B's edit began at focus, so it is refused.
+  await cost(b).focus();
+  await save(a, '5');
+  await expect(cost(b)).toHaveValue('5');
+  await save(b, '6');
+  await expect(cost(b)).toHaveValue('5');
+  await expect(cost(b)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(cost(a)).toHaveValue('5');
+
+  // B keeps the field after each Enter. After the refusal, B's next edit begins at A's value, and
+  // after each save at the saved one: B's own saves go through, and A's later save is guarded.
+  await expect(cost(b)).toBeFocused();
+  await save(b, '7');
+  await expect(cost(a)).toHaveValue('7');
+  await save(b, '8');
+  await expect(cost(a)).toHaveValue('8');
+  await expect(cost(b)).toHaveAttribute('aria-invalid', 'false');
+  // A's own edit began at A's last Enter: A leaves the field and begins anew at B's 8.
+  await cost(a).blur();
+  await save(a, '9');
+  await expect(cost(b)).toHaveValue('9');
+  await save(b, '10');
+  await expect(cost(b)).toHaveValue('9');
+  await expect(cost(b)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(cost(a)).toHaveValue('9');
+});
