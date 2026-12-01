@@ -398,3 +398,32 @@ test('the marks of a row are separate 24 px targets on a phone', async ({
     'Blue Cows add time',
   );
 });
+
+test('a click on a mark that saves the last missing input lands on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await importExport(page, changedExport('"freebie_5x_chance": 14.0,', ''));
+  await openTool(page);
+  await main
+    .getByLabel('Permanent 2x Game Speed', { exact: true })
+    .selectOption('No');
+
+  // Leaving the field saves the last missing input, which moves the table above the fields.
+  await main.getByLabel('Freebie 5x Chance').fill('14');
+  const itemChests = main
+    .getByRole('table', { name: 'Gem buffs' })
+    .getByRole('row', { name: /^Item Chests/ });
+  const funnel = itemChests.getByRole('button', {
+    name: 'Counts Blue Cows only',
+  });
+  await funnel.click();
+  await expect(itemChests.getByRole('cell')).toHaveText(['12', '41', '+29']);
+  await expect(itemChests.getByRole('rowheader')).toContainText(
+    'Counts Blue Cows only',
+  );
+  await expect(funnel).toBeFocused();
+});

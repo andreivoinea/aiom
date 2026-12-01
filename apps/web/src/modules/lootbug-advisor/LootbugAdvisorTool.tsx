@@ -225,8 +225,14 @@ function Reason(props: {
     <>
       <button
         type="button"
-        onClick={() => {
+        // Focus moves at the click, not the press: leaving a field saves it, and a save can move
+        // the table (inputs first while one is missing) between press and release.
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
+        onClick={(event) => {
           setOpen((shown) => !shown);
+          event.currentTarget.focus();
         }}
         class={[
           '-my-0.5 inline-flex min-h-6 min-w-6 items-center justify-center transition-colors duration-150 ease-ui motion-reduce:transition-none',
