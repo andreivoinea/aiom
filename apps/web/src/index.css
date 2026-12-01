@@ -34,8 +34,11 @@
 }
 
 @layer base {
+  /* Keeps a control that keyboard focus scrolls to clear of the sticky top bar (57px) and shows its
+     focus ring (4px), with a little room. */
   html {
     color-scheme: light dark;
+    @apply scroll-pt-16;
   }
 
   body {

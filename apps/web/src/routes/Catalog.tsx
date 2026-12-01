@@ -25,10 +25,18 @@ const sections = (query: string) => {
     .sort((a, b) => a.label.localeCompare(b.label));
 };
 
+/** What the search status announces for `count` matching modules. */
+const matchText = (count: number) =>
+  count === 0
+    ? 'No modules match.'
+    : `${String(count)} ${count === 1 ? 'module matches' : 'modules match'}.`;
+
 export function Catalog() {
   const user = useContext(UserContext);
   const [query, setQuery] = createSignal('');
   const shown = createMemo(() => sections(query()));
+  const count = () =>
+    shown().reduce((total, section) => total + section.tools.length, 0);
   const isEnabled = (id: string) => user.doc.enabledTools.includes(id);
   const toggle = (id: string) => {
     user.update((doc) =>
@@ -51,14 +59,17 @@ export function Catalog() {
           />
         </label>
       </div>
-      <For
-        each={shown()}
-        fallback={
-          <p class="text-sm text-neutral-600 dark:text-neutral-400">
-            No modules match.
-          </p>
+      <p
+        role="status"
+        class={
+          count() > 0
+            ? 'sr-only'
+            : 'text-sm text-neutral-600 dark:text-neutral-400'
         }
       >
+        {matchText(count())}
+      </p>
+      <For each={shown()}>
         {(section) => (
           <section aria-label={section.label} class="space-y-2">
             <h2 class="flex items-center gap-2 text-sm font-medium text-neutral-500 dark:text-neutral-400">
@@ -68,37 +79,44 @@ export function Catalog() {
             <ul class="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
               <For each={section.tools}>
                 {(tool) => (
-                  <li class="flex items-center gap-3 py-2 pr-2 pl-4">
+                  <li class="flex items-start gap-3 py-2 pr-2 pl-4">
                     <Icon
                       name={tool.icon}
-                      class="size-5 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
+                      class="size-5 shrink-0 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
                     />
-                    <div class="min-w-0 flex-1">
-                      <h3 class="truncate text-sm font-medium">{tool.title}</h3>
-                      <p class="text-sm text-neutral-600 dark:text-neutral-400">
-                        {tool.description}
-                      </p>
+                    {/* The actions wrap under the description once the text would get under 10rem. */}
+                    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+                      <div class="min-w-0 flex-1 basis-40">
+                        <h3 class="text-sm font-medium">{tool.title}</h3>
+                        <p class="text-sm text-neutral-600 dark:text-neutral-400">
+                          {tool.description}
+                        </p>
+                      </div>
+                      <div class="flex min-w-38 justify-end gap-3">
+                        <Show when={isEnabled(tool.id)}>
+                          <a
+                            href={`/tools/${tool.id}`}
+                            aria-label={`Open ${tool.title}`}
+                            class={iconButton}
+                          >
+                            <Icon name="maximize-2" />
+                          </a>
+                        </Show>
+                        <button
+                          type="button"
+                          aria-label={`${isEnabled(tool.id) ? 'Remove' : 'Add'} ${tool.title}`}
+                          class={
+                            isEnabled(tool.id) ? outlineButton : accentButton
+                          }
+                          onClick={() => {
+                            toggle(tool.id);
+                          }}
+                        >
+                          <Icon name={isEnabled(tool.id) ? 'minus' : 'plus'} />
+                          {isEnabled(tool.id) ? 'Remove' : 'Add'}
+                        </button>
+                      </div>
                     </div>
-                    <Show when={isEnabled(tool.id)}>
-                      <a
-                        href={`/tools/${tool.id}`}
-                        aria-label={`Open ${tool.title}`}
-                        class={iconButton}
-                      >
-                        <Icon name="maximize-2" />
-                      </a>
-                    </Show>
-                    <button
-                      type="button"
-                      aria-label={`${isEnabled(tool.id) ? 'Remove' : 'Add'} ${tool.title}`}
-                      class={isEnabled(tool.id) ? outlineButton : accentButton}
-                      onClick={() => {
-                        toggle(tool.id);
-                      }}
-                    >
-                      <Icon name={isEnabled(tool.id) ? 'minus' : 'plus'} />
-                      {isEnabled(tool.id) ? 'Remove' : 'Add'}
-                    </button>
                   </li>
                 )}
               </For>
