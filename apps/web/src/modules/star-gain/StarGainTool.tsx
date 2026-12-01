@@ -157,9 +157,9 @@ export function StarGainTool() {
   const [goalFocused, setGoalFocused] = createSignal(false);
   const storesGoal = (text: string) => {
     const trimmed = text.trim();
-    return trimmed === ''
-      ? settings().goal === undefined
-      : parseNumber(trimmed) === settings().goal;
+    if (trimmed === '') return settings().goal === undefined;
+    const goal = parseNumber(trimmed);
+    return goal !== undefined && goal === settings().goal;
   };
   const goalText = () => {
     const draft = goalDraft();
@@ -294,7 +294,13 @@ export function StarGainTool() {
                   aria-invalid={goalError() ? 'true' : 'false'}
                   class={field}
                   value={goalText()}
-                  onFocus={() => setGoalFocused(true)}
+                  onFocus={() => {
+                    const draft = goalDraft();
+                    if (draft !== undefined && !storesGoal(draft)) {
+                      setGoalDraft(undefined);
+                    }
+                    setGoalFocused(true);
+                  }}
                   onBlur={() => setGoalFocused(false)}
                   onInput={(event) => {
                     setGoal(event.currentTarget.value);

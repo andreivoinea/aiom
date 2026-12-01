@@ -85,6 +85,13 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await expect(main.getByRole('region', { name: 'Time to goal' })).toHaveText(
     /Online\s*28m\s*Offline\s*33m/,
   );
+  // Text that doesn't parse leaves the goal as it was, and the field shows it again from blur on.
+  const goal = main.getByLabel('Star goal');
+  await goal.fill('abc');
+  await goal.blur();
+  await expect(goal).toHaveValue('5000');
+  await goal.focus();
+  await expect(goal).toHaveValue('5000');
 
   // Orion's floors 73 and 75 are in World 3, the owner's highest world, above Current Floor 69:
   // only the highest floor reached tells whether they are unlocked.
