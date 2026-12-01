@@ -22,6 +22,7 @@ import { ResetIcon } from './icons';
 import { LevelError, LevelStepper } from './LevelStepper';
 import { petArt } from './petArt';
 import { Section } from './Section';
+import { SkillTree } from './SkillTree';
 
 /** Columns by the section's own width (`@container`): the page is capped, and two fit its names. */
 const columns = 'gap-x-6 @2xl:columns-2';
@@ -80,7 +81,10 @@ interface Refusal {
   readonly message: string;
 }
 
-/** One menu: its groups as compact cards, and a reset of the edits it shows. */
+/**
+ * One menu: its groups as compact cards (the skill tree as a tree), and a reset of the edits it
+ * shows.
+ */
 function ArrayViewSection(props: { readonly view: ArrayView }) {
   const user = useContext(UserContext);
   const [error, setError] = createSignal<Refusal>();
@@ -156,43 +160,57 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
           </p>
         )}
       </Show>
-      <div class="@container">
-        <div class={single() ? '' : columns}>
-          <For each={props.view.groups} keyed={(group) => group.label}>
-            {(group) => (
-              <div
-                role="group"
-                aria-label={group().label || undefined}
-                class="mb-3 min-w-0 break-inside-avoid rounded-md border border-neutral-200 px-3 py-2 motion-safe:animate-enter dark:border-neutral-800"
-              >
-                <Show when={group().label}>
-                  <h3
-                    class={`mb-1 text-xs font-medium tracking-wide uppercase ${muted}`}
-                  >
-                    {group().label}
-                  </h3>
-                </Show>
-                <ul class={single() ? columns : ''}>
-                  <For each={group().entries} keyed={(entry) => entry.index}>
-                    {(entry) => (
-                      <EntryRow
-                        entry={entry()}
-                        error={errorOf(entry().index)}
-                        apply={(edit) => {
-                          apply(edit, entry().index);
-                        }}
-                        refuse={(message) => {
-                          setError({ index: entry().index, message });
-                        }}
-                      />
-                    )}
-                  </For>
-                </ul>
-              </div>
-            )}
-          </For>
+      <Show
+        when={props.view.key !== 'skill_tree_nodes_array'}
+        fallback={
+          <SkillTree
+            entries={props.view.groups.flatMap((group) => group.entries)}
+            errorOf={errorOf}
+            apply={apply}
+            refuse={(index, message) => {
+              setError({ index, message });
+            }}
+          />
+        }
+      >
+        <div class="@container">
+          <div class={single() ? '' : columns}>
+            <For each={props.view.groups} keyed={(group) => group.label}>
+              {(group) => (
+                <div
+                  role="group"
+                  aria-label={group().label || undefined}
+                  class="mb-3 min-w-0 break-inside-avoid rounded-md border border-neutral-200 px-3 py-2 motion-safe:animate-enter dark:border-neutral-800"
+                >
+                  <Show when={group().label}>
+                    <h3
+                      class={`mb-1 text-xs font-medium tracking-wide uppercase ${muted}`}
+                    >
+                      {group().label}
+                    </h3>
+                  </Show>
+                  <ul class={single() ? columns : ''}>
+                    <For each={group().entries} keyed={(entry) => entry.index}>
+                      {(entry) => (
+                        <EntryRow
+                          entry={entry()}
+                          error={errorOf(entry().index)}
+                          apply={(edit) => {
+                            apply(edit, entry().index);
+                          }}
+                          refuse={(message) => {
+                            setError({ index: entry().index, message });
+                          }}
+                        />
+                      )}
+                    </For>
+                  </ul>
+                </div>
+              )}
+            </For>
+          </div>
         </div>
-      </div>
+      </Show>
     </Section>
   );
 }

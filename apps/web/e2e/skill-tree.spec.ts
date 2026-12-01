@@ -1,0 +1,131 @@
+import { fileURLToPath } from 'node:url';
+import { expect, type Page, test } from '@playwright/test';
+
+/** The owner's v2.2.52 export, the engine's fixture. */
+const ownerExport = fileURLToPath(
+  new URL(
+    '../../../packages/engine/src/profile/fixtures/owner-v2.2.52.json',
+    import.meta.url,
+  ),
+);
+
+const importOwnerExport = async (page: Page) => {
+  await page.goto('/me');
+  const importer = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Import game export' });
+  await importer.getByLabel('Or pick a file').setInputFiles(ownerExport);
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.52 export.',
+  );
+};
+
+const skillTree = (page: Page) =>
+  page.getByRole('main').getByRole('region', { name: 'Skill tree' });
+
+/** A node: its name says the skill, level/cap and state. */
+const node = (page: Page, name: string) =>
+  skillTree(page).getByRole('button', { name: new RegExp(`^${name}, `, 'u') });
+
+test('the tree shows every skill as a node with its level and state', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  await expect(
+    tree.getByRole('button', {
+      name: /, \d+\/\d+, (not unlocked|in progress|maxed)/u,
+    }),
+  ).toHaveCount(70);
+  await expect(node(page, 'Lucky Strikes')).toHaveAccessibleName(
+    'Lucky Strikes, 1/1, maxed',
+  );
+  await expect(
+    node(page, 'Friendship Ended With Tier 1 Items'),
+  ).toHaveAccessibleName(
+    'Friendship Ended With Tier 1 Items, 0/3, not unlocked',
+  );
+  // Every node and the panel show their game art.
+  await expect(tree.locator('img[src^="/game/"]')).toHaveCount(71);
+});
+
+test('selecting a node shows its panel; − and + there change and keep its level', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  // The first skill is selected until another is.
+  await expect(node(page, 'Lucky Strikes')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(
+    tree.getByRole('group', { name: 'About Lucky Strikes' }),
+  ).toContainText('Pickaxe Crit Chance +5%');
+
+  // By keyboard: nodes are buttons in tree order.
+  const fishing = 'Fishing With Friends';
+  await node(page, fishing).focus();
+  await page.keyboard.press('Enter');
+  await expect(node(page, fishing)).toHaveAttribute('aria-pressed', 'true');
+  const panel = tree.getByRole('group', { name: `About ${fishing}` });
+  // Owner's export: 3 of 3, effects at level 3 (Fishing Drones +5 per level).
+  await expect(panel).toContainText('Level 3/3');
+  await expect(panel).toContainText('Fishing Drones +15');
+
+  await panel.getByRole('button', { name: `Lower ${fishing}` }).click();
+  await expect(panel.getByLabel(fishing, { exact: true })).toHaveValue('2');
+  await expect(panel).toContainText('Fishing Drones +10');
+  await expect(node(page, fishing)).toHaveAccessibleName(
+    `${fishing}, 2/3, in progress, edited`,
+  );
+
+  await page.reload();
+  await node(page, fishing).click();
+  await expect(panel.getByLabel(fishing, { exact: true })).toHaveValue('2');
+  await panel.getByRole('button', { name: `Raise ${fishing}` }).click();
+  await expect(node(page, fishing)).toHaveAccessibleName(
+    `${fishing}, 3/3, maxed`,
+  );
+});
+
+test('a skill at level 0 shows what level 1 gives, and what it unlocks', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  await node(page, 'Friendship Ended With Tier 1 Items').click();
+  const panel = skillTree(page).getByRole('group', {
+    name: 'About Friendship Ended With Tier 1 Items',
+  });
+  await expect(panel).toContainText('At level 1');
+  await expect(panel).toContainText('Item Duration +15%');
+
+  await node(page, 'Gem Bomb').click();
+  await expect(
+    skillTree(page).getByRole('group', { name: 'About Gem Bomb' }),
+  ).toContainText('Unlock Gem Bomb');
+});
+
+test('at 390px the page does not scroll sideways and the tree fits its box', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await importOwnerExport(page);
+  const lucky = node(page, 'Lucky Strikes');
+  await expect(lucky).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  // Nodes stay at least 36px, and the tree needs no sideways scroll of its own here.
+  const box = await lucky.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(36);
+  expect(
+    await lucky.evaluate((el) => {
+      const scroller = el.closest('.overflow-auto');
+      return scroller !== null && scroller.scrollWidth <= scroller.clientWidth;
+    }),
+  ).toBe(true);
+});
