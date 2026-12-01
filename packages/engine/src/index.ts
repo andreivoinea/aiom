@@ -21,6 +21,12 @@ export {
 export type { Issue } from './profile/issues';
 export { type EditableArray, editCap, editKey } from './profile/edits';
 export {
+  type ArrayView,
+  arrayViews,
+  type EntryGroup,
+  type EntryView,
+} from './profile/views';
+export {
   applyImport,
   checkActiveBuffs,
   clearEdit,
