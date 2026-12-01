@@ -166,3 +166,13 @@ test('a module whose code fails to load says so and does not freeze the app', as
     main.getByRole('heading', { level: 1, name: 'Modules' }),
   ).toBeVisible();
 });
+
+test('the top bar links are the primary navigation', async ({ page }) => {
+  await page.goto('/');
+  const nav = page
+    .getByRole('banner')
+    .getByRole('navigation', { name: 'Primary' });
+  for (const name of ['AIOM', 'Modules', 'User page']) {
+    await expect(nav.getByRole('link', { name })).toBeVisible();
+  }
+});
