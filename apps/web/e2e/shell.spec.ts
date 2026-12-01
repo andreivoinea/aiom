@@ -97,14 +97,25 @@ test('dashboard cards keep the enabled order and a fixed size; their body scroll
     expect(box?.width).toBeCloseTo(cardWidth, 1);
     expect(box?.height).toBeCloseTo(520, 1);
     expect(
-      await body.evaluate(
-        (element) => element.scrollHeight > element.clientHeight,
-      ),
-    ).toBe(true);
-    expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
   }
+
+  // A wheel over the card scrolls its body; at the body's end, the page scrolls on.
+  const scrollTop = () => body.evaluate((element) => element.scrollTop);
+  const pageScroll = () => page.evaluate(() => window.scrollY);
+  const box = await body.boundingBox();
+  if (!box) throw new Error('card body is not rendered');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(scrollTop).toBeGreaterThan(0);
+  expect(await pageScroll()).toBe(0);
+
+  await body.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await page.mouse.wheel(0, 200);
+  await expect.poll(pageScroll).toBeGreaterThan(0);
 });
 
 test('a module that is not enabled is not available', async ({ page }) => {

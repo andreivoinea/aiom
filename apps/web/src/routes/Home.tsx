@@ -40,7 +40,7 @@ function ModuleCard(props: { tool: ToolModule }) {
           <Icon name="maximize-2" />
         </a>
       </header>
-      <div class="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+      <div class="@container min-h-0 flex-1 overflow-y-auto p-4">
         <ModuleView component={props.tool.component} />
       </div>
     </article>
