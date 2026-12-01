@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type Locator, type Page, test } from '@playwright/test';
@@ -25,10 +26,13 @@ const expectArt = async (img: Locator, file: string) => {
     .toBeGreaterThan(0);
 };
 
-/** Every game image on the page loads: a wrong file name in a mapping fails here. */
-const expectAllArtLoads = async (page: Page) => {
-  const images = page.getByRole('main').locator('img[src^="/game/"]');
-  expect(await images.count()).toBeGreaterThan(0);
+/**
+ * `scope` shows exactly `count` game images, and each loads: a missing mapping or a wrong file name
+ * fails here.
+ */
+const expectAllArtLoads = async (scope: Locator, count: number) => {
+  const images = scope.locator('img[src^="/game/"]');
+  await expect(images).toHaveCount(count);
   for (const img of await images.all()) {
     const src = await img.getAttribute('src');
     await expectArt(img, (src ?? '').slice('/game/'.length));
@@ -47,30 +51,50 @@ const importOwnerExport = async (page: Page) => {
   );
 };
 
-test('the manifest lists exactly the game art shipped, and the notice is served', async ({
-  page,
-}) => {
+test('the manifest lists exactly the game art shipped, with its source', () => {
   const manifest = JSON.parse(
     readFileSync(`${gameDir}manifest.json`, 'utf8'),
-  ) as { files: { file: string; permalink: string; sha1: string }[] };
-  const listed = manifest.files.map(({ file }) => file).sort();
+  ) as { files: Record<string, unknown>[] };
   const shipped = readdirSync(gameDir)
     .filter((file) => file !== 'NOTICE.txt' && file !== 'manifest.json')
     .sort();
-  expect(listed).toEqual(shipped);
-
-  await page.goto('/credits');
-  const notice = page
-    .getByRole('main')
-    .getByRole('link', { name: 'notice', exact: true });
-  await expect(notice).toHaveAttribute('href', '/game/NOTICE.txt');
-  const response = await page.request.get('/game/NOTICE.txt');
-  expect(response.ok()).toBe(true);
-  expect(await response.text()).toMatch(/not\s+affiliated/);
-  await expect(page.getByRole('contentinfo')).toContainText(
-    'Game icons © the developers of Idle Obelisk Miner',
-  );
+  expect(manifest.files.map(({ file }) => file).sort()).toEqual(shipped);
+  for (const entry of manifest.files) {
+    const file = String(entry.file);
+    expect(entry, file).toEqual({
+      file,
+      title: expect.stringMatching(/^File:\S/),
+      permalink: expect.stringMatching(
+        /^https:\/\/shminer\.miraheze\.org\/w\/index\.php\?oldid=\d+$/,
+      ),
+      timestamp: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/),
+      sha1: createHash('sha1')
+        .update(readFileSync(`${gameDir}${file}`))
+        .digest('hex'),
+      fetched: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+    });
+  }
 });
+
+for (const [where, scope] of [
+  ['credits page', (page: Page) => page.getByRole('main')],
+  ['footer', (page: Page) => page.getByRole('contentinfo')],
+] as const)
+  test(`the ${where}'s notice link opens the game art notice`, async ({
+    page,
+  }) => {
+    await page.goto('/credits');
+    await expect(page.getByRole('contentinfo')).toContainText(
+      'Game icons © the developers of Idle Obelisk Miner',
+    );
+    await scope(page)
+      .getByRole('link', { name: 'notice', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/game\/NOTICE\.txt$/);
+    await expect(page.locator('body')).toContainText(
+      'not affiliated with or endorsed by the developers',
+    );
+  });
 
 test('explorer, dashboard and module page show the game art', async ({
   page,
@@ -84,7 +108,8 @@ test('explorer, dashboard and module page show the game art', async ({
       .locator('img'),
     'Lootbug_Default.png',
   );
-  await expectAllArtLoads(page);
+  // Two section headings, two modules.
+  await expectAllArtLoads(main, 4);
   await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
 
   await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
@@ -104,7 +129,7 @@ test('the lootbug advisor and the pets on /me show their game art', async ({
     pets.getByRole('listitem').filter({ hasText: 'Crab' }).locator('img'),
     'Crab_Default.png',
   );
-  await expectAllArtLoads(page);
+  await expectAllArtLoads(pets, 16);
 
   await page.goto('/tools');
   await page
@@ -117,5 +142,6 @@ test('the lootbug advisor and the pets on /me show their game art', async ({
     buffs.getByRole('row', { name: /Relic Chest/ }).locator('img'),
     'Relic_Chest.png',
   );
-  await expectAllArtLoads(page);
+  // Every gem buff has art.
+  await expectAllArtLoads(buffs, 11);
 });
