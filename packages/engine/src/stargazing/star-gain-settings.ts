@@ -105,7 +105,7 @@ const floorStat = (loaded: LoadedProfile, id: string) => {
 
 export interface StarGainResult {
   readonly followUnlocked: boolean;
-  /** Ctrl+S Stars from the export's skill tree; true without a skill tree, which can't tell. */
+  /** Ctrl+S Stars from the export's skill tree; false without a skill tree, which can't tell. */
   readonly wishUnlocked: boolean;
   /** The chosen mode, or `none` when it isn't unlocked. */
   readonly following: StarFollowing;
@@ -136,7 +136,7 @@ export function starGain(
   const read = readStarGainInputs(loaded);
   if (!('inputs' in read)) return read;
   const node = loaded.export?.stats.skill_tree_nodes_array?.[CTRL_S_INDEX];
-  const wishUnlocked = node === undefined || node >= 1;
+  const wishUnlocked = node !== undefined && node >= 1;
   const unlocked = { follow: read.followUnlocked, wish: wishUnlocked };
   const following =
     settings.following !== 'none' && unlocked[settings.following]

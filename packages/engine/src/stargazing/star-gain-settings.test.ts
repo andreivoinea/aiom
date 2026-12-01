@@ -149,6 +149,25 @@ describe('starGain', () => {
     );
   });
 
+  it('counts Wish as locked without a skill tree', () => {
+    const stats = Object.fromEntries(
+      Object.entries(ownerExport.stats).filter(
+        ([key]) => key !== 'skill_tree_nodes_array',
+      ),
+    );
+    const profile = Effect.runSync(
+      setManualStat(owner(stats).stored, 'follow_stars_unlocked', true, now),
+    );
+    const wish = result(
+      starGain(loadProfile(profile), {
+        ...starGainDefaults,
+        following: 'wish',
+      }),
+    );
+    expect(wish.wishUnlocked).toBe(false);
+    expect(wish.following).toBe('none');
+  });
+
   it("ignores a highest floor past the export's worlds", () => {
     // Worlds Unlocked 2 and Current Floor 72 place all of Orion's floors: 65, 67 and 69 reached,
     // 73 and 75 in World 3 (Floors rev 31647).
