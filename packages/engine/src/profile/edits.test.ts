@@ -163,6 +163,65 @@ describe('edits', () => {
     expect(edit(loaded.stored, 0, 0).edits).toMatchObject(saved.edits);
   });
 
+  it('an edits field that is not an object is kept and reported; the profile still loads', () => {
+    for (const edits of [null, 5, 'x', true]) {
+      const loaded = Effect.runSync(decodeProfile({ ...imported, edits }));
+      expect(loaded.stored.edits).toBe(edits);
+      expect(loaded.export).toEqual(parsed);
+      expect(loaded.issues).toEqual([
+        { path: 'edits', message: 'Not used: expected edits by entry' },
+      ]);
+      // The next edit write replaces it.
+      expect(edit(loaded.stored, 43, 2).edits).toEqual({
+        'skill_tree_nodes_array[43]': 2,
+      });
+    }
+    const list = Effect.runSync(decodeProfile({ ...imported, edits: [[1]] }));
+    expect(list.stored.edits).toBe('[[1]]');
+    expect(list.issues.map((issue) => issue.path)).toEqual(['edits', 'edits']);
+  });
+
+  it('keeps stored edits JSON or Firestore cannot save as their JSON text, or drops them', () => {
+    const loaded = Effect.runSync(
+      decodeProfile({
+        ...imported,
+        edits: {
+          'pet_array[0]': [[1]],
+          'pet_array[1]': Number.NaN,
+          'skill_tree_nodes_array[43]': 2,
+        },
+      }),
+    );
+    expect(loaded.stored.edits).toEqual({
+      'pet_array[0]': '[[1]]',
+      'skill_tree_nodes_array[43]': 2,
+    });
+    expect(loaded.issues).toEqual(
+      expect.arrayContaining([
+        {
+          path: 'edits.pet_array[0]',
+          message: 'Kept as its JSON text and not used',
+        },
+        {
+          path: 'edits.pet_array[1]',
+          message: 'Dropped: JSON cannot store NaN',
+        },
+      ]),
+    );
+    expect(loaded.export?.stats[skills]?.[43]).toBe(2);
+    // An unrelated write, saved as JSON and read back, keeps the rest as it was.
+    const written = edit(loaded.stored, 42, 1);
+    const back = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(written))),
+    );
+    expect(back.stored).toEqual(written);
+    expect(back.stored.edits).toEqual({
+      'pet_array[0]': '[[1]]',
+      'skill_tree_nodes_array[43]': 2,
+      'skill_tree_nodes_array[42]': 1,
+    });
+  });
+
   it('a profile without edits loads as before; edits round-trip through JSON', () => {
     const loaded = Effect.runSync(decodeProfile(imported));
     expect(loaded.export).toEqual(parsed);

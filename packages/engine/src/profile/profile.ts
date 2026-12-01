@@ -74,10 +74,11 @@ const KnownProfile = Schema.Struct({
   ),
   /**
    * The player's changes to exported array entries, by `editKey` (`skill_tree_nodes_array[12]`):
-   * the stored export text is never rewritten. Decoded as opaque like `manual`; `load` checks
-   * each and applies the usable ones. Unknown keys are kept.
+   * the stored export text is never rewritten. Decoded as opaque like `export.activeBuffs`, so a
+   * bad value cannot fail the profile; `load` uses it only when it is an object, then checks each
+   * edit and applies the usable ones. Unknown keys are kept.
    */
-  edits: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+  edits: Schema.optionalKey(Schema.Unknown),
   updatedAt: IsoTimestamp,
 });
 
@@ -118,11 +119,12 @@ export interface LoadedProfile {
   /**
    * Stored values this version cannot use: `export.text` (the export no longer parses),
    * `export.activeBuffs` (malformed, or ticked for an earlier import), `manual.<id>` (wrong type
-   * or kind, or out of range), `quarantinedManual.<id>` or `edits.<key>` (not an integer from 0 to
-   * the entry's `editMax`, or of an entry the export lacks). They stay in `stored` and are not used.
-   * From `decodeProfile`, also `manual.<id>` values it quarantined under another id,
-   * `quarantinedManual.<id>` values it re-encoded as text, and `manual.<id>` or
-   * `quarantinedManual.<id>` values it dropped. Only the dropped ones are not in `stored`.
+   * or kind, or out of range), `quarantinedManual.<id>`, `edits` (not an object) or `edits.<key>`
+   * (not an integer from 0 to the entry's `editMax`, or of an entry the export lacks). They stay
+   * in `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it quarantined
+   * under another id, `quarantinedManual.<id>` and `edits(.<key>)` values it re-encoded as text,
+   * and `manual.<id>`, `quarantinedManual.<id>` or `edits(.<key>)` values it dropped. Only the
+   * dropped ones are not in `stored`.
    */
   readonly issues: readonly Issue[];
 }
@@ -161,6 +163,13 @@ const importTime = (profile: Profile, now: Date): string => {
   ).toISOString();
 };
 
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The stored edits by key; none when `edits` is not an object (reported by `load`). */
+const storedEdits = ({ edits }: Profile): Readonly<Record<string, unknown>> =>
+  isRecord(edits) ? edits : {};
+
 /**
  * `profile` with `edits` (without the field when empty), or `profile` itself when they are the
  * same.
@@ -170,7 +179,8 @@ const withEdits = (
   edits: Readonly<Record<string, unknown>>,
   now: Date,
 ): Profile => {
-  const { edits: previous = {}, ...rest } = profile;
+  const { edits: stored, ...rest } = profile;
+  const previous = isRecord(stored) ? stored : {};
   const keys = Object.keys(edits);
   const same =
     keys.length === Object.keys(previous).length &&
@@ -358,7 +368,7 @@ export const setEdit = (
     return Effect.fail(editError(key, index, message));
   }
   const id = editKey(key, index);
-  const others = omitKey(profile.edits ?? {}, id);
+  const others = omitKey(storedEdits(profile), id);
   return Effect.succeed(
     withEdits(
       profile,
@@ -377,7 +387,7 @@ export const clearEdit = (
   index: number,
   now: Date,
 ): Profile =>
-  withEdits(profile, omitKey(profile.edits ?? {}, editKey(key, index)), now);
+  withEdits(profile, omitKey(storedEdits(profile), editKey(key, index)), now);
 
 /** Removes every edit of the `key` array, or with no `key`, every stored edit. */
 export const clearEdits = (
@@ -390,7 +400,7 @@ export const clearEdits = (
     key === undefined
       ? {}
       : Object.fromEntries(
-          Object.entries(profile.edits ?? {}).filter(
+          Object.entries(storedEdits(profile)).filter(
             ([id]) => !id.startsWith(`${key}[`),
           ),
         ),
@@ -484,7 +494,7 @@ const load = (stored: Profile, moved: ReadonlySet<string>): LoadedProfile => {
   const edited =
     exported === undefined
       ? undefined
-      : { exported, ...applyEdits(exported.stats, stored.edits ?? {}) };
+      : { exported, ...applyEdits(exported.stats, storedEdits(stored)) };
   return {
     stored,
     export:
@@ -499,6 +509,9 @@ const load = (stored: Profile, moved: ReadonlySet<string>): LoadedProfile => {
       ...checkActiveBuffs(stored.export).issues,
       ...checkManual(stored.manual).issues,
       ...quarantineIssues(stored.quarantinedManual ?? {}, moved),
+      ...(stored.edits === undefined || isRecord(stored.edits)
+        ? []
+        : [{ path: 'edits', message: 'Not used: expected edits by entry' }]),
       ...(edited?.issues ?? []),
     ],
   };
@@ -625,11 +638,59 @@ const sortManual = ({
   return { profile, issues, moved };
 };
 
+/** JSON and Firestore hold these as they are. */
+const isScalar = (value: unknown): boolean =>
+  value === null ||
+  typeof value === 'string' ||
+  typeof value === 'boolean' ||
+  Number.isFinite(value);
+
+/**
+ * `value` if it is a scalar, otherwise its JSON text (Firestore cannot hold e.g. nested arrays),
+ * or undefined with an issue when JSON cannot hold it exactly.
+ */
+const scalarOrText = (
+  path: string,
+  value: unknown,
+  issues: Issue[],
+): unknown => {
+  if (isScalar(value)) return value;
+  const text = exactJson(value);
+  if (text === undefined) issues.push(droppedIssue(path, value));
+  else issues.push({ path, message: 'Kept as its JSON text and not used' });
+  return text;
+};
+
+/**
+ * Makes saved `edits` save to Firestore and JSON as they are, like `sortManual`: an edit (or an
+ * `edits` that is not an object) that is not a scalar is kept as its JSON text, or dropped when
+ * JSON cannot hold it exactly.
+ */
+const sortEdits = (profile: Profile) => {
+  const issues: Issue[] = [];
+  const { edits, ...rest } = profile;
+  if (edits === undefined || isScalar(edits)) return { profile, issues };
+  const sorted = isRecord(edits)
+    ? Object.fromEntries(
+        Object.entries(edits).flatMap(([key, value]) => {
+          const kept = scalarOrText(`edits.${key}`, value, issues);
+          return kept === undefined ? [] : [[key, kept] as const];
+        }),
+      )
+    : scalarOrText('edits', edits, issues);
+  if (issues.length === 0) return { profile, issues };
+  return {
+    profile: { ...rest, ...(sorted === undefined ? {} : { edits: sorted }) },
+    issues,
+  };
+};
+
 const decodeSaved = Schema.decodeUnknownEffect(SavedProfile);
 
 /**
  * Loads a persisted profile (e.g. from Firestore or localStorage). Manual values that are not a
- * number, boolean or string move to `quarantinedManual`, so `stored` saves to either as-is.
+ * number, boolean or string move to `quarantinedManual`, and such edits become JSON text, so
+ * `stored` saves to either as-is.
  */
 export const decodeProfile = (
   input: unknown,
@@ -643,9 +704,13 @@ export const decodeProfile = (
       });
     }),
     Effect.map((saved) => {
-      const { profile, issues, moved } = sortManual(saved);
-      const loaded = load(profile, moved);
-      return { ...loaded, issues: [...loaded.issues, ...issues] };
+      const sorted = sortManual(saved);
+      const { profile, issues } = sortEdits(sorted.profile);
+      const loaded = load(profile, sorted.moved);
+      return {
+        ...loaded,
+        issues: [...loaded.issues, ...sorted.issues, ...issues],
+      };
     }),
   );
 
