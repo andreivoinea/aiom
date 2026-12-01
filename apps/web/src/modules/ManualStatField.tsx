@@ -19,11 +19,13 @@ const field =
  * yes/no only the player knows. Saved on change; refused when the saved value changed elsewhere
  * since the edit began, and then the field shows that value. `check` gives why the tool can't use
  * a value (e.g. `Must be below 15.`): such a value isn't saved, and a saved one shows the reason.
+ * `label` replaces the stat's.
  */
 export function ManualStatField(props: {
   id: string;
   icon?: IconName;
   check?: (value: StatValue) => string | undefined;
+  label?: string | undefined;
 }) {
   const user = useContext(UserContext);
   const inputId = createUniqueId();
@@ -102,7 +104,7 @@ export function ManualStatField(props: {
             />
           )}
         </Show>
-        {definition().label}
+        {props.label ?? definition().label}
       </label>
       <Show
         when={definition().kind === 'boolean'}
