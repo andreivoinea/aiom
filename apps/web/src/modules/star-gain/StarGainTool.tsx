@@ -34,6 +34,10 @@ const fieldLabel =
   'flex items-center gap-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300';
 const accentIcon =
   'size-4 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400';
+const rateLabel =
+  'flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400';
+const rateUnit =
+  'ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400';
 
 const followLabel: Record<StarFollowing, string> = {
   none: 'No follow',
@@ -65,6 +69,8 @@ function Field(props: ParentProps<{ icon?: IconName; label: string }>) {
 /** One mode's stars and Super Stars per hour. */
 function Rates(props: {
   label: string;
+  /** What the rates count, shown after the label. */
+  qualifier?: string;
   icon: IconName;
   rates: StarRates | undefined;
 }) {
@@ -74,36 +80,43 @@ function Rates(props: {
   };
   return (
     <section
-      aria-label={props.label}
+      aria-label={
+        props.qualifier === undefined
+          ? props.label
+          : `${props.label}, ${props.qualifier}`
+      }
       class="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950"
     >
-      <h3 class="flex items-center gap-1.5 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
+      <h3 class="flex flex-wrap items-center gap-x-1.5 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
         <Icon name={props.icon} class="size-3.5" />
         {props.label}
+        <Show when={props.qualifier}>
+          {(qualifier) => (
+            <span class="font-normal tracking-normal normal-case">
+              {qualifier()}
+            </span>
+          )}
+        </Show>
       </h3>
-      <dl class="space-y-1">
-        <div class="flex items-center gap-1.5">
-          <dt>
+      <dl class="space-y-1.5">
+        <div>
+          <dt class={rateLabel}>
             <Icon name="star" class={accentIcon} />
-            <span class="sr-only">Stars/h</span>
+            Stars
           </dt>
           <dd class="text-2xl font-semibold tracking-tight tabular-nums">
             {amount((r) => r.stars)}
-            <span class="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">
-              /h
-            </span>
+            <span class={rateUnit}>/h</span>
           </dd>
         </div>
-        <div class="flex items-center gap-1.5">
-          <dt>
+        <div>
+          <dt class={rateLabel}>
             <Icon name="sparkles" class={accentIcon} />
-            <span class="sr-only">Super Stars/h</span>
+            Super Stars
           </dt>
           <dd class="text-lg font-semibold tracking-tight tabular-nums">
             {amount((r) => r.superStars)}
-            <span class="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">
-              /h
-            </span>
+            <span class={rateUnit}>/h</span>
           </dd>
         </div>
       </dl>
@@ -297,7 +310,12 @@ export function StarGainTool() {
           <div class="grid gap-4 @3xl:grid-cols-2 @3xl:items-start">
             <div>
               <section aria-label="Star gain" class="grid grid-cols-2 gap-2">
-                <Rates label="Online" icon="wifi" rates={current().online} />
+                <Rates
+                  label="Online"
+                  qualifier="auto-caught"
+                  icon="wifi"
+                  rates={current().online}
+                />
                 <Rates
                   label="Offline"
                   icon="wifi-off"
