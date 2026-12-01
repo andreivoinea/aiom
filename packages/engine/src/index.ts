@@ -85,6 +85,7 @@ export * from './fishing/fishing';
 export * from './stargazing/stargazing';
 export * from './stargazing/star-gain';
 export * from './stargazing/star-gain-inputs';
+export * from './stargazing/star-gain-settings';
 
 export * from './cards';
 
