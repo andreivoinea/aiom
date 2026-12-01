@@ -6,6 +6,7 @@ import {
   type LootbugAdvisorInputs,
   lootbugAdvice,
   lootbugAdviceFits,
+  lootbugBuffIsTimed,
   type LootbugChestStats,
   type LootbugSpeedStats,
   lowestLootbugGemCost,
@@ -314,5 +315,13 @@ describe('lootbugAdvice with permanent buffs (D49)', () => {
       back: 0,
       net: -12,
     });
+  });
+});
+
+describe('lootbugBuffIsTimed', () => {
+  it('tells a timed gem buff from a resource (Lootbugs rev 31651)', () => {
+    expect(lootbugBuffIsTimed('gem_2x_game_speed')).toBe(true);
+    expect(lootbugBuffIsTimed('gem_item_chest')).toBe(false);
+    expect(lootbugBuffIsTimed('gem_cherry_bomb')).toBe(false);
   });
 });

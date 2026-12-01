@@ -10,7 +10,10 @@ import {
   setManualStat,
 } from '../profile/profile';
 import { type LootbugAdvice, lootbugAdvice } from './advisor';
-import { readLootbugAdvisorInputs } from './advisor-inputs';
+import {
+  lootbugAdvisorManualStats,
+  readLootbugAdvisorInputs,
+} from './advisor-inputs';
 
 const now = new Date('2026-11-30T12:00:00.000Z');
 const imported = (stats: object): Profile =>
@@ -312,5 +315,45 @@ describe('readLootbugAdvisorInputs with permanent buffs (D49)', () => {
     expect(unset.result).not.toHaveProperty('speedPermanent');
     expect(no.result).toEqual({ ...unset.result, speedPermanent: false });
     expect(no.advice).toEqual(unset.advice);
+  });
+});
+
+describe('lootbugAdvisorManualStats', () => {
+  const asks = (profile: Profile) =>
+    lootbugAdvisorManualStats(loadProfile(profile));
+
+  it("asks only for the Permanent 2x Game Speed flag with the owner's export", () => {
+    expect(asks(imported(ownerExport.stats))).toEqual([
+      'permanent_2x_game_speed',
+    ]);
+  });
+
+  it('asks for every stat the advice reads without an export, once each', () => {
+    const read = readLootbugAdvisorInputs(loadProfile(emptyProfile(now)));
+    if (!('missing' in read)) throw new Error('expected unusable stats');
+    expect(asks(emptyProfile(now))).toEqual([
+      'permanent_2x_game_speed',
+      ...read.missing,
+    ]);
+  });
+
+  it('keeps asking for a stat once it is entered by hand', () => {
+    const profile = imported(without('freebie_5x_chance'));
+    const entered = Effect.runSync(
+      setManualStat(profile, 'freebie_5x_chance', 14, now),
+    );
+    for (const p of [profile, entered]) {
+      expect(asks(p)).toEqual(['permanent_2x_game_speed', 'freebie_5x_chance']);
+    }
+  });
+
+  it('asks for no estimate stat while a permanent 2x Game Speed settles both', () => {
+    const profile = Effect.runSync(
+      setManualStat(emptyProfile(now), 'permanent_2x_game_speed', true, now),
+    );
+    expect(asks(profile)).toEqual([
+      'permanent_2x_game_speed',
+      'lootbug_gem_cost_reduction',
+    ]);
   });
 });

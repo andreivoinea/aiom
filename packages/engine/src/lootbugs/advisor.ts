@@ -22,6 +22,10 @@ const baseCost = (buff: LootbugBuff): number => {
   return buff.gemCost;
 };
 
+/** True when gem buff `id` gives a timed buff, false when it gives a resource (chests, charges…). */
+export const lootbugBuffIsTimed = (id: string): boolean =>
+  gemBuff(id).reward.kind === 'buff';
+
 /** The cheapest gem buff's cost, 15: a Lootbug Gem Cost Reduction must stay below it. */
 export const lowestLootbugGemCost = Math.min(...gemBuffs.map(baseCost));
 

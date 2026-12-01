@@ -77,6 +77,24 @@ export type LootbugAdvisorRead =
 export function readLootbugAdvisorInputs(
   loaded: LoadedProfile,
 ): LootbugAdvisorRead {
+  return readInputs(loaded).result;
+}
+
+/**
+ * The stat ids the advisor asks the player for, as manual stats: the Permanent 2x Game Speed flag
+ * (D49), then each stat `readLootbugAdvisorInputs` reads that the export doesn't supply (no value,
+ * or a hand-entered one). Stats a permanent 2x Game Speed settles aren't asked for.
+ */
+export function lootbugAdvisorManualStats(
+  loaded: LoadedProfile,
+): readonly string[] {
+  return readInputs(loaded).asked;
+}
+
+function readInputs(loaded: LoadedProfile): {
+  readonly result: LootbugAdvisorRead;
+  readonly asked: readonly string[];
+} {
   const stats = effectiveStats(loaded);
   const permanent = permanentBuffs(loaded);
   const flag = stats[SPEED_FLAG];
@@ -86,12 +104,15 @@ export function readLootbugAdvisorInputs(
     readonly group: LootbugGroup;
     readonly imported: boolean;
   }[] = [];
+  /** Stats read without an export value, with the input group that reads them. */
+  const manual: { readonly id: string; readonly group: LootbugGroup }[] = [];
   const number = (
     group: LootbugGroup,
     id: string,
     valid: (value: number) => boolean = () => true,
   ): number => {
     const stat = stats[id];
+    if (stat?.source !== 'export') manual.push({ id, group });
     const found =
       stat === undefined || stat.source === 'missing' ? undefined : stat.value;
     if (typeof found === 'number' && found >= 0 && valid(found)) return found;
@@ -134,12 +155,17 @@ export function readLootbugAdvisorInputs(
   };
   // A permanent 2x Game Speed settles its estimates at 0, so their stats aren't asked for.
   const settled = settledByPermanentBuffs(permanent);
+  const asked: readonly LootbugGroup[] = [
+    'price',
+    ...(settled.speed && settled.itemChests ? [] : (['speed'] as const)),
+    ...(settled.itemChests ? [] : (['itemChests'] as const)),
+  ];
+  const askedIds = [
+    SPEED_FLAG,
+    ...new Set(manual.filter((m) => asked.includes(m.group)).map((m) => m.id)),
+  ];
   if (unusable.some((u) => u.group === 'price')) {
-    return unusableIn([
-      'price',
-      ...(settled.speed && settled.itemChests ? [] : (['speed'] as const)),
-      ...(settled.itemChests ? [] : (['itemChests'] as const)),
-    ]);
+    return { result: unusableIn(asked), asked: askedIds };
   }
   const stonksScales = stonksUnlocked ? ['stonks_multi'] : [];
   const speedGap = gap(
@@ -164,7 +190,7 @@ export function readLootbugAdvisorInputs(
       ...stonksScales,
     ],
   );
-  return {
+  const result: LootbugAdvisorRead = {
     inputs: {
       gemCostReduction,
       ...(speedGap === undefined ? { speed } : {}),
@@ -182,6 +208,7 @@ export function readLootbugAdvisorInputs(
       ? {}
       : { speedPermanent: flag.value === true }),
   };
+  return { result, asked: askedIds };
 }
 
 /** The input group that reads a stat: the price, or an estimate. */
