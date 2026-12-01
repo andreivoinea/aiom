@@ -790,4 +790,23 @@ test('a tool field refuses a save over a value another device saved after its fo
     'Changed on another device.',
   );
   await expect(cost(a)).toHaveValue('5');
+
+  // B keeps the field after each Enter. After the refusal, B's next edit begins at A's value, and
+  // after each save at the saved one: B's own saves go through, and A's later save is guarded.
+  await expect(cost(b)).toBeFocused();
+  await save(b, '7');
+  await expect(cost(a)).toHaveValue('7');
+  await save(b, '8');
+  await expect(cost(a)).toHaveValue('8');
+  await expect(cost(b)).toHaveAttribute('aria-invalid', 'false');
+  // A's own edit began at A's last Enter: A leaves the field and begins anew at B's 8.
+  await cost(a).blur();
+  await save(a, '9');
+  await expect(cost(b)).toHaveValue('9');
+  await save(b, '10');
+  await expect(cost(b)).toHaveValue('9');
+  await expect(cost(b)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(cost(a)).toHaveValue('9');
 });
