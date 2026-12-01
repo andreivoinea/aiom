@@ -37,22 +37,36 @@ const parseEditKey = (
   return editCap(key, at) === undefined ? undefined : { key, index: at };
 };
 
-/** An edited level: an integer from 0 to the entry's cap. */
-const levelOf = (cap: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: cap }));
+export const NOT_EDITABLE = 'Not an editable entry';
 
-/** Checks an edited level against its entry's cap; `setEdit` and loading share it. */
+/**
+ * An entry's highest editable level: its cap, or the export's own value when that is higher (our
+ * caps come from the wiki and can lag the game, D23). Undefined when it cannot be edited. Writes,
+ * loading and the views all bound by it.
+ */
+export const editMax = (
+  key: EditableArray,
+  index: number,
+  exported: number,
+): number | undefined => {
+  const cap = editCap(key, index);
+  return cap === undefined ? undefined : Math.max(cap, exported);
+};
+
+/** Checks an edited level of an entry whose export value is `exported`, against `editMax`. */
 export const checkLevel = (
   key: EditableArray,
   index: number,
+  exported: number,
   value: unknown,
 ): Result.Result<number, readonly Issue[]> => {
-  const cap = editCap(key, index);
-  if (cap === undefined) {
-    return Result.fail([{ path: '', message: 'Not an editable entry' }]);
+  const maximum = editMax(key, index, exported);
+  if (maximum === undefined) {
+    return Result.fail([{ path: '', message: NOT_EDITABLE }]);
   }
+  const level = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum }));
   return Result.mapError(
-    Schema.decodeUnknownResult(levelOf(cap))(value, decodeOptions),
+    Schema.decodeUnknownResult(level)(value, decodeOptions),
     toIssues,
   );
 };
@@ -87,12 +101,14 @@ export const applyEdits = (
     const entry = parseEditKey(text);
     if (entry === undefined) continue;
     const path = `edits.${text}`;
-    const checked = checkLevel(entry.key, entry.index, value);
     const exported = exportedEntry(stats, entry.key, entry.index);
+    if (exported === undefined) {
+      issues.push({ path, message: NOT_IN_EXPORT });
+      continue;
+    }
+    const checked = checkLevel(entry.key, entry.index, exported, value);
     if (Result.isFailure(checked)) {
       for (const { message } of checked.failure) issues.push({ path, message });
-    } else if (exported === undefined) {
-      issues.push({ path, message: NOT_IN_EXPORT });
     } else {
       editedFrom[text] = exported;
       const byIndex = levels.get(entry.key) ?? new Map<number, number>();

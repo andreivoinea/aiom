@@ -22,6 +22,10 @@ const t1 = new Date('2026-11-30T12:00:00.000Z');
 const imported = applyImport(emptyProfile(t0), parsed, t0);
 
 const skills = 'skill_tree_nodes_array';
+const exportOf = (stats: Record<string, unknown>) =>
+  Effect.runSync(
+    parseExport(JSON.stringify({ version: 'v2.2.20', time: 46000, stats })),
+  );
 const edit = (profile: Profile, index: number, value: number) =>
   Effect.runSync(setEdit(profile, skills, index, value, t1));
 const editError = (profile: Profile, index: number, value: number) =>
@@ -53,8 +57,8 @@ describe('edits', () => {
   });
 
   it('are bounded by 0 and the entry cap', () => {
-    expect(editError(imported, 43, 4)).toMatch(/4/u);
-    expect(editError(imported, 43, -1)).toMatch(/-1/u);
+    expect(editError(imported, 43, 4)).toMatch(/between 0 and 3, got 4/u);
+    expect(editError(imported, 43, -1)).toMatch(/between 0 and 3, got -1/u);
     expect(editError(imported, 43, 1.5)).toMatch(/integer/u);
     expect(edit(imported, 43, 3).edits).toEqual({
       'skill_tree_nodes_array[43]': 3,
@@ -64,24 +68,49 @@ describe('edits', () => {
     expect(
       Effect.runSync(Effect.flip(setEdit(imported, 'pet_array', 0, 26, t1)))
         .message,
-    ).toMatch(/26/u);
+    ).toMatch(/between 0 and 25, got 26/u);
+  });
+
+  it('above the cap, are bounded by the export value (D23)', () => {
+    // Crab's cap is 25; the game can be ahead of our data.
+    const crab30 = applyImport(
+      emptyProfile(t0),
+      exportOf({ pet_array: [30] }),
+      t0,
+    );
+    const setPet = (profile: Profile, value: number) =>
+      setEdit(profile, 'pet_array', 0, value, t1);
+    const lowered = Effect.runSync(setPet(crab30, 29));
+    expect(lowered.edits).toEqual({ 'pet_array[0]': 29 });
+    expect(Effect.runSync(setPet(lowered, 30))).toEqual({
+      ...crab30,
+      updatedAt: t1.toISOString(),
+    });
+    expect(Effect.runSync(Effect.flip(setPet(crab30, 31))).message).toMatch(
+      /between 0 and 30, got 31/u,
+    );
+    const reloaded = Effect.runSync(
+      decodeProfile(JSON.parse(JSON.stringify(lowered))),
+    );
+    expect(reloaded.issues).toEqual([]);
+    expect(reloaded.export?.stats.pet_array).toEqual([29]);
+    expect(reloaded.editedFrom).toEqual({ 'pet_array[0]': 30 });
   });
 
   it('need an export that has the entry', () => {
     expect(editError(emptyProfile(t0), 43, 1)).toBe('Import an export first.');
-    const short = Effect.runSync(
-      parseExport(
-        JSON.stringify({
-          version: 'v2.2.20',
-          time: 46000,
-          stats: { [skills]: [1, 1] },
-        }),
-      ),
-    );
+    const short = exportOf({ [skills]: [1, 1] });
     const profile = applyImport(emptyProfile(t0), short, t0);
     expect(editError(profile, 43, 1)).toBe(
       'Not used: the export has no such entry',
     );
+  });
+
+  it('need an entry this version knows', () => {
+    // A newer game's 71st skill: in the export, not in our data.
+    const newer = exportOf({ [skills]: Array.from({ length: 71 }, () => 0) });
+    const profile = applyImport(emptyProfile(t0), newer, t0);
+    expect(editError(profile, 70, 1)).toBe('Not an editable entry');
   });
 
   it('reset: one entry, one array, or all; the export value removes the edit', () => {

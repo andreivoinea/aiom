@@ -119,7 +119,7 @@ export interface LoadedProfile {
    * Stored values this version cannot use: `export.text` (the export no longer parses),
    * `export.activeBuffs` (malformed, or ticked for an earlier import), `manual.<id>` (wrong type
    * or kind, or out of range), `quarantinedManual.<id>` or `edits.<key>` (not an integer from 0 to
-   * the entry's cap, or of an entry the export lacks). They stay in `stored` and are not used.
+   * the entry's `editMax`, or of an entry the export lacks). They stay in `stored` and are not used.
    * From `decodeProfile`, also `manual.<id>` values it quarantined under another id,
    * `quarantinedManual.<id>` values it re-encoded as text, and `manual.<id>` or
    * `quarantinedManual.<id>` values it dropped. Only the dropped ones are not in `stored`.
@@ -328,7 +328,7 @@ const editError = (key: EditableArray, index: number, message: string) =>
   new EditError({ key: editKey(key, index), message });
 
 /**
- * Sets an exported array entry to `value`, an integer from 0 to the entry's cap, as an edit: the
+ * Sets an exported array entry to `value`, an integer from 0 to its `editMax`, as an edit: the
  * stored export text stays. Setting the export's own value removes the edit. Refused without a
  * readable export, or for an entry it lacks.
  */
@@ -352,7 +352,7 @@ export const setEdit = (
   if (exported === undefined) {
     return Effect.fail(editError(key, index, NOT_IN_EXPORT));
   }
-  const checked = checkLevel(key, index, value);
+  const checked = checkLevel(key, index, exported, value);
   if (Result.isFailure(checked)) {
     const message = checked.failure.map((issue) => issue.message).join('; ');
     return Effect.fail(editError(key, index, message));
