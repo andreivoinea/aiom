@@ -15,7 +15,7 @@ export type ToolSettings<T> = readonly [
    * Saves `value` (encoded) as the tool's entry through `user.update`; a field set to `undefined`
    * is removed. False, saving nothing, when the schema rejects it, or the entry to save, with the
    * stored keys it keeps, would not decode or would not survive a save (see `savedCopy`), or it
-   * would leave the settings map over `MAX_SETTINGS_BYTES` or `MAX_LEAVES` and larger than before.
+   * would leave the settings map over `MAX_SETTINGS_BYTES` or `MAX_NODES` and larger than before.
    */
   set: (value: T) => boolean,
 ];
@@ -33,12 +33,13 @@ const MAX_DEPTH = 20;
 const MAX_SETTINGS_BYTES = 64 * 1024;
 /*
  * Index budget. Firestore indexes every field automatically and refuses a doc whose index entries
- * take over 8 MiB: a field that is neither a map nor an array gets an ascending and a descending
- * entry, each array element an array-contains entry, and a map is indexed through its fields. An
- * entry takes about the doc name, the field path and the value, plus 32 bytes. With at most
- * `MAX_LEAVES` leaves, field paths within `MAX_PATH_BYTES` and values within `MAX_SETTINGS_BYTES`
- * (≤ 256 KiB as Firestore counts them), the settings map's entries take at most about
- * 2 × (1,000 × (256 + ~100) + 256 KiB) ≈ 1.2 MiB. Real tools write under 20 leaves.
+ * take over 8 MiB. Every field, maps and arrays included at every nesting level, gets an ascending
+ * and a descending entry for its whole value, and each array element an array-contains entry. An
+ * entry takes the doc name (51 bytes for `users/<28-char uid>`), the parent's name (16), the field
+ * path plus 1, the value (truncated at 1,500 bytes) and 32 bytes. With at most `MAX_NODES` nodes,
+ * that is at most 2 entries per node plus 1 per array element: 3 × 500 = 1,500 entries. With field
+ * paths within `MAX_PATH_BYTES`, each takes at most 51 + 16 + 257 + 1,500 + 32 = 1,856 bytes, so
+ * the settings map's entries take at most 1,500 × 1,856 ≈ 2.7 MiB. Real tools write under 40 nodes.
  */
 /** Limit on a field name inside the settings map, the tool id included, in UTF-8 bytes. */
 const MAX_NAME_BYTES = 64;
@@ -49,8 +50,8 @@ const MAX_NAME_BYTES = 64;
 const MAX_PATH_BYTES = 256;
 /** What an array level adds to a field path, as the Firestore emulator counts it. */
 const ARRAY_PATH_BYTES = 4;
-/** Limit on leaf values (array elements included) in the whole settings map. */
-const MAX_LEAVES = 1000;
+/** Limit on nodes (every map, array and value, array elements included) in the settings map. */
+const MAX_NODES = 500;
 
 const encoder = new TextEncoder();
 const byteLength = (text: string): number => encoder.encode(text).length;
@@ -117,16 +118,14 @@ const firestoreAccepts = (
   return true;
 };
 
-/** Leaf values in `json`: an empty map or array counts as one. */
-const leafCount = (json: unknown): number => {
+/** Nodes in `json`: itself and, for a map or an array, the nodes of each field or element. */
+const nodeCount = (json: unknown): number => {
   const fields = Array.isArray(json)
     ? json
     : isPlainObject(json)
       ? Object.values(json)
       : [];
-  return fields.length === 0
-    ? 1
-    : fields.reduce<number>((sum, field) => sum + leafCount(field), 0);
+  return fields.reduce<number>((sum, field) => sum + nodeCount(field), 1);
 };
 
 /**
@@ -209,14 +208,16 @@ export const toolSettings = <T, E>(
       if (next === undefined || Result.isFailure(decode(next))) return false;
       const settings = toolSettingsOf(doc);
       const after = { ...settings, [id]: next };
-      // A map already over a budget (a later version's) may still shrink.
+      // A map already over a budget (a later version's) may still shrink. These checks never
+      // test the untouched entries against Firestore's limits, so a version that raises these
+      // budgets must keep the whole settings map within Firestore's limits itself.
       const overBudget = (measure: (json: unknown) => number, max: number) => {
         const size = measure(after);
         return size > max && size > measure(settings);
       };
       if (
         overBudget(jsonBytes, MAX_SETTINGS_BYTES) ||
-        overBudget(leafCount, MAX_LEAVES)
+        overBudget(nodeCount, MAX_NODES)
       )
         return false;
       user.update((current) => withToolSettings(current, id, next));

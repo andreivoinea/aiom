@@ -277,6 +277,17 @@ describe('toolSettings', () => {
       // 1,000 array elements and the other tool's `kept`.
       rejects(Opaque, { data: new Array<number>(1000).fill(1) });
     });
+
+    it('index budget: over 500 nodes across the settings map, maps included', () => {
+      // 150 chains of 3 nested maps: 150 leaves but 600 nodes, as Firestore indexes each map.
+      const chains = Object.fromEntries(
+        Array.from({ length: 150 }, (_, index) => [
+          `k${String(index)}`,
+          nested(3),
+        ]),
+      );
+      rejects(Opaque, { data: chains });
+    });
   });
 
   describe('a tool id Firestore or the index budget refuses', () => {
