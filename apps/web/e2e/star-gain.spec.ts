@@ -60,7 +60,7 @@ test('the star gain estimator shows stars per hour from an imported export', asy
 }) => {
   const main = page.getByRole('main');
   await enableTool(page);
-  await expect(main).toContainText('Import your stats');
+  await expect(main).toContainText('Import your stats export');
 
   await importExport(page, ownerExport);
   await openTool(page);
