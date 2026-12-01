@@ -241,7 +241,7 @@ test('the star picker lists only the unlocked stars', async ({ page }) => {
   await expect(options.last()).toHaveText('Orion');
 });
 
-test('the star goal explains an invalid entry and saves -0 as 0', async ({
+test('the star goal explains an invalid entry, saves -0 as 0 and names the time to it', async ({
   page,
 }) => {
   await enableTool(page);
@@ -262,4 +262,8 @@ test('the star goal explains an invalid entry and saves -0 as 0', async ({
   await expect(goal).toHaveAttribute('aria-invalid', 'false');
   await goal.blur();
   await expect(goal).toHaveValue('0');
+  // The announcement says what its durations are.
+  await expect(main.getByRole('status')).toHaveText(
+    /^Time to goal:\s*Online\s*0m\s*Offline\s*0m$/,
+  );
 });

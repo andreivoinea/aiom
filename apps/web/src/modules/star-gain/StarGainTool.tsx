@@ -354,6 +354,7 @@ export function StarGainTool() {
                       class="mt-3 flex items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 text-sm dark:border-neutral-800"
                     >
                       <Icon name="target" class={accentIcon} />
+                      <span class="sr-only">Time to goal:</span>
                       <span class="flex items-center gap-1">
                         <Icon name="wifi" class="size-3.5 text-neutral-500" />
                         <span class="sr-only">Online</span>
