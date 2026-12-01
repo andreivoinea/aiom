@@ -1,9 +1,14 @@
 import { type StatValue, statDefinitions } from '@aiom/engine';
 import { createSignal, createUniqueId, Show, useContext } from 'solid-js';
 import { Icon, type IconName } from '../icons/Icon';
-import { inputText, parseStatInput, rangeHint } from '../routes/me/statInput';
-import { saveStat } from '../routes/me/statSave';
-import { readProfile, savedManual, statsOf } from '../user/profile';
+import { saveManual } from '../user/manualStat';
+import {
+  MANUAL_CHANGED,
+  readProfile,
+  savedManual,
+  statsOf,
+} from '../user/profile';
+import { inputText, parseStatInput, rangeHint } from '../user/statInput';
 import { UserContext } from '../user/store';
 
 const field =
@@ -41,18 +46,18 @@ export function ManualStatField(props: { id: string; icon?: IconName }) {
       setError(change.message);
       return;
     }
-    const result = saveStat(
+    const refused = saveManual(
       user,
       props.id,
       change,
       (base ?? { value: saved() }).value,
     );
     base = undefined;
-    if (result.kind === 'conflict') {
+    if (refused === MANUAL_CHANGED) {
       element.value = stored();
       setError('Changed on another device.');
     } else {
-      setError(result.kind === 'refused' ? result.message : undefined);
+      setError(refused);
     }
   };
   return (

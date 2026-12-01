@@ -5,24 +5,26 @@ import {
 } from '@aiom/engine';
 import { Result } from 'effect';
 import {
+  guardedManual,
+  saveManual,
+  type StatChange,
+} from '../../user/manualStat';
+import {
   clearManual,
   editProfile,
-  ifManualIs,
   MANUAL_CHANGED,
   readProfile,
   savedManual,
-  setManual,
   statsOf,
   type UnusedManual,
   unusedManual,
   updateProfile,
 } from '../../user/profile';
+import { formatStat } from '../../user/statInput';
 import type { UserStore } from '../../user/store';
 import type { UserDoc } from '../../user/userDoc';
-import { formatStat, type StatInput } from './statInput';
 
-/** A change the user asked for: set or clear the manual value. */
-export type StatChange = Exclude<StatInput, { kind: 'error' }>;
+export type { StatChange };
 
 /**
  * The user's change, held back: the saved manual value changed elsewhere since their edit started.
@@ -60,18 +62,6 @@ type User = Pick<UserStore, 'update' | 'current'>;
 const savedValue = (user: User, id: string) =>
   savedManual(statsOf(readProfile(user.current().profile))?.[id]);
 
-/** `change` to stat `id`, unless its saved manual value is no longer `expected`. */
-const guarded = (
-  id: string,
-  change: StatChange,
-  expected: StatValue | undefined,
-) =>
-  ifManualIs(
-    id,
-    expected,
-    change.kind === 'set' ? setManual(id, change.value) : clearManual(id),
-  );
-
 /** Saves `change` to stat `id` unless its saved manual value is no longer `expected`. */
 export const saveStat = (
   user: User,
@@ -79,7 +69,7 @@ export const saveStat = (
   change: StatChange,
   expected: StatValue | undefined,
 ): SaveResult => {
-  const refused = updateProfile(user, guarded(id, change, expected));
+  const refused = saveManual(user, id, change, expected);
   if (refused === undefined) return { kind: 'done' };
   return refused === MANUAL_CHANGED
     ? { kind: 'conflict', mine: change, saved: savedValue(user, id) }
@@ -157,7 +147,7 @@ export const settleConflict = (
   // Keep saved writes nothing: Use mine's edit is only checked.
   const mine = editProfile(
     user.current(),
-    guarded(id, conflict.mine, conflict.saved),
+    guardedManual(id, conflict.mine, conflict.saved),
     new Date(),
   );
   return Result.isFailure(mine) && mine.failure === MANUAL_CHANGED
