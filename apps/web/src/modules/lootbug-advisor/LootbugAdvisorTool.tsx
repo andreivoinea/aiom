@@ -44,8 +44,10 @@ const notComputedDash = {
   'bomb-shots': ['bomb', 'Gems only through bomb shots: not computed'],
 } as const satisfies Record<string, Dash>;
 
+const unknownDash: Dash = ['circle-alert', 'Not computed'];
+
 const gapDash = (gap: LootbugEstimateGap | undefined): Dash => {
-  if (gap === undefined) return ['circle-alert', 'Not computed'];
+  if (gap === undefined) return unknownDash;
   if ('tooLarge' in gap) return ['chevrons-up', 'Too large to count'];
   if (gap.invalid.length > 0)
     return ['circle-alert', 'Export value out of range'];
@@ -206,33 +208,62 @@ const dashOf = (
 /** Item Chests' gems back count only their Blue Cows (D48). */
 const blueCowsOnly = 'Counts Blue Cows only';
 
-/** Why a row has no gems back: its icon, and a tap or click shows the reason as text. */
-function Reason(props: { dash: Dash }) {
+/**
+ * A mark that explains itself: its icon, and a tap or click shows `label` as text, since touch
+ * screens have no hover. `dash` marks a missing number: a trailing `—`, the text right-aligned.
+ * Otherwise the text takes its own line after the marks of a wrapping flex row.
+ */
+function Reason(props: {
+  icon: IconName;
+  label: string;
+  dash?: boolean;
+  class?: string;
+}) {
   const [open, setOpen] = createSignal(false);
   return (
-    <button
-      type="button"
-      onClick={() => {
-        setOpen((shown) => !shown);
-      }}
-      class="relative inline-flex flex-col items-end text-right transition-colors after:absolute after:-inset-2 duration-150 ease-ui hover:text-neutral-900 motion-reduce:transition-none dark:hover:text-neutral-100"
-    >
-      <span
-        role="img"
-        aria-label={props.dash[1]}
-        title={props.dash[1]}
-        class="inline-flex items-center gap-1"
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((shown) => !shown);
+        }}
+        class={[
+          'relative inline-flex transition-colors after:absolute after:-inset-2 duration-150 ease-ui motion-reduce:transition-none',
+          props.class,
+        ]}
       >
-        <Icon name={props.dash[0]} class="size-3.5" />—
-      </span>
+        <span
+          role="img"
+          aria-label={props.label}
+          title={props.label}
+          class="inline-flex items-center gap-1"
+        >
+          <Icon
+            name={props.icon}
+            class={props.icon === 'infinity' ? 'size-4' : 'size-3.5'}
+          />
+          {props.dash === true ? '—' : ''}
+        </span>
+      </button>
       <Show when={open()}>
-        <span aria-hidden="true" class="max-w-44 animate-fade text-xs">
-          {props.dash[1]}
+        <span
+          aria-hidden="true"
+          class={[
+            'block animate-fade text-xs',
+            props.dash === true
+              ? 'ml-auto max-w-44'
+              : `order-last basis-full ${muted}`,
+          ]}
+        >
+          {props.label}
         </span>
       </Show>
-    </button>
+    </>
   );
 }
+
+/** A quiet mark turns to full text colour on hover. */
+const hoverStrong = 'hover:text-neutral-900 dark:hover:text-neutral-100';
 
 function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
   const back = () => {
@@ -242,7 +273,7 @@ function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
   return (
     <tr>
       <th scope="row" class="py-1.5 text-left font-normal">
-        <span class="flex items-center gap-2">
+        <span class="flex flex-wrap items-center gap-x-2">
           <Icon
             name={
               lootbugBuffIsTimed(props.option.id) ? 'hourglass' : 'package-open'
@@ -251,25 +282,19 @@ function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
           />
           <span>{props.option.name}</span>
           <Show when={lootbugBuffCountsBlueCowsOnly(props.option.id)}>
-            <span
-              role="img"
-              aria-label={blueCowsOnly}
-              title={blueCowsOnly}
-              class={muted}
-            >
-              <Icon name="funnel" class="size-3.5" />
-            </span>
+            <Reason
+              icon="funnel"
+              label={blueCowsOnly}
+              class={`${muted} ${hoverStrong}`}
+            />
           </Show>
           <Show when={props.option.permanent}>
             {(permanent) => (
-              <span
-                role="img"
-                aria-label={permanentLabel[permanent()]}
-                title={permanentLabel[permanent()]}
+              <Reason
+                icon="infinity"
+                label={permanentLabel[permanent()]}
                 class="text-fuchsia-700 drop-shadow-glow dark:text-fuchsia-400"
-              >
-                <Icon name="infinity" class="size-4" />
-              </span>
+              />
             )}
           </Show>
         </span>
@@ -279,7 +304,12 @@ function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
         when={back()}
         fallback={
           <td colspan={2} class={`${num} ${muted}`}>
-            <Reason dash={props.dash ?? ['circle-alert', 'Not computed']} />
+            <Reason
+              icon={(props.dash ?? unknownDash)[0]}
+              label={(props.dash ?? unknownDash)[1]}
+              dash
+              class={hoverStrong}
+            />
           </td>
         }
       >

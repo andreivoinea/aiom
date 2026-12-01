@@ -95,6 +95,13 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
   await expect(
     itemChests.getByRole('img', { name: 'Counts Blue Cows only' }),
   ).toBeVisible();
+  // A tap shows what the mark means: touch screens have no hover.
+  await itemChests
+    .getByRole('button', { name: 'Counts Blue Cows only' })
+    .click();
+  await expect(itemChests.getByRole('rowheader')).toContainText(
+    'Counts Blue Cows only',
+  );
   const speed = gems.getByRole('row', { name: /^2x Game Speed/ });
   await expect(speed.getByRole('cell')).toHaveText(['12', '140', '+128']);
 
@@ -266,6 +273,12 @@ test('a Permanent 2x Game Speed set in the advisor brings 0 gems back', async ({
   await expect(
     speed.getByRole('img', { name: 'Permanent: adds time you never reach' }),
   ).toBeVisible();
+  await speed
+    .getByRole('button', { name: 'Permanent: adds time you never reach' })
+    .click();
+  await expect(speed.getByRole('rowheader')).toContainText(
+    'Permanent: adds time you never reach',
+  );
   // A Blue Cow's 2x Game Speed adds to the same timer (in-game check, 2026-11-30).
   await expect(itemChests.getByRole('cell')).toHaveText(['12', '0', '-12']);
   await expect(
