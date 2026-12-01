@@ -3,7 +3,7 @@ import { Icon } from '../icons/Icon';
 import { enabledTools } from '../modules/registry';
 import type { ToolModule } from '../modules/types';
 import { UserContext } from '../user/store';
-import { iconButton } from './iconButton';
+import { accentButton, iconButton } from './iconButton';
 import { ModuleView } from './ModuleView';
 
 const enter = 'motion-safe:animate-enter motion-reduce:animate-fade';
@@ -64,10 +64,7 @@ export function Home() {
               <Icon name="package-open" class="size-5" />
               Your dashboard is empty.
             </p>
-            <a
-              href="/tools"
-              class="flex h-9 items-center gap-2 rounded-md bg-fuchsia-700 px-3 text-sm font-medium text-white transition-[background-color,scale] duration-150 ease-ui hover:bg-fuchsia-800 active:scale-[0.97] motion-reduce:active:scale-100 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset"
-            >
+            <a href="/tools" class={accentButton}>
               <Icon name="layout-grid" />
               Browse modules
             </a>

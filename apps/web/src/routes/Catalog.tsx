@@ -75,7 +75,7 @@ export function Catalog() {
                     />
                     <div class="min-w-0 flex-1">
                       <h3 class="truncate text-sm font-medium">{tool.title}</h3>
-                      <p class="line-clamp-2 text-sm text-neutral-600 dark:text-neutral-400">
+                      <p class="text-sm text-neutral-600 dark:text-neutral-400">
                         {tool.description}
                       </p>
                     </div>
