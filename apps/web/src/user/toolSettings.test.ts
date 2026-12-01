@@ -279,6 +279,21 @@ describe('toolSettings', () => {
     });
   });
 
+  describe('a tool id Firestore or the index budget refuses', () => {
+    const Empty = Schema.Struct({});
+
+    it.each([
+      ['reserved', '__name__'],
+      ['over 64 bytes', 'k'.repeat(65)],
+    ])('saves nothing and returns false: %s', (_, id) => {
+      const user = storeWith({ star: 3 });
+      const before = user.current();
+      const [, set] = toolSettings(user, id, Empty, {});
+      expect(set({})).toBe(false);
+      expect(user.current()).toBe(before);
+    });
+  });
+
   describe('the budgets cover the whole settings map', () => {
     const Opaque = Schema.Struct({ data: Schema.Unknown });
     const storeWithSettings = (settings: Readonly<Record<string, unknown>>) =>

@@ -40,7 +40,7 @@ const MAX_SETTINGS_BYTES = 64 * 1024;
  * (≤ 256 KiB as Firestore counts them), the settings map's entries take at most about
  * 2 × (1,000 × (256 + ~100) + 256 KiB) ≈ 1.2 MiB. Real tools write under 20 leaves.
  */
-/** Limit on a field name inside an entry, in UTF-8 bytes. */
+/** Limit on a field name inside the settings map, the tool id included, in UTF-8 bytes. */
 const MAX_NAME_BYTES = 64;
 /**
  * Limit on a field path (`toolSettings.<id>.<key>…`, dot-joined) in UTF-8 bytes. Firestore's own
@@ -131,15 +131,15 @@ const leafCount = (json: unknown): number => {
 
 /**
  * `entry` read back from JSON, detached from the caller's objects, when a save keeps it as is and
- * Firestore accepts it as tool `id`'s entry (see `firestoreAccepts`). `undefined` otherwise:
- * for `undefined`, NaN, ±Infinity, -0, sparse array slots, cycles, Dates, Maps and class
- * instances, the tool would read its defaults after a reload, or sync would stop.
+ * Firestore accepts it, and `id` as its field name, as tool `id`'s entry (see `firestoreAccepts`).
+ * `undefined` otherwise: for `undefined`, NaN, ±Infinity, -0, sparse array slots, cycles, Dates,
+ * Maps and class instances, the tool would read its defaults after a reload, or sync would stop.
  */
 const savedCopy = (entry: unknown, id: string): unknown => {
   try {
     const json: unknown = JSON.parse(JSON.stringify(entry));
     return sameData(json, entry) &&
-      firestoreAccepts(json, 1, byteLength(`toolSettings.${id}`))
+      firestoreAccepts({ [id]: json }, 0, byteLength('toolSettings'))
       ? json
       : undefined;
   } catch {
