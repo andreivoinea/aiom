@@ -1,6 +1,10 @@
 import { skills } from '@aiom/data';
 import { permanentBuffs, timedBuffs } from '../buffs/buffs';
-import { effectiveStats, type LoadedProfile } from '../profile/profile';
+import {
+  effectiveStats,
+  type LoadedProfile,
+  type StatValue,
+} from '../profile/profile';
 import {
   type LootbugAdvisorInputs,
   lootbugAdviceFits,
@@ -26,6 +30,39 @@ const SPEED_FLAG = (() => {
   if (buff === undefined) throw new Error('Buff data has no 2x Game Speed');
   return `permanent_${buff.id}`;
 })();
+
+/** The rule each stat's value must meet, beyond 0 or more, with its text: `below 15`. */
+const limits: Readonly<
+  Record<
+    string,
+    { readonly ok: (value: number) => boolean; readonly text: string }
+  >
+> = {
+  lootbug_gem_cost_reduction: {
+    ok: (v) => v < lowestLootbugGemCost,
+    text: `below ${String(lowestLootbugGemCost)}`,
+  },
+  freebie_cooldown_seconds: { ok: (v) => v > 0, text: 'above 0' },
+  freebie_5x_chance: { ok: (v) => v <= 100, text: 'at most 100' },
+  freebie_refresh_chance: { ok: (v) => v < 100, text: 'below 100' },
+  stonks_chance: { ok: (v) => v <= 100, text: 'at most 100' },
+};
+
+/**
+ * Why the advisor can't use `value` for stat `id`: the range it needs, e.g. `below 15`;
+ * `undefined` when it can. Every number must be 0 or more; a stat the advisor doesn't read takes
+ * any such value.
+ */
+export function lootbugAdvisorRefusal(
+  id: string,
+  value: StatValue,
+): string | undefined {
+  if (typeof value !== 'number') return undefined;
+  const limit = limits[id];
+  if (!(value >= 0))
+    return limit === undefined ? 'at least 0' : `at least 0, ${limit.text}`;
+  return limit === undefined || limit.ok(value) ? undefined : limit.text;
+}
 
 /**
  * Stat ids without a usable value. `missing`: no value, or a hand-entered one out of the range the
@@ -77,6 +114,24 @@ export type LootbugAdvisorRead =
 export function readLootbugAdvisorInputs(
   loaded: LoadedProfile,
 ): LootbugAdvisorRead {
+  return readInputs(loaded).result;
+}
+
+/**
+ * The stat ids the advisor asks the player for, as manual stats: the Permanent 2x Game Speed flag
+ * (D49), then each stat `readLootbugAdvisorInputs` reads that the export doesn't supply (no value,
+ * or a hand-entered one). Stats a permanent 2x Game Speed settles aren't asked for.
+ */
+export function lootbugAdvisorManualStats(
+  loaded: LoadedProfile,
+): readonly string[] {
+  return readInputs(loaded).asked;
+}
+
+function readInputs(loaded: LoadedProfile): {
+  readonly result: LootbugAdvisorRead;
+  readonly asked: readonly string[];
+} {
   const stats = effectiveStats(loaded);
   const permanent = permanentBuffs(loaded);
   const flag = stats[SPEED_FLAG];
@@ -86,15 +141,18 @@ export function readLootbugAdvisorInputs(
     readonly group: LootbugGroup;
     readonly imported: boolean;
   }[] = [];
-  const number = (
-    group: LootbugGroup,
-    id: string,
-    valid: (value: number) => boolean = () => true,
-  ): number => {
+  /** Stats read without an export value, with the input group that reads them. */
+  const manual: { readonly id: string; readonly group: LootbugGroup }[] = [];
+  const number = (group: LootbugGroup, id: string): number => {
     const stat = stats[id];
+    if (stat?.source !== 'export') manual.push({ id, group });
     const found =
       stat === undefined || stat.source === 'missing' ? undefined : stat.value;
-    if (typeof found === 'number' && found >= 0 && valid(found)) return found;
+    if (
+      typeof found === 'number' &&
+      lootbugAdvisorRefusal(id, found) === undefined
+    )
+      return found;
     unusable.push({ id, group, imported: stat?.source === 'export' });
     return 0;
   };
@@ -102,11 +160,7 @@ export function readLootbugAdvisorInputs(
   const stonks =
     node === undefined ? 'no-skill-tree' : node >= 1 ? 'unlocked' : 'locked';
   const stonksUnlocked = stonks === 'unlocked';
-  const gemCostReduction = number(
-    'price',
-    'lootbug_gem_cost_reduction',
-    (v) => v < lowestLootbugGemCost,
-  );
+  const gemCostReduction = number('price', 'lootbug_gem_cost_reduction');
   const lootbugLootMulti = number('speed', 'lootbug_loot_multi');
   const itemChests: LootbugChestStats = {
     itemsPerChest: number('itemChests', 'chest_items_bonus'),
@@ -115,12 +169,10 @@ export function readLootbugAdvisorInputs(
   const speed: LootbugSpeedStats = {
     lootbugLootMulti,
     freebieGems: number('speed', 'freebie_gems_bonus'),
-    freebieCooldown: number('speed', 'freebie_cooldown_seconds', (v) => v > 0),
-    jackpotChance: number('speed', 'freebie_5x_chance', (v) => v <= 100),
-    refreshChance: number('speed', 'freebie_refresh_chance', (v) => v < 100),
-    stonksChance: stonksUnlocked
-      ? number('speed', 'stonks_chance', (v) => v <= 100)
-      : undefined,
+    freebieCooldown: number('speed', 'freebie_cooldown_seconds'),
+    jackpotChance: number('speed', 'freebie_5x_chance'),
+    refreshChance: number('speed', 'freebie_refresh_chance'),
+    stonksChance: stonksUnlocked ? number('speed', 'stonks_chance') : undefined,
     stonksMulti: stonksUnlocked ? number('speed', 'stonks_multi') : undefined,
   };
   const unusableIn = (
@@ -134,12 +186,17 @@ export function readLootbugAdvisorInputs(
   };
   // A permanent 2x Game Speed settles its estimates at 0, so their stats aren't asked for.
   const settled = settledByPermanentBuffs(permanent);
+  const asked: readonly LootbugGroup[] = [
+    'price',
+    ...(settled.speed && settled.itemChests ? [] : (['speed'] as const)),
+    ...(settled.itemChests ? [] : (['itemChests'] as const)),
+  ];
+  const askedIds = [
+    SPEED_FLAG,
+    ...new Set(manual.filter((m) => asked.includes(m.group)).map((m) => m.id)),
+  ];
   if (unusable.some((u) => u.group === 'price')) {
-    return unusableIn([
-      'price',
-      ...(settled.speed && settled.itemChests ? [] : (['speed'] as const)),
-      ...(settled.itemChests ? [] : (['itemChests'] as const)),
-    ]);
+    return { result: unusableIn(asked), asked: askedIds };
   }
   const stonksScales = stonksUnlocked ? ['stonks_multi'] : [];
   const speedGap = gap(
@@ -164,7 +221,7 @@ export function readLootbugAdvisorInputs(
       ...stonksScales,
     ],
   );
-  return {
+  const result: LootbugAdvisorRead = {
     inputs: {
       gemCostReduction,
       ...(speedGap === undefined ? { speed } : {}),
@@ -182,6 +239,7 @@ export function readLootbugAdvisorInputs(
       ? {}
       : { speedPermanent: flag.value === true }),
   };
+  return { result, asked: askedIds };
 }
 
 /** The input group that reads a stat: the price, or an estimate. */

@@ -1,25 +1,33 @@
 import {
-  type LootbugAdvice,
-  type LootbugAdvisorAssumption,
-  type LootbugAdvisorInputs,
   lootbugAdvice,
+  lootbugAdvisorManualStats,
+  lootbugAdvisorRefusal,
+  lootbugBuffCountsBlueCowsOnly,
+  lootbugBuffIsTimed,
   type LootbugEstimateGap,
-  type LootbugNotComputed,
-  type LootbugOptionGems,
-  type LootbugPermanent,
+  type LootbugOption,
   type LootbugUnusableStats,
   readLootbugAdvisorInputs,
   statDefinitions,
+  type StatValue,
 } from '@aiom/engine';
-import { createMemo, For, Match, Show, Switch, useContext } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  Show,
+  Switch,
+  useContext,
+} from 'solid-js';
+import { Icon, type IconName } from '../../icons/Icon';
 import { readProfile } from '../../user/profile';
 import { UserContext } from '../../user/store';
 import { formatAmount } from '../format';
+import { ManualStatField } from '../ManualStatField';
 
-const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
-const card =
-  'space-y-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900';
-const cell = 'px-3 py-1.5 text-right tabular-nums';
+const muted = 'text-neutral-500 dark:text-neutral-400';
+const num = 'py-1.5 pl-2 text-right tabular-nums';
 
 const labels = new Map(statDefinitions.map((d) => [d.id, d.label]));
 const label = (id: string) => labels.get(id) ?? id;
@@ -28,371 +36,299 @@ const label = (id: string) => labels.get(id) ?? id;
 const formatNet = (net: number) =>
   net > 0 ? `+${formatAmount(net)}` : formatAmount(net);
 
-/** A value an assumption's estimate always has, when the assumption applies. */
-const amountOf = (value: number | undefined) =>
-  value === undefined ? '?' : formatAmount(value);
+/** The icon and accessible label of a buff whose gems back aren't shown. */
+type Dash = readonly [IconName, string];
 
-/** Row names in the gems back table: Item Chests count only part of what they bring (D48). */
-const rowName: Readonly<Record<string, string>> = {
-  gem_item_chest: 'Item Chests (Blue Cows only)',
+const notComputedDash = {
+  'no-gems': ['ban', 'No gems'],
+  'bomb-shots': ['bomb', 'Gems only through bomb shots: not computed'],
+} as const satisfies Record<string, Dash>;
+
+const unknownDash: Dash = ['circle-alert', 'Not computed'];
+
+const gapDash = (gap: LootbugEstimateGap | undefined): Dash => {
+  if (gap === undefined) return unknownDash;
+  if ('tooLarge' in gap) return ['chevrons-up', 'Too large to count'];
+  if (gap.invalid.length > 0)
+    return ['circle-alert', 'Export value out of range'];
+  return ['pencil', 'Needs your input'];
 };
 
-/** Why an option has no gems back, for the player. */
-const reasonText: Record<LootbugNotComputed, string> = {
-  'bomb-shots':
-    "Brings gems only through extra bomb shots: a Gem Bomb's gems or, for a Founder, a Founders Bomb's 2x Game Speed. Your export has no Gem Bomb Gem Chance, and the wiki doesn't say how the extra recharge or charges turn into shots of either bomb.",
-  'no-gems':
-    'Gives no gems, and the wiki puts no gem value on what it gives instead.',
+/** The tool's reason it can't use a value of stat `id`, shown at its field. */
+const checkFor = (id: string) => (value: StatValue) => {
+  const range = lootbugAdvisorRefusal(id, value);
+  return range === undefined ? undefined : `Must be ${range}.`;
 };
 
-/** Why an option brings nothing through a buff the player marked as permanent (D49). */
-const permanentText: Record<LootbugPermanent, string> = {
-  buff: 'Permanent: buying adds time you never reach.',
-  'blue-cows':
-    'Your 2x Game Speed is permanent: the Blue Cows in these chests add time you never reach.',
-};
+const permanentLabel = {
+  buff: 'Permanent: adds time you never reach',
+  'blue-cows': 'Permanent 2x Game Speed: Blue Cows add time you never reach',
+} as const;
 
-/** An option's permanent note, when it has one. */
-const PermanentNote = (props: { permanent: LootbugPermanent | undefined }) => (
-  <Show when={props.permanent}>
-    {(permanent) => <p class={muted}>{permanentText[permanent()]}</p>}
+const Alert = (props: { children: string; ids: readonly string[] }) => (
+  <Show when={props.ids.length > 0}>
+    <p role="alert" class="flex gap-1.5 text-sm text-red-700 dark:text-red-400">
+      <Icon name="circle-alert" class="mt-0.5 size-4" />
+      <span>
+        {props.children} {props.ids.map(label).join(', ')}.
+      </span>
+    </p>
   </Show>
 );
 
-interface Current {
-  readonly inputs: LootbugAdvisorInputs;
-  readonly advice: LootbugAdvice;
-}
-
-/** What each assumption means for the player, worded from their stats. */
-const assumptionText: Record<
-  LootbugAdvisorAssumption,
-  (current: Current) => string
-> = {
-  'rates-as-given': () =>
-    "Your export's freebie stats hold as they are: gems, cooldown, jackpot, refresh and Stonks. An export may count a buff that was running when you exported.",
-  'freebies-only': () =>
-    "2x Game Speed brings gems only through extra freebies, as the wiki's Lootbug Speed calculator counts them. Left out: faster Gem and Cherry Bomb shots, the extra lootbugs that spawn meanwhile with their gem rolls, each extra freebie's own Item Chest with its Blue Cows, and Stonks' Item Chests.",
-  'stonks-as-calculator': ({ inputs }) =>
-    `Stonks counts as the calculator counts it: its gem reward × your ${amountOf(inputs.speed?.stonksMulti)}x Stonks Multiplier, at your ${amountOf(inputs.speed?.stonksChance)}% Stonks Chance. Super and Ultra Stonks are left out.`,
-  'blue-cow-duration': ({ inputs, advice }) =>
-    `A Blue Cow's 2x Game Speed lasts its base time × your ${amountOf(inputs.itemChests?.itemDurationMulti)}x Item Duration Multiplier: ${amountOf(advice.itemChests?.blueCowSeconds)} s. The wiki doesn't say how the multiplier applies.`,
-  'chest-chance-rounded': () =>
-    "The wiki rounds Item Chest chances up, so Blue Cow's real chance may be a little lower.",
-  'loot-rounding': ({ advice }) =>
-    `Your ${amountOf(advice.itemChests?.chests)} Item Chests a purchase average out: the game gives the whole number on either side at random, and the wiki doesn't say with which chance.`,
-};
-
-const UserPageLink = () => (
-  <a href="/me" class="text-link">
-    user page
-  </a>
-);
-
-const StatList = (props: { ids: readonly string[] }) => (
-  <ul class="list-disc pl-5 text-sm">
-    <For each={props.ids}>{(id) => <li>{label(id)}</li>}</For>
-  </ul>
-);
-
-/** Stats without a usable value: the ones to set by hand, and the imported ones to re-import. */
-const UnusableStats = (props: { stats: LootbugUnusableStats }) => (
-  <>
-    <Show when={props.stats.missing.length > 0}>
-      <p>
-        Set these on your <UserPageLink />; a value you entered out of its range
-        counts as not set:
-      </p>
-      <StatList ids={props.stats.missing} />
-    </Show>
-    <Show when={props.stats.invalid.length > 0}>
-      <p>
-        Your imported export has these out of their range, and the{' '}
-        <UserPageLink /> can't change an imported stat. Import an export with a
-        valid value:
-      </p>
-      <StatList ids={props.stats.invalid} />
-    </Show>
-  </>
-);
-
-const tooLargeOf = (gap: LootbugEstimateGap) =>
-  'tooLarge' in gap ? gap.tooLarge : undefined;
-const unusableOf = (gap: LootbugEstimateGap) =>
-  'tooLarge' in gap ? undefined : gap;
-const backOf = (gems: LootbugOptionGems) => ('back' in gems ? gems : undefined);
-
-/** Why an estimate is left out, and what the player can do. */
-const GapText = (props: { gap: LootbugEstimateGap }) => (
-  <Switch>
-    <Match when={tooLargeOf(props.gap)}>
-      {(ids) => (
-        <>
-          <p>
-            Your stats give more gems than this tool can count. One of these is
-            far too large, or the cooldown far too small; check them on your{' '}
-            <UserPageLink />:
-          </p>
-          <StatList ids={ids()} />
-        </>
-      )}
-    </Match>
-    <Match when={unusableOf(props.gap)}>
-      {(stats) => <UnusableStats stats={stats()} />}
-    </Match>
-  </Switch>
-);
-
-/** What each lootbug gem buff costs the player, and an estimate of the gems it brings back. */
+/** What each lootbug gem buff costs the player, and the gems it brings back. */
 export function LootbugAdvisorTool() {
   const user = useContext(UserContext);
   const view = createMemo(() => readProfile(user.doc.profile));
-  const read = createMemo(() => {
+  const loaded = () => {
     const current = view();
-    return current.kind === 'loaded'
-      ? readLootbugAdvisorInputs(current.loaded)
-      : undefined;
-  });
-  const unpriced = () => {
-    const current = read();
-    return current !== undefined && !('inputs' in current)
-      ? current
-      : undefined;
+    return current.kind === 'loaded' ? current.loaded : undefined;
   };
-  const ready = createMemo(() => {
-    const current = read();
+  const read = createMemo(() => {
+    const profile = loaded();
+    if (profile === undefined) return undefined;
+    const result = readLootbugAdvisorInputs(profile);
+    const gaps: readonly LootbugEstimateGap[] =
+      'inputs' in result ? Object.values(result.gaps) : [result];
+    const unusable = gaps.filter(
+      (gap): gap is LootbugUnusableStats => !('tooLarge' in gap),
+    );
+    return {
+      result,
+      asked: lootbugAdvisorManualStats(profile),
+      needsInput: unusable.some((gap) => gap.missing.length > 0),
+      invalid: [...new Set(unusable.flatMap((gap) => gap.invalid))],
+      tooLarge: [
+        ...new Set(
+          gaps.flatMap((gap) => ('tooLarge' in gap ? gap.tooLarge : [])),
+        ),
+      ],
+    };
+  });
+  const options = createMemo(() => {
+    const current = read()?.result;
     if (current === undefined || !('inputs' in current)) return undefined;
-    const advice = lootbugAdvice(current.inputs);
-    const estimated = advice.options.flatMap((option) => {
-      const { gems } = option;
-      return 'notComputed' in gems ? [] : [{ ...option, gems }];
-    });
-    const unestimated = advice.options.flatMap((option) => {
-      const { gems } = option;
-      const gap =
-        'unestimated' in gems ? current.gaps[gems.unestimated] : undefined;
-      return gap === undefined ? [] : [{ name: option.name, gap }];
-    });
-    const skipped = advice.options.flatMap((option) => {
-      const { gems } = option;
-      return 'notComputed' in gems ? [{ ...option, gems }] : [];
-    });
-    // The freebie stats count only when an estimate uses them.
-    const freebies =
-      advice.gemsPerFreebieCooldown === undefined
-        ? undefined
-        : current.inputs.speed;
-    return { ...current, advice, estimated, unestimated, skipped, freebies };
+    return lootbugAdvice(current.inputs).options.map((option) => ({
+      option,
+      dash: dashOf(option, current.gaps),
+    }));
   });
   return (
-    <div class="space-y-4">
-      <p class={muted}>
-        A lootbug offers one gem buff at a time. For each, from your stats: its
-        price, and an estimate of the gems it brings back where the wiki gives
-        enough to count them. Prices are a regular Lootbug's; a Golden Lootbug's
-        offer is free.
-      </p>
-      <Switch>
-        <Match when={view().kind === 'invalid'}>
-          <p role="alert" class="text-sm text-red-700 dark:text-red-400">
-            Your saved stats cannot be read. See your <UserPageLink />.
-          </p>
-        </Match>
-        <Match when={view().kind === 'empty'}>
-          <p>
-            Import your stats export on your <UserPageLink /> to see what
-            lootbug buffs cost you.
-          </p>
-        </Match>
-        <Match when={unpriced()}>
-          {(stats) => (
-            <div class="space-y-1">
-              <p>The prices need your Lootbug Gem Cost Reduction.</p>
-              <UnusableStats stats={stats()} />
-            </div>
-          )}
-        </Match>
-        <Match when={ready()}>
-          {(current) => (
-            <>
-              <section aria-label="Gems back" class={card}>
-                <table class="text-sm">
-                  <thead>
+    <Switch>
+      <Match when={view().kind === 'invalid'}>
+        <p role="alert" class="text-sm text-red-700 dark:text-red-400">
+          Saved stats unreadable. Check your{' '}
+          <a href="/me" class="text-link">
+            user page
+          </a>
+          .
+        </p>
+      </Match>
+      <Match when={view().kind === 'empty'}>
+        <p class="text-sm">
+          <a href="/me" class="text-link">
+            Import your stats
+          </a>{' '}
+          to see lootbug prices.
+        </p>
+      </Match>
+      <Match when={read()}>
+        {(current) => (
+          <div class="flex flex-col gap-4 @3xl:grid @3xl:grid-cols-[minmax(0,36rem)_18rem] @3xl:items-start @3xl:gap-8">
+            <Show when={options()}>
+              {(rows) => (
+                <table aria-label="Gem buffs" class="w-full text-sm">
+                  <thead class={`text-xs ${muted}`}>
                     <tr>
-                      <th scope="col" class="pr-3 text-left">
+                      <th scope="col" class="py-1.5 text-left font-medium">
                         Buff
                       </th>
-                      <th scope="col" class={cell}>
+                      <th scope="col" class={`${num} font-medium`}>
                         Price
                       </th>
-                      <th scope="col" class={cell}>
-                        Gems back (estimate)
+                      <th scope="col" class={`${num} font-medium`}>
+                        Back
                       </th>
-                      <th scope="col" class={cell}>
-                        Net (estimate)
+                      <th scope="col" class={`${num} font-medium`}>
+                        Net
                       </th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <For each={current().estimated}>
-                      {(option) => (
-                        <tr>
-                          <th scope="row" class="pr-3 text-left font-normal">
-                            {rowName[option.id] ?? option.name}
-                            <PermanentNote permanent={option.permanent} />
-                          </th>
-                          <td class={cell}>{formatAmount(option.price)}</td>
-                          <Show
-                            when={backOf(option.gems)}
-                            fallback={
-                              <td colspan={2} class={`${cell} ${muted}`}>
-                                Not estimated
-                              </td>
-                            }
-                          >
-                            {(gems) => (
-                              <>
-                                <td class={cell}>
-                                  {formatAmount(gems().back)}
-                                </td>
-                                <td class={cell}>{formatNet(gems().net)}</td>
-                              </>
-                            )}
-                          </Show>
-                        </tr>
+                  <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                    <For each={rows()}>
+                      {(row) => (
+                        <OptionRow option={row.option} dash={row.dash} />
                       )}
                     </For>
                   </tbody>
                 </table>
-                <p class={muted}>
-                  Estimates per purchase. 2x Game Speed brings gems through the
-                  extra freebies it adds, which count only while your banked
-                  freebies aren't at their cap. Item Chests count only their
-                  Blue Cows, whose 2x Game Speed does the same; Charge Magnets
-                  and Chaos Totems bring gems only through extra bomb shots and
-                  are left out.
-                </p>
-                <Show when={current().speedPermanent === undefined}>
-                  <p class={muted}>
-                    If your 2x Game Speed already runs all the time and its
-                    timer keeps growing, for example because the Elixir gives
-                    you more than you use, buying more adds time you never
-                    reach. Then 2x Game Speed brings you no extra freebie gems,
-                    and neither do the Blue Cows in Item Chests. Your export
-                    doesn't show this, so the estimates above don't allow for
-                    it. Say so with Permanent 2x Game Speed on your{' '}
-                    <UserPageLink />.
-                  </p>
-                </Show>
-                <Show when={current().stonks === 'no-skill-tree'}>
-                  <p class={muted}>
-                    Your export has no skill tree, so Stonks counts as locked
-                    and isn't in these estimates.
-                  </p>
-                </Show>
-                <For each={current().unestimated}>
-                  {(option) => (
-                    <div class="space-y-1">
-                      <p class="font-medium">{option.name}: not estimated</p>
-                      <GapText gap={option.gap} />
-                    </div>
-                  )}
-                </For>
-              </section>
+              )}
+            </Show>
+            {/* Inputs first while one is missing: the card shows them before the table. */}
+            <div
+              class={[
+                'space-y-3',
+                current().needsInput && 'order-first @3xl:order-none',
+              ]}
+            >
+              <Alert ids={current().invalid}>
+                Out of range in your export:
+              </Alert>
+              <Alert ids={current().tooLarge}>Too large to count:</Alert>
+              <For each={current().asked}>
+                {(id) => (
+                  <ManualStatField
+                    id={id}
+                    check={checkFor(id)}
+                    {...(id.startsWith('permanent_')
+                      ? { icon: 'infinity' as const }
+                      : {})}
+                  />
+                )}
+              </For>
+            </div>
+          </div>
+        )}
+      </Match>
+    </Switch>
+  );
+}
 
-              <section aria-label="Not computed" class={card}>
-                <h2 class="font-medium">Not computed</h2>
-                <p class={muted}>
-                  These have a price, but the wiki gives no way to count the
-                  gems they bring back:
-                </p>
-                <ul class="space-y-2 text-sm">
-                  <For each={current().skipped}>
-                    {(option) => (
-                      <li>
-                        <div class="flex justify-between gap-2">
-                          <span>{option.name}</span>
-                          <span class="tabular-nums">
-                            {formatAmount(option.price)} gems
-                          </span>
-                        </div>
-                        <p class={muted}>
-                          {reasonText[option.gems.notComputed]}
-                        </p>
-                        <PermanentNote permanent={option.permanent} />
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </section>
+/** Why an option has no gems back: its estimate's gap, or the reason it isn't computed. */
+const dashOf = (
+  option: LootbugOption,
+  gaps: Partial<Readonly<Record<string, LootbugEstimateGap>>>,
+): Dash | undefined => {
+  const { gems } = option;
+  if ('notComputed' in gems) return notComputedDash[gems.notComputed];
+  if ('unestimated' in gems) return gapDash(gaps[gems.unestimated]);
+  return undefined;
+};
 
-              <Show when={current().advice.assumptions.length > 0}>
-                <section aria-label="Assumptions" class={card}>
-                  <h2 class="font-medium">Assumptions</h2>
-                  <p class={muted}>
-                    The wiki doesn't settle these, so the estimates above assume
-                    them:
-                  </p>
-                  <ul class="list-disc space-y-0.5 pl-5 text-sm">
-                    <For each={current().advice.assumptions}>
-                      {(id) => <li>{assumptionText[id](current())}</li>}
-                    </For>
-                  </ul>
-                </section>
-              </Show>
+/** Item Chests' gems back count only their Blue Cows (D48). */
+const blueCowsOnly = 'Counts Blue Cows only';
 
-              <details class={card}>
-                <summary class="cursor-pointer font-medium">
-                  How it adds up
-                </summary>
-                <ul class="list-disc space-y-0.5 pl-5 text-sm">
-                  <li>
-                    Price: the buff's cost −{' '}
-                    {formatAmount(current().inputs.gemCostReduction)} Lootbug
-                    Gem Cost Reduction
-                  </li>
-                  <Show when={current().freebies}>
-                    {(speed) => (
-                      <li>
-                        A freebie cooldown brings{' '}
-                        {amountOf(current().advice.gemsPerFreebieCooldown)}{' '}
-                        gems: {formatAmount(speed().freebieGems)} a freebie,{' '}
-                        {formatAmount(speed().jackpotChance)}% jackpots,{' '}
-                        {formatAmount(speed().refreshChance)}% refreshes
-                        {current().stonks === 'unlocked' ? ' and Stonks' : ''}
-                      </li>
-                    )}
-                  </Show>
-                  <Show when={current().advice.speed}>
-                    {(estimate) => (
-                      <li>
-                        2x Game Speed: {formatAmount(estimate().seconds)} s ÷{' '}
-                        {amountOf(current().inputs.speed?.freebieCooldown)} s
-                        cooldown = {formatAmount(estimate().freebies)} extra
-                        freebie cooldowns = {formatAmount(estimate().gems)} gems
-                      </li>
-                    )}
-                  </Show>
-                  <Show when={current().advice.itemChests}>
-                    {(estimate) => (
-                      <li>
-                        Item Chests: {formatAmount(estimate().chests)} chests
-                        (the buff's chests × your Lootbug Loot Multiplier, on
-                        average) ×{' '}
-                        {amountOf(current().inputs.itemChests?.itemsPerChest)}{' '}
-                        items = {formatAmount(estimate().items)} items, of them{' '}
-                        {formatAmount(estimate().blueCows)} Blue Cows ×{' '}
-                        {formatAmount(estimate().gemsPerBlueCow)} gems each ={' '}
-                        {formatAmount(estimate().gems)} gems
-                      </li>
-                    )}
-                  </Show>
-                </ul>
-              </details>
-            </>
-          )}
-        </Match>
-      </Switch>
-    </div>
+/**
+ * A mark that explains itself: its icon, and a tap or click shows `label` as text, since touch
+ * screens have no hover. `dash` marks a missing number: a trailing `—`, the text right-aligned.
+ * Otherwise the text takes its own line after the marks of a wrapping flex row.
+ */
+function Reason(props: {
+  icon: IconName;
+  label: string;
+  dash?: boolean;
+  class?: string;
+}) {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((shown) => !shown);
+        }}
+        class={[
+          'relative inline-flex transition-colors after:absolute after:-inset-2 duration-150 ease-ui motion-reduce:transition-none',
+          props.class,
+        ]}
+      >
+        <span
+          role="img"
+          aria-label={props.label}
+          title={props.label}
+          class="inline-flex items-center gap-1"
+        >
+          <Icon
+            name={props.icon}
+            class={props.icon === 'infinity' ? 'size-4' : 'size-3.5'}
+          />
+          {props.dash === true ? '—' : ''}
+        </span>
+      </button>
+      <Show when={open()}>
+        <span
+          aria-hidden="true"
+          class={[
+            'block animate-fade text-xs',
+            props.dash === true
+              ? 'ml-auto max-w-44'
+              : `order-last basis-full ${muted}`,
+          ]}
+        >
+          {props.label}
+        </span>
+      </Show>
+    </>
+  );
+}
+
+/** A quiet mark turns to full text colour on hover. */
+const hoverStrong = 'hover:text-neutral-900 dark:hover:text-neutral-100';
+
+function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
+  const back = () => {
+    const { gems } = props.option;
+    return 'back' in gems ? gems : undefined;
+  };
+  return (
+    <tr>
+      <th scope="row" class="py-1.5 text-left font-normal">
+        <span class="flex flex-wrap items-center gap-x-2">
+          <Icon
+            name={
+              lootbugBuffIsTimed(props.option.id) ? 'hourglass' : 'package-open'
+            }
+            class={`size-4 ${muted}`}
+          />
+          <span>{props.option.name}</span>
+          <Show when={lootbugBuffCountsBlueCowsOnly(props.option.id)}>
+            <Reason
+              icon="funnel"
+              label={blueCowsOnly}
+              class={`${muted} ${hoverStrong}`}
+            />
+          </Show>
+          <Show when={props.option.permanent}>
+            {(permanent) => (
+              <Reason
+                icon="infinity"
+                label={permanentLabel[permanent()]}
+                class="text-fuchsia-700 drop-shadow-glow dark:text-fuchsia-400"
+              />
+            )}
+          </Show>
+        </span>
+      </th>
+      <td class={num}>{formatAmount(props.option.price)}</td>
+      <Show
+        when={back()}
+        fallback={
+          <td colspan={2} class={`${num} ${muted}`}>
+            <Reason
+              icon={(props.dash ?? unknownDash)[0]}
+              label={(props.dash ?? unknownDash)[1]}
+              dash
+              class={hoverStrong}
+            />
+          </td>
+        }
+      >
+        {(gems) => (
+          <>
+            <td class={num}>{formatAmount(gems().back)}</td>
+            <td
+              class={[
+                num,
+                gems().net > 0
+                  ? 'font-medium text-fuchsia-700 dark:text-fuchsia-400'
+                  : muted,
+              ]}
+            >
+              {formatNet(gems().net)}
+            </td>
+          </>
+        )}
+      </Show>
+    </tr>
   );
 }
