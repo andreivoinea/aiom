@@ -66,7 +66,10 @@ function Field(props: ParentProps<{ icon?: IconName; label: string }>) {
   );
 }
 
-/** One mode's stars and Super Stars per hour. */
+/**
+ * One mode's stars and Super Stars per hour. Spans two rows of its parent grid, header and rates,
+ * so side-by-side modes keep their rates level when one header wraps.
+ */
 function Rates(props: {
   label: string;
   /** What the rates count, shown after the label. */
@@ -85,9 +88,9 @@ function Rates(props: {
           ? props.label
           : `${props.label}, ${props.qualifier}`
       }
-      class="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950"
+      class="row-span-2 grid grid-rows-subgrid gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950"
     >
-      <h3 class="flex flex-wrap items-center gap-x-1.5 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
+      <h3 class="flex flex-wrap items-center self-start gap-x-1.5 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
         <Icon name={props.icon} class="size-3.5" />
         {props.label}
         <Show when={props.qualifier}>

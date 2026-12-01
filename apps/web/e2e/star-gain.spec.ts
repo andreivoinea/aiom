@@ -267,3 +267,33 @@ test('the star goal explains an invalid entry, saves -0 as 0 and names the time 
     /^Time to goal:\s*Online\s*0m\s*Offline\s*0m$/,
   );
 });
+
+test('the online and offline rates stay level when a header wraps', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await setFloorsPerMinute(page);
+
+  // The dashboard card at phone width wraps "auto-caught" under ONLINE.
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+  const gain = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Star gain' });
+  const box = (mode: string, selector: string) =>
+    gain
+      .getByRole('region', { name: mode })
+      .locator(selector)
+      .first()
+      .boundingBox();
+  const onlineHeader = await box('Online, auto-caught', 'h3');
+  const offlineHeader = await box('Offline', 'h3');
+  expect(onlineHeader?.height).toBeGreaterThan(
+    offlineHeader?.height ?? Infinity,
+  );
+  const online = await box('Online, auto-caught', 'dd');
+  expect(online?.y).toBeDefined();
+  expect((await box('Offline', 'dd'))?.y).toBe(online?.y);
+});
