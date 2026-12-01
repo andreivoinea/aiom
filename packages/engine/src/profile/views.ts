@@ -1,4 +1,4 @@
-import { pets, type Skill, skills } from '@aiom/data';
+import { pets, skills } from '@aiom/data';
 import {
   type EditableArray,
   editCap,
@@ -45,34 +45,17 @@ interface Named {
   readonly group: string;
 }
 
-/**
- * The Obelisk Level a skill needs; 0 for the skills that list none (Skill-Tree). Their parents'
- * requirements would not change any band, so they are not followed.
- */
-const obeliskGate = (skill: Skill): number =>
-  Math.max(
-    0,
-    ...skill.unlock.criteria
-      .filter(({ criteriaId }) => criteriaId === 'Obelisk Level')
-      .map(({ criterion }) => criterion),
-  );
-
-/** An Obelisk Level band: 1+, 10+, 20+, ... */
-const band = (skill: Skill) => Math.floor(obeliskGate(skill) / 10) * 10;
-
-/** Skills by Obelisk Level band, each in tree order (row, then column). */
+/** Skills in tree order (row, then column). */
 const skillEntries: readonly Named[] = [...skills]
   .sort(
     (a, b) =>
-      band(a) - band(b) ||
-      a.position.row - b.position.row ||
-      a.position.column - b.position.column,
+      a.position.row - b.position.row || a.position.column - b.position.column,
   )
   .map((skill) => ({
     index: skill.jsonIndex,
     id: skill.id,
     name: skill.sourceId,
-    group: `Obelisk ${String(Math.max(band(skill), 1))}+`,
+    group: '',
   }));
 
 const petEntries: readonly Named[] = pets.map((pet) => ({
