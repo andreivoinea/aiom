@@ -106,6 +106,11 @@ describe('unlockedStars', () => {
     expect(unlocked.at(-1)?.id).toBe('orion');
   });
 
+  it('lists the same choice objects as starChoices, so a picker keeps its options', () => {
+    const unlocked = unlockedStars(load(ownerExport.stats));
+    expect(unlocked.every((c) => starChoices.includes(c))).toBe(true);
+  });
+
   it('lists every star when the export has no star levels', () => {
     const stats = Object.fromEntries(
       Object.entries(ownerExport.stats).filter(

@@ -28,13 +28,16 @@ export interface StarChoice {
   readonly name: string;
 }
 
-const choice = (star: (typeof stars)[number]): StarChoice => ({
-  id: star.id,
-  name: star.sourceId,
-});
+/** Each star's choice, built once so a list of choices keeps its items' identity. */
+const starEntries = stars.map((star) => ({
+  jsonIndex: star.jsonIndex,
+  choice: { id: star.id, name: star.sourceId } satisfies StarChoice,
+}));
 
 /** Every star, in game order. */
-export const starChoices: readonly StarChoice[] = stars.map(choice);
+export const starChoices: readonly StarChoice[] = starEntries.map(
+  (entry) => entry.choice,
+);
 
 /**
  * The stars the player has unlocked, in game order: level ≥ 1 in the export's
@@ -45,7 +48,9 @@ export function unlockedStars(loaded: LoadedProfile): readonly StarChoice[] {
   const levels = loaded.export?.stats.stars_star_level_array;
   return levels === undefined
     ? starChoices
-    : stars.filter((s) => (levels[s.jsonIndex] ?? 0) >= 1).map(choice);
+    : starEntries
+        .filter((entry) => (levels[entry.jsonIndex] ?? 0) >= 1)
+        .map((entry) => entry.choice);
 }
 
 const Floor = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
