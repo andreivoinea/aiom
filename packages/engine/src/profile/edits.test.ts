@@ -12,6 +12,7 @@ import {
   loadProfile,
   type Profile,
   setEdit,
+  UNSTORABLE_EDITS,
 } from './profile';
 
 // The owner's v2.2.52 export: skill [30] Stonks 1 (cap 1), [42] Fishing With Friends 3 (cap 3),
@@ -193,6 +194,39 @@ describe('edits', () => {
       const reimported = applyImport(stored, parsed, t1);
       expect(reimported.edits).toBeUndefined();
       expect(edit(reimported, 43, 2).edits).toEqual({
+        'skill_tree_nodes_array[43]': 2,
+      });
+    }
+  });
+
+  it('an edits field that is a class value or that JSON cannot hold stays stored and blocks edit writes', () => {
+    // A Firestore Timestamp: a class value, not a map of edits.
+    class Timestamp {
+      constructor(
+        readonly seconds: number,
+        readonly nanoseconds: number,
+      ) {}
+    }
+    for (const [edits, kept] of [
+      [new Timestamp(1, 0), '{"seconds":1,"nanoseconds":0}'],
+      [Number.POSITIVE_INFINITY, UNSTORABLE_EDITS],
+    ] as const) {
+      const loaded = Effect.runSync(decodeProfile({ ...imported, edits }));
+      expect(loaded.stored.edits).toBe(kept);
+      expect(loaded.issues.map((issue) => issue.path)).toEqual([
+        'edits',
+        'edits',
+      ]);
+      expect(editError(loaded.stored, 43, 2)).toMatch(/can't read/u);
+      const reset = Effect.flip(clearEdit(loaded.stored, skills, 43, t1));
+      expect(Effect.runSync(reset).message).toMatch(/can't read/u);
+      // Saved as JSON and read back, it stays and still blocks edit writes until an import.
+      const back = Effect.runSync(
+        decodeProfile(JSON.parse(JSON.stringify(loaded.stored))),
+      ).stored;
+      expect(back.edits).toBe(kept);
+      expect(editError(back, 43, 2)).toMatch(/can't read/u);
+      expect(edit(applyImport(back, parsed, t1), 43, 2).edits).toEqual({
         'skill_tree_nodes_array[43]': 2,
       });
     }
