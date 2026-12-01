@@ -288,6 +288,12 @@ test('the online and offline rates stay level when a header wraps', async ({
       .locator(selector)
       .first()
       .boundingBox();
+  // The card slides 6px up as it enters and Inter may still be loading: measure the settled layout.
+  await expect(gain.getByRole('region', { name: 'Offline' })).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+  });
   const onlineHeader = await box('Online, auto-caught', 'h3');
   const offlineHeader = await box('Offline', 'h3');
   expect(onlineHeader?.height).toBeGreaterThan(
