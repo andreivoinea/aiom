@@ -98,3 +98,22 @@ test('a refused level shows its reason next to the field until the next change',
     tree.getByRole('button', { name: 'Reset Lucky Strikes to 1' }),
   ).toBeVisible();
 });
+
+test('a typed level taken back before leaving the field shows the next change', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  const level = tree.getByLabel(skill, { exact: true });
+  // Back to the level it started from: the browser sends no change on leaving.
+  await level.fill('2');
+  await level.fill('0');
+  await level.press('Tab');
+  await tree.getByRole('button', { name: `Raise ${skill}` }).click();
+  await expect(level).toHaveValue('1');
+
+  await level.fill('2');
+  await level.press('Enter');
+  await expect(level).toHaveValue('2');
+  await expect(tree.getByRole('alert')).toHaveCount(0);
+});

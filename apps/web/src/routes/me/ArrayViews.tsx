@@ -121,6 +121,11 @@ function EntryRow(props: {
               }
               event.currentTarget.value = String(props.entry.value);
             }}
+            // A draft taken back to its start gets no `change` (that comes before `blur`): drop it.
+            onBlur={() => {
+              base = undefined;
+              setDraft(undefined);
+            }}
             class={[
               'w-9 rounded-md border bg-white px-1 py-0.5 text-right text-sm tabular-nums dark:bg-neutral-950',
               edited()
