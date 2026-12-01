@@ -1,7 +1,7 @@
 import { Result, Schema } from 'effect';
 import { useContext } from 'solid-js';
 import { UserContext, type UserStore } from './store';
-import { withToolSettings } from './userDoc';
+import { toolSettingsOf, withToolSettings } from './userDoc';
 
 export type ToolSettings<T> = readonly [
   /** Reactive: the stored entry decoded, or `defaults` while it is missing or does not decode. */
@@ -23,7 +23,8 @@ export const toolSettings = <T, E>(
   const decode = Schema.decodeUnknownResult(schema);
   const encode = Schema.encodeSync(schema);
   return [
-    () => Result.getOrElse(decode(user.doc.toolSettings?.[id]), () => defaults),
+    () =>
+      Result.getOrElse(decode(toolSettingsOf(user.doc)[id]), () => defaults),
     (value) => {
       user.update((doc) => withToolSettings(doc, id, encode(value)));
     },

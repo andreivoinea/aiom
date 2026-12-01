@@ -29,11 +29,6 @@ describe('decodeUserDoc', () => {
     expect(decodeUserDoc(newer)).toEqual(newer);
   });
 
-  it('reads tool settings', () => {
-    const withSettings = { ...doc, toolSettings: { sample: { star: 3 } } };
-    expect(decodeUserDoc(withSettings)).toEqual(withSettings);
-  });
-
   it('accepts a null profile', () => {
     expect(decodeUserDoc({ ...doc, profile: null })?.profile).toBeNull();
   });
@@ -58,7 +53,6 @@ describe('decodeUserDoc', () => {
       { ...doc, updatedAt: '2026-11-01T24:00:00.000Z' },
     ],
     ['a missing updatedAt', without('updatedAt')],
-    ['toolSettings as an array', { ...doc, toolSettings: [{ star: 3 }] }],
   ])('rejects %s', (_, input) => {
     expect(decodeUserDoc(input)).toBeUndefined();
   });
@@ -158,6 +152,14 @@ describe('withToolSettings', () => {
     );
   });
 
+  it('replaces a malformed settings map', () => {
+    const malformed = { ...doc, toolSettings: [{ star: 3 }] };
+    expect(withToolSettings(malformed, 'sample', 1)).toEqual({
+      ...doc,
+      toolSettings: { sample: 1 },
+    });
+  });
+
   it('keeps fields a newer app version added', () => {
     const newer = { ...doc, theme: 'dark' };
     expect(withToolSettings(newer, 'sample', 1)).toEqual({
@@ -168,7 +170,10 @@ describe('withToolSettings', () => {
 
   it('does not change the input', () => {
     withToolSettings(settled, 'sample', { star: 4 });
-    expect(settled.toolSettings?.sample).toEqual({ star: 3, goal: 10 });
+    expect(settled.toolSettings).toEqual({
+      sample: { star: 3, goal: 10 },
+      other: 'kept',
+    });
   });
 });
 
@@ -191,14 +196,5 @@ describe('sameContent', () => {
     expect(sameContent(doc, deeper)).toBe(false);
     const tools = (enabledTools: string[]) => ({ ...doc, enabledTools });
     expect(sameContent(tools(['a', 'b']), tools(['b', 'a']))).toBe(false);
-  });
-
-  it('sees a change in tool settings', () => {
-    const settings = (star: number) => ({
-      ...doc,
-      toolSettings: { sample: { star } },
-    });
-    expect(sameContent(settings(3), settings(4))).toBe(false);
-    expect(sameContent(doc, settings(3))).toBe(false);
   });
 });
