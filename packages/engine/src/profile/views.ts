@@ -42,20 +42,16 @@ interface Named {
   readonly group: string;
 }
 
-const skillByName = new Map(skills.map((skill) => [skill.sourceId, skill]));
-
 /**
- * The Obelisk Level a skill needs, its own or a parent's, whichever is higher. A few skills list
- * neither (Skill-Tree): 0.
+ * The Obelisk Level a skill needs; 0 for the skills that list none (Skill-Tree). Their parents'
+ * requirements would not change any band, so they are not followed.
  */
 const obeliskGate = (skill: Skill): number =>
   Math.max(
     0,
-    ...skill.unlock.criteria.map(({ criteriaId, criterion }) => {
-      if (criteriaId === 'Obelisk Level') return criterion;
-      const parent = skillByName.get(criteriaId);
-      return parent === undefined ? 0 : obeliskGate(parent);
-    }),
+    ...skill.unlock.criteria
+      .filter(({ criteriaId }) => criteriaId === 'Obelisk Level')
+      .map(({ criterion }) => criterion),
   );
 
 /** An Obelisk Level band: 1+, 10+, 20+, ... */
