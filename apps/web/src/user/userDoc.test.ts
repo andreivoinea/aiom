@@ -6,6 +6,7 @@ import {
   sameContent,
   type UserDoc,
   withToolEnabled,
+  withToolMoved,
   withToolSettings,
 } from './userDoc';
 
@@ -123,6 +124,58 @@ describe('withToolEnabled', () => {
   it('does not change the input', () => {
     withToolEnabled(doc, 'other', true);
     expect(doc.enabledTools).toEqual(['sample']);
+  });
+});
+
+describe('withToolMoved', () => {
+  const shipped = new Set(['a', 'b', 'c']);
+  const shown = (id: string) => shipped.has(id);
+  const ordered = (enabledTools: string[]): UserDoc => ({
+    ...doc,
+    enabledTools,
+  });
+  const moved = (tools: string[], id: string, delta: number) =>
+    withToolMoved(ordered(tools), id, delta, shown).enabledTools;
+
+  it('moves a tool later and earlier, keeping the rest of the doc', () => {
+    expect(withToolMoved(ordered(['a', 'b', 'c']), 'a', 1, shown)).toEqual(
+      ordered(['b', 'a', 'c']),
+    );
+    expect(moved(['a', 'b', 'c'], 'c', -1)).toEqual(['a', 'c', 'b']);
+    expect(moved(['a', 'b', 'c'], 'a', 2)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('returns the same doc at either end, for no move or an id not shown', () => {
+    const tools = ordered(['a', 'x', 'b', 'a']);
+    expect(withToolMoved(tools, 'a', -1, shown)).toBe(tools);
+    expect(withToolMoved(tools, 'b', 1, shown)).toBe(tools);
+    expect(withToolMoved(tools, 'a', 0, shown)).toBe(tools);
+    expect(withToolMoved(tools, 'x', 1, shown)).toBe(tools);
+    expect(withToolMoved(tools, 'c', -1, shown)).toBe(tools);
+  });
+
+  it('steps over unknown ids and repeats, which keep their place', () => {
+    // The dashboard shows a, b, c: unknown x and the second a are skipped.
+    expect(moved(['a', 'x', 'b', 'a', 'c'], 'a', 1)).toEqual([
+      'b',
+      'x',
+      'a',
+      'a',
+      'c',
+    ]);
+    expect(moved(['x', 'b', 'b', 'y', 'c'], 'c', -1)).toEqual([
+      'x',
+      'c',
+      'b',
+      'y',
+      'b',
+    ]);
+  });
+
+  it('does not change the input', () => {
+    const tools = ordered(['a', 'b']);
+    withToolMoved(tools, 'a', 1, shown);
+    expect(tools.enabledTools).toEqual(['a', 'b']);
   });
 });
 

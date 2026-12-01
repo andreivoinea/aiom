@@ -74,6 +74,35 @@ export const withToolEnabled = (
   return { ...doc, enabledTools: enabled ? [...others, id] : others };
 };
 
+/**
+ * Moves tool `id` by `delta` places among the tools the dashboard shows: each id once, in first
+ * occurrence order, only those `shown` accepts. Other ids (unknown, repeated) keep their index.
+ * Returns `doc` itself when nothing changes; a move past either end stops there.
+ */
+export const withToolMoved = (
+  doc: UserDoc,
+  id: string,
+  delta: number,
+  shown: (id: string) => boolean,
+): UserDoc => {
+  const slots: number[] = [];
+  const order: string[] = [];
+  doc.enabledTools.forEach((tool, index) => {
+    if (order.includes(tool) || !shown(tool)) return;
+    slots.push(index);
+    order.push(tool);
+  });
+  const from = order.indexOf(id);
+  const to = Math.min(Math.max(from + delta, 0), order.length - 1);
+  if (from === -1 || to === from) return doc;
+  order.splice(to, 0, ...order.splice(from, 1));
+  const enabledTools = [...doc.enabledTools];
+  order.forEach((tool, i) => {
+    enabledTools[slots[i] ?? i] = tool;
+  });
+  return { ...doc, enabledTools };
+};
+
 /** An object literal or `Object.create(null)`: not an array, Date, Map or class instance. */
 export const isPlainObject = (
   value: unknown,
