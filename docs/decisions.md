@@ -134,7 +134,9 @@ commit) act only on a seen value; otherwise they show the conflict prompt.
   without repeat) that began at least 500 ms after that exact prompt appeared; a click with no
   tracked press counts only after the same 500 ms.
 - Use mine and Keep saved act on the values the prompt shows: if another device saved a newer value
-  since, nothing is written and the prompt asks again with the latest value (`settleConflict`).
+  since and the pending edit would still overwrite it, nothing is written and the prompt asks again
+  with the latest value (`settleConflict`); if the pending edit now matches, or a Clear's target is
+  gone, the prompt just closes.
 - Tool fields (`ManualStatField`, D54) use a focus-time check instead of the seen time.
 
 Why: input-event tracking never covered every sequence; the owner rule is "a false prompt is
@@ -229,8 +231,8 @@ Why: keeps data as written while giving every effect one resolved key.
 ### D36 Rows changed by a later patch keep the current value, marked
 
 When a page tagged at an older game version (the wiki's version, recorded per data file) shows a
-value a later patch introduced, store the wiki's current value and mark the changed part with its patch (`since: '2.2.29'`). Older values aren't
-stored unless the page still states them.
+value a later patch introduced, store the wiki's current value and mark the changed part with its
+patch (`since: '2.2.29'`). Older values aren't stored unless the page still states them.
 Why: tools can tell which values are newer than the page's tag.
 
 ### D47 Counts for `per` holders
@@ -275,9 +277,10 @@ Why: matches the sandbox damage model and the Bombs stats page.
   is an add term; a list with no add terms is the product of its factors.
 - **Menu level:** menus combine by their own marker, else multiply. Exceptions: chance stats'
   menus add, and menus whose article states the bonuses add across menus are marked `add` in data.
-- **Stat level:** lines that "multiply everything" (8th Black Hole, Drone Cloner) apply to the whole
-  stat after menus combine. Golden Transmuter's ×2 is not one of them: it is a menu-level factor
-  (D44 (a)).
+- **Stat level:** lines that "multiply everything" apply to the whole stat after menus combine.
+  Marked in data: the 8th Black Hole (Banked Lootbug Cap) and the 21st Miner Skin Reward (Banked
+  Freebie Cap). The Drone Cloner (Fishing Drone Capacity) is one too, pending extraction. Golden
+  Transmuter's ×2 is not one of them: it is a menu-level factor (D44 (a)).
 - Known exception: Comfort and Rodentia on Pickaxe Damage multiply per the sandbox formula.
 - D44 amends the line and menu levels by stat kind.
 
@@ -303,8 +306,8 @@ Numbers like #14 are the owner's in-game question numbers, not GitHub issues.
 - #14 and #21 keep 5: in each, the data page plus one other source outvote the third. Both stay open
   for an in-game check. This is not a general rule; D10 still decides other conflicts.
 - Unit tests encode the owner's matching observations.
-- Final batch (PR #57): #38 positions stay as the repo has them (the article's layout for that row is
-  wrong); #9 is settled for the formula (D25); #39 odds match (1,500 / 7,500), gilding gem costs
+- Final batch (PR #57): #38 positions stay as the repo has them (the article's layout for that row
+  is wrong); #9 is settled for the formula (D25); #39 odds match (1,500 / 7,500), gilding gem costs
   stay open; #12 Archaeology level 1→2 costs 14 XP; #46 the rank + 1 rule holds at rank 0; Free
   Cherry Charges keep weight 20 after Fishing, and the later unexplained weight 0 stays in the data
   (Fishing isn't its trigger); #23, #47 and #49 stay open.
@@ -374,9 +377,9 @@ in-game.
 
 ### D49 Permanent buffs
 
-A player can mark a timed buff as permanent (it always runs and its timer keeps growing). The advisor
-then says buying it adds time the player won't reach: 0 gems back for 2x Game Speed, and Item
-Chests' Blue Cows bring 0 too, since they add to the same 2x timer. D49 kept D48's caveat for
+A player can mark a timed buff as permanent (it always runs and its timer keeps growing). The
+advisor then says buying it adds time the player won't reach: 0 gems back for 2x Game Speed, and
+Item Chests' Blue Cows bring 0 too, since they add to the same 2x timer. D49 kept D48's caveat for
 players who leave the flag unset; D54 removed it (see D48). D50 widens the flag to every derived
 buff.
 Why: the export only shows that a buff is running, not that it is permanent.
@@ -434,13 +437,12 @@ Why: the player climbs back before farming, and unlocking a star needs its world
 
 ### D33 Firestore rules and emulator testing
 
-Rules: `users/{uid}` read/write only by that user; an update must raise `updatedAt` and keep or raise
-`schemaVersion`, so a stale offline write can't replace newer data (the stale-write guard from D21,
-still under review); deletes denied for everyone (a deleted doc would let a stale device re-seed);
-account deletion later needs a rule change. Emulator tests run
-firebase-tools via `pnpm dlx` (pinned) in their own CI jobs; e2e is served on 127.0.0.1 (the
-emulator sign-in iframe breaks cross-site on localhost); one emulator run per machine (fixed
-ports).
+Rules: `users/{uid}` read/write only by that user; an update must raise `updatedAt` and keep or
+raise `schemaVersion`, so a stale offline write can't replace newer data (the stale-write guard from
+D21, still under review); deletes denied for everyone (a deleted doc would let a stale device
+re-seed); account deletion later needs a rule change. Emulator tests run firebase-tools via
+`pnpm dlx` (pinned) in their own CI jobs; e2e is served on 127.0.0.1 (the emulator sign-in iframe
+breaks cross-site on localhost); one emulator run per machine (fixed ports).
 Why: rules are tested without a real project, and the app never deletes.
 
 ### D39 Hosting and release flow
@@ -474,7 +476,8 @@ Why: the change was strictly better than before; the loop stops when nothing abo
   plus summary jobs `ci` and `emulators` that keep the required check names, always run, and fail
   unless every needed job passed; a skipped job passes only when `changes` reported a
   licence/`.txt`-only diff.
-- Build and tests are skipped for licence/`.txt`-only changes; a Markdown-only PR still runs them
+- Build and tests are skipped only when every changed file is a `LICENSE*` file (any extension) or a
+  `.txt` file; ordinary Markdown changes still run them
   (`changes` diffs the PR merge commit against its first parent, or a push's before/after; if the
   diff fails, everything runs).
 - Release PRs keep both push and pull_request runs as a second check before prod.
