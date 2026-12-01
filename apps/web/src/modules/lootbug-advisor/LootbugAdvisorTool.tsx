@@ -289,16 +289,19 @@ function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
     <tr>
       <th scope="row" class="py-1.5 text-left font-normal">
         <span class="flex flex-wrap items-center gap-x-2">
-          <Icon
-            name={
-              buffArt[props.option.id] ??
-              (lootbugBuffIsTimed(props.option.id)
-                ? 'hourglass'
-                : 'package-open')
-            }
-            class={`size-4 ${muted}`}
-          />
-          <span>{props.option.name}</span>
+          {/* One flex item, so a long name wraps beside its icon, not under it. */}
+          <span class="flex min-w-0 items-center gap-x-2">
+            <Icon
+              name={
+                buffArt[props.option.id] ??
+                (lootbugBuffIsTimed(props.option.id)
+                  ? 'hourglass'
+                  : 'package-open')
+              }
+              class={`size-4 ${muted}`}
+            />
+            <span>{props.option.name}</span>
+          </span>
           <Show when={lootbugBuffCountsBlueCowsOnly(props.option.id)}>
             <Reason
               icon="funnel"
