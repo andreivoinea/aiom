@@ -51,13 +51,13 @@ const sameData = (json: unknown, value: unknown): boolean => {
       )
     );
   }
-  return json === value;
+  return Object.is(json, value);
 };
 
 /**
  * True when a save keeps `value` as is: JSON reads it back unchanged, no array directly holds an
  * array and no field name is empty or `__.*__` (Firestore refuses the whole doc then). False for
- * `undefined`, NaN, ±Infinity, sparse array slots, cycles, Dates, Maps and class instances: the
+ * `undefined`, NaN, ±Infinity, -0, sparse array slots, cycles, Dates, Maps and class instances: the
  * tool would read its defaults after a reload, or sync would stop.
  */
 const survivesSave = (value: unknown): boolean => {

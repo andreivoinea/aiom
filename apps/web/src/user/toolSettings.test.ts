@@ -146,6 +146,10 @@ describe('toolSettings', () => {
       rejects(Settings, { star: Infinity });
     });
 
+    it('a save would not keep: negative zero', () => {
+      rejects(Settings, { star: -0 });
+    });
+
     it('a save would not keep, nested', () => {
       rejects(Schema.Struct({ stars: Schema.Array(Schema.Number) }), {
         stars: [1, NaN],
