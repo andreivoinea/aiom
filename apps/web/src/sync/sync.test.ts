@@ -664,6 +664,31 @@ describe('startSync with writes the server refuses', () => {
     ]);
   });
 
+  it('holds, never writing over a readable newer doc that reached the server while offline', async () => {
+    const { cloud, local, statuses } = inStep();
+    // Dated before the offline edit, so the local doc wins by date.
+    const newerApp: UserDoc = {
+      ...doc('2026-11-02T10:00:30.000Z', ['newer-app']),
+      schemaVersion: 2,
+    };
+    cloud.goOffline();
+    local.update((d) => withToolEnabled(d, 'offline', true));
+    await vi.runAllTimersAsync();
+    cloud.anotherDeviceWrites(newerApp);
+    cloud.goOnline();
+    await vi.runAllTimersAsync();
+    local.update((d) => withToolEnabled(d, 'after', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(newerApp);
+    expect(cloud.writes).toHaveLength(1);
+    expect(statuses.at(-1)).toBe('newer');
+    expect(local.current().enabledTools).toEqual([
+      'monday',
+      'offline',
+      'after',
+    ]);
+  });
+
   it('an edit still in its debounce when a newer doc arrives is not written', async () => {
     const { cloud, local, statuses } = inStep();
     local.update((d) => withToolEnabled(d, 'lost', true));
