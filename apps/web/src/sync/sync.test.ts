@@ -251,6 +251,35 @@ describe('startSync', () => {
       expect(statuses.at(-1)).toBe('unreadable');
     });
 
+    it('with a profile it cannot read never replaces the synced profile read before', async () => {
+      const withStats: UserDoc = {
+        ...monday,
+        profile: {
+          schemaVersion: 1,
+          manual: { player_level: 120 },
+          updatedAt: monday.updatedAt,
+        },
+      };
+      const cloud = fakeCloud(withStats);
+      const storage = memoryStorage();
+      const local = localWith(withStats, ME, storage);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      const later = v2(doc('2026-12-01T10:00:00.000Z', ['later']));
+      // A newer profile without `manual`, which this version needs.
+      const broken = {
+        ...later,
+        profile: { schemaVersion: 2, updatedAt: later.updatedAt },
+      };
+      cloud.anotherDeviceWrites(broken);
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(withStats);
+      expect(stored(storage, STORAGE_KEY)).toMatchObject({ doc: withStats });
+      expect(cloud.stored()).toEqual(broken);
+      expect(statuses.at(-1)).toBe('unreadable');
+    });
+
     it('older than the local doc keeps local edits here and is never written over', async () => {
       const cloud = fakeCloud(v2(monday));
       const local = localWith(tuesday);
