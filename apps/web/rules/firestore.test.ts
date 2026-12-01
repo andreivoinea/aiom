@@ -100,6 +100,30 @@ describe('users/{uid}', () => {
     await assertFails(aliceDoc(alice()).set(userDoc(NEWER, 1)));
   });
 
+  describe("the profile's schemaVersion", () => {
+    const withProfile = (updatedAt: string, profile: unknown) => ({
+      ...userDoc(updatedAt),
+      profile,
+    });
+    const profileV2 = { schemaVersion: 2, manual: {}, updatedAt: STORED };
+
+    it('may rise', async () => {
+      await seed(withProfile(STORED, { ...profileV2, schemaVersion: 1 }));
+      await assertSucceeds(
+        aliceDoc(alice()).set(withProfile(NEWER, profileV2)),
+      );
+    });
+
+    it.each([
+      ['lowers it', { ...profileV2, schemaVersion: 1 }],
+      ['drops the profile', null],
+      ['drops its schemaVersion', { manual: {}, updatedAt: NEWER }],
+    ])('refuses a write that %s', async (_name, profile) => {
+      await seed(withProfile(STORED, profileV2));
+      await assertFails(aliceDoc(alice()).set(withProfile(NEWER, profile)));
+    });
+  });
+
   it.each([
     ['updatedAt is missing', { schemaVersion: 1 }],
     ['updatedAt is a number', userDoc(Date.parse(NEWER))],
