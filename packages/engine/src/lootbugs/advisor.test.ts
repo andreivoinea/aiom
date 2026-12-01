@@ -6,6 +6,7 @@ import {
   type LootbugAdvisorInputs,
   lootbugAdvice,
   lootbugAdviceFits,
+  lootbugBuffCountsBlueCowsOnly,
   lootbugBuffIsTimed,
   type LootbugChestStats,
   type LootbugSpeedStats,
@@ -323,5 +324,12 @@ describe('lootbugBuffIsTimed', () => {
     expect(lootbugBuffIsTimed('gem_2x_game_speed')).toBe(true);
     expect(lootbugBuffIsTimed('gem_item_chest')).toBe(false);
     expect(lootbugBuffIsTimed('gem_cherry_bomb')).toBe(false);
+  });
+});
+
+describe('lootbugBuffCountsBlueCowsOnly', () => {
+  it('marks only Item Chests, whose gems back count their Blue Cows (D48)', () => {
+    expect(lootbugBuffCountsBlueCowsOnly('gem_item_chest')).toBe(true);
+    expect(lootbugBuffCountsBlueCowsOnly('gem_2x_game_speed')).toBe(false);
   });
 });
