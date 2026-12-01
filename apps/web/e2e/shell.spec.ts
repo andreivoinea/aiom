@@ -321,10 +321,10 @@ test('a control keyboard focus moves to is not hidden under the sticky top bar',
   await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
   await banner.getByRole('link', { name: 'AIOM' }).click();
   // The card header's first control: an end card's move button stays focusable.
-  const open = main.getByRole('button', {
+  const first = main.getByRole('button', {
     name: 'Move Lootbug advisor earlier',
   });
-  await expect(open).toBeVisible();
+  await expect(first).toBeVisible();
 
   // Scrolled so the first card's header sits under the top bar, yet still inside the viewport.
   await page.evaluate(() => {
@@ -332,13 +332,13 @@ test('a control keyboard focus moves to is not hidden under the sticky top bar',
   });
   await banner.getByRole('link', { name: 'User page' }).focus();
   await page.keyboard.press('Tab');
-  await expect(open).toBeFocused();
+  await expect(first).toBeFocused();
 
   const bar = await banner.boundingBox();
   if (!bar) throw new Error('top bar is not rendered');
   // The focus ring is 2px wide and 2px off the control: it must clear the bar too.
   await expect
-    .poll(async () => ((await open.boundingBox())?.y ?? 0) - 4)
+    .poll(async () => ((await first.boundingBox())?.y ?? 0) - 4)
     .toBeGreaterThanOrEqual(bar.y + bar.height);
 });
 
