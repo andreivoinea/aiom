@@ -91,6 +91,10 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
   // × 50.5 gems a freebie cooldown. Item Chests: 5.75 chests × 15 items × 0.2% Blue Cows × 238.
   const itemChests = gems.getByRole('row', { name: /^Item Chests/ });
   await expect(itemChests.getByRole('cell')).toHaveText(['12', '41', '+29']);
+  // The chests bring more than their Blue Cows' gems (D48).
+  await expect(
+    itemChests.getByRole('img', { name: 'Counts Blue Cows only' }),
+  ).toBeVisible();
   const speed = gems.getByRole('row', { name: /^2x Game Speed/ });
   await expect(speed.getByRole('cell')).toHaveText(['12', '140', '+128']);
 

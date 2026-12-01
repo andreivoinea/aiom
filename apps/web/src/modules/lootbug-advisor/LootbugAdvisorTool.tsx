@@ -2,6 +2,7 @@ import {
   lootbugAdvice,
   lootbugAdvisorManualStats,
   lootbugAdvisorRefusal,
+  lootbugBuffCountsBlueCowsOnly,
   lootbugBuffIsTimed,
   type LootbugEstimateGap,
   type LootbugOption,
@@ -187,6 +188,9 @@ const dashOf = (
   return undefined;
 };
 
+/** Item Chests' gems back count only their Blue Cows (D48). */
+const blueCowsOnly = 'Counts Blue Cows only';
+
 function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
   const back = () => {
     const { gems } = props.option;
@@ -203,6 +207,16 @@ function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
             class={`size-4 ${muted}`}
           />
           <span>{props.option.name}</span>
+          <Show when={lootbugBuffCountsBlueCowsOnly(props.option.id)}>
+            <span
+              role="img"
+              aria-label={blueCowsOnly}
+              title={blueCowsOnly}
+              class={muted}
+            >
+              <Icon name="funnel" class="size-3.5" />
+            </span>
+          </Show>
           <Show when={props.option.permanent}>
             {(permanent) => (
               <span
