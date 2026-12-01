@@ -389,24 +389,6 @@ export const clearEdit = (
 ): Profile =>
   withEdits(profile, omitKey(storedEdits(profile), editKey(key, index)), now);
 
-/** Removes every edit of the `key` array, or with no `key`, every stored edit. */
-export const clearEdits = (
-  profile: Profile,
-  now: Date,
-  key?: EditableArray,
-): Profile =>
-  withEdits(
-    profile,
-    key === undefined
-      ? {}
-      : Object.fromEntries(
-          Object.entries(storedEdits(profile)).filter(
-            ([id]) => !id.startsWith(`${key}[`),
-          ),
-        ),
-    now,
-  );
-
 const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
   issues.length === 0
     ? [{ path: 'export.text', message }]

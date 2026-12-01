@@ -6,7 +6,6 @@ import ownerExport from './fixtures/owner-v2.2.52.json' with { type: 'json' };
 import {
   applyImport,
   clearEdit,
-  clearEdits,
   decodeProfile,
   emptyProfile,
   loadProfile,
@@ -113,7 +112,7 @@ describe('edits', () => {
     expect(editError(profile, 70, 1)).toBe('Not an editable entry');
   });
 
-  it('reset: one entry, one array, or all; the export value removes the edit', () => {
+  it('reset: one entry; the export value removes the edit', () => {
     const profile = Effect.runSync(
       setEdit(edit(edit(imported, 43, 2), 42, 1), 'pet_array', 0, 20, t1),
     );
@@ -125,10 +124,12 @@ describe('edits', () => {
       'skill_tree_nodes_array[43]': 2,
       'pet_array[0]': 20,
     });
-    expect(clearEdits(profile, t1, skills).edits).toEqual({
-      'pet_array[0]': 20,
-    });
-    const cleared = clearEdits(profile, t1);
+    const cleared = clearEdit(
+      clearEdit(clearEdit(profile, skills, 42, t1), skills, 43, t1),
+      'pet_array',
+      0,
+      t1,
+    );
     expect(cleared).toEqual({ ...imported, updatedAt: t1.toISOString() });
     expect(loadProfile(cleared).editedFrom).toEqual({});
     expect(clearEdit(imported, skills, 42, t1)).toBe(imported);
