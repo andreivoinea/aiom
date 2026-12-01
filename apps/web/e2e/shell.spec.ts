@@ -166,6 +166,9 @@ test('a dashboard card moves earlier and later, keeps focus, and the order persi
   await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
   await expect(later).toBeFocused();
   await expect(later).toBeDisabled();
+  // Only the icon fades: the focus ring on the button keeps its full contrast.
+  await expect(later).toHaveCSS('opacity', '1');
+  await expect(later.locator('svg:visible')).toHaveCSS('opacity', '0.3');
   // A press at the end changes nothing.
   await page.keyboard.press('Enter');
   await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);

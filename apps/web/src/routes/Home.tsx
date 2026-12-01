@@ -19,7 +19,8 @@ const shipped = (id: string) => findTool(id) !== undefined;
 /**
  * Moves its card one place. Cards stack in one column below 52rem and sit in rows from there (see
  * `ModuleCard`), so the arrow points up/down or left/right by the same breakpoint, in CSS. At an end
- * it is `aria-disabled`, not `disabled`, so the focus a move just kept stays on it.
+ * it is `aria-disabled`, not `disabled`, so the focus a move just kept stays on it; only its icon
+ * fades, so the focus ring keeps its full contrast.
  */
 const moves = {
   [-1]: { label: 'earlier', column: 'arrow-up', row: 'arrow-left' },
@@ -38,7 +39,7 @@ function MoveButton(props: {
       type="button"
       aria-label={`Move ${props.tool.title} ${move().label}`}
       aria-disabled={props.disabled ? 'true' : 'false'}
-      class={`${iconButton} aria-disabled:pointer-events-none aria-disabled:opacity-30`}
+      class={`${iconButton} aria-disabled:pointer-events-none aria-disabled:*:opacity-30`}
       onClick={(event) => {
         const button = event.currentTarget;
         const { id } = props.tool;
