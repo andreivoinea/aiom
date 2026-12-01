@@ -4,8 +4,9 @@ import type { ToolModule } from '../types';
 export const lootbugAdvisor: ToolModule = {
   id: 'lootbug-advisor',
   title: 'Lootbug advisor',
-  description:
-    'What each lootbug gem buff costs you and, where the wiki gives enough, the gems it brings back.',
+  description: 'What each gem buff costs and the gems it brings back.',
+  category: 'lootbugs',
+  icon: 'gem',
   component: lazy(() => import('./LootbugAdvisorTool'), {
     export: 'LootbugAdvisorTool',
   }),

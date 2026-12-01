@@ -1,17 +1,34 @@
-import { For, Show, useContext } from 'solid-js';
+import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
+import { Icon } from '../icons/Icon';
+import { categories, type CategoryId } from '../modules/categories';
 import { tools } from '../modules/registry';
+import type { ToolModule } from '../modules/types';
 import { UserContext } from '../user/store';
 import { withToolEnabled } from '../user/userDoc';
+import { accentButton, iconButton, outlineButton } from './iconButton';
 
-const button =
-  'rounded-md px-3 py-1.5 text-sm font-medium border border-transparent';
-const enableButton =
-  'bg-fuchsia-700 text-white hover:bg-fuchsia-800 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset';
-const disableButton =
-  'border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
+const byTitle = (a: ToolModule, b: ToolModule) =>
+  a.title.localeCompare(b.title);
+
+/** Categories by label, each with its modules whose title contains `query`, by title. */
+const sections = (query: string) => {
+  const needle = query.trim().toLowerCase();
+  const matches = tools.filter((tool) =>
+    tool.title.toLowerCase().includes(needle),
+  );
+  return (Object.keys(categories) as CategoryId[])
+    .map((id) => ({
+      ...categories[id],
+      tools: matches.filter((tool) => tool.category === id).sort(byTitle),
+    }))
+    .filter((section) => section.tools.length > 0)
+    .sort((a, b) => a.label.localeCompare(b.label));
+};
 
 export function Catalog() {
   const user = useContext(UserContext);
+  const [query, setQuery] = createSignal('');
+  const shown = createMemo(() => sections(query()));
   const isEnabled = (id: string) => user.doc.enabledTools.includes(id);
   const toggle = (id: string) => {
     user.update((doc) =>
@@ -19,51 +36,76 @@ export function Catalog() {
     );
   };
   return (
-    <section class="space-y-4">
-      <div class="space-y-1">
-        <h1 class="text-2xl font-semibold">Tools</h1>
-        <p class="text-sm text-neutral-600 dark:text-neutral-400">
-          Enable the tools you want on your home page and in the top bar.
-        </p>
+    <section class="mx-auto max-w-2xl space-y-6">
+      <div class="space-y-4">
+        <h1 class="text-2xl font-semibold tracking-tight">Modules</h1>
+        <label class="flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 text-neutral-500 focus-within:border-fuchsia-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fuchsia-500 motion-safe:focus-within:animate-focus-in dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400">
+          <Icon name="search" />
+          <input
+            type="search"
+            aria-label="Search modules"
+            placeholder="Search modules"
+            value={query()}
+            onInput={(event) => setQuery(event.currentTarget.value)}
+            class="h-full min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-neutral-100 dark:placeholder:text-neutral-400"
+          />
+        </label>
       </div>
-      <ul class="grid gap-3 sm:grid-cols-2">
-        <For each={tools}>
-          {(tool) => (
-            <li class="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-              <div>
-                <h2 class="font-medium">{tool.title}</h2>
-                <p class="text-sm text-neutral-600 dark:text-neutral-400">
-                  {tool.description}
-                </p>
-              </div>
-              <div class="flex items-center gap-3">
-                <button
-                  type="button"
-                  aria-label={`${isEnabled(tool.id) ? 'Disable' : 'Enable'} ${tool.title}`}
-                  class={[
-                    button,
-                    isEnabled(tool.id) ? disableButton : enableButton,
-                  ]}
-                  onClick={() => {
-                    toggle(tool.id);
-                  }}
-                >
-                  {isEnabled(tool.id) ? 'Disable' : 'Enable'}
-                </button>
-                <Show when={isEnabled(tool.id)}>
-                  <a
-                    href={`/tools/${tool.id}`}
-                    aria-label={`Open ${tool.title}`}
-                    class="text-link text-sm"
-                  >
-                    Open
-                  </a>
-                </Show>
-              </div>
-            </li>
-          )}
-        </For>
-      </ul>
+      <For
+        each={shown()}
+        fallback={
+          <p class="text-sm text-neutral-600 dark:text-neutral-400">
+            No modules match.
+          </p>
+        }
+      >
+        {(section) => (
+          <section aria-label={section.label} class="space-y-2">
+            <h2 class="flex items-center gap-2 text-sm font-medium text-neutral-500 dark:text-neutral-400">
+              <Icon name={section.icon} />
+              {section.label}
+            </h2>
+            <ul class="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
+              <For each={section.tools}>
+                {(tool) => (
+                  <li class="flex items-center gap-3 py-2 pr-2 pl-4">
+                    <Icon
+                      name={tool.icon}
+                      class="size-5 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <h3 class="truncate text-sm font-medium">{tool.title}</h3>
+                      <p class="text-sm text-neutral-600 dark:text-neutral-400">
+                        {tool.description}
+                      </p>
+                    </div>
+                    <Show when={isEnabled(tool.id)}>
+                      <a
+                        href={`/tools/${tool.id}`}
+                        aria-label={`Open ${tool.title}`}
+                        class={iconButton}
+                      >
+                        <Icon name="maximize-2" />
+                      </a>
+                    </Show>
+                    <button
+                      type="button"
+                      aria-label={`${isEnabled(tool.id) ? 'Remove' : 'Add'} ${tool.title}`}
+                      class={isEnabled(tool.id) ? outlineButton : accentButton}
+                      onClick={() => {
+                        toggle(tool.id);
+                      }}
+                    >
+                      <Icon name={isEnabled(tool.id) ? 'minus' : 'plus'} />
+                      {isEnabled(tool.id) ? 'Remove' : 'Add'}
+                    </button>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </section>
+        )}
+      </For>
     </section>
   );
 }
