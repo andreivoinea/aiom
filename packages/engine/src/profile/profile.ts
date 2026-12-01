@@ -338,9 +338,19 @@ const editError = (key: EditableArray, index: number, message: string) =>
   new EditError({ key: editKey(key, index), message });
 
 /**
+ * Whether this version can read the stored `edits`. While it cannot (e.g. a newer version stored
+ * another shape), edit writes are refused so sync does not wipe them; a new import replaces them.
+ */
+const editsReadable = ({ edits }: Profile): boolean =>
+  edits === undefined || isRecord(edits);
+
+const UNREADABLE_EDITS =
+  "Saved edits are in a format this version can't read. Import an export to replace them.";
+
+/**
  * Sets an exported array entry to `value`, an integer from 0 to its `editMax`, as an edit: the
  * stored export text stays. Setting the export's own value removes the edit. Refused without a
- * readable export, or for an entry it lacks.
+ * readable export, for an entry it lacks, or while the stored `edits` are unreadable.
  */
 export const setEdit = (
   profile: Profile,
@@ -349,6 +359,9 @@ export const setEdit = (
   value: number,
   now: Date,
 ): Effect.Effect<Profile, EditError> => {
+  if (!editsReadable(profile)) {
+    return Effect.fail(editError(key, index, UNREADABLE_EDITS));
+  }
   const parsed =
     profile.export === undefined ? undefined : readExport(profile.export.text);
   const stats =
@@ -380,14 +393,25 @@ export const setEdit = (
   );
 };
 
-/** Removes the edit of one entry, usable or not; the export's value applies again. */
+/**
+ * Removes the edit of one entry, usable or not; the export's value applies again. Refused while
+ * the stored `edits` are unreadable.
+ */
 export const clearEdit = (
   profile: Profile,
   key: EditableArray,
   index: number,
   now: Date,
-): Profile =>
-  withEdits(profile, omitKey(storedEdits(profile), editKey(key, index)), now);
+): Effect.Effect<Profile, EditError> =>
+  editsReadable(profile)
+    ? Effect.succeed(
+        withEdits(
+          profile,
+          omitKey(storedEdits(profile), editKey(key, index)),
+          now,
+        ),
+      )
+    : Effect.fail(editError(key, index, UNREADABLE_EDITS));
 
 const exportIssues = ({ message, issues }: ExportParseError): Issue[] =>
   issues.length === 0

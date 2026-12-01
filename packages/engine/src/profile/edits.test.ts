@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { readLootbugAdvisorInputs } from '../lootbugs/advisor-inputs';
+import type { EditableArray } from './edits';
 import { parseExport } from './export';
 import ownerExport from './fixtures/owner-v2.2.52.json' with { type: 'json' };
 import {
@@ -30,6 +31,8 @@ const edit = (profile: Profile, index: number, value: number) =>
 const editError = (profile: Profile, index: number, value: number) =>
   Effect.runSync(Effect.flip(setEdit(profile, skills, index, value, t1)))
     .message;
+const clear = (profile: Profile, key: EditableArray, index: number) =>
+  Effect.runSync(clearEdit(profile, key, index, t1));
 
 describe('edits', () => {
   it('apply to the loaded export, and tools read the edited value', () => {
@@ -120,19 +123,18 @@ describe('edits', () => {
       'skill_tree_nodes_array[42]': 1,
       'pet_array[0]': 20,
     });
-    expect(clearEdit(profile, skills, 42, t1).edits).toEqual({
+    expect(clear(profile, skills, 42).edits).toEqual({
       'skill_tree_nodes_array[43]': 2,
       'pet_array[0]': 20,
     });
-    const cleared = clearEdit(
-      clearEdit(clearEdit(profile, skills, 42, t1), skills, 43, t1),
+    const cleared = clear(
+      clear(clear(profile, skills, 42), skills, 43),
       'pet_array',
       0,
-      t1,
     );
     expect(cleared).toEqual({ ...imported, updatedAt: t1.toISOString() });
     expect(loadProfile(cleared).editedFrom).toEqual({});
-    expect(clearEdit(imported, skills, 42, t1)).toBe(imported);
+    expect(clear(imported, skills, 42)).toBe(imported);
   });
 
   it('are cleared by an import', () => {
@@ -172,14 +174,28 @@ describe('edits', () => {
       expect(loaded.issues).toEqual([
         { path: 'edits', message: 'Not used: expected edits by entry' },
       ]);
-      // The next edit write replaces it.
-      expect(edit(loaded.stored, 43, 2).edits).toEqual({
-        'skill_tree_nodes_array[43]': 2,
-      });
     }
     const list = Effect.runSync(decodeProfile({ ...imported, edits: [[1]] }));
     expect(list.stored.edits).toBe('[[1]]');
     expect(list.issues.map((issue) => issue.path)).toEqual(['edits', 'edits']);
+  });
+
+  it('an edits field that is not an object refuses edit writes until an import replaces it', () => {
+    // E.g. a newer version stored another shape: overwriting it would wipe it on every device.
+    for (const edits of [null, 5, '[[1]]']) {
+      const stored = Effect.runSync(
+        decodeProfile({ ...imported, edits }),
+      ).stored;
+      expect(editError(stored, 43, 2)).toMatch(/can't read/u);
+      const reset = Effect.flip(clearEdit(stored, skills, 43, t1));
+      expect(Effect.runSync(reset).message).toMatch(/can't read/u);
+      expect(stored.edits).toBe(edits);
+      const reimported = applyImport(stored, parsed, t1);
+      expect(reimported.edits).toBeUndefined();
+      expect(edit(reimported, 43, 2).edits).toEqual({
+        'skill_tree_nodes_array[43]': 2,
+      });
+    }
   });
 
   it('keeps stored edits JSON or Firestore cannot save as their JSON text, or drops them', () => {
