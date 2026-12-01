@@ -150,4 +150,6 @@ The overseer states your level in your task. Limitations always apply: never rea
 
 ## Decision log
 
-Architecture and workflow decisions live in `~/decision_logs/aiom/decisions.md` (outside the repo). Workers don't edit it; report decisions you needed in the PR body under **Open questions** and the overseer logs them.
+Owner-approved codebase decisions live in [`docs/decisions.md`](docs/decisions.md).
+
+Decisions not merged yet (open, under review, or approved but not yet written into docs or agent instructions) live in `~/decision_logs/aiom/decisions.md` (outside the repo). Where the log and the docs disagree, the log wins. Workers don't edit it; report decisions you needed in the PR body under **Open questions** and the overseer logs them.
