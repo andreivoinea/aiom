@@ -667,3 +667,58 @@ test('a click on Use mine does not answer a prompt that its press put up', async
   await expect(rowA).toContainText('160 (manual)');
   await expect(conflict).toHaveCount(0);
 });
+
+test('a tool field takes a pick after a focus left unchanged, and keeps a draft through a sync', async ({
+  device,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  // An export without the lootbug stats: the advisor asks for each of them.
+  await importText(a, exportOf('v2.2.20', 46000));
+  await goTo(a, 'Modules');
+  await a
+    .getByRole('main')
+    .getByRole('button', { name: 'Add Lootbug advisor' })
+    .click();
+  for (const page of [a, b]) {
+    await goTo(page, 'AIOM');
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Open Lootbug advisor' })
+      .click();
+  }
+  const field = (page: Page, label: string) =>
+    page.getByRole('main').getByLabel(label, { exact: true });
+
+  // B focuses the flag and leaves it; A sets it meanwhile. B's pick then saves over A's value,
+  // which B saw.
+  const flag = 'Permanent 2x Game Speed';
+  await field(b, flag).focus();
+  await field(b, flag).blur();
+  await field(a, flag).selectOption('Yes');
+  await expect(field(b, flag)).toHaveValue('true');
+  await field(b, flag).selectOption('No');
+  await expect(field(a, flag)).toHaveValue('false');
+  await expect(field(b, flag)).not.toHaveAccessibleDescription(/./u);
+
+  // B types; A saves the same stat meanwhile, which prices the buffs on B. B's text stays until B
+  // leaves the field, and then the save is refused and the field shows A's value.
+  const cost = 'Lootbug Gem Cost Reduction';
+  await field(b, cost).fill('2');
+  await field(a, cost).fill('3');
+  await field(a, cost).press('Enter');
+  await expect(
+    b.getByRole('main').getByRole('table', { name: 'Gem buffs' }),
+  ).toBeVisible();
+  await expect(field(b, cost)).toHaveValue('2');
+  await field(b, cost).blur();
+  await expect(field(b, cost)).toHaveValue('3');
+  await expect(field(b, cost)).toHaveAccessibleDescription(
+    'Changed on another device.',
+  );
+  await expect(field(a, cost)).toHaveValue('3');
+});

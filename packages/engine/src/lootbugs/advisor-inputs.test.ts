@@ -10,7 +10,11 @@ import {
   setManualStat,
 } from '../profile/profile';
 import { type LootbugAdvice, lootbugAdvice } from './advisor';
-import { readLootbugAdvisorInputs } from './advisor-inputs';
+import {
+  lootbugAdvisorManualStats,
+  lootbugAdvisorRefusal,
+  readLootbugAdvisorInputs,
+} from './advisor-inputs';
 
 const now = new Date('2026-11-30T12:00:00.000Z');
 const imported = (stats: object): Profile =>
@@ -312,5 +316,81 @@ describe('readLootbugAdvisorInputs with permanent buffs (D49)', () => {
     expect(unset.result).not.toHaveProperty('speedPermanent');
     expect(no.result).toEqual({ ...unset.result, speedPermanent: false });
     expect(no.advice).toEqual(unset.advice);
+  });
+});
+
+describe('lootbugAdvisorManualStats', () => {
+  const asks = (profile: Profile) =>
+    lootbugAdvisorManualStats(loadProfile(profile));
+
+  it("asks only for the Permanent 2x Game Speed flag with the owner's export", () => {
+    expect(asks(imported(ownerExport.stats))).toEqual([
+      'permanent_2x_game_speed',
+    ]);
+  });
+
+  it('asks for every stat the advice reads without an export, once each', () => {
+    const read = readLootbugAdvisorInputs(loadProfile(emptyProfile(now)));
+    if (!('missing' in read)) throw new Error('expected unusable stats');
+    expect(asks(emptyProfile(now))).toEqual([
+      'permanent_2x_game_speed',
+      ...read.missing,
+    ]);
+  });
+
+  it('keeps asking for a stat once it is entered by hand', () => {
+    const profile = imported(without('freebie_5x_chance'));
+    const entered = Effect.runSync(
+      setManualStat(profile, 'freebie_5x_chance', 14, now),
+    );
+    for (const p of [profile, entered]) {
+      expect(asks(p)).toEqual(['permanent_2x_game_speed', 'freebie_5x_chance']);
+    }
+  });
+
+  it('asks for no estimate stat while a permanent 2x Game Speed settles both', () => {
+    const profile = Effect.runSync(
+      setManualStat(emptyProfile(now), 'permanent_2x_game_speed', true, now),
+    );
+    expect(asks(profile)).toEqual([
+      'permanent_2x_game_speed',
+      'lootbug_gem_cost_reduction',
+    ]);
+  });
+});
+
+describe('lootbugAdvisorRefusal', () => {
+  it('gives the range the advisor needs for a value it would not use', () => {
+    expect(lootbugAdvisorRefusal('lootbug_gem_cost_reduction', 20)).toBe(
+      'below 15',
+    );
+    expect(lootbugAdvisorRefusal('lootbug_gem_cost_reduction', 14)).toBe(
+      undefined,
+    );
+    expect(lootbugAdvisorRefusal('freebie_5x_chance', 150)).toBe('at most 100');
+    expect(lootbugAdvisorRefusal('freebie_cooldown_seconds', 0)).toBe(
+      'above 0',
+    );
+    expect(lootbugAdvisorRefusal('chest_items_bonus', -1)).toBe('at least 0');
+    expect(lootbugAdvisorRefusal('permanent_2x_game_speed', true)).toBe(
+      undefined,
+    );
+  });
+
+  it('refuses exactly the hand-entered values the advisor reads as missing', () => {
+    const profile = imported(without('freebie_5x_chance'));
+    for (const value of [100, 150]) {
+      const entered = Effect.runSync(
+        setManualStat(profile, 'freebie_5x_chance', value, now),
+      );
+      const result = read(entered);
+      const gap = 'gaps' in result ? result.gaps.speed : undefined;
+      const refused = lootbugAdvisorRefusal('freebie_5x_chance', value);
+      expect(gap).toEqual(
+        refused === undefined
+          ? undefined
+          : { missing: ['freebie_5x_chance'], invalid: [] },
+      );
+    }
   });
 });

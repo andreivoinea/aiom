@@ -1,9 +1,14 @@
 import { type StatValue, statDefinitions } from '@aiom/engine';
 import { createSignal, createUniqueId, Show, useContext } from 'solid-js';
 import { Icon, type IconName } from '../icons/Icon';
-import { inputText, parseStatInput, rangeHint } from '../routes/me/statInput';
-import { saveStat } from '../routes/me/statSave';
-import { readProfile, savedManual, statsOf } from '../user/profile';
+import { saveManual } from '../user/manualStat';
+import {
+  MANUAL_CHANGED,
+  readProfile,
+  savedManual,
+  statsOf,
+} from '../user/profile';
+import { inputText, parseStatInput, rangeHint } from '../user/statInput';
 import { UserContext } from '../user/store';
 
 const field =
@@ -12,11 +17,14 @@ const field =
 /**
  * A manual stat (the one `/me` edits), asked for inside a tool: a value the export lacks or a
  * yes/no only the player knows. Saved on change; refused when the saved value changed elsewhere
- * since the field got focus, and then the field shows that value. `label` replaces the stat's.
+ * since the edit began, and then the field shows that value. `check` gives why the tool can't use
+ * a value (e.g. `Must be below 15.`): such a value isn't saved, and a saved one shows the reason.
+ * `label` replaces the stat's.
  */
 export function ManualStatField(props: {
   id: string;
   icon?: IconName;
+  check?: (value: StatValue) => string | undefined;
   label?: string | undefined;
 }) {
   const user = useContext(UserContext);
@@ -33,11 +41,21 @@ export function ManualStatField(props: {
     const value = saved();
     return value === undefined ? '' : inputText(value);
   };
+  /** The typed text, until it is saved or left: a sync doesn't replace it. */
+  const [draft, setDraft] = createSignal<string>();
   const [error, setError] = createSignal<string>();
+  const message = () => {
+    const value = saved();
+    return error() ?? (value === undefined ? undefined : props.check?.(value));
+  };
   /** The saved value when the edit began: a save over a newer one is refused. */
   let base: { readonly value: StatValue | undefined } | undefined;
   const begin = () => {
     base ??= { value: saved() };
+  };
+  const leave = () => {
+    base = undefined;
+    if (error() === undefined) setDraft(undefined);
   };
   const commit = (element: HTMLInputElement | HTMLSelectElement) => {
     const change = parseStatInput(definition(), element.value);
@@ -45,20 +63,33 @@ export function ManualStatField(props: {
       setError(change.message);
       return;
     }
-    const result = saveStat(
+    const unusable =
+      change.kind === 'set' ? props.check?.(change.value) : undefined;
+    if (unusable !== undefined) {
+      setError(unusable);
+      return;
+    }
+    const refused = saveManual(
       user,
       props.id,
       change,
       (base ?? { value: saved() }).value,
     );
     base = undefined;
-    if (result.kind === 'conflict') {
-      element.value = stored();
-      setError('Changed on another device.');
-    } else {
-      setError(result.kind === 'refused' ? result.message : undefined);
+    if (refused !== MANUAL_CHANGED && refused !== undefined) {
+      setError(refused);
+      return;
     }
+    setDraft(undefined);
+    if (refused === undefined) {
+      setError(undefined);
+      return;
+    }
+    element.value = stored();
+    setError('Changed on another device.');
   };
+  const invalid = () => (message() === undefined ? 'false' : 'true');
+  const describedBy = () => (message() === undefined ? undefined : errorId);
   return (
     <div class="space-y-1">
       <label
@@ -84,14 +115,17 @@ export function ManualStatField(props: {
             inputmode="decimal"
             autocomplete="off"
             placeholder={rangeHint(definition())}
-            value={stored()}
-            onFocus={begin}
-            onInput={begin}
+            value={draft() ?? stored()}
+            onInput={(event) => {
+              begin();
+              setDraft(event.currentTarget.value);
+            }}
             onChange={(event) => {
               commit(event.currentTarget);
             }}
-            aria-invalid={error() === undefined ? 'false' : 'true'}
-            aria-describedby={error() === undefined ? undefined : errorId}
+            onBlur={leave}
+            aria-invalid={invalid()}
+            aria-describedby={describedBy()}
             class={field}
           />
         }
@@ -103,8 +137,9 @@ export function ManualStatField(props: {
           onChange={(event) => {
             commit(event.currentTarget);
           }}
-          aria-invalid={error() === undefined ? 'false' : 'true'}
-          aria-describedby={error() === undefined ? undefined : errorId}
+          onBlur={leave}
+          aria-invalid={invalid()}
+          aria-describedby={describedBy()}
           class={field}
         >
           <option value="">Not set</option>
@@ -112,10 +147,10 @@ export function ManualStatField(props: {
           <option value="false">No</option>
         </select>
       </Show>
-      <Show when={error()}>
-        {(message) => (
+      <Show when={message()}>
+        {(text) => (
           <p id={errorId} class="text-xs text-red-700 dark:text-red-400">
-            {message()}
+            {text()}
           </p>
         )}
       </Show>

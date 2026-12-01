@@ -22,6 +22,14 @@ const baseCost = (buff: LootbugBuff): number => {
   return buff.gemCost;
 };
 
+/** True when gem buff `id` gives a timed buff, false when it gives a resource (chests, charges…). */
+export const lootbugBuffIsTimed = (id: string): boolean =>
+  gemBuff(id).reward.kind === 'buff';
+
+/** True when gem buff `id`'s gems back count only its Blue Cows: Item Chests (D48). */
+export const lootbugBuffCountsBlueCowsOnly = (id: string): boolean =>
+  id === ITEM_CHESTS_ID;
+
 /** The cheapest gem buff's cost, 15: a Lootbug Gem Cost Reduction must stay below it. */
 export const lowestLootbugGemCost = Math.min(...gemBuffs.map(baseCost));
 
