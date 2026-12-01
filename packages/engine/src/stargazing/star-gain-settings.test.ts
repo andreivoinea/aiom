@@ -69,6 +69,17 @@ describe('unlockedStarFloors', () => {
     ).toBe(3);
   });
 
+  it('never counts a floor in a world not unlocked, whatever the highest floor reached', () => {
+    // Floors rev 31647: Orion's 73 and 75 are in World 3.
+    expect(
+      unlockedStarFloors(floorsOf('orion'), {
+        worldsUnlocked: 2,
+        currentFloor: 72,
+        highestFloor: 75,
+      }),
+    ).toBe(3);
+  });
+
   it('counts the floors up to the highest floor reached without worlds', () => {
     expect(unlockedStarFloors(floorsOf('orion'), { highestFloor: 70 })).toBe(3);
     expect(unlockedStarFloors(floorsOf('orion'), {})).toBe(undefined);
@@ -134,6 +145,66 @@ describe('starGain', () => {
     const three = result(starGain(owner(), { ...orion, highestFloor: 72 }));
     expect(three.asksHighestFloor).toBe(true);
     expect(three.offline?.stars).toBeCloseTo(
+      ((aries.offline?.stars ?? 0) * 3) / 5,
+    );
+  });
+
+  it('counts Follow as None while Ctrl+F is locked', () => {
+    const nodes = [...ownerExport.stats.skill_tree_nodes_array];
+    nodes[38] = 0;
+    const locked = owner({
+      ...ownerExport.stats,
+      skill_tree_nodes_array: nodes,
+    });
+    const follow = result(
+      starGain(locked, { ...starGainDefaults, following: 'follow' }),
+    );
+    expect(follow.followUnlocked).toBe(false);
+    expect(follow.following).toBe('none');
+    expect(follow.offline).toEqual(
+      result(starGain(locked, starGainDefaults)).offline,
+    );
+  });
+
+  it('counts Wish as locked without a skill tree', () => {
+    const stats = Object.fromEntries(
+      Object.entries(ownerExport.stats).filter(
+        ([key]) => key !== 'skill_tree_nodes_array',
+      ),
+    );
+    const profile = Effect.runSync(
+      setManualStat(owner(stats).stored, 'follow_stars_unlocked', true, now),
+    );
+    const wish = result(
+      starGain(loadProfile(profile), {
+        ...starGainDefaults,
+        following: 'wish',
+      }),
+    );
+    expect(wish.wishUnlocked).toBe(false);
+    expect(wish.following).toBe('none');
+  });
+
+  it("ignores a highest floor past the export's worlds", () => {
+    // Worlds Unlocked 2 and Current Floor 72 place all of Orion's floors: 65, 67 and 69 reached,
+    // 73 and 75 in World 3 (Floors rev 31647).
+    const world2 = owner({
+      ...ownerExport.stats,
+      worlds_unlocked: 2,
+      current_floor: 72,
+    });
+    const aries = result(
+      starGain(world2, { ...starGainDefaults, following: 'follow' }),
+    );
+    const orion = result(
+      starGain(world2, {
+        star: 'orion',
+        following: 'follow',
+        highestFloor: 75,
+      }),
+    );
+    expect(orion.asksHighestFloor).toBe(false);
+    expect(orion.offline?.stars).toBeCloseTo(
       ((aries.offline?.stars ?? 0) * 3) / 5,
     );
   });

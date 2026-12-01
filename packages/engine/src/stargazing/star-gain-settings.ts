@@ -67,8 +67,9 @@ const lastFloorBefore = (world: number) =>
 /**
  * How many of a star's floors (`stars[].floors`) are unlocked: one the player has reached (floors
  * advance one by one, Floors rev 31647), not one in a world not unlocked yet (Offline rev 31039:
- * Orion's floors split between World 2 and World 3). With `highestFloor`, every floor above the
- * floors known reached is locked; without it, such a floor in an unlocked world gives `undefined`.
+ * Orion's floors split between World 2 and World 3), even below `highestFloor`. With
+ * `highestFloor`, every floor above the floors known reached is locked; without it, such a floor in
+ * an unlocked world gives `undefined`.
  */
 export function unlockedStarFloors(
   floors: readonly number[],
@@ -82,13 +83,13 @@ export function unlockedStarFloors(
   );
   let unlocked = 0;
   for (const floor of floors) {
-    if (floor <= reached) unlocked += 1;
-    else if (
-      progress.highestFloor === undefined &&
-      (worldsUnlocked === undefined ||
-        worldOfFloor(floor, zones) <= worldsUnlocked)
+    if (
+      worldsUnlocked !== undefined &&
+      worldOfFloor(floor, zones) > worldsUnlocked
     )
-      return undefined;
+      continue;
+    if (floor <= reached) unlocked += 1;
+    else if (progress.highestFloor === undefined) return undefined;
   }
   return unlocked;
 }
@@ -104,7 +105,7 @@ const floorStat = (loaded: LoadedProfile, id: string) => {
 
 export interface StarGainResult {
   readonly followUnlocked: boolean;
-  /** Ctrl+S Stars from the export's skill tree; true without a skill tree, which can't tell. */
+  /** Ctrl+S Stars from the export's skill tree; false without a skill tree, which can't tell. */
   readonly wishUnlocked: boolean;
   /** The chosen mode, or `none` when it isn't unlocked. */
   readonly following: StarFollowing;
@@ -135,7 +136,7 @@ export function starGain(
   const read = readStarGainInputs(loaded);
   if (!('inputs' in read)) return read;
   const node = loaded.export?.stats.skill_tree_nodes_array?.[CTRL_S_INDEX];
-  const wishUnlocked = node === undefined || node >= 1;
+  const wishUnlocked = node !== undefined && node >= 1;
   const unlocked = { follow: read.followUnlocked, wish: wishUnlocked };
   const following =
     settings.following !== 'none' && unlocked[settings.following]
@@ -149,9 +150,10 @@ export function starGain(
   const asksHighestFloor =
     following === 'follow' &&
     unlockedStarFloors(floors, progress) === undefined;
+  // A stored highest floor counts only while the tool asks for it, so the player sees it.
   const unlockedFloors = unlockedStarFloors(floors, {
     ...progress,
-    highestFloor: settings.highestFloor,
+    highestFloor: asksHighestFloor ? settings.highestFloor : undefined,
   });
   const estimate = starGainEstimate({
     ...read.inputs,
