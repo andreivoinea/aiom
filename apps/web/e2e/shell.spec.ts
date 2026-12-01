@@ -123,6 +123,66 @@ test('dashboard cards keep the enabled order and a fixed size; their body scroll
   await expect.poll(pageScroll).toBeGreaterThan(0);
 });
 
+test('a dashboard card moves earlier and later, keeps focus, and the order persists', async ({
+  page,
+}) => {
+  // As in Safari: without moveBefore, Solid reorders with insertBefore, which drops focus.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Element.prototype, 'moveBefore');
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+
+  const titles = main.getByRole('article').getByRole('heading');
+  const earlier = main.getByRole('button', {
+    name: 'Move Lootbug advisor earlier',
+  });
+  const later = main.getByRole('button', {
+    name: 'Move Lootbug advisor later',
+  });
+  // One path of each Lucide arrow, as Icon.tsx draws it.
+  const arrows = {
+    up: 'm5 12 7-7 7 7',
+    down: 'm19 12-7 7-7-7',
+    left: 'm12 19-7-7 7-7',
+    right: 'm12 5 7 7-7 7',
+  };
+  const icon = (button: typeof later, axis: 'up' | 'down' | 'left' | 'right') =>
+    button.locator(`svg:visible path[d="${arrows[axis]}"]`);
+
+  // Side by side: left/right arrows, and the first card can't move earlier.
+  await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
+  await expect(icon(earlier, 'left')).toHaveCount(1);
+  await expect(icon(later, 'right')).toHaveCount(1);
+  await expect(icon(later, 'down')).toHaveCount(0);
+  await expect(earlier).toBeDisabled();
+
+  await later.focus();
+  await page.keyboard.press('Enter');
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+  await expect(later).toBeFocused();
+  await expect(later).toBeDisabled();
+  // A press at the end changes nothing.
+  await page.keyboard.press('Enter');
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+
+  await page.reload();
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+
+  // Stacked in one column: up/down arrows.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(icon(earlier, 'up')).toHaveCount(1);
+  await expect(icon(later, 'down')).toHaveCount(1);
+  await expect(icon(earlier, 'left')).toHaveCount(0);
+  await earlier.click();
+  await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
+  await expect(earlier).toBeFocused();
+});
+
 test('a module that is not enabled is not available', async ({ page }) => {
   await page.goto('/tools/star-gain');
   await expect(
@@ -187,7 +247,10 @@ test('a control keyboard focus moves to is not hidden under the sticky top bar',
   await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
   await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
   await banner.getByRole('link', { name: 'AIOM' }).click();
-  const open = main.getByRole('link', { name: 'Open Lootbug advisor' });
+  // The card header's first control: an end card's move button stays focusable.
+  const open = main.getByRole('button', {
+    name: 'Move Lootbug advisor earlier',
+  });
   await expect(open).toBeVisible();
 
   // Scrolled so the first card's header sits under the top bar, yet still inside the viewport.

@@ -1,8 +1,9 @@
-import { createMemo, For, Show, useContext } from 'solid-js';
+import { createMemo, flush, For, Show, useContext } from 'solid-js';
 import { Icon } from '../icons/Icon';
-import { enabledTools } from '../modules/registry';
+import { enabledTools, findTool } from '../modules/registry';
 import type { ToolModule } from '../modules/types';
 import { UserContext } from '../user/store';
+import { withToolMoved } from '../user/userDoc';
 import { accentButton, iconButton } from './iconButton';
 import { ModuleView } from './ModuleView';
 
@@ -13,13 +14,58 @@ const delay = (i: number) => ({
   'animation-delay': `${String(delays[Math.min(i, delays.length - 1)])}ms`,
 });
 
+const shipped = (id: string) => findTool(id) !== undefined;
+
+/**
+ * Moves its card one place. Cards stack in one column below 52rem and sit in rows from there (see
+ * `ModuleCard`), so the arrow points up/down or left/right by the same breakpoint, in CSS. At an end
+ * it is `aria-disabled`, not `disabled`, so the focus a move just kept stays on it.
+ */
+const moves = {
+  [-1]: { label: 'earlier', column: 'arrow-up', row: 'arrow-left' },
+  [1]: { label: 'later', column: 'arrow-down', row: 'arrow-right' },
+} as const;
+
+function MoveButton(props: {
+  tool: ToolModule;
+  delta: -1 | 1;
+  disabled: boolean;
+}) {
+  const user = useContext(UserContext);
+  const move = () => moves[props.delta];
+  return (
+    <button
+      type="button"
+      aria-label={`Move ${props.tool.title} ${move().label}`}
+      aria-disabled={props.disabled ? 'true' : 'false'}
+      class={`${iconButton} aria-disabled:pointer-events-none aria-disabled:opacity-30`}
+      onClick={(event) => {
+        const button = event.currentTarget;
+        const { id } = props.tool;
+        const { delta } = props;
+        user.update((doc) => withToolMoved(doc, id, delta, shipped));
+        // Reordering the list moves the card's element, which drops its focus: put it back.
+        flush();
+        button.focus();
+      }}
+    >
+      <Icon name={move().column} class="size-4 min-[52rem]:hidden" />
+      <Icon name={move().row} class="hidden size-4 min-[52rem]:block" />
+    </button>
+  );
+}
+
 /**
  * Every card is 520px tall, and 380px wide once two fit side by side (full width below). 380px puts
  * four cards across the 1600px column (4 × 380 + 3 × 16 gap = 1568 = 1600 − 2 × 16 padding) and
  * keeps a form readable; 520px fits a 768px laptop screen under the top bar. Two fit from 52rem
  * (832px): 2 × 380 + 16 gap + 2 × 16 padding = 808, plus room for a scrollbar.
  */
-function ModuleCard(props: { tool: ToolModule }) {
+function ModuleCard(props: {
+  tool: ToolModule;
+  first: boolean;
+  last: boolean;
+}) {
   return (
     <article
       aria-label={props.tool.title}
@@ -33,6 +79,8 @@ function ModuleCard(props: { tool: ToolModule }) {
         <h2 class="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
           {props.tool.title}
         </h2>
+        <MoveButton tool={props.tool} delta={-1} disabled={props.first} />
+        <MoveButton tool={props.tool} delta={1} disabled={props.last} />
         <a
           href={`/tools/${props.tool.id}`}
           aria-label={`Open ${props.tool.title}`}
@@ -78,7 +126,11 @@ export function Home() {
                 class={`w-full min-[52rem]:w-auto ${enter}`}
                 style={delay(i())}
               >
-                <ModuleCard tool={tool} />
+                <ModuleCard
+                  tool={tool}
+                  first={i() === 0}
+                  last={i() === enabled().length - 1}
+                />
               </li>
             )}
           </For>
