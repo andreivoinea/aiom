@@ -131,10 +131,8 @@ function HighestFloorField(props: {
   const commit = (input: HTMLInputElement) => {
     const text = input.value.trim();
     const floor = Number(text);
-    if (
-      input.validity.badInput ||
-      (text !== '' && !(Number.isInteger(floor) && floor >= 1))
-    ) {
+    const valid = text === '' || (/^\d+$/.test(text) && floor >= 1);
+    if (!valid) {
       setInvalid(input.value);
       return;
     }
@@ -145,9 +143,9 @@ function HighestFloorField(props: {
     <div class="space-y-1">
       <Field icon="layers" label="Highest floor reached">
         <input
-          type="number"
-          min="1"
-          step="1"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
           aria-invalid={invalid() === undefined ? 'false' : 'true'}
           aria-describedby={invalid() === undefined ? undefined : errorId}
           class={field}

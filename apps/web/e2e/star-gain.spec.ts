@@ -119,6 +119,12 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await expect(highest).toHaveAttribute('aria-invalid', 'true');
   await expect(highest).toHaveAccessibleDescription('Whole number from 1.');
   await expect(offline).toHaveText(/7\.35k.*132/);
+  // Text a number can't be read from stays as typed, marked.
+  await highest.fill('1e');
+  await highest.press('Enter');
+  await expect(highest).toHaveValue('1e');
+  await expect(highest).toHaveAttribute('aria-invalid', 'true');
+  await expect(offline).toHaveText(/7\.35k.*132/);
   // The error belongs to the field: hiding it and showing it again shows the saved floor, valid.
   await main.getByLabel('No follow', { exact: true }).check();
   await expect(highest).toHaveCount(0);
