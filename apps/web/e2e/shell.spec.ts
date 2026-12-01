@@ -236,3 +236,19 @@ test('at 320px an explorer row keeps its whole title and puts its actions under 
     320,
   );
 });
+
+test('the explorer search announces how many modules match', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  const status = main.getByRole('status');
+  const search = main.getByRole('searchbox', { name: 'Search modules' });
+
+  await search.fill('LOOTBUG');
+  await expect(status).toHaveText('1 module matches.');
+  await search.fill('no such module');
+  await expect(status).toHaveText('No modules match.');
+  await search.fill('');
+  await expect(status).toHaveText('2 modules match.');
+});

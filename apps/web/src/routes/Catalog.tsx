@@ -25,10 +25,18 @@ const sections = (query: string) => {
     .sort((a, b) => a.label.localeCompare(b.label));
 };
 
+/** What the search status announces for `count` matching modules. */
+const matchText = (count: number) =>
+  count === 0
+    ? 'No modules match.'
+    : `${String(count)} ${count === 1 ? 'module matches' : 'modules match'}.`;
+
 export function Catalog() {
   const user = useContext(UserContext);
   const [query, setQuery] = createSignal('');
   const shown = createMemo(() => sections(query()));
+  const count = () =>
+    shown().reduce((total, section) => total + section.tools.length, 0);
   const isEnabled = (id: string) => user.doc.enabledTools.includes(id);
   const toggle = (id: string) => {
     user.update((doc) =>
@@ -51,14 +59,17 @@ export function Catalog() {
           />
         </label>
       </div>
-      <For
-        each={shown()}
-        fallback={
-          <p class="text-sm text-neutral-600 dark:text-neutral-400">
-            No modules match.
-          </p>
+      <p
+        role="status"
+        class={
+          count() > 0
+            ? 'sr-only'
+            : 'text-sm text-neutral-600 dark:text-neutral-400'
         }
       >
+        {matchText(count())}
+      </p>
+      <For each={shown()}>
         {(section) => (
           <section aria-label={section.label} class="space-y-2">
             <h2 class="flex items-center gap-2 text-sm font-medium text-neutral-500 dark:text-neutral-400">
