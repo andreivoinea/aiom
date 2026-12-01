@@ -1,13 +1,14 @@
 import {
   applyImport,
+  type ArrayView,
   checkActiveBuffs,
   clearEdit,
-  clearEdits,
   clearStoredValue,
   type EditableArray,
   decodeProfile,
   type EffectiveStat,
   effectiveStats,
+  type EntryView,
   emptyProfile,
   loadProfile,
   type LoadedProfile,
@@ -245,11 +246,25 @@ export const resetEntry =
   (profile, now) =>
     Result.succeed(clearEdit(profile, key, index, now));
 
-/** Removes every edit of one export array. */
-export const resetEntries =
-  (key: EditableArray): ProfileEdit =>
+/** The entries of `view` an edit changes: what its reset-all counts and removes. */
+export const editedEntries = (view: ArrayView): readonly EntryView[] =>
+  view.groups
+    .flatMap((group) => group.entries)
+    .filter((entry) => entry.editedFrom !== undefined);
+
+/**
+ * Removes the edits of `view`'s edited entries. Stored edits it does not show (unusable, or of
+ * entries this version does not know) stay.
+ */
+export const resetEdited =
+  (view: ArrayView): ProfileEdit =>
   (profile, now) =>
-    Result.succeed(clearEdits(profile, now, key));
+    Result.succeed(
+      editedEntries(view).reduce(
+        (next, { key, index }) => clearEdit(next, key, index, now),
+        profile,
+      ),
+    );
 
 export const MANUAL_CHANGED = 'changed elsewhere while you edited it';
 

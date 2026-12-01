@@ -1,10 +1,11 @@
 import { type ArrayView, arrayViews, type EntryView } from '@aiom/engine';
 import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
 import {
+  editedEntries,
   editEntry,
   type ProfileEdit,
   readProfile,
-  resetEntries,
+  resetEdited,
   resetEntry,
   updateProfile,
 } from '../../user/profile';
@@ -100,7 +101,7 @@ function EntryRow(props: {
   );
 }
 
-/** One menu: its groups as compact cards, and a reset of all its edits. */
+/** One menu: its groups as compact cards, and a reset of the edits it shows. */
 function ArrayViewSection(props: { readonly view: ArrayView }) {
   const user = useContext(UserContext);
   const [error, setError] = createSignal<string>();
@@ -109,10 +110,7 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
   };
   /** One unlabelled group: its entries take the columns instead of the cards. */
   const single = () => props.view.groups.length === 1;
-  const edits = () =>
-    props.view.groups
-      .flatMap((group) => group.entries)
-      .filter((entry) => entry.editedFrom !== undefined).length;
+  const edits = () => editedEntries(props.view).length;
   return (
     <Section
       title={props.view.title}
@@ -121,9 +119,9 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
           <button
             type="button"
             class={`flex items-center gap-1 rounded-md px-2 py-1 text-sm ${accent} hover:bg-neutral-100 dark:hover:bg-neutral-800`}
-            aria-label={`Reset all ${props.view.title} edits`}
+            aria-label={`Reset ${String(edits())} ${props.view.title} edit${edits() === 1 ? '' : 's'}`}
             onClick={() => {
-              apply(resetEntries(props.view.key));
+              apply(resetEdited(props.view));
             }}
           >
             <ResetIcon />

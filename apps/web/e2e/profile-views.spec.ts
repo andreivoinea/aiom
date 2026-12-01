@@ -46,7 +46,7 @@ test('a raised skill is kept as an edit after a reload; reset restores the expor
     tree.getByRole('button', { name: `Reset ${skill}` }),
   ).toBeVisible();
   await expect(
-    tree.getByRole('button', { name: 'Reset all Skill tree edits' }),
+    tree.getByRole('button', { name: 'Reset 1 Skill tree edit' }),
   ).toHaveText('1');
 
   await level.fill('3');
@@ -66,6 +66,6 @@ test('a raised skill is kept as an edit after a reload; reset restores the expor
     tree.getByRole('button', { name: `Reset ${skill}` }),
   ).toHaveCount(0);
   await expect(
-    tree.getByRole('button', { name: 'Reset all Skill tree edits' }),
+    tree.getByRole('button', { name: /^Reset \d+ Skill tree edit/u }),
   ).toHaveCount(0);
 });
