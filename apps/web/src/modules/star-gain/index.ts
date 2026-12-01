@@ -6,6 +6,6 @@ export const starGain: ToolModule = {
   title: 'Star gain estimator',
   description: 'Stars per hour and the time to a star goal.',
   category: 'stargazing',
-  icon: 'sparkles',
+  icon: 'game:star',
   component: lazy(() => import('./StarGainTool'), { export: 'StarGainTool' }),
 };

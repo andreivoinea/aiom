@@ -16,6 +16,7 @@ import {
   resetEntry,
   updateProfile,
 } from '../../user/profile';
+import { Icon, type IconName } from '../../icons/Icon';
 import { UserContext } from '../../user/store';
 import { MinusIcon, PlusIcon, ResetIcon } from './icons';
 import { Section } from './Section';
@@ -27,8 +28,31 @@ const columns = 'gap-x-6 @2xl:columns-2';
 const accent = 'text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400';
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
+/** Each pet's game art, by its name in the Pets menu. */
+const petArt: Readonly<Partial<Record<string, IconName>>> = {
+  Axolotl: 'game:pet-axolotl',
+  Butterfly: 'game:pet-butterfly',
+  Crab: 'game:pet-crab',
+  Dino: 'game:pet-dino',
+  Duck: 'game:pet-duck',
+  Dwarf: 'game:pet-dwarf',
+  'Happy-Bot': 'game:pet-happy-bot',
+  Leprechaun: 'game:pet-leprechaun',
+  'Mr Nibbles': 'game:pet-mr-nibbles',
+  Nagini: 'game:pet-nagini',
+  Penguin: 'game:pet-penguin',
+  Rabbit: 'game:pet-rabbit',
+  Rhino: 'game:pet-rhino',
+  Starfish: 'game:pet-starfish',
+  Totem: 'game:pet-totem',
+  Whale: 'game:pet-whale',
+};
+
+const artOf = (entry: EntryView): IconName | undefined =>
+  entry.key === 'pet_array' ? petArt[entry.name] : undefined;
+
 /**
- * One entry: its name (wrapping) and, while edited, the export's level; then reset, − level /cap +
+ * One entry: its art if any, its name (wrapping) and, while edited, the export's level; then reset, − level /cap +
  * together, under the name when the row is too narrow for both (`@container`), so names wrap only
  * between words. `error`: why its last change was refused.
  */
@@ -47,13 +71,18 @@ function EntryRow(props: {
   return (
     <li class="@container break-inside-avoid py-1">
       <div class="flex flex-col gap-0.5 @2xs:flex-row @2xs:items-center @2xs:gap-2">
-        <div class="min-w-0 flex-1 text-sm break-words">
-          <span class={edited() ? accent : ''}>{props.entry.name}</span>
-          <Show when={edited()}>
-            <span class={`block text-xs ${muted}`}>
-              Export: {props.entry.editedFrom}
-            </span>
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <Show when={artOf(props.entry)}>
+            {(name) => <Icon name={name()} class="size-8" />}
           </Show>
+          <div class="min-w-0 flex-1 text-sm break-words">
+            <span class={edited() ? accent : ''}>{props.entry.name}</span>
+            <Show when={edited()}>
+              <span class={`block text-xs ${muted}`}>
+                Export: {props.entry.editedFrom}
+              </span>
+            </Show>
+          </div>
         </div>
         <div class="flex shrink-0 items-center gap-1 self-end @2xs:self-auto">
           <Show when={edited()} fallback={<span class="size-7" />}>

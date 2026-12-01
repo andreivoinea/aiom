@@ -6,7 +6,7 @@ export const lootbugAdvisor: ToolModule = {
   title: 'Lootbug advisor',
   description: 'What each gem buff costs and the gems it brings back.',
   category: 'lootbugs',
-  icon: 'gem',
+  icon: 'game:gem',
   component: lazy(() => import('./LootbugAdvisorTool'), {
     export: 'LootbugAdvisorTool',
   }),

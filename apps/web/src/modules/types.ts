@@ -19,7 +19,7 @@ export interface ToolModule {
   readonly description: string;
   /** The game system it belongs to. */
   readonly category: CategoryId;
-  /** Rendered only through `<Icon>`, which is where game art would plug in. */
+  /** Rendered only through `<Icon>`: a Lucide name or `game:` art. */
   readonly icon: IconName;
   /**
    * Wrap in `lazy()` so a module's code loads only when it is shown. It renders inside a CSS
