@@ -220,7 +220,6 @@ function GoalField(props: {
       <Field icon="target" label="Star goal">
         <input
           type="text"
-          inputmode="decimal"
           autocomplete="off"
           placeholder="e.g. 1.5m"
           aria-invalid={hint() === undefined ? 'false' : 'true'}
