@@ -31,7 +31,7 @@ import { ManualStatField } from '../ManualStatField';
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const alert = 'text-sm text-red-700 dark:text-red-400';
 const field =
-  'h-9 w-full min-w-0 rounded-md border border-neutral-300 bg-white px-2 text-sm tabular-nums dark:border-neutral-700 dark:bg-neutral-950';
+  'h-9 w-full min-w-0 rounded-md border border-neutral-300 bg-white px-2 text-sm tabular-nums aria-invalid:border-red-600 dark:border-neutral-700 dark:bg-neutral-950 dark:aria-invalid:border-red-400';
 const fieldLabel =
   'flex items-center gap-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300';
 const accentIcon =
