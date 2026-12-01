@@ -14,15 +14,16 @@ const delay = (i: number) => ({
 });
 
 /**
- * Every card is 520px tall, and 380px wide from `sm` up (full width on phones). 380px puts four
- * cards across the 1600px column (4 × 380 + 3 × 16 gap = 1568 = 1600 − 2 × 16 padding) and keeps
- * a form readable; 520px fits a 768px laptop screen under the top bar.
+ * Every card is 520px tall, and 380px wide once two fit side by side (full width below). 380px puts
+ * four cards across the 1600px column (4 × 380 + 3 × 16 gap = 1568 = 1600 − 2 × 16 padding) and
+ * keeps a form readable; 520px fits a 768px laptop screen under the top bar. Two fit from 52rem
+ * (832px): 2 × 380 + 16 gap + 2 × 16 padding = 808, plus room for a scrollbar.
  */
 function ModuleCard(props: { tool: ToolModule }) {
   return (
     <article
       aria-label={props.tool.title}
-      class="flex h-130 w-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white sm:w-95 dark:border-neutral-800 dark:bg-neutral-900"
+      class="flex h-130 w-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white min-[52rem]:w-95 dark:border-neutral-800 dark:bg-neutral-900"
     >
       <header class="flex h-12 shrink-0 items-center gap-2.5 border-b border-neutral-200 pr-1.5 pl-4 dark:border-neutral-800">
         <Icon
@@ -76,7 +77,10 @@ export function Home() {
         <ul class="flex flex-wrap gap-4">
           <For each={enabled()}>
             {(tool, i) => (
-              <li class={`w-full sm:w-auto ${enter}`} style={delay(i())}>
+              <li
+                class={`w-full min-[52rem]:w-auto ${enter}`}
+                style={delay(i())}
+              >
                 <ModuleCard tool={tool} />
               </li>
             )}

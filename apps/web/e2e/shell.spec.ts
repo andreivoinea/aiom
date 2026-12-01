@@ -93,6 +93,8 @@ test('dashboard cards keep the enabled order and a fixed size; their body scroll
   });
   for (const [width, cardWidth] of [
     [1440, 380],
+    // Two 380px cards don't fit side by side at 700px: each takes the full width.
+    [700, 700 - 2 * 16],
     [390, 390 - 2 * 16],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
