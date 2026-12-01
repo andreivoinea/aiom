@@ -1,7 +1,10 @@
 import {
   applyImport,
   checkActiveBuffs,
+  clearEdit,
+  clearEdits,
   clearStoredValue,
+  type EditableArray,
   decodeProfile,
   type EffectiveStat,
   effectiveStats,
@@ -12,6 +15,7 @@ import {
   parseExport,
   permanentBuffs,
   type Profile,
+  setEdit,
   setManualStat,
   statDefinitions,
   type StatValue,
@@ -225,6 +229,27 @@ export const clearManual =
   (key: string, field: StoredStatField = 'manual'): ProfileEdit =>
   (profile, now) =>
     Result.succeed(clearStoredValue(profile, field, key, now));
+
+/** Sets an exported entry's level as an edit; refused out of bounds or without the entry. */
+export const editEntry =
+  (key: EditableArray, index: number, value: number): ProfileEdit =>
+  (profile, now) =>
+    Result.mapError(
+      Effect.runSync(Effect.result(setEdit(profile, key, index, value, now))),
+      (error) => error.message,
+    );
+
+/** Removes the edit of one entry: the export's level applies again. */
+export const resetEntry =
+  (key: EditableArray, index: number): ProfileEdit =>
+  (profile, now) =>
+    Result.succeed(clearEdit(profile, key, index, now));
+
+/** Removes every edit of one export array. */
+export const resetEntries =
+  (key: EditableArray): ProfileEdit =>
+  (profile, now) =>
+    Result.succeed(clearEdits(profile, now, key));
 
 export const MANUAL_CHANGED = 'changed elsewhere while you edited it';
 
