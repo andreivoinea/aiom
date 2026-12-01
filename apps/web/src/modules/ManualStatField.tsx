@@ -17,7 +17,7 @@ const field =
 /**
  * A manual stat (the one `/me` edits), asked for inside a tool: a value the export lacks or a
  * yes/no only the player knows. Saved on change; refused when the saved value changed elsewhere
- * since the field got focus, and then the field shows that value.
+ * since the edit began, and then the field shows that value.
  */
 export function ManualStatField(props: { id: string; icon?: IconName }) {
   const user = useContext(UserContext);
@@ -34,11 +34,17 @@ export function ManualStatField(props: { id: string; icon?: IconName }) {
     const value = saved();
     return value === undefined ? '' : inputText(value);
   };
+  /** The typed text, until it is saved or left: a sync doesn't replace it. */
+  const [draft, setDraft] = createSignal<string>();
   const [error, setError] = createSignal<string>();
   /** The saved value when the edit began: a save over a newer one is refused. */
   let base: { readonly value: StatValue | undefined } | undefined;
   const begin = () => {
     base ??= { value: saved() };
+  };
+  const leave = () => {
+    base = undefined;
+    if (error() === undefined) setDraft(undefined);
   };
   const commit = (element: HTMLInputElement | HTMLSelectElement) => {
     const change = parseStatInput(definition(), element.value);
@@ -53,13 +59,20 @@ export function ManualStatField(props: { id: string; icon?: IconName }) {
       (base ?? { value: saved() }).value,
     );
     base = undefined;
-    if (refused === MANUAL_CHANGED) {
-      element.value = stored();
-      setError('Changed on another device.');
-    } else {
+    if (refused !== MANUAL_CHANGED && refused !== undefined) {
       setError(refused);
+      return;
     }
+    setDraft(undefined);
+    if (refused === undefined) {
+      setError(undefined);
+      return;
+    }
+    element.value = stored();
+    setError('Changed on another device.');
   };
+  const invalid = () => (error() === undefined ? 'false' : 'true');
+  const describedBy = () => (error() === undefined ? undefined : errorId);
   return (
     <div class="space-y-1">
       <label
@@ -85,14 +98,17 @@ export function ManualStatField(props: { id: string; icon?: IconName }) {
             inputmode="decimal"
             autocomplete="off"
             placeholder={rangeHint(definition())}
-            value={stored()}
-            onFocus={begin}
-            onInput={begin}
+            value={draft() ?? stored()}
+            onInput={(event) => {
+              begin();
+              setDraft(event.currentTarget.value);
+            }}
             onChange={(event) => {
               commit(event.currentTarget);
             }}
-            aria-invalid={error() === undefined ? 'false' : 'true'}
-            aria-describedby={error() === undefined ? undefined : errorId}
+            onBlur={leave}
+            aria-invalid={invalid()}
+            aria-describedby={describedBy()}
             class={field}
           />
         }
@@ -104,8 +120,9 @@ export function ManualStatField(props: { id: string; icon?: IconName }) {
           onChange={(event) => {
             commit(event.currentTarget);
           }}
-          aria-invalid={error() === undefined ? 'false' : 'true'}
-          aria-describedby={error() === undefined ? undefined : errorId}
+          onBlur={leave}
+          aria-invalid={invalid()}
+          aria-describedby={describedBy()}
           class={field}
         >
           <option value="">Not set</option>
@@ -114,9 +131,9 @@ export function ManualStatField(props: { id: string; icon?: IconName }) {
         </select>
       </Show>
       <Show when={error()}>
-        {(message) => (
+        {(text) => (
           <p id={errorId} class="text-xs text-red-700 dark:text-red-400">
-            {message()}
+            {text()}
           </p>
         )}
       </Show>
