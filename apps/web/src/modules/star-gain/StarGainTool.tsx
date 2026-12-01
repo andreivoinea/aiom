@@ -120,6 +120,52 @@ const statLabel: Readonly<Record<string, string>> = {
 const duration = (hours: number | undefined) =>
   hours === undefined ? '—' : formatDuration(hours);
 
+/** The highest floor the player reached; an invalid entry keeps its text, marked, and saves nothing. */
+function HighestFloorField(props: {
+  saved: number | undefined;
+  onSave: (floor: number | undefined) => void;
+}) {
+  const errorId = createUniqueId();
+  /** The invalid text the field keeps showing; undefined while the entry is valid. */
+  const [invalid, setInvalid] = createSignal<string>();
+  const commit = (input: HTMLInputElement) => {
+    const text = input.value.trim();
+    const floor = Number(text);
+    if (
+      input.validity.badInput ||
+      (text !== '' && !(Number.isInteger(floor) && floor >= 1))
+    ) {
+      setInvalid(input.value);
+      return;
+    }
+    setInvalid(undefined);
+    props.onSave(text === '' ? undefined : floor);
+  };
+  return (
+    <div class="space-y-1">
+      <Field icon="layers" label="Highest floor reached">
+        <input
+          type="number"
+          min="1"
+          step="1"
+          aria-invalid={invalid() === undefined ? 'false' : 'true'}
+          aria-describedby={invalid() === undefined ? undefined : errorId}
+          class={field}
+          value={invalid() ?? props.saved ?? ''}
+          onChange={(event) => {
+            commit(event.currentTarget);
+          }}
+        />
+      </Field>
+      <Show when={invalid() !== undefined}>
+        <p id={errorId} class="text-xs text-red-700 dark:text-red-400">
+          Whole number from 1.
+        </p>
+      </Show>
+    </div>
+  );
+}
+
 /** Stars and Super Stars per hour for the star the player farms, and the time to a star goal. */
 export function StarGainTool() {
   const user = useContext(UserContext);
@@ -177,17 +223,6 @@ export function StarGainTool() {
     const goal = parseNumber(text.trim());
     if (text.trim() === '') setSettings(Struct.omit(settings(), ['goal']));
     else if (goal !== undefined && goal >= 0) update({ goal });
-  };
-  const floorErrorId = createUniqueId();
-  const [floorError, setFloorError] = createSignal(false);
-  const setHighestFloor = (input: HTMLInputElement) => {
-    const text = input.value.trim();
-    const floor = Number(text);
-    const valid = Number.isInteger(floor) && floor >= 1;
-    setFloorError(input.validity.badInput || (text !== '' && !valid));
-    if (input.validity.badInput) return;
-    if (text === '') setSettings(Struct.omit(settings(), ['highestFloor']));
-    else if (valid) update({ highestFloor: floor });
   };
   const modes = (current: StarGainResult): readonly StarFollowing[] => [
     'none',
@@ -334,30 +369,16 @@ export function StarGainTool() {
                 </fieldset>
               </Show>
               <Show when={current().asksHighestFloor}>
-                <div class="space-y-1">
-                  <Field icon="layers" label="Highest floor reached">
-                    <input
-                      type="number"
-                      min="1"
-                      step="1"
-                      aria-invalid={floorError() ? 'true' : 'false'}
-                      aria-describedby={floorError() ? floorErrorId : undefined}
-                      class={field}
-                      value={settings().highestFloor ?? ''}
-                      onChange={(event) => {
-                        setHighestFloor(event.currentTarget);
-                      }}
-                    />
-                  </Field>
-                  <Show when={floorError()}>
-                    <p
-                      id={floorErrorId}
-                      class="text-xs text-red-700 dark:text-red-400"
-                    >
-                      Whole number from 1.
-                    </p>
-                  </Show>
-                </div>
+                <HighestFloorField
+                  saved={settings().highestFloor}
+                  onSave={(highestFloor) => {
+                    setSettings(
+                      highestFloor === undefined
+                        ? Struct.omit(settings(), ['highestFloor'])
+                        : { ...settings(), highestFloor },
+                    );
+                  }}
+                />
               </Show>
             </div>
           </div>

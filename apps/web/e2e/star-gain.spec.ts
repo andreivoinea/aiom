@@ -115,9 +115,16 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   const highest = main.getByLabel('Highest floor reached');
   await highest.fill('74.5');
   await highest.press('Enter');
+  await expect(highest).toHaveValue('74.5');
   await expect(highest).toHaveAttribute('aria-invalid', 'true');
   await expect(highest).toHaveAccessibleDescription('Whole number from 1.');
   await expect(offline).toHaveText(/7\.35k.*132/);
+  // The error belongs to the field: hiding it and showing it again shows the saved floor, valid.
+  await main.getByLabel('No follow', { exact: true }).check();
+  await expect(highest).toHaveCount(0);
+  await main.getByLabel('Follow', { exact: true }).check();
+  await expect(highest).toHaveValue('74');
+  await expect(highest).toHaveAttribute('aria-invalid', 'false');
   await highest.fill('');
   await highest.press('Enter');
   await expect(highest).toHaveAttribute('aria-invalid', 'false');
