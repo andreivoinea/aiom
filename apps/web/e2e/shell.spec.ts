@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 test('a module added in the explorer shows on the dashboard, opens, and stays enabled after a reload', async ({
   page,
@@ -185,6 +185,76 @@ test('a dashboard card moves earlier and later, keeps focus, and the order persi
   await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
   await expect(earlier).toBeFocused();
 });
+
+for (const native of [true, false]) {
+  test(`a keyboard move scrolls the moved card's button into view (moveBefore: ${String(native)})`, async ({
+    page,
+  }) => {
+    if (!native) {
+      await page.addInitScript(() => {
+        Reflect.deleteProperty(Element.prototype, 'moveBefore');
+      });
+    }
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto('/tools');
+    expect(await page.evaluate(() => 'moveBefore' in Element.prototype)).toBe(
+      native,
+    );
+    const main = page.getByRole('main');
+    const banner = page.getByRole('banner');
+    await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+    await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+    await banner.getByRole('link', { name: 'AIOM' }).click();
+
+    const titles = main.getByRole('article').getByRole('heading');
+    const bar = await banner.boundingBox();
+    if (!bar) throw new Error('top bar is not rendered');
+    // The focus ring is 2px wide and 2px off the control: all of it clears the bar and the fold.
+    // Checked once the moved card's entrance, which replays, has settled.
+    const ringInView = async (button: Locator) => {
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((animation) => animation.playState === 'running')
+                .length,
+          ),
+        )
+        .toBe(0);
+      const box = await button.boundingBox();
+      return (
+        box !== null &&
+        box.y - 4 >= bar.y + bar.height &&
+        box.y + box.height + 4 <= 600
+      );
+    };
+
+    // The first card's header is in view; one place later it starts below the fold.
+    const later = main.getByRole('button', {
+      name: 'Move Lootbug advisor later',
+    });
+    await later.focus();
+    await page.keyboard.press('Space');
+    await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+    await expect(later).toBeFocused();
+    expect(await ringInView(later)).toBe(true);
+
+    // Scrolled to the end, the first card's header is above the viewport: move back up to it.
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const earlier = main.getByRole('button', {
+      name: 'Move Lootbug advisor earlier',
+    });
+    await earlier.focus();
+    await page.keyboard.press('Space');
+    await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
+    await expect(earlier).toBeFocused();
+    expect(await ringInView(earlier)).toBe(true);
+  });
+}
 
 test('a module that is not enabled is not available', async ({ page }) => {
   await page.goto('/tools/star-gain');

@@ -20,7 +20,8 @@ const shipped = (id: string) => findTool(id) !== undefined;
  * Moves its card one place. Cards stack in one column below 52rem and sit in rows from there (see
  * `ModuleCard`), so the arrow points up/down or left/right by the same breakpoint, in CSS. At an end
  * it is `aria-disabled`, not `disabled`, so the focus a move just kept stays on it; only its icon
- * fades, so the focus ring keeps its full contrast.
+ * fades, so the focus ring keeps its full contrast. `scroll-my-2` keeps the ring in view when a move
+ * scrolls to the button, also while the moved card's entrance replays and it is still 6px low.
  */
 const moves = {
   [-1]: { label: 'earlier', column: 'arrow-up', row: 'arrow-left' },
@@ -39,15 +40,17 @@ function MoveButton(props: {
       type="button"
       aria-label={`Move ${props.tool.title} ${move().label}`}
       aria-disabled={props.disabled ? 'true' : 'false'}
-      class={`${iconButton} aria-disabled:pointer-events-none aria-disabled:*:opacity-30`}
+      class={`${iconButton} aria-disabled:pointer-events-none aria-disabled:*:opacity-30 scroll-my-2`}
       onClick={(event) => {
         const button = event.currentTarget;
         const { id } = props.tool;
         const { delta } = props;
         user.update((doc) => withToolMoved(doc, id, delta, shipped));
-        // Reordering the list moves the card's element, which drops its focus: put it back.
+        // Reordering the list moves the card's element, which drops its focus (without
+        // `moveBefore`): put it back. Either way the button may now sit off screen: bring it back.
         flush();
-        button.focus();
+        button.focus({ preventScroll: true });
+        button.scrollIntoView({ block: 'nearest' });
       }}
     >
       <Icon name={move().column} class="size-4 min-[52rem]:hidden" />
