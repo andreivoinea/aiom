@@ -48,14 +48,18 @@ export function ManualStatField(props: {
     const value = saved();
     return error() ?? (value === undefined ? undefined : props.check?.(value));
   };
-  /** The saved value when the edit began: a save over a newer one is refused. */
+  /**
+   * The saved value when the edit began, at focus: a save over a newer one is refused. A draft
+   * kept after leaving keeps it until that draft is saved.
+   */
   let base: { readonly value: StatValue | undefined } | undefined;
   const begin = () => {
     base ??= { value: saved() };
   };
   const leave = () => {
+    if (error() !== undefined && draft() !== undefined) return;
+    setDraft(undefined);
     base = undefined;
-    if (error() === undefined) setDraft(undefined);
   };
   const commit = (element: HTMLInputElement | HTMLSelectElement) => {
     const change = parseStatInput(definition(), element.value);
@@ -75,16 +79,18 @@ export function ManualStatField(props: {
       change,
       (base ?? { value: saved() }).value,
     );
-    base = undefined;
     if (refused !== MANUAL_CHANGED && refused !== undefined) {
       setError(refused);
       return;
     }
     setDraft(undefined);
     if (refused === undefined) {
+      // The field may keep focus (Enter): the next edit begins at this value.
+      base = { value: change.kind === 'set' ? change.value : undefined };
       setError(undefined);
       return;
     }
+    base = { value: saved() };
     element.value = stored();
     setError('Changed on another device.');
   };
@@ -116,8 +122,8 @@ export function ManualStatField(props: {
             autocomplete="off"
             placeholder={rangeHint(definition())}
             value={draft() ?? stored()}
+            onFocus={begin}
             onInput={(event) => {
-              begin();
               setDraft(event.currentTarget.value);
             }}
             onChange={(event) => {
