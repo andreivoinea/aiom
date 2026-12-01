@@ -12,6 +12,7 @@ import {
 import { type LootbugAdvice, lootbugAdvice } from './advisor';
 import {
   lootbugAdvisorManualStats,
+  lootbugAdvisorRefusal,
   readLootbugAdvisorInputs,
 } from './advisor-inputs';
 
@@ -355,5 +356,41 @@ describe('lootbugAdvisorManualStats', () => {
       'permanent_2x_game_speed',
       'lootbug_gem_cost_reduction',
     ]);
+  });
+});
+
+describe('lootbugAdvisorRefusal', () => {
+  it('gives the range the advisor needs for a value it would not use', () => {
+    expect(lootbugAdvisorRefusal('lootbug_gem_cost_reduction', 20)).toBe(
+      'below 15',
+    );
+    expect(lootbugAdvisorRefusal('lootbug_gem_cost_reduction', 14)).toBe(
+      undefined,
+    );
+    expect(lootbugAdvisorRefusal('freebie_5x_chance', 150)).toBe('at most 100');
+    expect(lootbugAdvisorRefusal('freebie_cooldown_seconds', 0)).toBe(
+      'above 0',
+    );
+    expect(lootbugAdvisorRefusal('chest_items_bonus', -1)).toBe('at least 0');
+    expect(lootbugAdvisorRefusal('permanent_2x_game_speed', true)).toBe(
+      undefined,
+    );
+  });
+
+  it('refuses exactly the hand-entered values the advisor reads as missing', () => {
+    const profile = imported(without('freebie_5x_chance'));
+    for (const value of [100, 150]) {
+      const entered = Effect.runSync(
+        setManualStat(profile, 'freebie_5x_chance', value, now),
+      );
+      const result = read(entered);
+      const gap = 'gaps' in result ? result.gaps.speed : undefined;
+      const refused = lootbugAdvisorRefusal('freebie_5x_chance', value);
+      expect(gap).toEqual(
+        refused === undefined
+          ? undefined
+          : { missing: ['freebie_5x_chance'], invalid: [] },
+      );
+    }
   });
 });

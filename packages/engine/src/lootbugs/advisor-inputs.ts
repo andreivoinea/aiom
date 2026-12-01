@@ -1,6 +1,10 @@
 import { skills } from '@aiom/data';
 import { permanentBuffs, timedBuffs } from '../buffs/buffs';
-import { effectiveStats, type LoadedProfile } from '../profile/profile';
+import {
+  effectiveStats,
+  type LoadedProfile,
+  type StatValue,
+} from '../profile/profile';
 import {
   type LootbugAdvisorInputs,
   lootbugAdviceFits,
@@ -26,6 +30,38 @@ const SPEED_FLAG = (() => {
   if (buff === undefined) throw new Error('Buff data has no 2x Game Speed');
   return `permanent_${buff.id}`;
 })();
+
+/** The rule each stat's value must meet, beyond 0 or more, with its text: `below 15`. */
+const limits: Readonly<
+  Record<
+    string,
+    { readonly ok: (value: number) => boolean; readonly text: string }
+  >
+> = {
+  lootbug_gem_cost_reduction: {
+    ok: (v) => v < lowestLootbugGemCost,
+    text: `below ${String(lowestLootbugGemCost)}`,
+  },
+  freebie_cooldown_seconds: { ok: (v) => v > 0, text: 'above 0' },
+  freebie_5x_chance: { ok: (v) => v <= 100, text: 'at most 100' },
+  freebie_refresh_chance: { ok: (v) => v < 100, text: 'below 100' },
+  stonks_chance: { ok: (v) => v <= 100, text: 'at most 100' },
+};
+
+/**
+ * Why the advisor can't use `value` for stat `id`: the range it needs, e.g. `below 15`;
+ * `undefined` when it can. A stat the advisor doesn't read takes any value.
+ */
+export function lootbugAdvisorRefusal(
+  id: string,
+  value: StatValue,
+): string | undefined {
+  if (typeof value !== 'number') return undefined;
+  const limit = limits[id];
+  if (!(value >= 0))
+    return limit === undefined ? 'at least 0' : `at least 0, ${limit.text}`;
+  return limit === undefined || limit.ok(value) ? undefined : limit.text;
+}
 
 /**
  * Stat ids without a usable value. `missing`: no value, or a hand-entered one out of the range the
@@ -106,16 +142,16 @@ function readInputs(loaded: LoadedProfile): {
   }[] = [];
   /** Stats read without an export value, with the input group that reads them. */
   const manual: { readonly id: string; readonly group: LootbugGroup }[] = [];
-  const number = (
-    group: LootbugGroup,
-    id: string,
-    valid: (value: number) => boolean = () => true,
-  ): number => {
+  const number = (group: LootbugGroup, id: string): number => {
     const stat = stats[id];
     if (stat?.source !== 'export') manual.push({ id, group });
     const found =
       stat === undefined || stat.source === 'missing' ? undefined : stat.value;
-    if (typeof found === 'number' && found >= 0 && valid(found)) return found;
+    if (
+      typeof found === 'number' &&
+      lootbugAdvisorRefusal(id, found) === undefined
+    )
+      return found;
     unusable.push({ id, group, imported: stat?.source === 'export' });
     return 0;
   };
@@ -123,11 +159,7 @@ function readInputs(loaded: LoadedProfile): {
   const stonks =
     node === undefined ? 'no-skill-tree' : node >= 1 ? 'unlocked' : 'locked';
   const stonksUnlocked = stonks === 'unlocked';
-  const gemCostReduction = number(
-    'price',
-    'lootbug_gem_cost_reduction',
-    (v) => v < lowestLootbugGemCost,
-  );
+  const gemCostReduction = number('price', 'lootbug_gem_cost_reduction');
   const lootbugLootMulti = number('speed', 'lootbug_loot_multi');
   const itemChests: LootbugChestStats = {
     itemsPerChest: number('itemChests', 'chest_items_bonus'),
@@ -136,12 +168,10 @@ function readInputs(loaded: LoadedProfile): {
   const speed: LootbugSpeedStats = {
     lootbugLootMulti,
     freebieGems: number('speed', 'freebie_gems_bonus'),
-    freebieCooldown: number('speed', 'freebie_cooldown_seconds', (v) => v > 0),
-    jackpotChance: number('speed', 'freebie_5x_chance', (v) => v <= 100),
-    refreshChance: number('speed', 'freebie_refresh_chance', (v) => v < 100),
-    stonksChance: stonksUnlocked
-      ? number('speed', 'stonks_chance', (v) => v <= 100)
-      : undefined,
+    freebieCooldown: number('speed', 'freebie_cooldown_seconds'),
+    jackpotChance: number('speed', 'freebie_5x_chance'),
+    refreshChance: number('speed', 'freebie_refresh_chance'),
+    stonksChance: stonksUnlocked ? number('speed', 'stonks_chance') : undefined,
     stonksMulti: stonksUnlocked ? number('speed', 'stonks_multi') : undefined,
   };
   const unusableIn = (
