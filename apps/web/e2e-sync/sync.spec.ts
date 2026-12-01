@@ -85,18 +85,16 @@ const serverDoc = async (request: APIRequestContext, person: Person) => {
 };
 
 /** In-app links only: a page load would drop what the SDK has not sent yet. */
-const goTo = async (page: Page, name: 'All tools' | 'User page') => {
+const goTo = async (page: Page, name: 'AIOM' | 'Modules' | 'User page') => {
   await page.getByRole('link', { name, exact: true }).click();
 };
 
-/** The nav lists the tool exactly when this device has it enabled. */
-const toolInNav = (page: Page) =>
-  page
-    .getByRole('navigation', { name: 'Tools' })
-    .getByRole('link', { name: 'Star gain estimator' });
+/** On the dashboard: the tool's card shows exactly when this device has it enabled. */
+const toolOnDashboard = (page: Page) =>
+  page.getByRole('main').getByRole('article', { name: 'Star gain estimator' });
 
-/** On the tools page: enables or disables the Star gain estimator. */
-const toggleTool = async (page: Page, action: 'Enable' | 'Disable') => {
+/** On the modules page: adds or removes the Star gain estimator. */
+const toggleTool = async (page: Page, action: 'Add' | 'Remove') => {
   await page
     .getByRole('main')
     .getByRole('button', { name: `${action} Star gain estimator` })
@@ -134,7 +132,7 @@ test('first sign-in seeds the account, and an edit reaches the other device', as
 }) => {
   const a = await device();
   await a.goto('/tools');
-  await toggleTool(a, 'Enable');
+  await toggleTool(a, 'Add');
   await signIn(a, ALICE);
   expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([
     'star-gain',
@@ -142,13 +140,14 @@ test('first sign-in seeds the account, and an edit reaches the other device', as
 
   const b = await device();
   await b.goto('/');
-  await expect(toolInNav(b)).toHaveCount(0);
+  await expect(toolOnDashboard(b)).toHaveCount(0);
   await signIn(b, ALICE);
-  await expect(toolInNav(b)).toBeVisible();
+  await goTo(b, 'AIOM');
+  await expect(toolOnDashboard(b)).toBeVisible();
 
-  await goTo(a, 'All tools');
-  await toggleTool(a, 'Disable');
-  await expect(toolInNav(b)).toHaveCount(0);
+  await goTo(a, 'Modules');
+  await toggleTool(a, 'Remove');
+  await expect(toolOnDashboard(b)).toHaveCount(0);
   expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([]);
 });
 
@@ -167,17 +166,17 @@ test('a stale offline write is refused by the rules, and that device takes the n
 
   // B edits offline: the write waits in the SDK.
   await b.context().setOffline(true);
-  await goTo(b, 'All tools');
-  await toggleTool(b, 'Enable');
+  await goTo(b, 'Modules');
+  await toggleTool(b, 'Add');
   await goTo(b, 'User page');
   await expect(syncStatus(b)).toHaveText('Saving…');
 
   // Later, A enables the tool and disables it again: a newer doc without it. A then closes, so
   // only the rules stand between B's older write and A's doc.
-  await goTo(a, 'All tools');
-  await toggleTool(a, 'Enable');
-  await toggleTool(a, 'Disable');
-  // One snapshot must show both: the Enable alone can reach the server first.
+  await goTo(a, 'Modules');
+  await toggleTool(a, 'Add');
+  await toggleTool(a, 'Remove');
+  // One snapshot must show both: the Add alone can reach the server first.
   let newer: Awaited<ReturnType<typeof serverDoc>>;
   await expect
     .poll(async () => {
@@ -190,9 +189,11 @@ test('a stale offline write is refused by the rules, and that device takes the n
     .toBe(true);
   await a.context().close();
 
-  await expect(toolInNav(b)).toBeVisible();
+  await goTo(b, 'AIOM');
+  await expect(toolOnDashboard(b)).toBeVisible();
   await b.context().setOffline(false);
-  await expect(toolInNav(b)).toHaveCount(0);
+  await expect(toolOnDashboard(b)).toHaveCount(0);
+  await goTo(b, 'User page');
   await expect(syncStatus(b)).toHaveText(SYNCED);
   expect(await serverDoc(request, ALICE)).toEqual(newer);
   // B's refused edit is kept aside, not lost.
@@ -210,12 +211,13 @@ test('signing in to a second, empty account does not bring the first account dat
 }) => {
   const a = await device();
   await a.goto('/tools');
-  await toggleTool(a, 'Enable');
+  await toggleTool(a, 'Add');
   await signIn(a, ALICE);
 
   await a.getByRole('button', { name: 'Sign out' }).click();
   await signIn(a, BOB);
-  await expect(toolInNav(a)).toHaveCount(0);
+  await goTo(a, 'AIOM');
+  await expect(toolOnDashboard(a)).toHaveCount(0);
   expect((await serverDoc(request, BOB))?.enabledTools ?? []).toEqual([]);
   expect((await serverDoc(request, ALICE))?.enabledTools).toEqual([
     'star-gain',
