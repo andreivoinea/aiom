@@ -1,3 +1,4 @@
+import { hasNewerData } from '../user/profile';
 import type { UserStore } from '../user/store';
 import { sameContent, type UserDoc } from '../user/userDoc';
 import type { RemoteSnapshot, SyncAdapter } from './adapter';
@@ -76,8 +77,13 @@ export const startSync = (
   /** Replacing the local doc with `theirs` would lose data the server does not have. */
   const worthKeeping = (theirs: UserDoc) => {
     const mine = local.current();
-    // Synced: the server has it. Dated at the epoch: never edited.
-    if (local.synced() || Date.parse(mine.updatedAt) === 0) return false;
+    // Synced: the server has it. Dated at the epoch: never edited. A newer version's data is kept
+    // either way: this version may not be able to read it back from the server (D21).
+    if (
+      !hasNewerData(mine) &&
+      (local.synced() || Date.parse(mine.updatedAt) === 0)
+    )
+      return false;
     return !sameContent(mine, theirs);
   };
 

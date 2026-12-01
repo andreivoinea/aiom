@@ -280,6 +280,22 @@ describe('startSync', () => {
       expect(statuses.at(-1)).toBe('unreadable');
     });
 
+    it('synced from another account is backed up before an empty account replaces it', () => {
+      const storage = memoryStorage();
+      storage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ owner: 'uid-2', synced: true, doc: v2(tuesday) }),
+      );
+      const local = createUserStore(storage, tick);
+      const cloud = fakeCloud();
+      start(cloud, local);
+      cloud.serverSends();
+      expect(local.current().enabledTools).toEqual([]);
+      expect(stored(storage, REPLACED_KEY)).toMatchObject([
+        { owner: 'uid-2', doc: v2(tuesday) },
+      ]);
+    });
+
     it('older than the local doc keeps local edits here and is never written over', async () => {
       const cloud = fakeCloud(v2(monday));
       const local = localWith(tuesday);
