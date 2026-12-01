@@ -37,6 +37,7 @@ export {
   EditError,
   effectiveStats,
   emptyProfile,
+  isNewerProfile,
   loadProfile,
   type LoadedProfile,
   ManualStatError,

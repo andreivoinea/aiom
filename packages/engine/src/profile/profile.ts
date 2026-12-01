@@ -57,8 +57,12 @@ const KnownExport = Schema.Struct({
 const StoredExport = Schema.StructWithRest(KnownExport, newerFields);
 export type StoredExport = typeof KnownExport.Type;
 
+/** The profile shape this version writes. A newer version's profile is read, never changed. */
+const PROFILE_SCHEMA_VERSION = 1;
+
 const KnownProfile = Schema.Struct({
-  schemaVersion: Schema.Literal(1),
+  /** Newer versions are decoded with this version's fields (D42): see `isNewerProfile`. */
+  schemaVersion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   export: Schema.optionalKey(StoredExport),
   /**
    * Manual stat values by stat id. Saved values are decoded as opaque, so one bad value cannot
@@ -144,8 +148,12 @@ export class ManualStatError extends Schema.TaggedError<ManualStatError>()(
   { statId: Schema.String, message: Schema.String },
 ) {}
 
+/** Saved by a newer version: read it, but never write it (D21). */
+export const isNewerProfile = (profile: Profile): boolean =>
+  profile.schemaVersion > PROFILE_SCHEMA_VERSION;
+
 export const emptyProfile = (now: Date): Profile => ({
-  schemaVersion: 1,
+  schemaVersion: PROFILE_SCHEMA_VERSION,
   manual: {},
   updatedAt: now.toISOString(),
 });
