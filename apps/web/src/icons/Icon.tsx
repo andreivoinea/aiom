@@ -11,7 +11,7 @@ type Shape =
       readonly rx: number;
     };
 
-/** Lucide icons (ISC, see LICENSE-Lucide.txt next to this file), only the ones the app uses. */
+/** Lucide icons (ISC, notice in public/LICENSE-Lucide.txt), only the ones the app uses. */
 const icons = {
   'arrow-left': [{ d: 'm12 19-7-7 7-7' }, { d: 'M19 12H5' }],
   bug: [
