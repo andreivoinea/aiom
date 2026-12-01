@@ -515,7 +515,7 @@ const load = (stored: Profile, moved: ReadonlySet<string>): LoadedProfile => {
       ...checkActiveBuffs(stored.export).issues,
       ...checkManual(stored.manual).issues,
       ...quarantineIssues(stored.quarantinedManual ?? {}, moved),
-      ...(stored.edits === undefined || isRecord(stored.edits)
+      ...(editsReadable(stored)
         ? []
         : [{ path: 'edits', message: 'Not used: expected edits by entry' }]),
       ...(edited?.issues ?? []),

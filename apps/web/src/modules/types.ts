@@ -2,7 +2,15 @@ import type { Component } from 'solid-js';
 import type { IconName } from '../icons/Icon';
 import type { CategoryId } from './categories';
 
-/** A calculator module. Modules exist only in code (see registry.ts); each user enables the ones they want. */
+/**
+ * A calculator module. Modules exist only in code (see registry.ts); each user enables the ones they want.
+ *
+ * A module saves its choices with `useToolSettings`. A result other modules may use is a pure
+ * `@aiom/engine` function of (profile, that module's settings). The producer's settings schema and
+ * defaults live in `@aiom/engine` next to that function: a consumer imports them from there (never
+ * from another module's folder), reads the producer's stored settings with them and calls the same
+ * function.
+ */
 export interface ToolModule {
   /** URL segment (`/tools/:id`) and the key saved in the user's enabled tools. Never rename it. */
   readonly id: string;

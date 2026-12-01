@@ -6,6 +6,7 @@ import {
   sameContent,
   type UserDoc,
   withToolEnabled,
+  withToolSettings,
 } from './userDoc';
 
 const doc: UserDoc = {
@@ -122,6 +123,57 @@ describe('withToolEnabled', () => {
   it('does not change the input', () => {
     withToolEnabled(doc, 'other', true);
     expect(doc.enabledTools).toEqual(['sample']);
+  });
+});
+
+describe('withToolSettings', () => {
+  const settled: UserDoc = {
+    ...doc,
+    toolSettings: { sample: { star: 3, goal: 10 }, other: 'kept' },
+  };
+
+  it('adds the first entry', () => {
+    expect(withToolSettings(doc, 'sample', { star: 3 })).toEqual({
+      ...doc,
+      toolSettings: { sample: { star: 3 } },
+    });
+  });
+
+  it("replaces a tool's entry and keeps the other tools' entries", () => {
+    expect(withToolSettings(settled, 'sample', { star: 4 })).toEqual({
+      ...settled,
+      toolSettings: { sample: { star: 4 }, other: 'kept' },
+    });
+  });
+
+  it('returns the same doc when the entry has that content, in any key order', () => {
+    expect(withToolSettings(settled, 'sample', { goal: 10, star: 3 })).toBe(
+      settled,
+    );
+  });
+
+  it('replaces a malformed settings map', () => {
+    const malformed = { ...doc, toolSettings: [{ star: 3 }] };
+    expect(withToolSettings(malformed, 'sample', 1)).toEqual({
+      ...doc,
+      toolSettings: { sample: 1 },
+    });
+  });
+
+  it('keeps fields a newer app version added', () => {
+    const newer = { ...doc, theme: 'dark' };
+    expect(withToolSettings(newer, 'sample', 1)).toEqual({
+      ...newer,
+      toolSettings: { sample: 1 },
+    });
+  });
+
+  it('does not change the input', () => {
+    withToolSettings(settled, 'sample', { star: 4 });
+    expect(settled.toolSettings).toEqual({
+      sample: { star: 3, goal: 10 },
+      other: 'kept',
+    });
   });
 });
 
