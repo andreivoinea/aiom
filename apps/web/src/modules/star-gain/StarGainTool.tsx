@@ -293,7 +293,7 @@ export function StarGainTool() {
                 </fieldset>
               </Show>
               <Show when={current().asksHighestFloor}>
-                <Field label="Highest floor reached">
+                <Field icon="layers" label="Highest floor reached">
                   <input
                     type="number"
                     min="1"
