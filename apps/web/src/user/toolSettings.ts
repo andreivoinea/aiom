@@ -14,8 +14,8 @@ export type ToolSettings<T> = readonly [
   /**
    * Saves `value` (encoded) as the tool's entry through `user.update`; a field set to `undefined`
    * is removed. False, saving nothing, when the schema rejects it, or the entry to save, with the
-   * stored keys it keeps, would not decode, would not survive a save (see `savedCopy`) or would
-   * take the settings map over `MAX_SETTINGS_BYTES` or `MAX_LEAVES`.
+   * stored keys it keeps, would not decode or would not survive a save (see `savedCopy`), or it
+   * would leave the settings map over `MAX_SETTINGS_BYTES` or `MAX_LEAVES` and larger than before.
    */
   set: (value: T) => boolean,
 ];
@@ -207,10 +207,16 @@ export const toolSettings = <T, E>(
       const next = savedCopy(toEntry(entryOf(doc), encoded.success), id);
       // Dropping `undefined` fields can remove a key the schema requires.
       if (next === undefined || Result.isFailure(decode(next))) return false;
-      const settings = { ...toolSettingsOf(doc), [id]: next };
+      const settings = toolSettingsOf(doc);
+      const after = { ...settings, [id]: next };
+      // A map already over a budget (a later version's) may still shrink.
+      const overBudget = (measure: (json: unknown) => number, max: number) => {
+        const size = measure(after);
+        return size > max && size > measure(settings);
+      };
       if (
-        jsonBytes(settings) > MAX_SETTINGS_BYTES ||
-        leafCount(settings) > MAX_LEAVES
+        overBudget(jsonBytes, MAX_SETTINGS_BYTES) ||
+        overBudget(leafCount, MAX_LEAVES)
       )
         return false;
       user.update((current) => withToolSettings(current, id, next));

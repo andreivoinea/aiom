@@ -309,6 +309,28 @@ describe('toolSettings', () => {
       expect(set({ data: 'x'.repeat(30 * 1024) })).toBe(false);
       expect(user.current()).toBe(before);
     });
+
+    it('saves a value that shrinks a map already over 64 KiB, refuses one that grows it', () => {
+      const user = storeWithSettings({
+        sample: { data: 'x'.repeat(70 * 1024) },
+      });
+      const [value, set] = toolSettings(user, 'sample', Opaque, { data: 1 });
+      expect(set({ data: 'x'.repeat(71 * 1024) })).toBe(false);
+      const smaller = 'x'.repeat(69 * 1024);
+      expect(set({ data: smaller })).toBe(true);
+      expect(value()).toEqual({ data: smaller });
+    });
+
+    it('saves a value that shrinks a map already over 1,000 leaves, refuses one that grows it', () => {
+      const user = storeWithSettings({
+        sample: { data: new Array<number>(1002).fill(1) },
+      });
+      const [value, set] = toolSettings(user, 'sample', Opaque, { data: 1 });
+      expect(set({ data: new Array<number>(1003).fill(1) })).toBe(false);
+      const fewer = new Array<number>(1001).fill(1);
+      expect(set({ data: fewer })).toBe(true);
+      expect(value()).toEqual({ data: fewer });
+    });
   });
 
   it('loads a doc whose settings map is malformed and replaces the map on the first save', () => {
