@@ -144,6 +144,28 @@ describe('toolSettings', () => {
     });
   });
 
+  it('saves nothing and returns false when dropping an undefined field removes a required key', () => {
+    const user = storeWith({ note: 'old' });
+    const before = user.current();
+    const Note = Schema.Struct({ note: Schema.UndefinedOr(Schema.String) });
+    const [, set] = toolSettings(user, 'sample', Note, { note: undefined });
+    expect(set({ note: undefined })).toBe(false);
+    expect(user.current()).toBe(before);
+  });
+
+  it("stores a copy that the caller's later changes do not reach", () => {
+    const user = storeWith({});
+    const Lanes = Schema.Struct({ lanes: Schema.Unknown });
+    const [, set] = toolSettings(user, 'sample', Lanes, { lanes: [] });
+    const lanes = [1];
+    expect(set({ lanes })).toBe(true);
+    lanes.push(2);
+    expect(user.current().toolSettings).toEqual({
+      sample: { lanes: [1] },
+      other: { kept: true },
+    });
+  });
+
   describe('saves nothing and returns false for a value', () => {
     const rejects = <T, E>(schema: SettingsSchema<T, E>, input: T) => {
       const user = storeWith({ star: 3 });
@@ -206,6 +228,119 @@ describe('toolSettings', () => {
 
     it('a save would not keep: a Map', () => {
       rejects(Opaque, { data: new Map([['star', 1]]) });
+    });
+
+    /** `levels` maps nested in each other. */
+    const nested = (levels: number): unknown =>
+      levels === 0 ? 1 : { next: nested(levels - 1) };
+
+    it('Firestore refuses: maps nested over 20 deep from the doc root', () => {
+      // toolSettings, the entry, then 19 maps: 21.
+      rejects(Opaque, { data: nested(19) });
+    });
+
+    it('Firestore refuses: a field path over 1,500 bytes', () => {
+      // `toolSettings.sample.counts.` (27 bytes) and a 1,474-byte name of 737 characters.
+      rejects(Counts, { counts: { ['é'.repeat(737)]: 1 } });
+    });
+
+    it('the settings map would exceed its 64 KiB budget', () => {
+      rejects(Opaque, { data: 'x'.repeat(64 * 1024) });
+    });
+
+    it('Firestore refuses: arrays count toward the nesting depth', () => {
+      // toolSettings, the entry, the array, then 18 maps: 21.
+      rejects(Opaque, { data: [nested(18)] });
+    });
+
+    it('index budget: a field name over 64 bytes', () => {
+      rejects(Counts, { counts: { ['k'.repeat(65)]: 1 } });
+    });
+
+    it('index budget: a field path over 256 bytes', () => {
+      // `toolSettings.sample.data` (24 bytes) and four 64-byte names: 284.
+      const name = 'k'.repeat(64);
+      rejects(Opaque, {
+        data: { [name]: { [name]: { [name]: { [name]: 1 } } } },
+      });
+    });
+
+    it('index budget: an array level adds 4 bytes to the field path', () => {
+      // 24 + 3 × 65 = 219 bytes, the array 4, then `.` and a 36-byte name: 260.
+      const name = 'k'.repeat(64);
+      rejects(Opaque, {
+        data: { [name]: { [name]: { [name]: [{ ['k'.repeat(36)]: 1 }] } } },
+      });
+    });
+
+    it('index budget: over 500 nodes across the settings map', () => {
+      // 1,000 array elements (over 500 nodes on their own) and the other tool's `kept`.
+      rejects(Opaque, { data: new Array<number>(1000).fill(1) });
+    });
+
+    it('index budget: over 500 nodes across the settings map, maps included', () => {
+      // 150 chains of 3 nested maps: 150 leaves but 600 nodes, as Firestore indexes each map.
+      const chains = Object.fromEntries(
+        Array.from({ length: 150 }, (_, index) => [
+          `k${String(index)}`,
+          nested(3),
+        ]),
+      );
+      rejects(Opaque, { data: chains });
+    });
+  });
+
+  describe('a tool id Firestore or the index budget refuses', () => {
+    const Empty = Schema.Struct({});
+
+    it.each([
+      ['reserved', '__name__'],
+      ['over 64 bytes', 'k'.repeat(65)],
+    ])('saves nothing and returns false: %s', (_, id) => {
+      const user = storeWith({ star: 3 });
+      const before = user.current();
+      const [, set] = toolSettings(user, id, Empty, {});
+      expect(set({})).toBe(false);
+      expect(user.current()).toBe(before);
+    });
+  });
+
+  describe('the budgets cover the whole settings map', () => {
+    const Opaque = Schema.Struct({ data: Schema.Unknown });
+    const storeWithSettings = (settings: Readonly<Record<string, unknown>>) =>
+      storeOn(storageWith({ ...legacy, toolSettings: settings }));
+
+    it("refuses a save that only another tool's entry takes over 64 KiB", () => {
+      const user = storeWithSettings({
+        sample: { data: 1 },
+        other: { data: 'x'.repeat(40 * 1024) },
+      });
+      const before = user.current();
+      const [, set] = toolSettings(user, 'sample', Opaque, { data: 1 });
+      expect(set({ data: 'x'.repeat(30 * 1024) })).toBe(false);
+      expect(user.current()).toBe(before);
+    });
+
+    it('saves a value that shrinks a map already over 64 KiB, refuses one that grows it', () => {
+      const user = storeWithSettings({
+        sample: { data: 'x'.repeat(70 * 1024) },
+      });
+      const [value, set] = toolSettings(user, 'sample', Opaque, { data: 1 });
+      expect(set({ data: 'x'.repeat(71 * 1024) })).toBe(false);
+      const smaller = 'x'.repeat(69 * 1024);
+      expect(set({ data: smaller })).toBe(true);
+      expect(value()).toEqual({ data: smaller });
+    });
+
+    it('saves a value that shrinks a map already over 500 nodes, refuses one that grows it', () => {
+      const user = storeWithSettings({
+        sample: { data: new Array<number>(1002).fill(1) },
+      });
+      const [value, set] = toolSettings(user, 'sample', Opaque, { data: 1 });
+      expect(set({ data: new Array<number>(1003).fill(1) })).toBe(false);
+      const fewer = new Array<number>(1001).fill(1);
+      expect(set({ data: fewer })).toBe(true);
+      expect(value()).toEqual({ data: fewer });
     });
   });
 
