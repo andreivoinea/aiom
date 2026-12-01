@@ -244,6 +244,10 @@ test('the explorer search announces how many modules match', async ({
   const main = page.getByRole('main');
   const status = main.getByRole('status');
   const search = main.getByRole('searchbox', { name: 'Search modules' });
+  // Screen readers announce changes to a live region that stays in the page, not a new one.
+  await status.evaluate((element) => {
+    element.setAttribute('data-probe', 'kept');
+  });
 
   await search.fill('LOOTBUG');
   await expect(status).toHaveText('1 module matches.');
@@ -251,4 +255,5 @@ test('the explorer search announces how many modules match', async ({
   await expect(status).toHaveText('No modules match.');
   await search.fill('');
   await expect(status).toHaveText('2 modules match.');
+  await expect(status).toHaveAttribute('data-probe', 'kept');
 });

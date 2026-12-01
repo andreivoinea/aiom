@@ -92,7 +92,7 @@ export function Catalog() {
                           {tool.description}
                         </p>
                       </div>
-                      <div class="flex gap-3">
+                      <div class="flex min-w-38 justify-end gap-3">
                         <Show when={isEnabled(tool.id)}>
                           <a
                             href={`/tools/${tool.id}`}
