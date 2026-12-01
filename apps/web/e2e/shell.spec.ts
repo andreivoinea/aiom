@@ -342,6 +342,35 @@ test('a control keyboard focus moves to is not hidden under the sticky top bar',
     .toBeGreaterThanOrEqual(bar.y + bar.height);
 });
 
+test('at 320px a dashboard card keeps its whole title inside its header', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+
+  const cards = main.getByRole('article');
+  await expect(cards).toHaveCount(2);
+  for (const card of await cards.all()) {
+    const title = card.getByRole('heading');
+    expect(
+      await title.evaluate(
+        (element) =>
+          element.scrollWidth <= element.clientWidth &&
+          element.scrollHeight <= element.clientHeight,
+      ),
+    ).toBe(true);
+    const header = await card.locator('header').boundingBox();
+    const box = await title.boundingBox();
+    if (!header || !box) throw new Error('card header is not rendered');
+    expect(box.y).toBeGreaterThanOrEqual(header.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(header.y + header.height);
+  }
+});
+
 test('at 320px an explorer row keeps its whole title and puts its actions under the description', async ({
   page,
 }) => {

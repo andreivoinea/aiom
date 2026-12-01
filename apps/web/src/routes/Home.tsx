@@ -80,7 +80,7 @@ function ModuleCard(props: {
           name={props.tool.icon}
           class="size-4 text-fuchsia-600 dark:text-fuchsia-400"
         />
-        <h2 class="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
+        <h2 class="line-clamp-2 min-w-0 flex-1 text-sm font-semibold tracking-tight">
           {props.tool.title}
         </h2>
         <MoveButton tool={props.tool} delta={-1} disabled={props.first} />
