@@ -34,6 +34,10 @@ const fieldLabel =
   'flex items-center gap-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300';
 const accentIcon =
   'size-4 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400';
+const rateLabel =
+  'flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400';
+const rateUnit =
+  'ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400';
 
 const followLabel: Record<StarFollowing, string> = {
   none: 'No follow',
@@ -62,9 +66,14 @@ function Field(props: ParentProps<{ icon?: IconName; label: string }>) {
   );
 }
 
-/** One mode's stars and Super Stars per hour. */
+/**
+ * One mode's stars and Super Stars per hour. Spans two rows of its parent grid, header and rates,
+ * so side-by-side modes keep their rates level when one header wraps.
+ */
 function Rates(props: {
   label: string;
+  /** What the rates count, shown after the label. */
+  qualifier?: string;
   icon: IconName;
   rates: StarRates | undefined;
 }) {
@@ -74,36 +83,43 @@ function Rates(props: {
   };
   return (
     <section
-      aria-label={props.label}
-      class="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950"
+      aria-label={
+        props.qualifier === undefined
+          ? props.label
+          : `${props.label}, ${props.qualifier}`
+      }
+      class="row-span-2 grid grid-rows-subgrid gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950"
     >
-      <h3 class="flex items-center gap-1.5 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
+      <h3 class="flex flex-wrap items-center self-start gap-x-1.5 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
         <Icon name={props.icon} class="size-3.5" />
         {props.label}
+        <Show when={props.qualifier}>
+          {(qualifier) => (
+            <span class="font-normal tracking-normal normal-case">
+              {qualifier()}
+            </span>
+          )}
+        </Show>
       </h3>
-      <dl class="space-y-1">
-        <div class="flex items-center gap-1.5">
-          <dt>
+      <dl class="space-y-1.5">
+        <div>
+          <dt class={rateLabel}>
             <Icon name="star" class={accentIcon} />
-            <span class="sr-only">Stars/h</span>
+            Stars
           </dt>
           <dd class="text-2xl font-semibold tracking-tight tabular-nums">
             {amount((r) => r.stars)}
-            <span class="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">
-              /h
-            </span>
+            <span class={rateUnit}>/h</span>
           </dd>
         </div>
-        <div class="flex items-center gap-1.5">
-          <dt>
+        <div>
+          <dt class={rateLabel}>
             <Icon name="sparkles" class={accentIcon} />
-            <span class="sr-only">Super Stars/h</span>
+            Super Stars
           </dt>
           <dd class="text-lg font-semibold tracking-tight tabular-nums">
             {amount((r) => r.superStars)}
-            <span class="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">
-              /h
-            </span>
+            <span class={rateUnit}>/h</span>
           </dd>
         </div>
       </dl>
@@ -166,6 +182,79 @@ function HighestFloorField(props: {
   );
 }
 
+/** A goal as typed: `{ goal: undefined }` when empty, `undefined` when it isn't a goal. */
+const readGoal = (
+  text: string,
+): { readonly goal: number | undefined } | undefined => {
+  const trimmed = text.trim();
+  if (trimmed === '') return { goal: undefined };
+  const goal = parseNumber(trimmed);
+  if (goal === undefined || goal < 0) return undefined;
+  // `-0` reads as 0: a save refuses -0, as JSON turns it into 0.
+  return { goal: goal === 0 ? 0 : goal };
+};
+
+/**
+ * The star goal. The text stays local while typed and is saved on change or Enter, so a prefix
+ * never replaces the saved goal. An invalid entry is marked with a hint and saves nothing; blur
+ * shows the saved goal again. An entry the save refuses keeps its text, marked, until edited.
+ */
+function GoalField(props: {
+  saved: number | undefined;
+  /** False when the goal wasn't saved. */
+  onSave: (goal: number | undefined) => boolean;
+}) {
+  const hintId = createUniqueId();
+  /** The text typed since the last save; undefined shows the saved goal. */
+  const [draft, setDraft] = createSignal<string>();
+  /** True when the save refused the draft. */
+  const [refused, setRefused] = createSignal(false);
+  const hint = () => {
+    const text = draft();
+    if (text === undefined) return undefined;
+    if (readGoal(text) === undefined) return 'A number, e.g. 5000 or 1.5m.';
+    return refused() ? "This goal can't be saved." : undefined;
+  };
+  return (
+    <div class="space-y-1">
+      <Field icon="target" label="Star goal">
+        <input
+          type="text"
+          autocomplete="off"
+          placeholder="e.g. 1.5m"
+          aria-invalid={hint() === undefined ? 'false' : 'true'}
+          aria-describedby={hint() === undefined ? undefined : hintId}
+          class={field}
+          value={draft() ?? props.saved?.toString() ?? ''}
+          onInput={(event) => {
+            setDraft(event.currentTarget.value);
+            setRefused(false);
+          }}
+          onChange={(event) => {
+            const read = readGoal(event.currentTarget.value);
+            if (read === undefined) return;
+            if (!props.onSave(read.goal)) {
+              setRefused(true);
+              return;
+            }
+            setDraft(undefined);
+          }}
+          onBlur={() => {
+            if (!refused()) setDraft(undefined);
+          }}
+        />
+      </Field>
+      <Show when={hint()}>
+        {(text) => (
+          <p id={hintId} class="text-xs text-red-700 dark:text-red-400">
+            {text()}
+          </p>
+        )}
+      </Show>
+    </div>
+  );
+}
+
 /** Stars and Super Stars per hour for the star the player farms, and the time to a star goal. */
 export function StarGainTool() {
   const user = useContext(UserContext);
@@ -198,32 +287,6 @@ export function StarGainTool() {
   const update = (change: Partial<StarGainSettings>) =>
     setSettings({ ...settings(), ...change });
   const followName = createUniqueId();
-  /** What the player typed; the field shows the stored goal unless focused and different. */
-  const [goalDraft, setGoalDraft] = createSignal<string>();
-  const [goalFocused, setGoalFocused] = createSignal(false);
-  const storesGoal = (text: string) => {
-    const trimmed = text.trim();
-    if (trimmed === '') return settings().goal === undefined;
-    const goal = parseNumber(trimmed);
-    return goal !== undefined && goal === settings().goal;
-  };
-  const goalText = () => {
-    const draft = goalDraft();
-    return draft !== undefined && (goalFocused() || storesGoal(draft))
-      ? draft
-      : (settings().goal?.toString() ?? '');
-  };
-  const goalError = () => {
-    const text = goalText().trim();
-    const goal = parseNumber(text);
-    return text !== '' && (goal === undefined || goal < 0);
-  };
-  const setGoal = (text: string) => {
-    setGoalDraft(text);
-    const goal = parseNumber(text.trim());
-    if (text.trim() === '') setSettings(Struct.omit(settings(), ['goal']));
-    else if (goal !== undefined && goal >= 0) update({ goal });
-  };
   const modes = (current: StarGainResult): readonly StarFollowing[] => [
     'none',
     ...(current.followUnlocked ? (['follow'] as const) : []),
@@ -270,39 +333,51 @@ export function StarGainTool() {
       <Match when={ready()}>
         {(current) => (
           <div class="grid gap-4 @3xl:grid-cols-2 @3xl:items-start">
-            <div class="space-y-3">
+            <div>
               <section aria-label="Star gain" class="grid grid-cols-2 gap-2">
-                <Rates label="Online" icon="wifi" rates={current().online} />
+                <Rates
+                  label="Online"
+                  qualifier="auto-caught"
+                  icon="wifi"
+                  rates={current().online}
+                />
                 <Rates
                   label="Offline"
                   icon="wifi-off"
                   rates={current().offline}
                 />
               </section>
-              <Show when={current().goalHours}>
-                {(hours) => (
-                  <section
-                    aria-label="Time to goal"
-                    class="flex items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 text-sm dark:border-neutral-800"
-                  >
-                    <Icon name="target" class={accentIcon} />
-                    <span class="flex items-center gap-1">
-                      <Icon name="wifi" class="size-3.5 text-neutral-500" />
-                      <span class="sr-only">Online</span>
-                      <span class="font-semibold tabular-nums">
-                        {duration(hours().online)}
+              {/* Always rendered, so a committed goal's time is announced. */}
+              <div role="status">
+                <Show when={current().goalHours}>
+                  {(hours) => (
+                    <section
+                      aria-label="Time to goal"
+                      class="mt-3 flex items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 text-sm dark:border-neutral-800"
+                    >
+                      <Icon name="target" class={accentIcon} />
+                      <span class="sr-only">Time to goal:</span>
+                      <span class="flex items-center gap-1">
+                        <Icon name="wifi" class="size-3.5 text-neutral-500" />
+                        <span class="sr-only">Online</span>
+                        <span class="font-semibold tabular-nums">
+                          {duration(hours().online)}
+                        </span>
                       </span>
-                    </span>
-                    <span class="flex items-center gap-1">
-                      <Icon name="wifi-off" class="size-3.5 text-neutral-500" />
-                      <span class="sr-only">Offline</span>
-                      <span class="font-semibold tabular-nums">
-                        {duration(hours().offline)}
+                      <span class="flex items-center gap-1">
+                        <Icon
+                          name="wifi-off"
+                          class="size-3.5 text-neutral-500"
+                        />
+                        <span class="sr-only">Offline</span>
+                        <span class="font-semibold tabular-nums">
+                          {duration(hours().offline)}
+                        </span>
                       </span>
-                    </span>
-                  </section>
-                )}
-              </Show>
+                    </section>
+                  )}
+                </Show>
+              </div>
             </div>
             <div class="grid gap-3 @sm:grid-cols-2">
               <Field icon="telescope" label="Star">
@@ -324,27 +399,16 @@ export function StarGainTool() {
                   </For>
                 </select>
               </Field>
-              <Field icon="target" label="Star goal">
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  placeholder="e.g. 1.5m"
-                  aria-invalid={goalError() ? 'true' : 'false'}
-                  class={field}
-                  value={goalText()}
-                  onFocus={() => {
-                    const draft = goalDraft();
-                    if (draft !== undefined && !storesGoal(draft)) {
-                      setGoalDraft(undefined);
-                    }
-                    setGoalFocused(true);
-                  }}
-                  onBlur={() => setGoalFocused(false)}
-                  onInput={(event) => {
-                    setGoal(event.currentTarget.value);
-                  }}
-                />
-              </Field>
+              <GoalField
+                saved={settings().goal}
+                onSave={(goal) =>
+                  setSettings(
+                    goal === undefined
+                      ? Struct.omit(settings(), ['goal'])
+                      : { ...settings(), goal },
+                  )
+                }
+              />
               <Show when={modes(current()).length > 1}>
                 <fieldset class="space-y-1 @sm:col-span-2">
                   <legend class={fieldLabel}>
