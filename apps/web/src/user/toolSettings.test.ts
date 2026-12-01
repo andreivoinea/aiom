@@ -77,7 +77,7 @@ describe('toolSettings', () => {
   it("saves a new value over a bad entry and keeps other tools' entries", () => {
     const user = storeWith({ star: 'three' });
     const [value, set] = toolSettings(user, 'sample', Settings, defaults);
-    set({ star: 5 });
+    expect(set({ star: 5 })).toBe(true);
     flush();
     expect(value()).toEqual({ star: 5 });
     expect(user.current().toolSettings).toEqual({
@@ -85,6 +85,50 @@ describe('toolSettings', () => {
       other: { kept: true },
     });
     expect(user.current().updatedAt).toBe('2026-11-02T10:00:00.000Z');
+  });
+
+  describe('saves nothing and returns false for a value', () => {
+    const rejects = <T, E>(schema: Schema.Codec<T, E>, input: T) => {
+      const user = storeWith({ star: 3 });
+      const before = user.current();
+      const [, set] = toolSettings(user, 'sample', schema, input);
+      expect(set(input)).toBe(false);
+      expect(user.current()).toBe(before);
+    };
+
+    it('the schema rejects', () => {
+      rejects(Schema.Struct({ star: Schema.Int }), { star: 1.5 });
+    });
+
+    it('a save would not keep', () => {
+      rejects(Settings, { star: Infinity });
+    });
+
+    it('a save would not keep, nested', () => {
+      rejects(Schema.Struct({ stars: Schema.Array(Schema.Number) }), {
+        stars: [1, NaN],
+      });
+    });
+  });
+
+  it('reloads saved settings on a doc saved before tool settings existed', () => {
+    const storage = storageWith({ ...legacy, theme: 'dark' });
+    const [, set] = toolSettings(
+      storeOn(storage),
+      'sample',
+      Settings,
+      defaults,
+    );
+    set({ star: 5 });
+    const reloaded = storeOn(storage);
+    const [value] = toolSettings(reloaded, 'sample', Settings, defaults);
+    expect(value()).toEqual({ star: 5 });
+    expect(reloaded.current()).toEqual({
+      ...legacy,
+      theme: 'dark',
+      toolSettings: { sample: { star: 5 } },
+      updatedAt: '2026-11-02T10:00:00.000Z',
+    });
   });
 
   it('loads a doc whose settings map is malformed and replaces the map on the first save', () => {
