@@ -24,7 +24,8 @@ export function GameArtCredit() {
     <>
       Game icons © the developers of Idle Obelisk Miner, from the Idle Obelisk
       Miner Wiki. Not affiliated (
-      <a href="/game/NOTICE.txt" class="text-link">
+      {/* `external`: a file, not a route, so the router must not take the click. */}
+      <a href="/game/NOTICE.txt" rel="external" class="text-link">
         notice
       </a>
       ).
