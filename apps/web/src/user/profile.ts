@@ -6,6 +6,7 @@ import {
   clearStoredValue,
   type EditableArray,
   decodeProfile,
+  type EditError,
   type EffectiveStat,
   effectiveStats,
   type EntryView,
@@ -231,20 +232,29 @@ export const clearManual =
   (profile, now) =>
     Result.succeed(clearStoredValue(profile, field, key, now));
 
-/** Sets an exported entry's level as an edit; refused out of bounds or without the entry. */
+/** Runs an engine edit write as a `ProfileEdit` result. */
+const runEdit = (
+  edit: Effect.Effect<Profile, EditError>,
+): Result.Result<Profile, string> =>
+  Result.mapError(
+    Effect.runSync(Effect.result(edit)),
+    (error) => error.message,
+  );
+
+/**
+ * Sets an exported entry's level as an edit; refused out of bounds, without the entry, or while
+ * the saved edits are unreadable.
+ */
 export const editEntry =
   (key: EditableArray, index: number, value: number): ProfileEdit =>
   (profile, now) =>
-    Result.mapError(
-      Effect.runSync(Effect.result(setEdit(profile, key, index, value, now))),
-      (error) => error.message,
-    );
+    runEdit(setEdit(profile, key, index, value, now));
 
 /** Removes the edit of one entry: the export's level applies again. */
 export const resetEntry =
   (key: EditableArray, index: number): ProfileEdit =>
   (profile, now) =>
-    Result.succeed(clearEdit(profile, key, index, now));
+    runEdit(clearEdit(profile, key, index, now));
 
 /** The entries of `view` an edit changes: what its reset-all counts and removes. */
 export const editedEntries = (view: ArrayView): readonly EntryView[] =>
@@ -259,10 +269,11 @@ export const editedEntries = (view: ArrayView): readonly EntryView[] =>
 export const resetEdited =
   (view: ArrayView): ProfileEdit =>
   (profile, now) =>
-    Result.succeed(
-      editedEntries(view).reduce(
+    runEdit(
+      Effect.reduce(
+        editedEntries(view),
+        () => profile,
         (next, { key, index }) => clearEdit(next, key, index, now),
-        profile,
       ),
     );
 
