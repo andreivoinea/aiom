@@ -12,9 +12,13 @@ const field =
 /**
  * A manual stat (the one `/me` edits), asked for inside a tool: a value the export lacks or a
  * yes/no only the player knows. Saved on change; refused when the saved value changed elsewhere
- * since the field got focus, and then the field shows that value.
+ * since the field got focus, and then the field shows that value. `label` replaces the stat's.
  */
-export function ManualStatField(props: { id: string; icon?: IconName }) {
+export function ManualStatField(props: {
+  id: string;
+  icon?: IconName;
+  label?: string | undefined;
+}) {
   const user = useContext(UserContext);
   const inputId = createUniqueId();
   const errorId = createUniqueId();
@@ -69,7 +73,7 @@ export function ManualStatField(props: { id: string; icon?: IconName }) {
             />
           )}
         </Show>
-        {definition().label}
+        {props.label ?? definition().label}
       </label>
       <Show
         when={definition().kind === 'boolean'}

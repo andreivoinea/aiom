@@ -64,6 +64,10 @@ test('the star gain estimator shows stars per hour from an imported export', asy
 
   await importExport(page, ownerExport);
   await openTool(page);
+  // The rate the engine scales by Game Speed Multiplier is asked at 1x.
+  await expect(
+    main.getByText('Floors cleared per minute at 1x speed'),
+  ).toBeVisible();
   await setFloorsPerMinute(page);
   const gain = main.getByRole('region', { name: 'Star gain' });
   const online = gain.getByRole('region', { name: 'Online' });

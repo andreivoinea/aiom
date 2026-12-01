@@ -108,6 +108,11 @@ function Rates(props: {
   );
 }
 
+/** Labels the tool gives a missing stat in place of the stat's own. */
+const statLabel: Readonly<Record<string, string>> = {
+  floors_cleared_per_minute: 'Floors cleared per minute at 1x speed',
+};
+
 const duration = (hours: number | undefined) =>
   hours === undefined ? '—' : formatDuration(hours);
 
@@ -214,7 +219,9 @@ export function StarGainTool() {
       <Match when={missing()}>
         {(ids) => (
           <div class="grid gap-3 @lg:grid-cols-2">
-            <For each={ids()}>{(id) => <ManualStatField id={id} />}</For>
+            <For each={ids()}>
+              {(id) => <ManualStatField id={id} label={statLabel[id]} />}
+            </For>
           </div>
         )}
       </Match>
