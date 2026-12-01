@@ -344,12 +344,14 @@ Why: these readings are the ones that reproduce real export values.
 
 The first module estimates stars and super stars per hour, online and offline, plus time to a goal.
 Formulas live in the engine with wiki-cited tests; the UI is a module in `apps/web`. Manual inputs:
-floors cleared per minute and online/offline.
+floors cleared per minute at 1× game speed, and online/offline.
 
-- Floor clears already scale with game speed, and the export's Game Speed includes the world's speed
-  penalty; the export's stats include buffs running at export time (D50 divides them out).
+- Floor clears scale with game speed, so the engine multiplies the 1× rate by Game Speed (195/min
+  seen at 4.05× is 48 at 1×). The export's Game Speed includes the world's speed penalty; the
+  export's stats include buffs running at export time (D50 divides them out).
 - Stars per spawn = (1 + double) × (1 + 2 × triple): double and triple roll independently and
-  multiply. Super Stars follow the same rule.
+  multiply. Super Stars per Super Star spawn = (1 + 2 × triple) × (1 + 9 × tenfold), with their own
+  triple and 10× chances (30 seen in-game).
 
 Why: our own implementation (L3); every reading above was confirmed in-game.
 
@@ -359,12 +361,13 @@ Why: our own implementation (L3); every reading above was confirmed in-game.
   buy/skip verdict and no thresholds.
 - Price = cost − Lootbug Gem Cost Reduction. 2x Game Speed: extra freebies = duration / cooldown in
   game seconds (timers run in game time; the player's speed cancels).
-- Item Chests count only the Blue Cow, labelled partial. Gem-Bomb-only buffs and buffs with no gems
-  are not computed.
+- Item Chests count only the Blue Cow, labelled partial; items per chest = `chest_items_bonus`.
+  Gem-Bomb-only buffs and buffs with no gems are not computed.
 - Stonks counts only when the export's skill tree has the skill; no skill tree means locked, stated.
 - Non-integer chest rewards round randomly; the advisor uses the average.
-- A note says a 2x Game Speed purchase brings nothing when the player's timer only grows (the
-  export can't show it).
+- D48 approved a caveat next to the 2x Game Speed and Item Chest returns: a purchase brings nothing
+  when the player's 2x timer only grows, which the export can't show. The D54 rewrite removed it (no
+  assumption prose); whether to restore it as an icon mark is an open owner question.
 
 Why: our own implementation (L3) limited to what the export and wiki support; timer model confirmed
 in-game.
@@ -373,8 +376,9 @@ in-game.
 
 A player can mark a timed buff as permanent (it always runs and its timer keeps growing). The advisor
 then says buying it adds time the player won't reach: 0 gems back for 2x Game Speed, and Item
-Chests' Blue Cows bring 0 too, since they add to the same 2x timer. Players who leave the flag unset
-keep D48's note. D50 widens the flag to every derived buff.
+Chests' Blue Cows bring 0 too, since they add to the same 2x timer. D49 kept D48's caveat for
+players who leave the flag unset; D54 removed it (see D48). D50 widens the flag to every derived
+buff.
 Why: the export only shows that a buff is running, not that it is permanent.
 
 ### D50 Buffs active at export, divided out and reapplied
@@ -411,7 +415,10 @@ Why: tools need base stats, and the export bakes in whatever buffs happened to b
 - **Copy:** inputs and outputs only, no explanations or assumption prose. Inputs only for what the
   export lacks or for player targets; choices are game terms, never derived numbers.
 - **Values the export lacks** are asked in the tool and saved as the shared manual stat
-  (`ManualStatField`).
+  (`ManualStatField`). A tool field refuses a save when the saved value changed elsewhere since
+  focus; it uses that focus-time check, not the user page's D46 seen time.
+- D48's partial Item Chests number and D49's permanent-buff rows show a small icon with an
+  accessible label instead of text.
 - **Icons:** generic UI icons from Lucide (ISC), inlined as a small local set.
 
 Why: owner request: dashboard first, less text, wider desktop layout.
