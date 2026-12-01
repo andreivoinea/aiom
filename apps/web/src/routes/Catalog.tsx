@@ -5,7 +5,7 @@ import { tools } from '../modules/registry';
 import type { ToolModule } from '../modules/types';
 import { UserContext } from '../user/store';
 import { withToolEnabled } from '../user/userDoc';
-import { iconButton, iconButtonAccent } from './iconButton';
+import { accentButton, iconButton, outlineButton } from './iconButton';
 
 const byTitle = (a: ToolModule, b: ToolModule) =>
   a.title.localeCompare(b.title);
@@ -91,12 +91,13 @@ export function Catalog() {
                     <button
                       type="button"
                       aria-label={`${isEnabled(tool.id) ? 'Remove' : 'Add'} ${tool.title}`}
-                      class={isEnabled(tool.id) ? iconButtonAccent : iconButton}
+                      class={isEnabled(tool.id) ? outlineButton : accentButton}
                       onClick={() => {
                         toggle(tool.id);
                       }}
                     >
                       <Icon name={isEnabled(tool.id) ? 'minus' : 'plus'} />
+                      {isEnabled(tool.id) ? 'Remove' : 'Add'}
                     </button>
                   </li>
                 )}
