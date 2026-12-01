@@ -1,9 +1,11 @@
 # Decisions
 
 Codebase decisions approved by the owner, grouped by topic and in number order within each
-group. Numbers come from the decision log; gaps are decisions still open or under review, and legal
-or workflow decisions, which live elsewhere. Where a later decision amends an earlier one, the
-amendment says what changed.
+group. Numbers come from the decision log; gaps are decisions still open or under review, legal or
+workflow decisions, and codebase decisions recorded elsewhere (D51 in AGENTS.md, D52 in PR #98).
+Where a later decision amends an earlier one, the amendment says what changed. Where the code on
+`main` differs from an approved decision, the entry follows the code and names the decision that
+changed it.
 
 ## Architecture
 
