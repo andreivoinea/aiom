@@ -90,7 +90,9 @@ function Rates(props: {
           </dt>
           <dd class="text-2xl font-semibold tracking-tight tabular-nums">
             {amount((r) => r.stars)}
-            <span class="ml-1 text-xs font-normal text-neutral-500">/h</span>
+            <span class="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">
+              /h
+            </span>
           </dd>
         </div>
         <div class="flex items-center gap-1.5">
@@ -100,7 +102,9 @@ function Rates(props: {
           </dt>
           <dd class="text-lg font-semibold tracking-tight tabular-nums">
             {amount((r) => r.superStars)}
-            <span class="ml-1 text-xs font-normal text-neutral-500">/h</span>
+            <span class="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">
+              /h
+            </span>
           </dd>
         </div>
       </dl>
