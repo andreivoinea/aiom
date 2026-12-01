@@ -13,6 +13,8 @@ See [AGENTS.md](AGENTS.md) for setup, commands and contribution rules.
 - Everything in [`packages/data`](packages/data) (game data and its schema code):
   [CC BY-NC-SA 4.0](packages/data/LICENSE), the license of the source wiki.
 - All code outside `packages/data`: [MIT](LICENSE).
+- [`apps/web/public/game`](apps/web/public/game): game art, under neither license; see its
+  [NOTICE](apps/web/public/game/NOTICE.txt).
 
 ## Credits
 

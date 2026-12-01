@@ -1,4 +1,4 @@
-import { WikiCredit } from '../WikiCredit';
+import { GameArtCredit, WikiCredit } from '../WikiCredit';
 import { CREDIT_NAMES } from './creditNames';
 
 export function Credits() {
@@ -7,6 +7,9 @@ export function Credits() {
       <h1 class="text-2xl font-semibold">Credits</h1>
       <p>
         <WikiCredit />
+      </p>
+      <p>
+        <GameArtCredit />
       </p>
       <p>
         Special thanks to the Discord community: {CREDIT_NAMES.join(', ')} and

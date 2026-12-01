@@ -1,4 +1,5 @@
-import { For } from 'solid-js';
+import { For, Show } from 'solid-js';
+import { gameArt, type GameArtName } from './gameArt';
 
 type Shape =
   | { readonly d: string }
@@ -22,19 +23,6 @@ const icons = {
     },
     { d: 'm22 2-1.5 1.5' },
   ],
-  bug: [
-    { d: 'M12 20v-9' },
-    { d: 'M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z' },
-    { d: 'M14.12 3.88 16 2' },
-    { d: 'M21 21a4 4 0 0 0-3.81-4' },
-    { d: 'M21 5a4 4 0 0 1-3.55 3.97' },
-    { d: 'M22 13h-4' },
-    { d: 'M3 21a4 4 0 0 1 3.81-4' },
-    { d: 'M3 5a4 4 0 0 0 3.55 3.97' },
-    { d: 'M6 13H2' },
-    { d: 'm8 2 1.88 1.88' },
-    { d: 'M9 7.13V6a3 3 0 1 1 6 0v1.13' },
-  ],
   'chevrons-up': [{ d: 'm17 11-5-5-5 5' }, { d: 'm17 18-5-5-5 5' }],
   'circle-alert': [
     { cx: 12, cy: 12, r: 10 },
@@ -45,13 +33,6 @@ const icons = {
     {
       d: 'M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z',
     },
-  ],
-  gem: [
-    { d: 'M10.5 3 8 9l4 13 4-13-2.5-6' },
-    {
-      d: 'M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z',
-    },
-    { d: 'M2 9h20' },
   ],
   hourglass: [
     { d: 'M5 22h14' },
@@ -164,43 +145,61 @@ const icons = {
   ],
 } satisfies Record<string, readonly Shape[]>;
 
-export type IconName = keyof typeof icons;
-const shapes: Readonly<Record<IconName, readonly Shape[]>> = icons;
+type LucideName = keyof typeof icons;
+export type IconName = LucideName | GameArtName;
+const shapes: Readonly<Record<LucideName, readonly Shape[]>> = icons;
+
+const isGameArt = (name: IconName): name is GameArtName => name in gameArt;
 
 /**
- * Decorative: hidden from assistive tech, so the control around it needs its own label. Size and
- * colour come from `class` (`size-*`, `text-*`). Game art, once allowed, becomes another kind of
- * icon handled here, so modules and call sites keep passing a name.
+ * Decorative: hidden from assistive tech, so the control around it needs its own label. Size comes
+ * from `class` (`size-*`), and so does a Lucide icon's colour (`text-*`). A `game:` name shows that
+ * game art instead: pixel art, kept crisp.
  */
 export function Icon(props: { name: IconName; class?: string }) {
+  const size = () => ['shrink-0', props.class ?? 'size-4'];
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-      class={['shrink-0', props.class ?? 'size-4']}
+    <Show
+      when={isGameArt(props.name) ? gameArt[props.name] : undefined}
+      fallback={
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class={size()}
+        >
+          <For each={isGameArt(props.name) ? [] : shapes[props.name]}>
+            {(shape) =>
+              'd' in shape ? (
+                <path d={shape.d} />
+              ) : 'r' in shape ? (
+                <circle cx={shape.cx} cy={shape.cy} r={shape.r} />
+              ) : (
+                <rect
+                  x={shape.x}
+                  y={shape.y}
+                  width={shape.width}
+                  height={shape.height}
+                  rx={shape.rx}
+                />
+              )
+            }
+          </For>
+        </svg>
+      }
     >
-      <For each={shapes[props.name]}>
-        {(shape) =>
-          'd' in shape ? (
-            <path d={shape.d} />
-          ) : 'r' in shape ? (
-            <circle cx={shape.cx} cy={shape.cy} r={shape.r} />
-          ) : (
-            <rect
-              x={shape.x}
-              y={shape.y}
-              width={shape.width}
-              height={shape.height}
-              rx={shape.rx}
-            />
-          )
-        }
-      </For>
-    </svg>
+      {(file) => (
+        <img
+          src={`/game/${file()}`}
+          alt=""
+          loading="lazy"
+          class={[...size(), 'object-contain [image-rendering:pixelated]']}
+        />
+      )}
+    </Show>
   );
 }

@@ -12,6 +12,8 @@ import type { LoadedProfile } from './profile';
 export interface EntryView {
   readonly key: EditableArray;
   readonly index: number;
+  /** The entry's id in `@aiom/data`: `crab`, `lucky_strikes`. */
+  readonly id: string;
   readonly name: string;
   /** The level in use: the edit's, else the export's. */
   readonly value: number;
@@ -38,6 +40,7 @@ export interface ArrayView {
 
 interface Named {
   readonly index: number;
+  readonly id: string;
   readonly name: string;
   readonly group: string;
 }
@@ -67,12 +70,14 @@ const skillEntries: readonly Named[] = [...skills]
   )
   .map((skill) => ({
     index: skill.jsonIndex,
+    id: skill.id,
     name: skill.sourceId,
     group: `Obelisk ${String(Math.max(band(skill), 1))}+`,
   }));
 
 const petEntries: readonly Named[] = pets.map((pet) => ({
   index: pet.jsonIndex,
+  id: pet.id,
   name: pet.sourceId,
   group: '',
 }));
@@ -93,14 +98,14 @@ const menus: readonly {
 export const arrayViews = (loaded: LoadedProfile): readonly ArrayView[] =>
   menus.flatMap(({ key, title, entries }) => {
     const groups = new Map<string, EntryView[]>();
-    for (const { index, name, group } of entries) {
+    for (const { index, id, name, group } of entries) {
       const value = exportedEntry(loaded.export?.stats, key, index);
       if (value === undefined) continue;
       const from = loaded.editedFrom[editKey(key, index)];
       const cap = editCap(key, index);
       const max = editMax(key, index, from ?? value);
       if (cap === undefined || max === undefined) continue;
-      const entry = { key, index, name, value, cap, max };
+      const entry = { key, index, id, name, value, cap, max };
       const list = groups.get(group) ?? [];
       list.push(from === undefined ? entry : { ...entry, editedFrom: from });
       groups.set(group, list);
