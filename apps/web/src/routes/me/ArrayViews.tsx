@@ -29,7 +29,8 @@ const muted = 'text-neutral-500 dark:text-neutral-400';
 
 /**
  * One entry: its name (wrapping) and, while edited, the export's level; then reset, − level /cap +
- * together. `error`: why its last change was refused.
+ * together, under the name when the row is too narrow for both (`@container`), so names wrap only
+ * between words. `error`: why its last change was refused.
  */
 function EntryRow(props: {
   readonly entry: EntryView;
@@ -44,8 +45,8 @@ function EntryRow(props: {
     props.apply(editEntry(props.entry.key, props.entry.index, value));
   };
   return (
-    <li class="break-inside-avoid py-1">
-      <div class="flex items-center gap-2">
+    <li class="@container break-inside-avoid py-1">
+      <div class="flex flex-col gap-0.5 @2xs:flex-row @2xs:items-center @2xs:gap-2">
         <div class="min-w-0 flex-1 text-sm break-words">
           <span class={edited() ? accent : ''}>{props.entry.name}</span>
           <Show when={edited()}>
@@ -54,7 +55,7 @@ function EntryRow(props: {
             </span>
           </Show>
         </div>
-        <div class="flex shrink-0 items-center gap-1">
+        <div class="flex shrink-0 items-center gap-1 self-end @2xs:self-auto">
           <Show when={edited()} fallback={<span class="size-7" />}>
             <button
               type="button"
