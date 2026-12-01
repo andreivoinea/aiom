@@ -64,6 +64,16 @@ describe('toolSettings', () => {
     expect(value()).toEqual(defaults);
   });
 
+  it('falls back to the defaults when the tool has no entry and its schema accepts undefined', () => {
+    const [value] = toolSettings(
+      storeWith(1),
+      'new-tool',
+      Schema.UndefinedOr(Schema.Number),
+      1,
+    );
+    expect(value()).toBe(1);
+  });
+
   it("saves a new value over a bad entry and keeps other tools' entries", () => {
     const user = storeWith({ star: 'three' });
     const [value, set] = toolSettings(user, 'sample', Settings, defaults);
