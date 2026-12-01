@@ -1,5 +1,11 @@
 import { pets, type Skill, skills } from '@aiom/data';
-import { type EditableArray, editCap, editKey, exportedEntry } from './edits';
+import {
+  type EditableArray,
+  editCap,
+  editKey,
+  editMax,
+  exportedEntry,
+} from './edits';
 import type { LoadedProfile } from './profile';
 
 /** One editable export entry, as the player sees it. */
@@ -9,7 +15,10 @@ export interface EntryView {
   readonly name: string;
   /** The level in use: the edit's, else the export's. */
   readonly value: number;
+  /** The entry's cap in our data. */
   readonly cap: number;
+  /** The highest level it can be set to: `editMax`, the cap or a higher export level. */
+  readonly max: number;
   /** The export's own level when an edit changes it. */
   readonly editedFrom?: number;
 }
@@ -82,7 +91,7 @@ const menus: readonly {
 ];
 
 /**
- * The editable menus of the loaded export, with each entry's level in use and cap. Entries the
+ * The editable menus of the loaded export, with each entry's level in use, cap and bound. Entries the
  * export lacks are left out, and so is a menu with none.
  */
 export const arrayViews = (loaded: LoadedProfile): readonly ArrayView[] =>
@@ -90,10 +99,12 @@ export const arrayViews = (loaded: LoadedProfile): readonly ArrayView[] =>
     const groups = new Map<string, EntryView[]>();
     for (const { index, name, group } of entries) {
       const value = exportedEntry(loaded.export?.stats, key, index);
-      const cap = editCap(key, index);
-      if (value === undefined || cap === undefined) continue;
+      if (value === undefined) continue;
       const from = loaded.editedFrom[editKey(key, index)];
-      const entry = { key, index, name, value, cap };
+      const cap = editCap(key, index);
+      const max = editMax(key, index, from ?? value);
+      if (cap === undefined || max === undefined) continue;
+      const entry = { key, index, name, value, cap, max };
       const list = groups.get(group) ?? [];
       list.push(from === undefined ? entry : { ...entry, editedFrom: from });
       groups.set(group, list);

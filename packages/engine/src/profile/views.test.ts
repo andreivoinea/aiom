@@ -2,7 +2,13 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { parseExport } from './export';
 import ownerExport from './fixtures/owner-v2.2.52.json' with { type: 'json' };
-import { applyImport, emptyProfile, loadProfile, setEdit } from './profile';
+import {
+  applyImport,
+  emptyProfile,
+  loadProfile,
+  type Profile,
+  setEdit,
+} from './profile';
 import { arrayViews } from './views';
 
 const parsed = Effect.runSync(parseExport(JSON.stringify(ownerExport)));
@@ -34,6 +40,7 @@ describe('arrayViews', () => {
       name: 'Lucky Strikes',
       value: 1,
       cap: 1,
+      max: 1,
     });
     expect(
       tree?.groups[3]?.entries.find((entry) => entry.index === 42),
@@ -54,5 +61,27 @@ describe('arrayViews', () => {
       value: 20,
       editedFrom: 16,
     });
+  });
+
+  it('bounds an entry by its export level when that is above the cap (D23)', () => {
+    // Crab's cap is 25; the game can be ahead of our data.
+    const crab30 = applyImport(
+      emptyProfile(now),
+      Effect.runSync(
+        parseExport(
+          JSON.stringify({
+            version: 'v2.2.20',
+            time: 46000,
+            stats: { pet_array: [30] },
+          }),
+        ),
+      ),
+      now,
+    );
+    const crab = (profile: Profile) =>
+      arrayViews(loadProfile(profile))[0]?.groups[0]?.entries[0];
+    expect(crab(crab30)).toMatchObject({ value: 30, cap: 25, max: 30 });
+    const lowered = Effect.runSync(setEdit(crab30, 'pet_array', 0, 29, now));
+    expect(crab(lowered)).toMatchObject({ value: 29, max: 30, editedFrom: 30 });
   });
 });
