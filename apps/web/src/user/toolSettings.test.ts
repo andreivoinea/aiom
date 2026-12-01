@@ -144,6 +144,28 @@ describe('toolSettings', () => {
     });
   });
 
+  it('saves nothing and returns false when dropping an undefined field removes a required key', () => {
+    const user = storeWith({ note: 'old' });
+    const before = user.current();
+    const Note = Schema.Struct({ note: Schema.UndefinedOr(Schema.String) });
+    const [, set] = toolSettings(user, 'sample', Note, { note: undefined });
+    expect(set({ note: undefined })).toBe(false);
+    expect(user.current()).toBe(before);
+  });
+
+  it("stores a copy that the caller's later changes do not reach", () => {
+    const user = storeWith({});
+    const Lanes = Schema.Struct({ lanes: Schema.Unknown });
+    const [, set] = toolSettings(user, 'sample', Lanes, { lanes: [] });
+    const lanes = [1];
+    expect(set({ lanes })).toBe(true);
+    lanes.push(2);
+    expect(user.current().toolSettings).toEqual({
+      sample: { lanes: [1] },
+      other: { kept: true },
+    });
+  });
+
   describe('saves nothing and returns false for a value', () => {
     const rejects = <T, E>(schema: SettingsSchema<T, E>, input: T) => {
       const user = storeWith({ star: 3 });
@@ -206,6 +228,24 @@ describe('toolSettings', () => {
 
     it('a save would not keep: a Map', () => {
       rejects(Opaque, { data: new Map([['star', 1]]) });
+    });
+
+    /** `levels` maps nested in each other. */
+    const nested = (levels: number): unknown =>
+      levels === 0 ? 1 : { next: nested(levels - 1) };
+
+    it('Firestore refuses: maps nested over 20 deep from the doc root', () => {
+      // toolSettings, the entry, then 19 maps: 21.
+      rejects(Opaque, { data: nested(19) });
+    });
+
+    it('Firestore refuses: a field path over 1,500 bytes', () => {
+      // `toolSettings.sample.counts.` (27 bytes) and a 1,474-byte name of 737 characters.
+      rejects(Counts, { counts: { ['é'.repeat(737)]: 1 } });
+    });
+
+    it('the settings map would exceed its 64 KiB budget', () => {
+      rejects(Opaque, { data: 'x'.repeat(64 * 1024) });
     });
   });
 
