@@ -7,7 +7,7 @@ import {
 } from '@aiom/engine';
 import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js';
 import { Icon } from '../../icons/Icon';
-import { formatEffectLine } from '../../modules/format';
+import { formatAmount, formatEffectLine } from '../../modules/format';
 import type { ProfileEdit } from '../../user/profile';
 import { LevelError, LevelStepper } from './LevelStepper';
 import { skillArt } from './skillArt';
@@ -42,6 +42,17 @@ const frame: Record<State, string> = {
 const x = (node: SkillNode) => node.column - 1;
 const y = (node: SkillNode) => node.row + 0.5;
 const spanX = skillTreeSize.columns - 1;
+
+const nameOf = new Map(skillTreeNodes.map((node) => [node.id, node.name]));
+
+/** What a skill needs: `Obelisk Level 72 and Straight Outta Yanille`. */
+const needs = (node: SkillNode) =>
+  [
+    ...(node.obeliskLevel === undefined
+      ? []
+      : [`Obelisk Level ${String(node.obeliskLevel)}`]),
+    ...node.parents.map((id) => nameOf.get(id) ?? id),
+  ].join(' and ');
 
 /**
  * The skill tree as the game draws it: icon nodes on their grid, a right-angled line from each
@@ -200,17 +211,32 @@ export function SkillTree(props: {
                   </Show>
                 </div>
               </div>
+              <Show when={needs(item().node)}>
+                {(text) => (
+                  <p class={`mt-2 text-xs ${muted}`}>Needs {text()}</p>
+                )}
+              </Show>
               <Show when={entry().value <= 0}>
                 <p class={`mt-3 text-xs ${muted}`}>At level 1</p>
               </Show>
               <ul class="mt-2 space-y-0.5 text-sm">
                 <For each={item().node.effects}>
                   {(line) => (
-                    <li>{formatEffectLine(wikiLineAt(line, shownLevel()))}</li>
+                    <li>
+                      {formatEffectLine(wikiLineAt(line, shownLevel()))}
+                      <Show when={line.per !== undefined && item().node.perCap}>
+                        {(cap) => ` (up to ${formatAmount(cap())})`}
+                      </Show>
+                    </li>
                   )}
                 </For>
                 <Show when={item().node.unlocks}>
-                  {(unlocks) => <li>{unlocks()}</li>}
+                  {(unlocks) => (
+                    <li>
+                      {unlocks()}
+                      {item().node.onlineOnly ? ' (online only)' : ''}
+                    </li>
+                  )}
                 </Show>
               </ul>
               <LevelStepper

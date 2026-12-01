@@ -129,3 +129,24 @@ test('at 390px the page does not scroll sideways and the tree fits its box', asy
     }),
   ).toBe(true);
 });
+
+test('the panel says what a skill needs, caps and online-only unlocks', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const panel = (name: string) =>
+    skillTree(page).getByRole('group', { name: `About ${name}` });
+  // Skill-Tree rev 32714.
+  await node(page, 'Fronks').click();
+  await expect(panel('Fronks')).toContainText(
+    'Needs Obelisk Level 72 and Straight Outta Yanille',
+  );
+  await node(page, 'Pond Yield').click();
+  await expect(panel('Pond Yield')).toContainText(
+    'per Golden Frog Caught (up to 5k)',
+  );
+  await node(page, "Take It Back Now Y'all").click();
+  await expect(panel("Take It Back Now Y'all")).toContainText(
+    'Unlock Auto Prestige (online only)',
+  );
+});
