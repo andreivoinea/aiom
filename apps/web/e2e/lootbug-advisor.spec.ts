@@ -170,6 +170,30 @@ test('the lootbug advisor asks for a stat the export lacks and saves it as a man
   ).toContainText('14 (manual)');
 });
 
+test('the lootbug advisor shows a missing input above the table in its card', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await importExport(page, changedExport('"freebie_5x_chance": 14.0,', ''));
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+
+  const card = main.getByRole('article', { name: 'Lootbug advisor' });
+  const field = card.getByLabel('Freebie 5x Chance');
+  const table = card.getByRole('table', { name: 'Gem buffs' });
+  const top = async (part: typeof field) =>
+    (await part.boundingBox())?.y ?? Number.NaN;
+  expect(await top(field)).toBeLessThan(await top(table));
+  // Once nothing is missing, the outputs come first.
+  await field.fill('14');
+  await field.press('Enter');
+  await expect(
+    table.getByRole('row', { name: /^2x Game Speed/ }),
+  ).toContainText('+128');
+  expect(await top(table)).toBeLessThan(await top(field));
+});
+
 test('the lootbug advisor refuses a value it cannot use, at its field', async ({
   page,
 }) => {

@@ -86,6 +86,7 @@ export function LootbugAdvisorTool() {
     return {
       result,
       asked: lootbugAdvisorManualStats(profile),
+      needsInput: unusable.some((gap) => gap.missing.length > 0),
       invalid: [...new Set(unusable.flatMap((gap) => gap.invalid))],
       tooLarge: [
         ...new Set(
@@ -123,7 +124,7 @@ export function LootbugAdvisorTool() {
       </Match>
       <Match when={read()}>
         {(current) => (
-          <div class="space-y-4 @3xl:grid @3xl:grid-cols-[minmax(0,36rem)_18rem] @3xl:items-start @3xl:gap-8 @3xl:space-y-0">
+          <div class="flex flex-col gap-4 @3xl:grid @3xl:grid-cols-[minmax(0,36rem)_18rem] @3xl:items-start @3xl:gap-8">
             <Show when={options()}>
               {(rows) => (
                 <table aria-label="Gem buffs" class="w-full text-sm">
@@ -153,7 +154,13 @@ export function LootbugAdvisorTool() {
                 </table>
               )}
             </Show>
-            <div class="space-y-3">
+            {/* Inputs first while one is missing: the card shows them before the table. */}
+            <div
+              class={[
+                'space-y-3',
+                current().needsInput && 'order-first @3xl:order-none',
+              ]}
+            >
               <Alert ids={current().invalid}>
                 Out of range in your export:
               </Alert>
