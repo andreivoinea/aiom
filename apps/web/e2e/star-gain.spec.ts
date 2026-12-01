@@ -290,9 +290,16 @@ test('the online and offline rates stay level when a header wraps', async ({
       .boundingBox();
   // The card slides 6px up as it enters and Inter may still be loading: measure the settled layout.
   await expect(gain.getByRole('region', { name: 'Offline' })).toBeVisible();
-  await page.evaluate(async () => {
+  // Only the card's own animations: a looping one elsewhere must not stall this, and a cancelled
+  // one counts as settled.
+  await gain.evaluate(async (region) => {
     await document.fonts.ready;
-    await Promise.all(document.getAnimations().map((a) => a.finished));
+    const card = region.closest('li') ?? region;
+    await Promise.all(
+      card
+        .getAnimations({ subtree: true })
+        .map((a) => a.finished.catch(() => undefined)),
+    );
   });
   const onlineHeader = await box('Online, auto-caught', 'h3');
   const offlineHeader = await box('Offline', 'h3');
