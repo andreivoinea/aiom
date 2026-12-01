@@ -6,8 +6,11 @@ import {
   clearManual,
   defaultActiveBuffs,
   editedEntries,
+  editEntry,
+  EDITS_CHANGED,
   editProfile,
   exportTime,
+  ifEditsAre,
   ifManualIs,
   importExport,
   MANUAL_CHANGED,
@@ -18,6 +21,7 @@ import {
   sameSavedExport,
   savedActiveBuffs,
   setManual,
+  shownEdits,
   statsOf,
   UNREADABLE_PROFILE,
   unusedManual,
@@ -212,6 +216,24 @@ describe('resetEdited', () => {
       'edits',
       'skill_tree_nodes_array[0]',
     ]);
+  });
+});
+
+describe('ifEditsAre', () => {
+  it("refuses a typed level after a sync saved its entry an edit this version can't use", () => {
+    const key = 'skill_tree_nodes_array';
+    const exported = savedExport(
+      exportText(46000, { skill_tree_nodes_array: [1, 0] }),
+    );
+    const start = docWith(profileWith(exported));
+    const shown = shownEdits(start.profile, key, 0);
+    // Above Lucky Strikes' cap: not used, so the row still shows the export's level.
+    const synced = docWith(
+      profileWith({ ...exported, edits: { [`${key}[0]`]: 9 } }),
+    );
+    const edit = ifEditsAre(key, 0, shown, editEntry(key, 0, 0));
+    expect(Result.isSuccess(editProfile(start, edit, now))).toBe(true);
+    expect(editProfile(synced, edit, now)).toEqual(Result.fail(EDITS_CHANGED));
   });
 });
 

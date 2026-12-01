@@ -8,6 +8,7 @@ import {
   type EditableArray,
   decodeProfile,
   type EditError,
+  editKey,
   type EffectiveStat,
   effectiveStats,
   type EntryView,
@@ -29,7 +30,7 @@ import {
 } from '@aiom/engine';
 import { Effect, Result } from 'effect';
 import type { UserStore } from './store';
-import type { UserDoc } from './userDoc';
+import { isPlainObject, type UserDoc } from './userDoc';
 
 /** The doc's `profile` as this version reads it. */
 export type ProfileView =
@@ -283,8 +284,9 @@ export const EDITS_CHANGED =
 
 /**
  * What a reset-all press or a typed level acts on, as one text: the saved export, and the level
- * and export level of menu `key`'s edited entries, or of its entry `index` alone. Equal while none
- * of those changed. `profile`: a doc's `profile`.
+ * and export level of menu `key`'s edited entries, or of its entry `index` alone with its saved
+ * edit (also one this version can't use, e.g. above its cap). Equal while none of those changed.
+ * `profile`: a doc's `profile`.
  */
 export const shownEdits = (
   profile: unknown,
@@ -305,6 +307,11 @@ export const shownEdits = (
         : menu.groups
             .flatMap((group) => group.entries)
             .filter((entry) => entry.index === index);
+  const edits = loaded?.stored.edits;
+  const saved =
+    index === undefined || !isPlainObject(edits)
+      ? undefined
+      : edits[editKey(key, index)];
   return JSON.stringify([
     savedExportOf(loaded?.stored.export) ?? null,
     entries.map((entry) => [
@@ -312,6 +319,7 @@ export const shownEdits = (
       entry.value,
       entry.editedFrom ?? null,
     ]),
+    saved ?? null,
   ]);
 };
 
