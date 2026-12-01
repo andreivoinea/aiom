@@ -355,3 +355,46 @@ test('a click on a mark that leaves a saving field lands', async ({ page }) => {
   );
   await expect(funnel).toBeFocused();
 });
+
+test('the marks of a row are separate 24 px targets on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await importExport(page);
+  await openTool(page);
+  await main
+    .getByLabel('Permanent 2x Game Speed', { exact: true })
+    .selectOption('Yes');
+
+  const itemChests = main
+    .getByRole('table', { name: 'Gem buffs' })
+    .getByRole('row', { name: /^Item Chests/ });
+  const funnel = 'Counts Blue Cows only';
+  const permanent =
+    'Permanent 2x Game Speed: Blue Cows add time you never reach';
+  const box = async (name: string) => {
+    const found = await itemChests.getByRole('button', { name }).boundingBox();
+    if (found === null) throw new Error(`No ${name} button`);
+    return found;
+  };
+  const funnelBox = await box(funnel);
+  const permanentBox = await box(permanent);
+  for (const { width, height } of [funnelBox, permanentBox]) {
+    expect(width).toBeGreaterThanOrEqual(24);
+    expect(height).toBeGreaterThanOrEqual(24);
+  }
+  expect(funnelBox.x + funnelBox.width).toBeLessThanOrEqual(permanentBox.x);
+  // A tap just right of the funnel's glyph is the funnel's.
+  const glyph = await itemChests
+    .getByRole('img', { name: funnel })
+    .boundingBox();
+  if (glyph === null) throw new Error('No funnel glyph');
+  await page.mouse.click(glyph.x + glyph.width + 2, glyph.y + glyph.height / 2);
+  await expect(itemChests.getByRole('rowheader')).toContainText(funnel);
+  await expect(itemChests.getByRole('rowheader')).not.toContainText(
+    'Blue Cows add time',
+  );
+});

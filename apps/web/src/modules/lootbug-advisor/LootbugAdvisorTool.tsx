@@ -229,7 +229,7 @@ function Reason(props: {
           setOpen((shown) => !shown);
         }}
         class={[
-          'relative inline-flex transition-colors after:absolute after:-inset-2 duration-150 ease-ui motion-reduce:transition-none',
+          '-my-0.5 inline-flex min-h-6 min-w-6 items-center justify-center transition-colors duration-150 ease-ui motion-reduce:transition-none',
           props.class,
         ]}
       >
