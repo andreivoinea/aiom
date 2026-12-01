@@ -30,7 +30,6 @@ export {
   applyImport,
   checkActiveBuffs,
   clearEdit,
-  clearEdits,
   clearManualStat,
   clearStoredValue,
   decodeProfile,

@@ -37,7 +37,7 @@ const parseEditKey = (
   return editCap(key, at) === undefined ? undefined : { key, index: at };
 };
 
-export const NOT_EDITABLE = 'Not an editable entry';
+const NOT_EDITABLE = 'Not an editable entry';
 
 /**
  * An entry's highest editable level: its cap, or the export's own value when that is higher (our
