@@ -39,7 +39,7 @@ export function Catalog() {
     <section class="mx-auto max-w-2xl space-y-6">
       <div class="space-y-4">
         <h1 class="text-2xl font-semibold tracking-tight">Modules</h1>
-        <label class="flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 text-neutral-500 focus-within:border-fuchsia-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400">
+        <label class="flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 text-neutral-500 focus-within:border-fuchsia-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fuchsia-500 motion-safe:focus-within:animate-focus-in dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400">
           <Icon name="search" />
           <input
             type="search"
