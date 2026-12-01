@@ -13,7 +13,8 @@ export type ToolSettings<T> = readonly [
   value: () => T,
   /**
    * Saves `value` (encoded) as the tool's entry through `user.update`. False, saving nothing, when
-   * the schema rejects it or its encoded form would not survive a save (see `survivesSave`).
+   * the schema rejects it or the entry to save, with the stored keys it keeps, would not survive a
+   * save (see `survivesSave`).
    */
   set: (value: T) => boolean,
 ];
@@ -105,9 +106,9 @@ export const toolSettings = <T, E>(
     },
     (value) => {
       const encoded = encode(value);
-      if (Result.isFailure(encoded) || !survivesSave(encoded.success))
-        return false;
+      if (Result.isFailure(encoded)) return false;
       const next = withUnknownKeys(entryOf(user.current()), encoded.success);
+      if (!survivesSave(next)) return false;
       user.update((doc) => withToolSettings(doc, id, next));
       return true;
     },

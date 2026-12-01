@@ -121,6 +121,14 @@ describe('toolSettings', () => {
     });
   });
 
+  it('saves nothing and returns false when a kept key of the stored entry would not survive a save', () => {
+    const user = storeWith({ star: 3, ranges: [[1, 2]] });
+    const before = user.current();
+    const [, set] = toolSettings(user, 'sample', Settings, defaults);
+    expect(set({ star: 4 })).toBe(false);
+    expect(user.current()).toBe(before);
+  });
+
   describe('saves nothing and returns false for a value', () => {
     const rejects = <T, E>(schema: SettingsSchema<T, E>, input: T) => {
       const user = storeWith({ star: 3 });
