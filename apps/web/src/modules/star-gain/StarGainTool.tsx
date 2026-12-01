@@ -186,47 +186,70 @@ const readGoal = (
   const trimmed = text.trim();
   if (trimmed === '') return { goal: undefined };
   const goal = parseNumber(trimmed);
-  return goal === undefined || goal < 0 ? undefined : { goal };
+  if (goal === undefined || goal < 0) return undefined;
+  // `-0` reads as 0: a save refuses -0, as JSON turns it into 0.
+  return { goal: goal === 0 ? 0 : goal };
 };
 
 /**
  * The star goal. The text stays local while typed and is saved on change or Enter, so a prefix
- * never replaces the saved goal; an invalid entry is marked and saves nothing, and blur shows the
- * saved goal again.
+ * never replaces the saved goal. An invalid entry is marked with a hint and saves nothing; blur
+ * shows the saved goal again. An entry the save refuses keeps its text, marked, until edited.
  */
 function GoalField(props: {
   saved: number | undefined;
-  onSave: (goal: number | undefined) => void;
+  /** False when the goal wasn't saved. */
+  onSave: (goal: number | undefined) => boolean;
 }) {
+  const hintId = createUniqueId();
   /** The text typed since the last save; undefined shows the saved goal. */
   const [draft, setDraft] = createSignal<string>();
-  const invalid = () => {
+  /** True when the save refused the draft. */
+  const [refused, setRefused] = createSignal(false);
+  const hint = () => {
     const text = draft();
-    return text !== undefined && readGoal(text) === undefined;
+    if (text === undefined) return undefined;
+    if (readGoal(text) === undefined) return 'A number, e.g. 5000 or 1.5m.';
+    return refused() ? "This goal can't be saved." : undefined;
   };
   return (
-    <Field icon="target" label="Star goal">
-      <input
-        type="text"
-        inputmode="decimal"
-        placeholder="e.g. 1.5m"
-        aria-invalid={invalid() ? 'true' : 'false'}
-        class={field}
-        value={draft() ?? props.saved?.toString() ?? ''}
-        onInput={(event) => {
-          setDraft(event.currentTarget.value);
-        }}
-        onChange={(event) => {
-          const read = readGoal(event.currentTarget.value);
-          if (read === undefined) return;
-          props.onSave(read.goal);
-          setDraft(undefined);
-        }}
-        onBlur={() => {
-          setDraft(undefined);
-        }}
-      />
-    </Field>
+    <div class="space-y-1">
+      <Field icon="target" label="Star goal">
+        <input
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="e.g. 1.5m"
+          aria-invalid={hint() === undefined ? 'false' : 'true'}
+          aria-describedby={hint() === undefined ? undefined : hintId}
+          class={field}
+          value={draft() ?? props.saved?.toString() ?? ''}
+          onInput={(event) => {
+            setDraft(event.currentTarget.value);
+            setRefused(false);
+          }}
+          onChange={(event) => {
+            const read = readGoal(event.currentTarget.value);
+            if (read === undefined) return;
+            if (!props.onSave(read.goal)) {
+              setRefused(true);
+              return;
+            }
+            setDraft(undefined);
+          }}
+          onBlur={() => {
+            if (!refused()) setDraft(undefined);
+          }}
+        />
+      </Field>
+      <Show when={hint()}>
+        {(text) => (
+          <p id={hintId} class="text-xs text-red-700 dark:text-red-400">
+            {text()}
+          </p>
+        )}
+      </Show>
+    </div>
   );
 }
 
@@ -375,13 +398,13 @@ export function StarGainTool() {
               </Field>
               <GoalField
                 saved={settings().goal}
-                onSave={(goal) => {
+                onSave={(goal) =>
                   setSettings(
                     goal === undefined
                       ? Struct.omit(settings(), ['goal'])
                       : { ...settings(), goal },
-                  );
-                }}
+                  )
+                }
               />
               <Show when={modes(current()).length > 1}>
                 <fieldset class="space-y-1 @sm:col-span-2">

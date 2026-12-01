@@ -240,3 +240,26 @@ test('the star picker lists only the unlocked stars', async ({ page }) => {
   await expect(options.first()).toHaveText('Aries');
   await expect(options.last()).toHaveText('Orion');
 });
+
+test('the star goal explains an invalid entry and saves -0 as 0', async ({
+  page,
+}) => {
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  await openTool(page);
+  await setFloorsPerMinute(page);
+
+  const main = page.getByRole('main');
+  const goal = main.getByLabel('Star goal');
+  await goal.fill('5,000');
+  await expect(goal).toHaveAttribute('aria-invalid', 'true');
+  await expect(goal).toHaveAccessibleDescription(
+    'A number, e.g. 5000 or 1.5m.',
+  );
+  // A save refuses -0 (JSON turns it into 0), so the field saves 0.
+  await goal.fill('-0');
+  await goal.press('Enter');
+  await expect(goal).toHaveAttribute('aria-invalid', 'false');
+  await goal.blur();
+  await expect(goal).toHaveValue('0');
+});
