@@ -51,36 +51,38 @@ export function Home() {
   const user = useContext(UserContext);
   const enabled = createMemo(() => enabledTools(user.doc.enabledTools));
   return (
-    <Show
-      when={enabled().length > 0}
-      fallback={
-        <div
-          class={`flex flex-col items-start gap-4 rounded-xl border border-dashed border-neutral-300 p-6 text-neutral-600 sm:flex-row sm:items-center dark:border-neutral-700 dark:text-neutral-400 ${enter}`}
-        >
-          <p class="flex flex-1 items-center gap-3">
-            <Icon name="package-open" class="size-5" />
-            Your dashboard is empty.
-          </p>
-          <a
-            href="/tools"
-            class="flex h-9 items-center gap-2 rounded-md bg-fuchsia-700 px-3 text-sm font-medium text-white transition-[background-color,scale] duration-150 ease-ui hover:bg-fuchsia-800 active:scale-[0.97] motion-reduce:active:scale-100 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset"
-          >
-            <Icon name="layout-grid" />
-            Browse modules
-          </a>
-        </div>
-      }
-    >
+    <>
       <h1 class="sr-only">Dashboard</h1>
-      <ul class="flex flex-wrap gap-4">
-        <For each={enabled()}>
-          {(tool, i) => (
-            <li class={`w-full sm:w-auto ${enter}`} style={delay(i())}>
-              <ModuleCard tool={tool} />
-            </li>
-          )}
-        </For>
-      </ul>
-    </Show>
+      <Show
+        when={enabled().length > 0}
+        fallback={
+          <div
+            class={`flex flex-col items-start gap-4 rounded-xl border border-dashed border-neutral-300 p-6 text-neutral-600 sm:flex-row sm:items-center dark:border-neutral-700 dark:text-neutral-400 ${enter}`}
+          >
+            <p class="flex flex-1 items-center gap-3">
+              <Icon name="package-open" class="size-5" />
+              Your dashboard is empty.
+            </p>
+            <a
+              href="/tools"
+              class="flex h-9 items-center gap-2 rounded-md bg-fuchsia-700 px-3 text-sm font-medium text-white transition-[background-color,scale] duration-150 ease-ui hover:bg-fuchsia-800 active:scale-[0.97] motion-reduce:active:scale-100 dark:ring-1 dark:ring-fuchsia-600 dark:ring-inset"
+            >
+              <Icon name="layout-grid" />
+              Browse modules
+            </a>
+          </div>
+        }
+      >
+        <ul class="flex flex-wrap gap-4">
+          <For each={enabled()}>
+            {(tool, i) => (
+              <li class={`w-full sm:w-auto ${enter}`} style={delay(i())}>
+                <ModuleCard tool={tool} />
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+    </>
   );
 }

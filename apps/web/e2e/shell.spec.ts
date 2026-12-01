@@ -12,6 +12,9 @@ test('a module added in the explorer shows on the dashboard, opens, and stays en
     main.getByRole('link', { name: 'Browse modules' }),
   ).toBeVisible();
   await expect(card).toHaveCount(0);
+  await expect(
+    main.getByRole('heading', { level: 1, name: 'Dashboard' }),
+  ).toHaveCount(1);
 
   await banner.getByRole('link', { name: 'Modules' }).click();
   await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
