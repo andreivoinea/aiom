@@ -1,9 +1,11 @@
+import { arrayViews } from '@aiom/engine';
 import { Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   checkImport,
   clearManual,
   defaultActiveBuffs,
+  editedEntries,
   editProfile,
   exportTime,
   ifManualIs,
@@ -11,6 +13,7 @@ import {
   MANUAL_CHANGED,
   manualValue,
   readProfile,
+  resetEdited,
   SAVED_EXPORT_CHANGED,
   sameSavedExport,
   savedActiveBuffs,
@@ -177,6 +180,38 @@ describe('clearManual', () => {
     expect(
       unusedManual(readProfile(cleared.profile)).get('player_level'),
     ).toEqual(unused);
+  });
+});
+
+describe('resetEdited', () => {
+  it('removes the edits its view counts and keeps the stored edits it does not show', () => {
+    const edits = {
+      'skill_tree_nodes_array[0]': 0, // Lucky Strikes 1 -> 0: shown and counted
+      'skill_tree_nodes_array[1]': 9, // above its cap: unusable, not shown
+      'skill_tree_nodes_array[999]': 1, // a newer version's skill: not shown
+    };
+    const doc = docWith(
+      profileWith({
+        ...savedExport(exportText(46000, { skill_tree_nodes_array: [1, 0] })),
+        edits,
+      }),
+    );
+    const view = readProfile(doc.profile);
+    if (view.kind !== 'loaded') throw new Error('not loaded');
+    const [tree] = arrayViews(view.loaded);
+    if (tree === undefined) throw new Error('no skill tree view');
+    expect(editedEntries(tree).map(({ index }) => index)).toEqual([0]);
+    const reset = Result.getOrThrow(editProfile(doc, resetEdited(tree), now));
+    expect(reset.profile).toMatchObject({
+      edits: {
+        'skill_tree_nodes_array[1]': 9,
+        'skill_tree_nodes_array[999]': 1,
+      },
+    });
+    expect(reset.profile).not.toHaveProperty([
+      'edits',
+      'skill_tree_nodes_array[0]',
+    ]);
   });
 });
 
