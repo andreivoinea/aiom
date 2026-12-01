@@ -264,6 +264,27 @@ describe('starGain', () => {
     ).toBe('orion');
   });
 
+  it("follows the first unlocked star's floors in place of a locked saved star", () => {
+    // Aries locked: Taurus is the first unlocked star; its floors are all below Current Floor 69.
+    // Hercules' 73 and 76 are in World 3 above it, so following Hercules would ask the highest floor.
+    const levels = [...ownerExport.stats.stars_star_level_array];
+    levels[0] = 0;
+    const ariesLocked = owner({
+      ...ownerExport.stats,
+      stars_star_level_array: levels,
+    });
+    const fallback = result(
+      starGain(ariesLocked, { star: 'hercules', following: 'follow' }),
+    );
+    const taurus = result(
+      starGain(ariesLocked, { star: 'taurus', following: 'follow' }),
+    );
+    expect(fallback.star).toBe('taurus');
+    expect(fallback.asksHighestFloor).toBe(false);
+    expect(fallback.offline).toBeDefined();
+    expect(fallback.offline).toEqual(taurus.offline);
+  });
+
   it('gives no output while no star is unlocked', () => {
     const none = owner({
       ...ownerExport.stats,
