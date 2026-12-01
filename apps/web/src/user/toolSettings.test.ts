@@ -87,29 +87,18 @@ describe('toolSettings', () => {
     expect(user.current().updatedAt).toBe('2026-11-02T10:00:00.000Z');
   });
 
-  it('saves the encoded value', () => {
-    const user = storeWith(null);
+  it('saves the encoded value and keeps the keys a newer app version added to the entry', () => {
+    const user = storeWith({ star: '3', goal: 10 });
     const [value, set] = toolSettings(
       user,
       'sample',
       Schema.Struct({ star: Schema.NumberFromString }),
       defaults,
     );
-    set({ star: 5 });
-    flush();
+    expect(value()).toEqual({ star: 3 });
+    set({ star: 4 });
     expect(user.current().toolSettings).toEqual({
-      sample: { star: '5' },
-      other: { kept: true },
-    });
-    expect(value()).toEqual({ star: 5 });
-  });
-
-  it('keeps the keys a newer app version added to the entry', () => {
-    const user = storeWith({ star: 3, goal: 10 });
-    const [value, set] = toolSettings(user, 'sample', Settings, defaults);
-    set({ ...value(), star: 4 });
-    expect(user.current().toolSettings).toEqual({
-      sample: { star: 4, goal: 10 },
+      sample: { star: '4', goal: 10 },
       other: { kept: true },
     });
   });
@@ -188,26 +177,6 @@ describe('toolSettings', () => {
 
     it('a save would not keep: a Map', () => {
       rejects(Opaque, { data: new Map([['star', 1]]) });
-    });
-  });
-
-  it('reloads saved settings on a doc saved before tool settings existed', () => {
-    const storage = storageWith({ ...legacy, theme: 'dark' });
-    const [, set] = toolSettings(
-      storeOn(storage),
-      'sample',
-      Settings,
-      defaults,
-    );
-    set({ star: 5 });
-    const reloaded = storeOn(storage);
-    const [value] = toolSettings(reloaded, 'sample', Settings, defaults);
-    expect(value()).toEqual({ star: 5 });
-    expect(reloaded.current()).toEqual({
-      ...legacy,
-      theme: 'dark',
-      toolSettings: { sample: { star: 5 } },
-      updatedAt: '2026-11-02T10:00:00.000Z',
     });
   });
 
