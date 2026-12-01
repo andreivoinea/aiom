@@ -103,6 +103,10 @@ test('the lootbug advisor shows prices and gems back from an imported export', a
     await expect(row.getByRole('cell')).toHaveText([String(price), '—']);
     await expect(row.getByRole('img', { name: reason })).toBeVisible();
   }
+  // A tap shows the reason as text: touch screens have no hover.
+  const relic = gems.getByRole('row', { name: /^Relic Chest/ });
+  await relic.getByRole('button', { name: noGems }).click();
+  await expect(relic.getByRole('cell').nth(1)).toHaveText(`—${noGems}`);
   // The only input with this export: the flag the export can't show (D49).
   await expect(
     main.getByLabel('Permanent 2x Game Speed', { exact: true }),

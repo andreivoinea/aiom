@@ -11,7 +11,15 @@ import {
   statDefinitions,
   type StatValue,
 } from '@aiom/engine';
-import { createMemo, For, Match, Show, Switch, useContext } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  Show,
+  Switch,
+  useContext,
+} from 'solid-js';
 import { Icon, type IconName } from '../../icons/Icon';
 import { readProfile } from '../../user/profile';
 import { UserContext } from '../../user/store';
@@ -38,10 +46,10 @@ const notComputedDash = {
 
 const gapDash = (gap: LootbugEstimateGap | undefined): Dash => {
   if (gap === undefined) return ['circle-alert', 'Not computed'];
-  if ('tooLarge' in gap) return ['circle-alert', 'Too large to count'];
+  if ('tooLarge' in gap) return ['chevrons-up', 'Too large to count'];
   if (gap.invalid.length > 0)
     return ['circle-alert', 'Export value out of range'];
-  return ['circle-alert', 'Needs your input'];
+  return ['pencil', 'Needs your input'];
 };
 
 /** The tool's reason it can't use a value of stat `id`, shown at its field. */
@@ -198,6 +206,35 @@ const dashOf = (
 /** Item Chests' gems back count only their Blue Cows (D48). */
 const blueCowsOnly = 'Counts Blue Cows only';
 
+/** Why a row has no gems back: its icon, and a tap or click shows the reason as text. */
+function Reason(props: { dash: Dash }) {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <button
+      type="button"
+      aria-expanded={open() ? 'true' : 'false'}
+      onClick={() => {
+        setOpen((shown) => !shown);
+      }}
+      class="relative inline-flex flex-col items-end text-right transition-colors after:absolute after:-inset-2 duration-150 ease-ui hover:text-neutral-900 motion-reduce:transition-none dark:hover:text-neutral-100"
+    >
+      <span
+        role="img"
+        aria-label={props.dash[1]}
+        title={props.dash[1]}
+        class="inline-flex items-center gap-1"
+      >
+        <Icon name={props.dash[0]} class="size-3.5" />—
+      </span>
+      <Show when={open()}>
+        <span aria-hidden="true" class="max-w-44 animate-fade text-xs">
+          {props.dash[1]}
+        </span>
+      </Show>
+    </button>
+  );
+}
+
 function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
   const back = () => {
     const { gems } = props.option;
@@ -243,15 +280,7 @@ function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
         when={back()}
         fallback={
           <td colspan={2} class={`${num} ${muted}`}>
-            <span
-              role="img"
-              aria-label={props.dash?.[1]}
-              title={props.dash?.[1]}
-              class="inline-flex items-center gap-1"
-            >
-              <Icon name={props.dash?.[0] ?? 'circle-alert'} class="size-3.5" />
-              —
-            </span>
+            <Reason dash={props.dash ?? ['circle-alert', 'Not computed']} />
           </td>
         }
       >
