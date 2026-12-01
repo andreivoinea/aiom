@@ -1,0 +1,130 @@
+import { For } from 'solid-js';
+
+type Shape =
+  | { readonly d: string }
+  | { readonly cx: number; readonly cy: number; readonly r: number }
+  | {
+      readonly x: number;
+      readonly y: number;
+      readonly width: number;
+      readonly height: number;
+      readonly rx: number;
+    };
+
+/** Lucide icons (ISC, see LICENSE-Lucide.txt next to this file), only the ones the app uses. */
+const icons = {
+  'arrow-left': [{ d: 'm12 19-7-7 7-7' }, { d: 'M19 12H5' }],
+  bug: [
+    { d: 'M12 20v-9' },
+    { d: 'M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z' },
+    { d: 'M14.12 3.88 16 2' },
+    { d: 'M21 21a4 4 0 0 0-3.81-4' },
+    { d: 'M21 5a4 4 0 0 1-3.55 3.97' },
+    { d: 'M22 13h-4' },
+    { d: 'M3 21a4 4 0 0 1 3.81-4' },
+    { d: 'M3 5a4 4 0 0 0 3.55 3.97' },
+    { d: 'M6 13H2' },
+    { d: 'm8 2 1.88 1.88' },
+    { d: 'M9 7.13V6a3 3 0 1 1 6 0v1.13' },
+  ],
+  gem: [
+    { d: 'M10.5 3 8 9l4 13 4-13-2.5-6' },
+    {
+      d: 'M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z',
+    },
+    { d: 'M2 9h20' },
+  ],
+  'layout-grid': [
+    { x: 3, y: 3, width: 7, height: 7, rx: 1 },
+    { x: 14, y: 3, width: 7, height: 7, rx: 1 },
+    { x: 14, y: 14, width: 7, height: 7, rx: 1 },
+    { x: 3, y: 14, width: 7, height: 7, rx: 1 },
+  ],
+  'maximize-2': [
+    { d: 'M15 3h6v6' },
+    { d: 'm21 3-7 7' },
+    { d: 'm3 21 7-7' },
+    { d: 'M9 21H3v-6' },
+  ],
+  minus: [{ d: 'M5 12h14' }],
+  'package-open': [
+    { d: 'M12 22v-9' },
+    {
+      d: 'M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z',
+    },
+    {
+      d: 'M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13',
+    },
+    {
+      d: 'M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z',
+    },
+  ],
+  plus: [{ d: 'M5 12h14' }, { d: 'M12 5v14' }],
+  search: [{ d: 'm21 21-4.34-4.34' }, { cx: 11, cy: 11, r: 8 }],
+  sparkles: [
+    {
+      d: 'M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z',
+    },
+    { d: 'M20 2v4' },
+    { d: 'M22 4h-4' },
+    { cx: 4, cy: 20, r: 2 },
+  ],
+  telescope: [
+    {
+      d: 'm10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44',
+    },
+    { d: 'm13.56 11.747 4.332-.924' },
+    { d: 'm16 21-3.105-6.21' },
+    {
+      d: 'M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z',
+    },
+    { d: 'm6.158 8.633 1.114 4.456' },
+    { d: 'm8 21 3.105-6.21' },
+    { cx: 12, cy: 13, r: 2 },
+  ],
+  user: [
+    { d: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' },
+    { cx: 12, cy: 7, r: 4 },
+  ],
+} satisfies Record<string, readonly Shape[]>;
+
+export type IconName = keyof typeof icons;
+const shapes: Readonly<Record<IconName, readonly Shape[]>> = icons;
+
+/**
+ * Decorative: hidden from assistive tech, so the control around it needs its own label. Size and
+ * colour come from `class` (`size-*`, `text-*`). Game art, once allowed, becomes another kind of
+ * icon handled here, so modules and call sites keep passing a name.
+ */
+export function Icon(props: { name: IconName; class?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      class={['shrink-0', props.class ?? 'size-4']}
+    >
+      <For each={shapes[props.name]}>
+        {(shape) =>
+          'd' in shape ? (
+            <path d={shape.d} />
+          ) : 'r' in shape ? (
+            <circle cx={shape.cx} cy={shape.cy} r={shape.r} />
+          ) : (
+            <rect
+              x={shape.x}
+              y={shape.y}
+              width={shape.width}
+              height={shape.height}
+              rx={shape.rx}
+            />
+          )
+        }
+      </For>
+    </svg>
+  );
+}
