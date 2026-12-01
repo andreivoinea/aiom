@@ -1,10 +1,15 @@
 import {
   applyImport,
+  type ArrayView,
   checkActiveBuffs,
+  clearEdit,
   clearStoredValue,
+  type EditableArray,
   decodeProfile,
+  type EditError,
   type EffectiveStat,
   effectiveStats,
+  type EntryView,
   emptyProfile,
   loadProfile,
   type LoadedProfile,
@@ -12,6 +17,7 @@ import {
   parseExport,
   permanentBuffs,
   type Profile,
+  setEdit,
   setManualStat,
   statDefinitions,
   type StatValue,
@@ -225,6 +231,51 @@ export const clearManual =
   (key: string, field: StoredStatField = 'manual'): ProfileEdit =>
   (profile, now) =>
     Result.succeed(clearStoredValue(profile, field, key, now));
+
+/** Runs an engine edit write as a `ProfileEdit` result. */
+const runEdit = (
+  edit: Effect.Effect<Profile, EditError>,
+): Result.Result<Profile, string> =>
+  Result.mapError(
+    Effect.runSync(Effect.result(edit)),
+    (error) => error.message,
+  );
+
+/**
+ * Sets an exported entry's level as an edit; refused out of bounds, without the entry, or while
+ * the saved edits are unreadable.
+ */
+export const editEntry =
+  (key: EditableArray, index: number, value: number): ProfileEdit =>
+  (profile, now) =>
+    runEdit(setEdit(profile, key, index, value, now));
+
+/** Removes the edit of one entry: the export's level applies again. */
+export const resetEntry =
+  (key: EditableArray, index: number): ProfileEdit =>
+  (profile, now) =>
+    runEdit(clearEdit(profile, key, index, now));
+
+/** The entries of `view` an edit changes: what its reset-all counts and removes. */
+export const editedEntries = (view: ArrayView): readonly EntryView[] =>
+  view.groups
+    .flatMap((group) => group.entries)
+    .filter((entry) => entry.editedFrom !== undefined);
+
+/**
+ * Removes the edits of `view`'s edited entries. Stored edits it does not show (unusable, or of
+ * entries this version does not know) stay.
+ */
+export const resetEdited =
+  (view: ArrayView): ProfileEdit =>
+  (profile, now) =>
+    runEdit(
+      Effect.reduce(
+        editedEntries(view),
+        () => profile,
+        (next, { key, index }) => clearEdit(next, key, index, now),
+      ),
+    );
 
 export const MANUAL_CHANGED = 'changed elsewhere while you edited it';
 
