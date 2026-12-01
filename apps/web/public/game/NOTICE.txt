@@ -1,0 +1,14 @@
+Game art notice
+
+The images in this folder are art from the game Idle Obelisk Miner, copyright of the developers of
+Idle Obelisk Miner. They are not ours, and neither this project's MIT license nor CC BY-NC-SA 4.0
+covers them.
+
+They were obtained from the file uploads of the Idle Obelisk Miner Wiki
+(https://shminer.miraheze.org). manifest.json lists each file with its wiki page, permalink, upload
+timestamp, sha1 and fetch date.
+
+We use them only to identify in-game items in a free, non-commercial fan tool. This project is not
+affiliated with or endorsed by the developers of Idle Obelisk Miner.
+
+To have an image removed, open an issue: https://github.com/andreivoinea/aiom/issues
