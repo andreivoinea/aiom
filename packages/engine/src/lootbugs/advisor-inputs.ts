@@ -50,7 +50,8 @@ const limits: Readonly<
 
 /**
  * Why the advisor can't use `value` for stat `id`: the range it needs, e.g. `below 15`;
- * `undefined` when it can. A stat the advisor doesn't read takes any value.
+ * `undefined` when it can. Every number must be 0 or more; a stat the advisor doesn't read takes
+ * any such value.
  */
 export function lootbugAdvisorRefusal(
   id: string,
