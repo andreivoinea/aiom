@@ -36,6 +36,21 @@ const label = (id: string) => labels.get(id) ?? id;
 const formatNet = (net: number) =>
   net > 0 ? `+${formatAmount(net)}` : formatAmount(net);
 
+/** Each gem buff's game art, by option id; one without falls back to a Lucide icon. */
+const buffArt: Readonly<Partial<Record<string, IconName>>> = {
+  gem_item_chest: 'game:item-chest',
+  gem_relic_chest: 'game:relic-chest',
+  gem_cherry_bomb: 'game:cherry-bomb',
+  gem_2x_ore_income: 'game:ore-income',
+  gem_3x_vein_spawn_rate: 'game:vein-spawn-rate',
+  gem_2x_game_speed: 'game:game-speed',
+  gem_10x_bomb_recharge: 'game:bomb-recharge',
+  gem_2x_star_spawn_rate: 'game:star-spawn-rate',
+  gem_100_percent_auto_catch: 'game:auto-catch',
+  gem_archaeology_banked_seconds: 'game:archaeology',
+  gem_fishing_ticks: 'game:fishing-ticks',
+};
+
 /** The icon and accessible label of a buff whose gems back aren't shown. */
 type Dash = readonly [IconName, string];
 
@@ -274,13 +289,19 @@ function OptionRow(props: { option: LootbugOption; dash: Dash | undefined }) {
     <tr>
       <th scope="row" class="py-1.5 text-left font-normal">
         <span class="flex flex-wrap items-center gap-x-2">
-          <Icon
-            name={
-              lootbugBuffIsTimed(props.option.id) ? 'hourglass' : 'package-open'
-            }
-            class={`size-4 ${muted}`}
-          />
-          <span>{props.option.name}</span>
+          {/* One flex item, so a long name wraps beside its icon, not under it. */}
+          <span class="flex min-w-0 items-center gap-x-2">
+            <Icon
+              name={
+                buffArt[props.option.id] ??
+                (lootbugBuffIsTimed(props.option.id)
+                  ? 'hourglass'
+                  : 'package-open')
+              }
+              class={`size-4 ${muted}`}
+            />
+            <span>{props.option.name}</span>
+          </span>
           <Show when={lootbugBuffCountsBlueCowsOnly(props.option.id)}>
             <Reason
               icon="funnel"
