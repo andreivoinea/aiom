@@ -98,3 +98,46 @@ test('a refused level shows its reason next to the field until the next change',
     tree.getByRole('button', { name: 'Reset Lucky Strikes to 1' }),
   ).toBeVisible();
 });
+
+test('a typed level taken back before leaving the field shows the next change', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  const level = tree.getByLabel(skill, { exact: true });
+  // Back to the level it started from: the browser sends no change on leaving.
+  await level.fill('2');
+  await level.fill('0');
+  await level.press('Tab');
+  await tree.getByRole('button', { name: `Raise ${skill}` }).click();
+  await expect(level).toHaveValue('1');
+
+  await level.fill('2');
+  await level.press('Enter');
+  await expect(level).toHaveValue('2');
+  await expect(tree.getByRole('alert')).toHaveCount(0);
+});
+
+test('reset-all activated without a press of its own acts on what it shows then', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  await tree.getByRole('button', { name: `Raise ${skill}` }).click();
+  // A press that never becomes a click.
+  await tree
+    .getByRole('button', { name: 'Reset 1 Skill tree edit' })
+    .click({ button: 'right' });
+  await tree.getByRole('button', { name: 'Lower Lucky Strikes' }).click();
+  // E.g. a screen reader's activation: a click with no press.
+  await tree
+    .getByRole('button', { name: 'Reset 2 Skill tree edits' })
+    .evaluate((button) => {
+      if (button instanceof HTMLElement) button.click();
+    });
+  await expect(tree.getByRole('alert')).toHaveCount(0);
+  await expect(
+    tree.getByRole('button', { name: /^Reset \d+ Skill tree edit/u }),
+  ).toHaveCount(0);
+  await expect(tree.getByLabel(skill, { exact: true })).toHaveValue('0');
+});

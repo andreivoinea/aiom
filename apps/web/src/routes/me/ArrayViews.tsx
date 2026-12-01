@@ -10,10 +10,12 @@ import {
 import {
   editedEntries,
   editEntry,
+  ifEditsAre,
   type ProfileEdit,
   readProfile,
   resetEdited,
   resetEntry,
+  shownEdits,
   updateProfile,
 } from '../../user/profile';
 import { Icon, type IconName } from '../../icons/Icon';
@@ -35,7 +37,9 @@ const artOf = (entry: EntryView): IconName | undefined =>
 /**
  * One entry: its art if any, its name (wrapping) and, while edited, the export's level; then reset,
  * − level /cap + together, under the name when the row is too narrow for both (`@container`), so
- * names wrap only between words. `error`: why its last change was refused.
+ * names wrap only between words. `error`: why its last change was refused. A typed level is a draft
+ * until Enter or blur: other entries' updates leave it, and it is refused if this entry or the
+ * export changed.
  */
 function EntryRow(props: {
   readonly entry: EntryView;
@@ -43,7 +47,11 @@ function EntryRow(props: {
   readonly apply: (edit: ProfileEdit) => void;
   readonly refuse: (message: string) => void;
 }) {
+  const user = useContext(UserContext);
   const errorId = createUniqueId();
+  const [draft, setDraft] = createSignal<string>();
+  /** What the draft started from (`shownEdits`): its save is refused once that changed. */
+  let base: string | undefined;
   const edited = () => props.entry.editedFrom !== undefined;
   const from = () => String(props.entry.editedFrom);
   const set = (value: number) => {
@@ -96,15 +104,38 @@ function EntryRow(props: {
             aria-label={props.entry.name}
             aria-invalid={props.error === undefined ? undefined : 'true'}
             aria-describedby={props.error === undefined ? undefined : errorId}
-            value={String(props.entry.value)}
+            value={draft() ?? String(props.entry.value)}
+            onInput={(event) => {
+              base ??= shownEdits(
+                user.doc.profile,
+                props.entry.key,
+                props.entry.index,
+              );
+              setDraft(event.currentTarget.value);
+            }}
             onChange={(event) => {
               const text = event.currentTarget.value.trim();
-              if (/^\d+$/u.test(text)) set(Number(text));
-              else {
+              const started = base;
+              base = undefined;
+              setDraft(undefined);
+              if (/^\d+$/u.test(text)) {
+                const { key, index } = props.entry;
+                const edit = editEntry(key, index, Number(text));
+                props.apply(
+                  started === undefined
+                    ? edit
+                    : ifEditsAre(key, index, started, edit),
+                );
+              } else {
                 const max = String(props.entry.max);
                 props.refuse(`Enter a whole number from 0 to ${max}.`);
               }
               event.currentTarget.value = String(props.entry.value);
+            }}
+            // A draft taken back to its start gets no `change` (that comes before `blur`): drop it.
+            onBlur={() => {
+              base = undefined;
+              setDraft(undefined);
             }}
             class={[
               'w-9 rounded-md border bg-white px-1 py-0.5 text-right text-sm tabular-nums dark:bg-neutral-950',
@@ -162,6 +193,18 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
   /** One unlabelled group: its entries take the columns instead of the cards. */
   const single = () => props.view.groups.length === 1;
   const edits = () => editedEntries(props.view).length;
+  /**
+   * What the reset-all press acts on (`shownEdits`), from when it began: a sync before the click
+   * must not change its targets. A press that ends without a click (other button, scrolled,
+   * dragged off, focus moved) is dropped. A click with no press of its own began when it came.
+   */
+  let pressed: string | undefined;
+  const press = () => {
+    pressed = shownEdits(user.doc.profile, props.view.key);
+  };
+  const cancel = () => {
+    pressed = undefined;
+  };
   const errorOf = (index?: number) => {
     const refusal = error();
     return refusal?.index === index ? refusal?.message : undefined;
@@ -175,8 +218,30 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
             type="button"
             class={`flex items-center gap-1 rounded-md px-2 py-1 text-sm ${accent} hover:bg-neutral-100 dark:hover:bg-neutral-800`}
             aria-label={`Reset ${String(edits())} ${props.view.title} edit${edits() === 1 ? '' : 's'}`}
+            onPointerDown={(event) => {
+              if (event.button === 0) press();
+            }}
+            onPointerCancel={cancel}
+            onPointerLeave={(event) => {
+              if (event.buttons !== 0) cancel();
+            }}
+            onBlur={cancel}
+            onKeyDown={(event) => {
+              if (!event.repeat && (event.key === 'Enter' || event.key === ' '))
+                press();
+            }}
             onClick={() => {
-              apply(resetEdited(props.view));
+              const shown =
+                pressed ?? shownEdits(user.doc.profile, props.view.key);
+              pressed = undefined;
+              apply(
+                ifEditsAre(
+                  props.view.key,
+                  undefined,
+                  shown,
+                  resetEdited(props.view),
+                ),
+              );
             }}
           >
             <ResetIcon />

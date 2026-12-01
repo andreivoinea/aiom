@@ -1,12 +1,14 @@
 import {
   applyImport,
   type ArrayView,
+  arrayViews,
   checkActiveBuffs,
   clearEdit,
   clearStoredValue,
   type EditableArray,
   decodeProfile,
   type EditError,
+  editKey,
   type EffectiveStat,
   effectiveStats,
   type EntryView,
@@ -28,7 +30,7 @@ import {
 } from '@aiom/engine';
 import { Effect, Result } from 'effect';
 import type { UserStore } from './store';
-import type { UserDoc } from './userDoc';
+import { isPlainObject, type UserDoc } from './userDoc';
 
 /** The doc's `profile` as this version reads it. */
 export type ProfileView =
@@ -276,6 +278,66 @@ export const resetEdited =
         (next, { key, index }) => clearEdit(next, key, index, now),
       ),
     );
+
+export const EDITS_CHANGED =
+  'Changed elsewhere meanwhile, so nothing was saved. Check the levels and try again.';
+
+/**
+ * What a reset-all press or a typed level acts on, as one text: the saved export, and the level
+ * and export level of menu `key`'s edited entries, or of its entry `index` alone with its saved
+ * edit (also one this version can't use, e.g. above its cap). Equal while none of those changed.
+ * `profile`: a doc's `profile`.
+ */
+export const shownEdits = (
+  profile: unknown,
+  key: EditableArray,
+  index?: number,
+): string => {
+  const view = readProfile(profile);
+  const loaded = view.kind === 'loaded' ? view.loaded : undefined;
+  const menu =
+    loaded === undefined
+      ? undefined
+      : arrayViews(loaded).find((shown) => shown.key === key);
+  const entries =
+    menu === undefined
+      ? []
+      : index === undefined
+        ? editedEntries(menu)
+        : menu.groups
+            .flatMap((group) => group.entries)
+            .filter((entry) => entry.index === index);
+  const edits = loaded?.stored.edits;
+  const saved =
+    index === undefined || !isPlainObject(edits)
+      ? undefined
+      : edits[editKey(key, index)];
+  return JSON.stringify([
+    savedExportOf(loaded?.stored.export) ?? null,
+    entries.map((entry) => [
+      entry.index,
+      entry.value,
+      entry.editedFrom ?? null,
+    ]),
+    saved ?? null,
+  ]);
+};
+
+/**
+ * `edit`, unless `shownEdits` of the latest profile is no longer `shown`, the one the user's
+ * press or draft started from (e.g. a sync changed it since): then refused with `EDITS_CHANGED`.
+ */
+export const ifEditsAre =
+  (
+    key: EditableArray,
+    index: number | undefined,
+    shown: string,
+    edit: ProfileEdit,
+  ): ProfileEdit =>
+  (profile, now) =>
+    shownEdits(profile, key, index) === shown
+      ? edit(profile, now)
+      : Result.fail(EDITS_CHANGED);
 
 export const MANUAL_CHANGED = 'changed elsewhere while you edited it';
 

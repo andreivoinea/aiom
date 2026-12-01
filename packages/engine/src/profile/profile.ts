@@ -123,8 +123,8 @@ export interface LoadedProfile {
    * (not an integer from 0 to the entry's `editMax`, or of an entry the export lacks). They stay
    * in `stored` and are not used. From `decodeProfile`, also `manual.<id>` values it quarantined
    * under another id, `quarantinedManual.<id>` and `edits(.<key>)` values it re-encoded as text,
-   * and `manual.<id>`, `quarantinedManual.<id>` or `edits(.<key>)` values it dropped. Only the
-   * dropped ones are not in `stored`.
+   * `edits` it replaced by `UNSTORABLE_EDITS`, and `manual.<id>`, `quarantinedManual.<id>` or
+   * `edits.<key>` values it dropped. Only the dropped and replaced ones are not in `stored`.
    */
   readonly issues: readonly Issue[];
 }
@@ -163,8 +163,17 @@ const importTime = (profile: Profile, now: Date): string => {
   ).toISOString();
 };
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+/**
+ * A plain map, as JSON and Firestore give maps. Arrays and class values (e.g. a Firestore
+ * `Timestamp`) are not: edits written into one would replace it with a map.
+ */
+const isRecord = (
+  value: unknown,
+): value is Readonly<Record<string, unknown>> => {
+  if (typeof value !== 'object' || value === null) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
 
 /** The stored edits by key; none when `edits` is not an object (reported by `load`). */
 const storedEdits = ({ edits }: Profile): Readonly<Record<string, unknown>> =>
@@ -549,10 +558,14 @@ const exactJson = (value: unknown): string | undefined => {
   return Result.isSuccess(text) && lost.length === 0 ? text.success : undefined;
 };
 
-const droppedIssue = (path: string, value: unknown): Issue => {
-  const what = typeof value === 'number' ? String(value) : 'this value exactly';
-  return { path, message: `Dropped: JSON cannot store ${what}` };
-};
+/** Why JSON cannot hold `value`, for an issue. */
+const unstorable = (value: unknown): string =>
+  `JSON cannot store ${typeof value === 'number' ? String(value) : 'this value exactly'}`;
+
+const droppedIssue = (path: string, value: unknown): Issue => ({
+  path,
+  message: `Dropped: ${unstorable(value)}`,
+});
 
 /**
  * The first of `id~2`, `id~3`, ... that neither `taken` nor a saved manual value uses, so clearing
@@ -668,9 +681,29 @@ const scalarOrText = (
 };
 
 /**
- * Makes saved `edits` save to Firestore and JSON as they are, like `sortManual`: an edit (or an
- * `edits` that is not an object) that is not a scalar is kept as its JSON text, or dropped when
- * JSON cannot hold it exactly.
+ * Stored in place of an `edits` that is not a map and that JSON cannot hold exactly. Like any
+ * `edits` that is not a map it is unreadable, so edit writes stay refused until an import.
+ */
+export const UNSTORABLE_EDITS = 'unstorable';
+
+/**
+ * `edits` that is not a map, as its JSON text, or `UNSTORABLE_EDITS` when JSON cannot hold it
+ * exactly. Never dropped: a missing `edits` would let edit writes replace it.
+ */
+const editsText = (edits: unknown, issues: Issue[]): string => {
+  const text = exactJson(edits);
+  const message =
+    text === undefined
+      ? `Replaced by "${UNSTORABLE_EDITS}" and not used: ${unstorable(edits)}`
+      : 'Kept as its JSON text and not used';
+  issues.push({ path: 'edits', message });
+  return text ?? UNSTORABLE_EDITS;
+};
+
+/**
+ * Makes saved `edits` save to Firestore and JSON as they are, like `sortManual`: an edit that is
+ * not a scalar is kept as its JSON text, or dropped when JSON cannot hold it exactly. An `edits`
+ * that is neither a map nor a scalar becomes text (`editsText`).
  */
 const sortEdits = (profile: Profile) => {
   const issues: Issue[] = [];
@@ -683,12 +716,9 @@ const sortEdits = (profile: Profile) => {
           return kept === undefined ? [] : [[key, kept] as const];
         }),
       )
-    : scalarOrText('edits', edits, issues);
+    : editsText(edits, issues);
   if (issues.length === 0) return { profile, issues };
-  return {
-    profile: { ...rest, ...(sorted === undefined ? {} : { edits: sorted }) },
-    issues,
-  };
+  return { profile: { ...rest, edits: sorted }, issues };
 };
 
 const decodeSaved = Schema.decodeUnknownEffect(SavedProfile);
