@@ -15,7 +15,7 @@ export type ToolSettings<T> = readonly [
    * Saves `value` (encoded) as the tool's entry through `user.update`; a field set to `undefined`
    * is removed. False, saving nothing, when the schema rejects it, or the entry to save, with the
    * stored keys it keeps, would not decode, would not survive a save (see `savedCopy`) or would
-   * take the settings map over `MAX_SETTINGS_BYTES`.
+   * take the settings map over `MAX_SETTINGS_BYTES` or `MAX_LEAVES`.
    */
   set: (value: T) => boolean,
 ];
@@ -25,19 +25,36 @@ const reservedKey = /^$|^__.*__$/s;
 
 /** Firestore's limit on maps and arrays nested in each other, counted from the doc root. */
 const MAX_DEPTH = 20;
-/** Firestore's limit on a field path (`toolSettings.<id>.<key>…`, dot-joined) in UTF-8 bytes. */
-const MAX_PATH_BYTES = 1500;
-/** What an array level adds to a field path, as the Firestore emulator counts it. */
-const ARRAY_PATH_BYTES = 4;
 /**
  * Budget for the whole settings map as JSON. Firestore can count up to 4 times the JSON size (a
  * number like `1` takes 8 bytes), so the map stays under a quarter of the 1 MiB doc limit and
  * leaves the rest to the profile.
  */
 const MAX_SETTINGS_BYTES = 64 * 1024;
+/*
+ * Index budget. Firestore indexes every field automatically and refuses a doc whose index entries
+ * take over 8 MiB: a field that is neither a map nor an array gets an ascending and a descending
+ * entry, each array element an array-contains entry, and a map is indexed through its fields. An
+ * entry takes about the doc name, the field path and the value, plus 32 bytes. With at most
+ * `MAX_LEAVES` leaves, field paths within `MAX_PATH_BYTES` and values within `MAX_SETTINGS_BYTES`
+ * (≤ 256 KiB as Firestore counts them), the settings map's entries take at most about
+ * 2 × (1,000 × (256 + ~100) + 256 KiB) ≈ 1.2 MiB. Real tools write under 20 leaves.
+ */
+/** Limit on a field name inside an entry, in UTF-8 bytes. */
+const MAX_NAME_BYTES = 64;
+/**
+ * Limit on a field path (`toolSettings.<id>.<key>…`, dot-joined) in UTF-8 bytes. Firestore's own
+ * limit is 1,500.
+ */
+const MAX_PATH_BYTES = 256;
+/** What an array level adds to a field path, as the Firestore emulator counts it. */
+const ARRAY_PATH_BYTES = 4;
+/** Limit on leaf values (array elements included) in the whole settings map. */
+const MAX_LEAVES = 1000;
 
 const encoder = new TextEncoder();
 const byteLength = (text: string): number => encoder.encode(text).length;
+const jsonBytes = (json: unknown): number => byteLength(JSON.stringify(json));
 
 /** True when `value`, read back from JSON as `json`, is the same data. */
 const sameData = (json: unknown, value: unknown): boolean => {
@@ -64,9 +81,10 @@ const sameData = (json: unknown, value: unknown): boolean => {
 };
 
 /**
- * True when Firestore accepts `json` below `depth` maps and arrays and a field path of `pathBytes`:
- * no array directly holds an array, no field name is empty or `__.*__`, nesting stays within
- * `MAX_DEPTH` and every field path within `MAX_PATH_BYTES`. Otherwise it refuses the whole doc.
+ * True when Firestore accepts `json` below `depth` maps and arrays and a field path of `pathBytes`
+ * (otherwise it refuses the whole doc) and `json` keeps to the index budget: no array directly
+ * holds an array, no field name is empty or `__.*__`, nesting stays within `MAX_DEPTH`, every
+ * field name within `MAX_NAME_BYTES` and every field path within `MAX_PATH_BYTES`.
  */
 const firestoreAccepts = (
   json: unknown,
@@ -86,15 +104,29 @@ const firestoreAccepts = (
     return (
       depth < MAX_DEPTH &&
       Object.entries(json).every(([key, field]) => {
-        const fieldPathBytes = pathBytes + 1 + byteLength(key);
+        const nameBytes = byteLength(key);
+        const fieldPathBytes = pathBytes + 1 + nameBytes;
         return (
           !reservedKey.test(key) &&
+          nameBytes <= MAX_NAME_BYTES &&
           fieldPathBytes <= MAX_PATH_BYTES &&
           firestoreAccepts(field, depth + 1, fieldPathBytes)
         );
       })
     );
   return true;
+};
+
+/** Leaf values in `json`: an empty map or array counts as one. */
+const leafCount = (json: unknown): number => {
+  const fields = Array.isArray(json)
+    ? json
+    : isPlainObject(json)
+      ? Object.values(json)
+      : [];
+  return fields.length === 0
+    ? 1
+    : fields.reduce<number>((sum, field) => sum + leafCount(field), 0);
 };
 
 /**
@@ -176,7 +208,10 @@ export const toolSettings = <T, E>(
       // Dropping `undefined` fields can remove a key the schema requires.
       if (next === undefined || Result.isFailure(decode(next))) return false;
       const settings = { ...toolSettingsOf(doc), [id]: next };
-      if (byteLength(JSON.stringify(settings)) > MAX_SETTINGS_BYTES)
+      if (
+        jsonBytes(settings) > MAX_SETTINGS_BYTES ||
+        leafCount(settings) > MAX_LEAVES
+      )
         return false;
       user.update((current) => withToolSettings(current, id, next));
       return true;

@@ -252,6 +252,31 @@ describe('toolSettings', () => {
       // toolSettings, the entry, the array, then 18 maps: 21.
       rejects(Opaque, { data: [nested(18)] });
     });
+
+    it('index budget: a field name over 64 bytes', () => {
+      rejects(Counts, { counts: { ['k'.repeat(65)]: 1 } });
+    });
+
+    it('index budget: a field path over 256 bytes', () => {
+      // `toolSettings.sample.data` (24 bytes) and four 64-byte names: 284.
+      const name = 'k'.repeat(64);
+      rejects(Opaque, {
+        data: { [name]: { [name]: { [name]: { [name]: 1 } } } },
+      });
+    });
+
+    it('index budget: an array level adds 4 bytes to the field path', () => {
+      // 24 + 3 × 65 = 219 bytes, the array 4, then `.` and a 36-byte name: 260.
+      const name = 'k'.repeat(64);
+      rejects(Opaque, {
+        data: { [name]: { [name]: { [name]: [{ ['k'.repeat(36)]: 1 }] } } },
+      });
+    });
+
+    it('index budget: over 1,000 leaf values across the settings map', () => {
+      // 1,000 array elements and the other tool's `kept`.
+      rejects(Opaque, { data: new Array<number>(1000).fill(1) });
+    });
   });
 
   describe('the budgets cover the whole settings map', () => {
