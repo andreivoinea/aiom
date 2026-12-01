@@ -126,13 +126,16 @@ commit) act only on a seen value; otherwise they show the conflict prompt.
 
 - Seen state lives outside the row component (survives remounts); a reload starts with nothing
   seen.
-- "This tab saved it" is recorded at the call site, never inferred by sampling the doc in a
-  listener.
+- "This tab saved it" is recorded at the call site or from the doc the store reports it wrote
+  (`UserStore.onUpdate`); never by sampling the current doc in a listener.
 - A manual value hidden by the export is a separate part of the row; an import doesn't mark it
   seen.
 - Prompt buttons (Use mine, Keep saved) count only a press (pointerdown, or Enter/Space keydown
   without repeat) that began at least 500 ms after that exact prompt appeared; a click with no
   tracked press counts only after the same 500 ms.
+- Use mine and Keep saved act on the values the prompt shows: if another device saved a newer value
+  since, nothing is written and the prompt asks again with the latest value (`settleConflict`).
+- Tool fields (`ManualStatField`, D54) use a focus-time check instead of the seen time.
 
 Why: input-event tracking never covered every sequence; the owner rule is "a false prompt is
 acceptable, a silent clear never".
@@ -234,7 +237,8 @@ Why: tools can tell which values are newer than the page's tag.
 
 Take a count from the export when the wiki names its unit. Skill-tree nodes = nodes at level ≥ 1
 (a multi-level node counts once). Challenges completed (all tiers) and contracts completed (this
-prestige) are manual stats, since the export lacks them. All confirmed in-game.
+prestige) are manual stats, since the export lacks them. The Contracts tab shows the next contract,
+so contracts completed = the shown number − 1. All confirmed in-game.
 Why: the wiki's unit decides the count; the owner checked each reading.
 
 ## Formulas
