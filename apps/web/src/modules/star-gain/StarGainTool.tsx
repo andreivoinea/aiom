@@ -6,7 +6,6 @@ import {
   starGain,
   starGainDefaults,
   type StarRates,
-  starChoices,
 } from '@aiom/engine';
 import { Struct } from 'effect';
 import {
@@ -182,7 +181,7 @@ export function StarGainTool() {
       ? starGain(current.loaded, settings())
       : undefined;
   });
-  const has = (key: 'ticksConflicts' | 'tooLarge') => {
+  const has = (key: 'noStars' | 'ticksConflicts' | 'tooLarge') => {
     const current = output();
     return current !== undefined && key in current;
   };
@@ -243,6 +242,9 @@ export function StarGainTool() {
           <UserPageLink>Import your stats export</UserPageLink> to see your star
           gain.
         </p>
+      </Match>
+      <Match when={has('noStars')}>
+        <p class={muted}>No stars unlocked yet.</p>
       </Match>
       <Match when={has('ticksConflicts')}>
         <p role="alert" class={alert}>
@@ -310,11 +312,11 @@ export function StarGainTool() {
                     update({ star: event.currentTarget.value });
                   }}
                 >
-                  <For each={starChoices}>
+                  <For each={current().stars}>
                     {(star) => (
                       <option
                         value={star.id}
-                        selected={settings().star === star.id}
+                        selected={current().star === star.id}
                       >
                         {star.name}
                       </option>
