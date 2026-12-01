@@ -149,6 +149,23 @@ describe('starGain', () => {
     );
   });
 
+  it('counts Follow as None while Ctrl+F is locked', () => {
+    const nodes = [...ownerExport.stats.skill_tree_nodes_array];
+    nodes[38] = 0;
+    const locked = owner({
+      ...ownerExport.stats,
+      skill_tree_nodes_array: nodes,
+    });
+    const follow = result(
+      starGain(locked, { ...starGainDefaults, following: 'follow' }),
+    );
+    expect(follow.followUnlocked).toBe(false);
+    expect(follow.following).toBe('none');
+    expect(follow.offline).toEqual(
+      result(starGain(locked, starGainDefaults)).offline,
+    );
+  });
+
   it('counts Wish as locked without a skill tree', () => {
     const stats = Object.fromEntries(
       Object.entries(ownerExport.stats).filter(
