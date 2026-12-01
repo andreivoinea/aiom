@@ -150,6 +150,31 @@ describe('toolSettings', () => {
         stars: [1, NaN],
       });
     });
+
+    it('Firestore refuses: an array in an array', () => {
+      rejects(
+        Schema.Struct({ ranges: Schema.Array(Schema.Array(Schema.Number)) }),
+        {
+          ranges: [[1, 2]],
+        },
+      );
+    });
+
+    const Opaque = Schema.Struct({ data: Schema.Unknown });
+
+    it('a save would not keep: a sparse array slot', () => {
+      rejects(Opaque, { data: new Array(1) });
+    });
+
+    it('a save would not keep: a cycle', () => {
+      const cycle: Record<string, unknown> = {};
+      cycle.self = cycle;
+      rejects(Opaque, { data: cycle });
+    });
+
+    it('a save would not keep: a Map', () => {
+      rejects(Opaque, { data: new Map([['star', 1]]) });
+    });
   });
 
   it('reloads saved settings on a doc saved before tool settings existed', () => {

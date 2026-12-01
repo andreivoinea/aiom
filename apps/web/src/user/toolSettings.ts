@@ -13,34 +13,49 @@ export type ToolSettings<T> = readonly [
   value: () => T,
   /**
    * Saves `value` (encoded) as the tool's entry through `user.update`. False, saving nothing, when
-   * the schema rejects it or its encoded form would not survive a save (see `isJsonData`).
+   * the schema rejects it or its encoded form would not survive a save (see `survivesSave`).
    */
   set: (value: T) => boolean,
 ];
 
-const isPlainPrototype = (value: object): boolean => {
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+/** True when `value`, read back from JSON as `json`, is the same data. No array may hold an array. */
+const sameData = (json: unknown, value: unknown): boolean => {
+  if (Array.isArray(json))
+    return (
+      Array.isArray(value) &&
+      json.length === value.length &&
+      json.every(
+        (item, index) =>
+          !Array.isArray(item) &&
+          Object.hasOwn(value, index) &&
+          sameData(item, value[index]),
+      )
+    );
+  if (isPlainObject(json)) {
+    if (!isPlainObject(value)) return false;
+    const keys = Object.keys(value);
+    return (
+      keys.length === Object.keys(json).length &&
+      keys.every(
+        (key) => Object.hasOwn(json, key) && sameData(json[key], value[key]),
+      )
+    );
+  }
+  return json === value;
 };
 
 /**
- * True for data JSON keeps as is: null, booleans, strings, finite numbers, arrays and plain
- * objects of these. Anything else (`undefined`, NaN, ±Infinity, a Date, a Map) changes or
- * disappears when the doc is saved, so the tool would read its defaults after a reload.
+ * True when a save keeps `value` as is: JSON reads it back unchanged and no array directly holds
+ * an array (Firestore refuses the whole doc then). False for `undefined`, NaN, ±Infinity, sparse
+ * array slots, cycles, Dates, Maps and class instances: the tool would read its defaults after a
+ * reload, or sync would stop.
  */
-const isJsonData = (value: unknown): boolean => {
-  if (value === null) return true;
-  switch (typeof value) {
-    case 'boolean':
-    case 'string':
-      return true;
-    case 'number':
-      return Number.isFinite(value);
-    case 'object':
-      if (Array.isArray(value)) return value.every(isJsonData);
-      return isPlainPrototype(value) && Object.values(value).every(isJsonData);
-    default:
-      return false;
+const survivesSave = (value: unknown): boolean => {
+  try {
+    const json: unknown = JSON.parse(JSON.stringify(value));
+    return sameData(json, value);
+  } catch {
+    return false;
   }
 };
 
@@ -85,7 +100,7 @@ export const toolSettings = <T, E>(
     },
     (value) => {
       const encoded = encode(value);
-      if (Result.isFailure(encoded) || !isJsonData(encoded.success))
+      if (Result.isFailure(encoded) || !survivesSave(encoded.success))
         return false;
       const next = withUnknownKeys(entryOf(user.current()), encoded.success);
       user.update((doc) => withToolSettings(doc, id, next));
