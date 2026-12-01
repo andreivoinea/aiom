@@ -247,6 +247,28 @@ describe('toolSettings', () => {
     it('the settings map would exceed its 64 KiB budget', () => {
       rejects(Opaque, { data: 'x'.repeat(64 * 1024) });
     });
+
+    it('Firestore refuses: arrays count toward the nesting depth', () => {
+      // toolSettings, the entry, the array, then 18 maps: 21.
+      rejects(Opaque, { data: [nested(18)] });
+    });
+  });
+
+  describe('the budgets cover the whole settings map', () => {
+    const Opaque = Schema.Struct({ data: Schema.Unknown });
+    const storeWithSettings = (settings: Readonly<Record<string, unknown>>) =>
+      storeOn(storageWith({ ...legacy, toolSettings: settings }));
+
+    it("refuses a save that only another tool's entry takes over 64 KiB", () => {
+      const user = storeWithSettings({
+        sample: { data: 1 },
+        other: { data: 'x'.repeat(40 * 1024) },
+      });
+      const before = user.current();
+      const [, set] = toolSettings(user, 'sample', Opaque, { data: 1 });
+      expect(set({ data: 'x'.repeat(30 * 1024) })).toBe(false);
+      expect(user.current()).toBe(before);
+    });
   });
 
   it('loads a doc whose settings map is malformed and replaces the map on the first save', () => {
