@@ -33,9 +33,9 @@ const artOf = (entry: EntryView): IconName | undefined =>
   entry.key === 'pet_array' ? petArt[entry.id] : undefined;
 
 /**
- * One entry: its art if any, its name (wrapping) and, while edited, the export's level; then reset, − level /cap +
- * together, under the name when the row is too narrow for both (`@container`), so names wrap only
- * between words. `error`: why its last change was refused.
+ * One entry: its art if any, its name (wrapping) and, while edited, the export's level; then reset,
+ * − level /cap + together, under the name when the row is too narrow for both (`@container`), so
+ * names wrap only between words. `error`: why its last change was refused.
  */
 function EntryRow(props: {
   readonly entry: EntryView;
