@@ -68,37 +68,44 @@ export function Catalog() {
             <ul class="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
               <For each={section.tools}>
                 {(tool) => (
-                  <li class="flex items-center gap-3 py-2 pr-2 pl-4">
+                  <li class="flex items-start gap-3 py-2 pr-2 pl-4">
                     <Icon
                       name={tool.icon}
-                      class="size-5 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
+                      class="size-5 shrink-0 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400"
                     />
-                    <div class="min-w-0 flex-1">
-                      <h3 class="truncate text-sm font-medium">{tool.title}</h3>
-                      <p class="text-sm text-neutral-600 dark:text-neutral-400">
-                        {tool.description}
-                      </p>
+                    {/* The actions wrap under the description once the text would get under 10rem. */}
+                    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+                      <div class="min-w-0 flex-1 basis-40">
+                        <h3 class="text-sm font-medium">{tool.title}</h3>
+                        <p class="text-sm text-neutral-600 dark:text-neutral-400">
+                          {tool.description}
+                        </p>
+                      </div>
+                      <div class="flex gap-3">
+                        <Show when={isEnabled(tool.id)}>
+                          <a
+                            href={`/tools/${tool.id}`}
+                            aria-label={`Open ${tool.title}`}
+                            class={iconButton}
+                          >
+                            <Icon name="maximize-2" />
+                          </a>
+                        </Show>
+                        <button
+                          type="button"
+                          aria-label={`${isEnabled(tool.id) ? 'Remove' : 'Add'} ${tool.title}`}
+                          class={
+                            isEnabled(tool.id) ? outlineButton : accentButton
+                          }
+                          onClick={() => {
+                            toggle(tool.id);
+                          }}
+                        >
+                          <Icon name={isEnabled(tool.id) ? 'minus' : 'plus'} />
+                          {isEnabled(tool.id) ? 'Remove' : 'Add'}
+                        </button>
+                      </div>
                     </div>
-                    <Show when={isEnabled(tool.id)}>
-                      <a
-                        href={`/tools/${tool.id}`}
-                        aria-label={`Open ${tool.title}`}
-                        class={iconButton}
-                      >
-                        <Icon name="maximize-2" />
-                      </a>
-                    </Show>
-                    <button
-                      type="button"
-                      aria-label={`${isEnabled(tool.id) ? 'Remove' : 'Add'} ${tool.title}`}
-                      class={isEnabled(tool.id) ? outlineButton : accentButton}
-                      onClick={() => {
-                        toggle(tool.id);
-                      }}
-                    >
-                      <Icon name={isEnabled(tool.id) ? 'minus' : 'plus'} />
-                      {isEnabled(tool.id) ? 'Remove' : 'Add'}
-                    </button>
                   </li>
                 )}
               </For>

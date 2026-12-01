@@ -205,3 +205,34 @@ test('a control keyboard focus moves to is not hidden under the sticky top bar',
     .poll(async () => ((await open.boundingBox())?.y ?? 0) - 4)
     .toBeGreaterThanOrEqual(bar.y + bar.height);
 });
+
+test('at 320px an explorer row keeps its whole title and puts its actions under the description', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  const row = main.getByRole('listitem').filter({
+    has: page.getByRole('button', { name: 'Remove Lootbug advisor' }),
+  });
+
+  const title = row.getByRole('heading', { level: 3, name: 'Lootbug advisor' });
+  expect(
+    await title.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  const description = await row.locator('p').boundingBox();
+  if (!description) throw new Error('description is not rendered');
+  for (const control of [
+    row.getByRole('link', { name: 'Open Lootbug advisor' }),
+    row.getByRole('button', { name: 'Remove Lootbug advisor' }),
+  ]) {
+    const box = await control.boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(description.y + description.height);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
