@@ -12,7 +12,7 @@ export function ModuleView(props: { component: Component }) {
     <Errored
       fallback={
         <p class="text-sm text-neutral-600 dark:text-neutral-400">
-          This module didn't load. Check your connection and reload the page.
+          This module didn't load. Reload the page to try again.
         </p>
       }
     >
