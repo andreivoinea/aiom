@@ -12,9 +12,11 @@ import {
 import {
   type StarGainResult,
   StarGainSettings,
+  starChoices,
   starGain,
   starGainDefaults,
   unlockedStarFloors,
+  unlockedStars,
 } from './star-gain-settings';
 
 const floorsOf = (id: string) => {
@@ -84,6 +86,33 @@ describe('unlockedStarFloors', () => {
     expect(unlockedStarFloors(floorsOf('orion'), { highestFloor: 70 })).toBe(3);
     expect(unlockedStarFloors(floorsOf('orion'), {})).toBe(undefined);
     expect(unlockedStarFloors(floorsOf('orion'), { highestFloor: 75 })).toBe(5);
+  });
+});
+
+describe('unlockedStars', () => {
+  const load = (stats: object) =>
+    loadProfile(
+      applyImport(
+        emptyProfile(new Date('2026-11-29T12:00:00.000Z')),
+        Effect.runSync(parseExport(JSON.stringify({ ...ownerExport, stats }))),
+        new Date('2026-11-29T12:00:00.000Z'),
+      ),
+    );
+
+  it("lists the stars above level 0 in the owner's export, Aries to Orion", () => {
+    const unlocked = unlockedStars(load(ownerExport.stats));
+    expect(unlocked).toHaveLength(14);
+    expect(unlocked.at(0)?.id).toBe('aries');
+    expect(unlocked.at(-1)?.id).toBe('orion');
+  });
+
+  it('lists every star when the export has no star levels', () => {
+    const stats = Object.fromEntries(
+      Object.entries(ownerExport.stats).filter(
+        ([key]) => key !== 'stars_star_level_array',
+      ),
+    );
+    expect(unlockedStars(load(stats))).toEqual(starChoices);
   });
 });
 
@@ -216,6 +245,28 @@ describe('starGain', () => {
     expect(out.goalHours?.offline).toBeCloseTo(
       5000 / (out.offline?.stars ?? 0),
     );
+  });
+
+  it('counts a star not unlocked as the first unlocked one', () => {
+    const hercules = result(
+      starGain(owner(), { ...starGainDefaults, star: 'hercules' }),
+    );
+    const aries = result(starGain(owner(), starGainDefaults));
+    expect(hercules.star).toBe('aries');
+    expect(hercules).toEqual(aries);
+    expect(
+      result(starGain(owner(), { ...starGainDefaults, star: 'orion' })).star,
+    ).toBe('orion');
+  });
+
+  it('gives no output while no star is unlocked', () => {
+    const none = owner({
+      ...ownerExport.stats,
+      stars_star_level_array: ownerExport.stats.stars_star_level_array.map(
+        () => 0,
+      ),
+    });
+    expect(starGain(none, starGainDefaults)).toEqual({ noStars: true });
   });
 
   it('returns what the inputs read is missing', () => {

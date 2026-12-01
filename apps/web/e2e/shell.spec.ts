@@ -166,3 +166,94 @@ test('a module whose code fails to load says so and does not freeze the app', as
     main.getByRole('heading', { level: 1, name: 'Modules' }),
   ).toBeVisible();
 });
+
+test('the top bar links are the primary navigation', async ({ page }) => {
+  await page.goto('/');
+  const nav = page
+    .getByRole('banner')
+    .getByRole('navigation', { name: 'Primary' });
+  for (const name of ['AIOM', 'Modules', 'User page']) {
+    await expect(nav.getByRole('link', { name })).toBeVisible();
+  }
+});
+
+test('a control keyboard focus moves to is not hidden under the sticky top bar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  const banner = page.getByRole('banner');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await banner.getByRole('link', { name: 'AIOM' }).click();
+  const open = main.getByRole('link', { name: 'Open Lootbug advisor' });
+  await expect(open).toBeVisible();
+
+  // Scrolled so the first card's header sits under the top bar, yet still inside the viewport.
+  await page.evaluate(() => {
+    window.scrollTo(0, 85);
+  });
+  await banner.getByRole('link', { name: 'User page' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(open).toBeFocused();
+
+  const bar = await banner.boundingBox();
+  if (!bar) throw new Error('top bar is not rendered');
+  // The focus ring is 2px wide and 2px off the control: it must clear the bar too.
+  await expect
+    .poll(async () => ((await open.boundingBox())?.y ?? 0) - 4)
+    .toBeGreaterThanOrEqual(bar.y + bar.height);
+});
+
+test('at 320px an explorer row keeps its whole title and puts its actions under the description', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  const row = main.getByRole('listitem').filter({
+    has: page.getByRole('button', { name: 'Remove Lootbug advisor' }),
+  });
+
+  const title = row.getByRole('heading', { level: 3, name: 'Lootbug advisor' });
+  expect(
+    await title.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  const description = await row.locator('p').boundingBox();
+  if (!description) throw new Error('description is not rendered');
+  for (const control of [
+    row.getByRole('link', { name: 'Open Lootbug advisor' }),
+    row.getByRole('button', { name: 'Remove Lootbug advisor' }),
+  ]) {
+    const box = await control.boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(description.y + description.height);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test('the explorer search announces how many modules match', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  const status = main.getByRole('status');
+  const search = main.getByRole('searchbox', { name: 'Search modules' });
+  // Screen readers announce changes to a live region that stays in the page, not a new one.
+  await status.evaluate((element) => {
+    element.setAttribute('data-probe', 'kept');
+  });
+
+  await search.fill('LOOTBUG');
+  await expect(status).toHaveText('1 module matches.');
+  await search.fill('no such module');
+  await expect(status).toHaveText('No modules match.');
+  await search.fill('');
+  await expect(status).toHaveText('2 modules match.');
+  await expect(status).toHaveAttribute('data-probe', 'kept');
+});

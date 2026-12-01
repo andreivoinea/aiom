@@ -23,7 +23,7 @@ export function Layout(props: ParentProps) {
   return (
     <div class="flex min-h-dvh flex-col">
       <header class="sticky top-0 z-10 border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
-        <div class={`${column} flex items-center gap-2`}>
+        <nav aria-label="Primary" class={`${column} flex items-center gap-2`}>
           <a
             href="/"
             class="mr-auto flex h-14 items-center text-lg font-semibold tracking-tight text-fuchsia-700 drop-shadow-glow dark:text-fuchsia-400"
@@ -55,7 +55,7 @@ export function Layout(props: ParentProps) {
               </Show>
             </span>
           </a>
-        </div>
+        </nav>
       </header>
       <main class={`${column} flex-1 py-6 sm:py-10`}>
         <StorageWarning />
