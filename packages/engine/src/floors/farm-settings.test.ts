@@ -95,6 +95,25 @@ describe('bestFloor', () => {
     ).toBe(25);
   });
 
+  it('checks the export floor for exported values only, and only a floor that exists', () => {
+    // A typed value isn't the export's, so no floor changed it.
+    const typed = setManualStat(
+      withStats({ current_floor: 65, rainbow_floor_multi: undefined }).stored,
+      'rainbow_floor_multi',
+      50,
+      now,
+    );
+    expect(
+      bestFloor(loadProfile(Effect.runSync(typed)), { target: 'tin' }),
+    ).toHaveProperty('floors');
+    // The floors end at 132 (Floors rev 31647); others change nothing.
+    for (const current_floor of [0, 200]) {
+      expect(
+        resultOf({ current_floor }, { target: 'tin' }).floors[0]?.floor,
+      ).toBe(1);
+    }
+  });
+
   it("stops at the last unlocked world's floor", () => {
     // The owner has 3 worlds; World 3 ends at floor 102 (Floors rev 31647).
     const all = resultOf(neutral, { target: 'mvpd_1988' });
