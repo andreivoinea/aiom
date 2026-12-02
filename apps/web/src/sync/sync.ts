@@ -76,13 +76,12 @@ export const startSync = (
   /** Replacing the local doc with `theirs` would lose data the server does not have. */
   const worthKeeping = (theirs: UserDoc) => {
     const mine = local.current();
-    // Synced: the server has it. Dated at the epoch: never edited. A newer version's data is kept
-    // either way: this version may not be able to read it back from the server (D21).
-    if (
-      !hasNewerData(mine) &&
-      (local.synced() || Date.parse(mine.updatedAt) === 0)
-    )
-      return false;
+    const newer = hasNewerData(mine);
+    // Synced: the server has it. Another account's newer version data is kept anyway: this
+    // version can't sign in there to read it back (D21).
+    if (local.synced() && !(newer && local.owner() !== uid)) return false;
+    // Dated at the epoch: never edited.
+    if (!newer && Date.parse(mine.updatedAt) === 0) return false;
     return !sameContent(mine, theirs);
   };
 

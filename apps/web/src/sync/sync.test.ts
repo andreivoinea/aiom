@@ -280,6 +280,20 @@ describe('startSync', () => {
       expect(statuses.at(-1)).toBe('newer');
     });
 
+    it("synced from this account is not backed up when the account's later one replaces it", () => {
+      const storage = memoryStorage();
+      storage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ owner: ME, synced: true, doc: v2(monday) }),
+      );
+      const local = createUserStore(storage, tick);
+      const cloud = fakeCloud(v2(tuesday));
+      start(cloud, local);
+      cloud.serverSends();
+      expect(local.current()).toEqual(v2(tuesday));
+      expect(stored(storage, REPLACED_KEY)).toBeNull();
+    });
+
     it('is read and shown, then neither changed nor written over', async () => {
       const cloud = fakeCloud(v2(tuesday));
       const local = localWith(monday);
