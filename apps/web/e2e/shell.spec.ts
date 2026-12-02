@@ -256,6 +256,52 @@ for (const native of [true, false]) {
   });
 }
 
+test('a moved card does not replay its entrance', async ({ page }) => {
+  // Without moveBefore, Solid reinserts the moved card, which would restart its CSS animation.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Element.prototype, 'moveBefore');
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+  const titles = main.getByRole('article').getByRole('heading');
+  await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
+  // Finished entrances keep their end state (`both` fill), so only running ones count.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((animation) => animation.playState === 'running').length,
+      ),
+    )
+    .toBe(0);
+
+  await main
+    .getByRole('button', { name: 'Move Lootbug advisor later' })
+    .click();
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+  // Read once, right after the move: a replay starts hidden and would be running now. Either card
+  // may be the one Solid reinserts.
+  expect(
+    await main.getByRole('listitem').evaluateAll((cards) =>
+      cards.map((card) => ({
+        animations: card
+          .getAnimations()
+          .filter((animation) => animation.playState === 'running').length,
+        opacity: getComputedStyle(card).opacity,
+      })),
+    ),
+  ).toEqual([
+    { animations: 0, opacity: '1' },
+    { animations: 0, opacity: '1' },
+  ]);
+});
+
 test('a module that is not enabled is not available', async ({ page }) => {
   await page.goto('/tools/star-gain');
   await expect(

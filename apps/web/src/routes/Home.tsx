@@ -129,6 +129,13 @@ export function Home() {
               <li
                 class={`w-full min-[52rem]:w-auto ${enter}`}
                 style={delay(i())}
+                onAnimationEnd={(event) => {
+                  // The entrance plays once: a move reinserts the card (without `moveBefore`),
+                  // which would play it again. Other animations bubble up from inside the card.
+                  if (event.target === event.currentTarget) {
+                    event.currentTarget.classList.remove(...enter.split(' '));
+                  }
+                }}
               >
                 <ModuleCard
                   tool={tool}
