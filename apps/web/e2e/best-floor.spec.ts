@@ -71,7 +71,7 @@ test('the best floor tool ranks floors for the chosen ore or vein', async ({
   });
   await openTool(page);
   const best = main.getByRole('status', { name: 'Best floor' });
-  await expect(best).toHaveText('Floor 1Void Drone on');
+  await expect(best).toHaveText('Floor 1 Void Drone on');
   await expect(
     main.getByText('Bars: Bomb of Plenty 3.34x Transmuter Bomb'),
   ).toBeVisible();
@@ -81,7 +81,7 @@ test('the best floor tool ranks floors for the chosen ore or vein', async ({
   ).toBeVisible();
 
   await main.getByLabel('Ore or vein').selectOption('Atomic Vein');
-  await expect(best).toHaveText('Floor 42Void Drone on');
+  await expect(best).toHaveText('Floor 42 Void Drone on');
   const rows = main.getByRole('table', { name: 'Floors' }).getByRole('row');
   await expect(rows).toHaveCount(11);
   await expect(rows.nth(1)).toHaveText(

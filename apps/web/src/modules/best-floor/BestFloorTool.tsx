@@ -118,9 +118,9 @@ function BestFloors(props: { result: BestFloorResult }) {
         <Show when={props.result.floors[0]}>
           {(best) => (
             <>
-              Floor {best().floor}
+              Floor {best().floor}{' '}
               <Show when={props.result.voidDrone !== 'off'}>
-                <span class="ml-2 text-sm font-normal text-neutral-600 dark:text-neutral-400">
+                <span class="text-sm font-normal text-neutral-600 dark:text-neutral-400">
                   Void Drone {droneText(best()).toLowerCase()}
                 </span>
               </Show>
