@@ -11,6 +11,7 @@ import {
 import {
   bestFloor,
   bestFloorDefaults,
+  bestFloorRefusal,
   type BestFloorResult,
   BestFloorSettings,
 } from './farm-settings';
@@ -298,6 +299,31 @@ describe('bestFloor', () => {
       target: 'stone_vein',
       voidDrone: 'off',
     });
+  });
+});
+
+describe('bestFloorRefusal', () => {
+  it('gives the range the tool needs for a value it would not use', () => {
+    expect(bestFloorRefusal('golden_floor_multi', 0)).toBe('above 0');
+    expect(bestFloorRefusal('golden_floor_multi', 5)).toBeUndefined();
+    expect(bestFloorRefusal('golden_floor_chance', -1)).toBe('at least 0');
+    expect(bestFloorRefusal('golden_floor_chance', 0)).toBeUndefined();
+    expect(bestFloorRefusal('is_drone_void_equipped', true)).toBeUndefined();
+  });
+
+  it('refuses the typed values the tool reads as missing', () => {
+    const { stored } = withStats({ ...neutral, golden_floor_multi: undefined });
+    const typed = (value: number) =>
+      bestFloor(
+        loadProfile(
+          Effect.runSync(
+            setManualStat(stored, 'golden_floor_multi', value, now),
+          ),
+        ),
+        { target: 'tin' },
+      );
+    expect(typed(0)).toMatchObject({ missing: ['golden_floor_multi'] });
+    expect(typed(5)).toHaveProperty('floors');
   });
 });
 

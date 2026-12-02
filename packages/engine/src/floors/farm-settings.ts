@@ -14,7 +14,11 @@ import {
 } from '../bombs/bars';
 import { relicLevel } from '../items/items';
 import { oreValues } from '../ores/values';
-import { effectiveStats, type LoadedProfile } from '../profile/profile';
+import {
+  effectiveStats,
+  type LoadedProfile,
+  type StatValue,
+} from '../profile/profile';
 import {
   type FarmFloor,
   farmFloors,
@@ -105,6 +109,19 @@ export type BestFloorOutput =
     })
   | BestFloorResult;
 
+/**
+ * Why the tool can't use `value` for stat `id`: the range it needs, e.g. `above 0`; `undefined` when
+ * it can. A multiplier of 0 is no value: it would leave every floor without income.
+ */
+export function bestFloorRefusal(
+  id: string,
+  value: StatValue,
+): string | undefined {
+  if (typeof value !== 'number') return undefined;
+  if (id.endsWith('_multi')) return value > 0 ? undefined : 'above 0';
+  return value >= 0 ? undefined : 'at least 0';
+}
+
 const lastKnownFloor = Math.max(...zones.map((zone) => zone.maxFloor));
 const isFloor = (floor: number | undefined): floor is number =>
   floor !== undefined && floor >= 1 && floor <= lastKnownFloor;
@@ -192,9 +209,12 @@ export function bestFloor(
       changed.push(id);
     }
     const found = value(id);
-    // A multiplier of 0 is no value: it would leave every floor without income.
-    const usable = (n: number) => (id.endsWith('_multi') ? n > 0 : n >= 0);
-    if (typeof found === 'number' && usable(found)) return found;
+    if (
+      typeof found === 'number' &&
+      bestFloorRefusal(id, found) === undefined
+    ) {
+      return found;
+    }
     missing.push(id);
     return 0;
   };
