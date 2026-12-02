@@ -239,9 +239,10 @@ acceptable, a silent clear never".
 
 ### D56 Profile views with +/- edits
 
-The user page shows export values as grouped views (skill tree first, then other named menus) with +/- steppers. An edit to an exported value is an overlay in the profile
-(`edits`, by export key and index), applied on load so every tool sees it, marked "edited" with a
-reset, and cleared when a new export is imported.
+The user page shows export values as grouped views (skill tree first, then other named menus) with
++/- steppers. An edit to an exported value is an overlay in the profile (`edits`, by export key and
+index), applied on load so every tool sees it, marked "edited" with a reset, and cleared when a new
+export is imported.
 
 - An entry's upper bound is max(data cap, export value), since our caps are guesses (D23).
 - Edits of entries this version doesn't know are kept silently.
@@ -579,10 +580,11 @@ Why: owner request.
 
 Rules: `users/{uid}` read/write only by that user; an update must raise `updatedAt` and keep or
 raise both the doc's and the profile's `schemaVersion` (missing profile version = 0, D42), so a
-stale offline write or an older build can't replace newer data (D21's stale-write guard); deletes denied for everyone (a deleted doc would let a stale device
-re-seed); account deletion later needs a rule change. Emulator tests run firebase-tools via
-`pnpm dlx` (pinned) in their own CI jobs; e2e is served on 127.0.0.1 (the emulator sign-in iframe
-breaks cross-site on localhost); one emulator run per machine (fixed ports).
+stale offline write or an older build can't replace newer data (D21's stale-write guard); deletes
+denied for everyone (a deleted doc would let a stale device re-seed); account deletion later needs a
+rule change. Emulator tests run firebase-tools via `pnpm dlx` (pinned) in their own CI jobs; e2e is
+served on 127.0.0.1 (the emulator sign-in iframe breaks cross-site on localhost); one emulator run
+per machine (fixed ports).
 Why: rules are tested without a real project, and the app never deletes.
 
 ### D39 Hosting and release flow
