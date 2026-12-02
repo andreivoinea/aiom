@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 /** The owner's v2.2.52 export, the engine's fixture. */
 const ownerExport = fileURLToPath(
@@ -263,4 +263,53 @@ test('on a phone held sideways the panel follows the tree instead of covering it
   expect(panel?.y).toBeGreaterThanOrEqual(
     (scroller?.y ?? Infinity) + (scroller?.height ?? 0),
   );
+});
+
+test('on a phone the panel never hides a node that Enter selects, though the panel grows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  /** The selected node's bottom is at or above the panel's top. */
+  const clearOfPanel = async (button: Locator, name: string) => {
+    await expect(button).toHaveAttribute('aria-current', 'true');
+    const panel = tree.getByRole('group', { name: `About ${name}` });
+    await expect(async () => {
+      const shown = await button.boundingBox();
+      const pinned = await panel.boundingBox();
+      expect(shown && pinned && shown.y + shown.height).toBeLessThanOrEqual(
+        pinned?.y ?? 0,
+      );
+    }).toPass({ timeout: 1000 });
+  };
+  // Block Bonker's panel is taller than Bigger Blasts': Enter on it once left it fully hidden.
+  await tree.getByRole('heading', { name: 'Skill tree' }).click();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await clearOfPanel(node(page, 'Bigger Blasts'), 'Bigger Blasts');
+  for (const key of [
+    'ArrowLeft',
+    'ArrowLeft',
+    'ArrowDown',
+    'ArrowDown',
+    'ArrowDown',
+    'ArrowDown',
+  ]) {
+    await page.keyboard.press(key);
+  }
+  await expect(node(page, 'Block Bonker')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await clearOfPanel(node(page, 'Block Bonker'), 'Block Bonker');
+  // Then every node in tree order, the tallest panel among them, each from the last one's panel.
+  const labels = await tree
+    .getByRole('button', { name: /, \d+\/\d+, /u })
+    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''));
+  for (const label of labels) {
+    const button = tree.getByRole('button', { name: label, exact: true });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await clearOfPanel(button, label.split(', ')[0] ?? '');
+  }
 });

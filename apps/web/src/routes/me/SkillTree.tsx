@@ -9,6 +9,7 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
+  flush,
   For,
   onCleanup,
   Show,
@@ -96,11 +97,11 @@ const nearest = (
  * The skill tree as the game draws it: icon nodes on their grid, a right-angled line from each
  * parent (across at its row, then up or down at the child's column), and the selected skill's
  * effects and level controls beside the tree (pinned to the bottom of the screen on narrow, tall
- * ones, as in the game; nodes keep its height as a scroll margin so focus never lands behind it).
- * Nodes shrink with the width down to 36px; narrower, the tree scrolls inside its box. Rows keep
- * the data's order without its empty rows (`skillTreeNodes`). The tree is one Tab stop: arrow
- * keys move to the nearest node that way, Home and End to the first and last, Enter or Space
- * selects.
+ * ones, as in the game; nodes keep its height as a scroll margin so focus never lands behind it,
+ * and a focused node scrolls clear again when the panel grows). Nodes shrink with the width down
+ * to 36px; narrower, the tree scrolls inside its box. Rows keep the data's order without its
+ * empty rows (`skillTreeNodes`). The tree is one Tab stop: arrow keys move to the nearest node
+ * that way, Home and End to the first and last, Enter or Space selects.
  */
 export function SkillTree(props: {
   readonly entries: readonly EntryView[];
@@ -267,6 +268,15 @@ export function SkillTree(props: {
           const shownLevel = () => Math.max(entry().value, 1);
           const resize = new ResizeObserver(([box]) => {
             setPanelHeight(box?.borderBoxSize[0]?.blockSize ?? 0);
+            // Selecting a node can grow the panel over it: apply the new margin, then scroll it.
+            const active = document.activeElement;
+            if (
+              active instanceof HTMLButtonElement &&
+              [...buttons.values()].includes(active)
+            ) {
+              flush();
+              active.scrollIntoView({ block: 'nearest' });
+            }
           });
           onCleanup(() => {
             resize.disconnect();
