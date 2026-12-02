@@ -92,3 +92,17 @@ export function expectedLayeredMultiplier(
     .filter((layer) => layer.requires === undefined)
     .reduce((product, layer) => product * average(layer), 1);
 }
+
+/**
+ * Average multiplier of rolls made in order, each only after the one before it succeeded: a golden
+ * Void Portal can become a rainbow one, and that a galactic one (Drones "Void Drone Mechanics").
+ */
+export function chainedMultiplier(
+  rolls: readonly { readonly chance: number; readonly multiplier: number }[],
+): number {
+  return rolls.reduceRight(
+    (next, { chance, multiplier }) =>
+      1 + Math.min(chance / 100, 1) * (multiplier * next - 1),
+    1,
+  );
+}

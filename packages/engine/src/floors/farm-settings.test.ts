@@ -11,6 +11,7 @@ import {
 import {
   bestFloor,
   bestFloorDefaults,
+  bestFloorRefusal,
   type BestFloorResult,
   BestFloorSettings,
 } from './farm-settings';
@@ -79,12 +80,12 @@ describe('bestFloor', () => {
   it('refuses an ore when its value off the export floor is unknown', () => {
     const changed = (changes: Record<string, unknown>) =>
       bestFloor(withStats(changes), { target: 'tin' });
-    expect(changed({ relics_array: undefined })).toEqual({
+    expect(changed({ relics_array: undefined })).toMatchObject({
       exportFloor: 69,
       changed: ['golden_floor_chance'],
     });
     // Ores rev 32641: Carnivorian halves the rainbow multiplier on floors 65-66.
-    expect(changed({ current_floor: 65 })).toEqual({
+    expect(changed({ current_floor: 65 })).toMatchObject({
       exportFloor: 65,
       changed: ['rainbow_floor_multi'],
     });
@@ -93,6 +94,25 @@ describe('bestFloor', () => {
       resultOf({ relics_array: undefined }, { target: 'space_vein' }).floors[0]
         ?.floor,
     ).toBe(25);
+  });
+
+  it('checks the export floor for exported values only, and only a floor that exists', () => {
+    // A typed value isn't the export's, so no floor changed it.
+    const typed = setManualStat(
+      withStats({ current_floor: 65, rainbow_floor_multi: undefined }).stored,
+      'rainbow_floor_multi',
+      50,
+      now,
+    );
+    expect(
+      bestFloor(loadProfile(Effect.runSync(typed)), { target: 'tin' }),
+    ).toHaveProperty('floors');
+    // The floors end at 132 (Floors rev 31647); others change nothing.
+    for (const current_floor of [0, 200]) {
+      expect(
+        resultOf({ current_floor }, { target: 'tin' }).floors[0]?.floor,
+      ).toBe(1);
+    }
   });
 
   it("stops at the last unlocked world's floor", () => {
@@ -179,6 +199,42 @@ describe('bestFloor', () => {
     expect(floor(output, 5)?.portals).toBe(false);
   });
 
+  it('reads only the portal chance while the Void Drone is unfueled', () => {
+    // 1x in total: the same floors as from fueled portals that multiply nothing. With the golden,
+    // rainbow and galactic ones counted, portals would win for Mithril on floor 5.
+    const tiers = {
+      golden_void_portal_chance: 100,
+      rainbow_void_portal_chance: 50,
+      galactic_void_portal_chance: 50,
+    };
+    const unfueled = {
+      ...fueledVoid,
+      ...tiers,
+      is_drone_void_equipped_and_fueled: false,
+    };
+    const plain = {
+      ...fueledVoid,
+      void_portal_multi: 1,
+      void_portal_base_multi: 1,
+      golden_void_portal_chance: 0,
+    };
+    const { floors } = resultOf(unfueled, { target: 'mithril' });
+    expect(floors).toEqual(resultOf(plain, { target: 'mithril' }).floors);
+    // The other portal stats aren't asked for.
+    const without = {
+      ...unfueled,
+      void_portal_multi: undefined,
+      void_portal_base_multi: undefined,
+      golden_void_portal_chance: undefined,
+      golden_void_portal_multi: undefined,
+      rainbow_void_portal_chance: undefined,
+      rainbow_void_portal_multi: undefined,
+      galactic_void_portal_chance: undefined,
+      galactic_void_portal_multi: undefined,
+    };
+    expect(resultOf(without, { target: 'mithril' }).floors).toEqual(floors);
+  });
+
   it('compares the bombs for an ore only, with Bomb of Plenty and every stat', () => {
     const bombOf = (changes: Record<string, unknown>, target = 'tin') =>
       resultOf({ ...neutral, ...changes }, { target }).bomb;
@@ -231,7 +287,7 @@ describe('bestFloor', () => {
       golden_floor_multi: undefined,
       worlds_unlocked: undefined,
     };
-    expect(bestFloor(withStats(without), { target: 'tin' })).toEqual({
+    expect(bestFloor(withStats(without), { target: 'tin' })).toMatchObject({
       missing: ['worlds_unlocked', 'golden_floor_multi'],
     });
     const manual = loadProfile(
@@ -242,6 +298,63 @@ describe('bestFloor', () => {
     expect(bestFloor(manual, { target: 'stone_vein' })).toMatchObject({
       target: 'stone_vein',
       voidDrone: 'off',
+    });
+  });
+});
+
+describe('bestFloorRefusal', () => {
+  it('gives the range the tool needs for a value it would not use', () => {
+    expect(bestFloorRefusal('golden_floor_multi', 0)).toBe('above 0');
+    expect(bestFloorRefusal('golden_floor_multi', 5)).toBeUndefined();
+    expect(bestFloorRefusal('golden_floor_chance', -1)).toBe('at least 0');
+    expect(bestFloorRefusal('golden_floor_chance', 0)).toBeUndefined();
+    expect(bestFloorRefusal('is_drone_void_equipped', true)).toBeUndefined();
+  });
+
+  it('refuses the typed values the tool reads as missing', () => {
+    const { stored } = withStats({ ...neutral, golden_floor_multi: undefined });
+    const typed = (value: number) =>
+      bestFloor(
+        loadProfile(
+          Effect.runSync(
+            setManualStat(stored, 'golden_floor_multi', value, now),
+          ),
+        ),
+        { target: 'tin' },
+      );
+    expect(typed(0)).toMatchObject({ missing: ['golden_floor_multi'] });
+    expect(typed(5)).toHaveProperty('floors');
+  });
+});
+
+describe('the choice of targets', () => {
+  it('stays while the chosen ore is refused or lacks a stat', () => {
+    const { targets } = resultOf(neutral, { target: 'tin' });
+    const blocked = { target: 'mithril' };
+    expect(bestFloor(withStats({ current_floor: 65 }), blocked)).toEqual({
+      targets,
+      target: 'mithril',
+      exportFloor: 65,
+      changed: ['rainbow_floor_multi'],
+    });
+    expect(
+      bestFloor(
+        withStats({ ...neutral, golden_floor_multi: undefined }),
+        blocked,
+      ),
+    ).toEqual({ targets, target: 'mithril', missing: ['golden_floor_multi'] });
+  });
+
+  it("lists World 1's while the worlds unlocked are missing", () => {
+    const world1 = resultOf(
+      { ...neutral, worlds_unlocked: 1 },
+      { target: 'tin' },
+    ).targets;
+    const without = withStats({ ...neutral, worlds_unlocked: undefined });
+    expect(bestFloor(without, { target: 'stone_vein' })).toEqual({
+      targets: world1,
+      target: 'stone_vein',
+      missing: ['worlds_unlocked'],
     });
   });
 });

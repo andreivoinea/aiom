@@ -1,4 +1,4 @@
-import { chainedMultiplier } from '../floors/farm';
+import { chainedMultiplier } from '../floors/layers';
 import { expectedBarsPerCraft } from '../ores/craft';
 
 /** Export stats that set how many bars the two bombs and the ores' crafting give. */

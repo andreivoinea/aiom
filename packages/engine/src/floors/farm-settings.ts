@@ -14,7 +14,11 @@ import {
 } from '../bombs/bars';
 import { relicLevel } from '../items/items';
 import { oreValues } from '../ores/values';
-import { effectiveStats, type LoadedProfile } from '../profile/profile';
+import {
+  effectiveStats,
+  type LoadedProfile,
+  type StatValue,
+} from '../profile/profile';
 import {
   type FarmFloor,
   farmFloors,
@@ -71,14 +75,21 @@ export interface BombAdvice {
   readonly times: number;
 }
 
-export interface BestFloorResult {
-  /** What can be farmed in the unlocked worlds, in game order. */
+/** Every output has it, so the player can choose another target whatever this one lacks. */
+export interface BestFloorChoice {
+  /**
+   * What can be farmed in the unlocked worlds, in game order; in World 1 while `worlds_unlocked` is
+   * missing.
+   */
   readonly targets: readonly FarmTarget[];
-  /** The target the floors are for: the chosen one, or the first when it isn't in `targets`. */
+  /** The target the output is for: the chosen one, or the first when it isn't in `targets`. */
   readonly target: string;
+}
+
+export interface BestFloorResult extends BestFloorChoice {
   /** `farmFloors`, best first. */
   readonly floors: readonly FarmFloor[];
-  /** The Void Drone at export: `off` leaves portals out, and `unfueled` ones multiply nothing. */
+  /** The Void Drone at export: `off` leaves portals out, and `unfueled` ones give exactly 1x. */
   readonly voidDrone: 'fueled' | 'unfueled' | 'off';
   /** On the best floor. Undefined for a vein, without Bomb of Plenty or without a needed stat. */
   readonly bomb: BombAdvice | undefined;
@@ -86,14 +97,30 @@ export interface BestFloorResult {
 
 export type BestFloorOutput =
   /** Stat ids with no usable value. */
-  | { readonly missing: readonly string[] }
+  | (BestFloorChoice & { readonly missing: readonly string[] })
   /**
    * The export was made on a floor whose ores change these stats, so their values elsewhere are
    * unknown: it must be made again on another floor. The golden floor chance is one of them only
    * when the export has no relics to take it from.
    */
-  | { readonly exportFloor: number; readonly changed: readonly string[] }
+  | (BestFloorChoice & {
+      readonly exportFloor: number;
+      readonly changed: readonly string[];
+    })
   | BestFloorResult;
+
+/**
+ * Why the tool can't use `value` for stat `id`: the range it needs, e.g. `above 0`; `undefined` when
+ * it can. A multiplier of 0 is no value: it would leave every floor without income.
+ */
+export function bestFloorRefusal(
+  id: string,
+  value: StatValue,
+): string | undefined {
+  if (typeof value !== 'number') return undefined;
+  if (id.endsWith('_multi')) return value > 0 ? undefined : 'above 0';
+  return value >= 0 ? undefined : 'at least 0';
+}
 
 const lastKnownFloor = Math.max(...zones.map((zone) => zone.maxFloor));
 const isFloor = (floor: number | undefined): floor is number =>
@@ -151,9 +178,12 @@ function bombAdvice(
 
 /**
  * The best floors for the chosen ore or vein, from export and manual stats. `effectiveStats` is
- * enough: no timed buff touches a stat read here (D50).
- * Assumption `all-portal-multi`: the exported portal multipliers have All Void Portal Multiplier
- * factored in, as the floor multipliers have All Floor Multi (Stats/Ore rev 32127).
+ * enough: no buff D50 divides out touches a stat read here; items running at export stay in.
+ * `void_portal_multi` and `galactic_void_portal_multi` are exported with All Void Portal Multi
+ * factored in: "Guides/Working With ExportStats/example.json" rev 26131 has 142.2733375 at fuel
+ * grade 124, (3 + 124) × its 1.1202625, and 5.71333875, 5.1 × 1.1202625.
+ * Assumption `all-portal-multi`: the base, golden and rainbow portal multipliers need no All Void
+ * Portal Multi on top either.
  */
 export function bestFloor(
   loaded: LoadedProfile,
@@ -182,9 +212,12 @@ export function bestFloor(
       changed.push(id);
     }
     const found = value(id);
-    // A multiplier of 0 is no value: it would leave every floor without income.
-    const usable = (n: number) => (id.endsWith('_multi') ? n > 0 : n >= 0);
-    if (typeof found === 'number' && usable(found)) return found;
+    if (
+      typeof found === 'number' &&
+      bestFloorRefusal(id, found) === undefined
+    ) {
+      return found;
+    }
     missing.push(id);
     return 0;
   };
@@ -208,24 +241,26 @@ export function bestFloor(
   const target =
     reachable.find((t) => t.id === settings.target) ?? reachable[0];
   if (target === undefined) throw new Error('no target on floor 1');
+  const choice: BestFloorChoice = { targets: reachable, target: target.id };
 
   const equipped = flag('is_drone_void_equipped');
   const fueled = equipped && flag('is_drone_void_equipped_and_fueled');
-  const portal = equipped ? numbers(farmPortalStats) : undefined;
+  const portal = !equipped
+    ? undefined
+    : fueled
+      ? numbers(farmPortalStats)
+      : numbers(['void_portal_chance']);
   const inputs: FarmInputs = {
     ore: target.kind === 'ore' ? numbers(farmOreStats) : undefined,
-    portal:
-      portal === undefined || fueled
-        ? portal
-        : { ...portal, void_portal_multi: 1, void_portal_base_multi: 1 },
+    portal,
     world3SpeedFixed:
       (loaded.export?.stats.fishing_notices_array?.[WORLD_3_SPEED_NOTICE] ??
         0) >= 1,
     world4Quests: world >= 4 ? number('world_4_quest_progress') : 0,
   };
-  if (missing.length > 0) return { missing };
+  if (missing.length > 0) return { ...choice, missing };
   if (isFloor(exportFloor) && changed.length > 0) {
-    return { exportFloor, changed };
+    return { ...choice, exportFloor, changed };
   }
   const floors = farmFloors(target.id, lastFloor, inputs);
   const bombs = numbers(barBombStats);
@@ -233,8 +268,7 @@ export function bestFloor(
     missing.length === 0 &&
     (loaded.export?.stats.workshop_array?.[PLENTY_INDEX] ?? 0) >= 1;
   return {
-    targets: reachable,
-    target: target.id,
+    ...choice,
     floors,
     voidDrone: fueled ? 'fueled' : equipped ? 'unfueled' : 'off',
     bomb:
