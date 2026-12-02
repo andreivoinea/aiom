@@ -271,16 +271,25 @@ test('on a phone the panel never hides a node that Enter selects, though the pan
   await page.setViewportSize({ width: 390, height: 844 });
   await importOwnerExport(page);
   const tree = skillTree(page);
-  /** The selected node's bottom is at or above the panel's top. */
+  /**
+   * The selected node is fully in view: its bottom at or above the panel's top, its top below the
+   * top bar and inside the tree's scroll box.
+   */
   const clearOfPanel = async (button: Locator, name: string) => {
     await expect(button).toHaveAttribute('aria-current', 'true');
     const panel = tree.getByRole('group', { name: `About ${name}` });
     await expect(async () => {
       const shown = await button.boundingBox();
       const pinned = await panel.boundingBox();
+      const bar = await page.getByRole('banner').boundingBox();
+      const scroller = await tree.locator('.overflow-auto').boundingBox();
       expect(shown && pinned && shown.y + shown.height).toBeLessThanOrEqual(
         pinned?.y ?? 0,
       );
+      expect(shown?.y).toBeGreaterThanOrEqual(
+        (bar?.y ?? 0) + (bar?.height ?? 0),
+      );
+      expect(shown?.y).toBeGreaterThanOrEqual(scroller?.y ?? 0);
     }).toPass({ timeout: 1000 });
   };
   // Block Bonker's panel is taller than Bigger Blasts': Enter on it once left it fully hidden.
