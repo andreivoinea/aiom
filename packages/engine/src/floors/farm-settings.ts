@@ -78,7 +78,7 @@ export interface BestFloorResult {
   readonly target: string;
   /** `farmFloors`, best first. */
   readonly floors: readonly FarmFloor[];
-  /** The Void Drone at export: `off` leaves portals out, and `unfueled` ones multiply nothing. */
+  /** The Void Drone at export: `off` leaves portals out, and `unfueled` ones give exactly 1x. */
   readonly voidDrone: 'fueled' | 'unfueled' | 'off';
   /** On the best floor. Undefined for a vein, without Bomb of Plenty or without a needed stat. */
   readonly bomb: BombAdvice | undefined;
@@ -211,13 +211,14 @@ export function bestFloor(
 
   const equipped = flag('is_drone_void_equipped');
   const fueled = equipped && flag('is_drone_void_equipped_and_fueled');
-  const portal = equipped ? numbers(farmPortalStats) : undefined;
+  const portal = !equipped
+    ? undefined
+    : fueled
+      ? numbers(farmPortalStats)
+      : numbers(['void_portal_chance']);
   const inputs: FarmInputs = {
     ore: target.kind === 'ore' ? numbers(farmOreStats) : undefined,
-    portal:
-      portal === undefined || fueled
-        ? portal
-        : { ...portal, void_portal_multi: 1, void_portal_base_multi: 1 },
+    portal,
     world3SpeedFixed:
       (loaded.export?.stats.fishing_notices_array?.[WORLD_3_SPEED_NOTICE] ??
         0) >= 1,

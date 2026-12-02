@@ -46,15 +46,18 @@ export const farmPortalStats = [
 
 type OreStats = Readonly<Record<(typeof farmOreStats)[number], number>>;
 type PortalStats = Readonly<Record<(typeof farmPortalStats)[number], number>>;
+/** A portal of an unfueled Void Drone has a chance and nothing else. */
+type UnfueledPortalStats = Pick<PortalStats, 'void_portal_chance'>;
 
 export interface FarmInputs {
   /** Needed for an ore; veins don't read them. */
   readonly ore?: OreStats | undefined;
   /**
-   * With the Void Drone equipped. While it isn't fueled a portal gives exactly 1x (in-game check,
-   * 2026-12-02): `void_portal_multi` and `void_portal_base_multi` are both 1.
+   * With the Void Drone equipped. While it isn't fueled, only the portal chance: a portal then gives
+   * exactly 1x in total. The plain portal is confirmed in-game (2026-12-02); that golden, rainbow
+   * and galactic ones give 1x too is our reading of it.
    */
-  readonly portal?: PortalStats | undefined;
+  readonly portal?: PortalStats | UnfueledPortalStats | undefined;
   /** World 3's speed penalty is removed (Fishing notice 14). */
   readonly world3SpeedFixed: boolean;
   /** `world_4_quest_progress`: the quests completed, in order. */
@@ -184,10 +187,9 @@ function oreMultiplier(floor: number, stats: OreStats): number {
 }
 
 /** Average resources from a portal against the ore it replaced. */
-const portalMultiplier = (stats: PortalStats): number =>
-  stats.void_portal_base_multi *
-  stats.void_portal_multi *
-  chainedMultiplier([
+function portalMultiplier(stats: PortalStats | UnfueledPortalStats): number {
+  if (!('void_portal_multi' in stats)) return 1;
+  const tiers = chainedMultiplier([
     {
       chance: stats.golden_void_portal_chance,
       multiplier: stats.golden_void_portal_multi,
@@ -201,6 +203,8 @@ const portalMultiplier = (stats: PortalStats): number =>
       multiplier: stats.galactic_void_portal_multi,
     },
   ]);
+  return stats.void_portal_base_multi * stats.void_portal_multi * tiers;
+}
 
 /** Which rocks give the target: the floor's own ones, and the ores a portal brings in. */
 interface Sources {
@@ -232,7 +236,7 @@ function sourcesOf(target: string): Sources {
 function perRock(
   { own, portaled }: Sources,
   floor: number,
-  portal: PortalStats | undefined,
+  portal: FarmInputs['portal'],
 ): { readonly own: number; readonly portals: number } {
   const rocks = oresOn(floor);
   const sum = (of: (ore: Ore) => number) =>

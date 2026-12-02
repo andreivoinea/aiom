@@ -179,6 +179,42 @@ describe('bestFloor', () => {
     expect(floor(output, 5)?.portals).toBe(false);
   });
 
+  it('reads only the portal chance while the Void Drone is unfueled', () => {
+    // 1x in total: the same floors as from fueled portals that multiply nothing. With the golden,
+    // rainbow and galactic ones counted, portals would win for Mithril on floor 5.
+    const tiers = {
+      golden_void_portal_chance: 100,
+      rainbow_void_portal_chance: 50,
+      galactic_void_portal_chance: 50,
+    };
+    const unfueled = {
+      ...fueledVoid,
+      ...tiers,
+      is_drone_void_equipped_and_fueled: false,
+    };
+    const plain = {
+      ...fueledVoid,
+      void_portal_multi: 1,
+      void_portal_base_multi: 1,
+      golden_void_portal_chance: 0,
+    };
+    const { floors } = resultOf(unfueled, { target: 'mithril' });
+    expect(floors).toEqual(resultOf(plain, { target: 'mithril' }).floors);
+    // The other portal stats aren't asked for.
+    const without = {
+      ...unfueled,
+      void_portal_multi: undefined,
+      void_portal_base_multi: undefined,
+      golden_void_portal_chance: undefined,
+      golden_void_portal_multi: undefined,
+      rainbow_void_portal_chance: undefined,
+      rainbow_void_portal_multi: undefined,
+      galactic_void_portal_chance: undefined,
+      galactic_void_portal_multi: undefined,
+    };
+    expect(resultOf(without, { target: 'mithril' }).floors).toEqual(floors);
+  });
+
   it('compares the bombs for an ore only, with Bomb of Plenty and every stat', () => {
     const bombOf = (changes: Record<string, unknown>, target = 'tin') =>
       resultOf({ ...neutral, ...changes }, { target }).bomb;
