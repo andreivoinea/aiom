@@ -54,12 +54,44 @@ const needs = (node: SkillNode) =>
     ...node.parents.map((id) => nameOf.get(id) ?? id),
   ].join(' and ');
 
+const steps: Partial<Record<string, readonly [number, number]>> = {
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+};
+
+/**
+ * The nearest node from `from` in direction `step` (columns, rows): the least distance along it
+ * plus twice the distance across it; ties go to the first in tree order.
+ */
+const nearest = (
+  list: readonly TreeNode[],
+  from: SkillNode,
+  [dx, dy]: readonly [number, number],
+) => {
+  let best: TreeNode | undefined;
+  let bestScore = Infinity;
+  for (const item of list) {
+    const columns = item.node.column - from.column;
+    const rows = item.node.row - from.row;
+    const along = columns * dx + rows * dy;
+    const score = along + 2 * Math.abs(columns * dy + rows * dx);
+    if (along > 0 && score < bestScore) {
+      best = item;
+      bestScore = score;
+    }
+  }
+  return best;
+};
+
 /**
  * The skill tree as the game draws it: icon nodes on their grid, a right-angled line from each
  * parent (across at its row, then up or down at the child's column), and the selected skill's
  * effects and level controls beside the tree (below it on narrow screens). Nodes shrink with the
  * width down to 36px; narrower, the tree scrolls inside its box. Rows keep the data's order
- * without its empty rows (`skillTreeNodes`).
+ * without its empty rows (`skillTreeNodes`). The tree is one Tab stop: arrow keys move to the
+ * nearest node that way, Home and End to the first and last, Enter or Space selects.
  */
 export function SkillTree(props: {
   readonly entries: readonly EntryView[];
@@ -95,6 +127,27 @@ export function SkillTree(props: {
   const [selected, setSelected] = createSignal<string>();
   const current = () =>
     nodes().find((item) => item.node.id === selected()) ?? nodes()[0];
+  /** The node that takes the tree's one Tab stop: the last one focused, else the selected one. */
+  const [focused, setFocused] = createSignal<string>();
+  const tabStop = () =>
+    (nodes().find((item) => item.node.id === focused()) ?? current())?.node.id;
+  const buttons = new Map<string, HTMLButtonElement>();
+  const moveFocus = (event: KeyboardEvent, from: SkillNode) => {
+    const list = nodes();
+    const step = steps[event.key];
+    const to =
+      event.key === 'Home'
+        ? list[0]
+        : event.key === 'End'
+          ? list.at(-1)
+          : step === undefined
+            ? undefined
+            : (nearest(list, from, step) ?? { node: from });
+    if (to === undefined) return;
+    event.preventDefault();
+    setFocused(to.node.id);
+    buttons.get(to.node.id)?.focus();
+  };
   return (
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div class="@container max-h-[60vh] overflow-auto overscroll-contain rounded-md border border-neutral-200 bg-neutral-50 bg-[radial-gradient(var(--color-neutral-300)_1px,transparent_1.5px)] bg-size-[24px_24px] lg:max-h-[75vh] dark:border-neutral-800 dark:bg-neutral-950 dark:bg-[radial-gradient(var(--color-neutral-800)_1px,transparent_1.5px)]">
@@ -125,56 +178,71 @@ export function SkillTree(props: {
                 )}
               </For>
             </svg>
-            <For each={nodes()} keyed={(item) => item.node.id}>
-              {(item) => {
-                const state = () => stateOf(item().entry);
-                const edited = () => item().entry.editedFrom !== undefined;
-                const level = () =>
-                  `${String(item().entry.value)}/${String(item().entry.cap)}`;
-                return (
-                  <button
-                    type="button"
-                    aria-label={`${item().entry.name}, ${level()}, ${state()}${edited() ? ', edited' : ''}`}
-                    aria-pressed={current() === item() ? 'true' : 'false'}
-                    onClick={() => {
-                      setSelected(item().node.id);
-                    }}
-                    class={[
-                      'absolute grid size-(--s) -translate-1/2 place-items-center rounded-lg border-2 bg-white p-1 text-neutral-600 transition-transform duration-150 ease-ui focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-500 active:scale-95 motion-reduce:transition-none dark:bg-neutral-900 dark:text-neutral-300',
-                      frame[state()],
-                      current() === item()
-                        ? 'ring-2 ring-neutral-900 ring-offset-2 ring-offset-neutral-50 dark:ring-white dark:ring-offset-neutral-950'
-                        : '',
-                    ]}
-                    style={{
-                      left: `${String((x(item().node) / spanX) * 100)}%`,
-                      top: `calc(${String(y(item().node))} * var(--p))`,
-                    }}
-                  >
-                    <span
+            <div role="toolbar" aria-label="Skills" class="contents">
+              <For each={nodes()} keyed={(item) => item.node.id}>
+                {(item) => {
+                  const state = () => stateOf(item().entry);
+                  const edited = () => item().entry.editedFrom !== undefined;
+                  const level = () =>
+                    `${String(item().entry.value)}/${String(item().entry.cap)}`;
+                  return (
+                    <button
+                      type="button"
+                      ref={(el) => {
+                        buttons.set(item().node.id, el);
+                      }}
+                      aria-label={`${item().entry.name}, ${level()}, ${state()}${edited() ? ', edited' : ''}`}
+                      aria-current={current() === item() ? 'true' : undefined}
+                      tabindex={tabStop() === item().node.id ? 0 : -1}
+                      onClick={() => {
+                        setSelected(item().node.id);
+                        setFocused(item().node.id);
+                      }}
+                      onKeyDown={(event) => {
+                        moveFocus(event, item().node);
+                      }}
                       class={[
-                        'grid size-full',
-                        { 'opacity-40 grayscale': state() === 'not unlocked' },
+                        'absolute grid size-(--s) -translate-1/2 place-items-center rounded-lg border-2 bg-white p-1 text-neutral-600 transition-transform duration-150 ease-ui focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-500 active:scale-95 motion-reduce:transition-none dark:bg-neutral-900 dark:text-neutral-300',
+                        frame[state()],
+                        current() === item()
+                          ? 'ring-2 ring-neutral-900 ring-offset-2 ring-offset-neutral-50 dark:ring-white dark:ring-offset-neutral-950'
+                          : '',
                       ]}
+                      style={{
+                        left: `${String((x(item().node) / spanX) * 100)}%`,
+                        top: `calc(${String(y(item().node))} * var(--p))`,
+                      }}
                     >
-                      <Icon name={skillArt(item().node.id)} class="size-full" />
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      class="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded bg-neutral-800 px-1 text-[10px] leading-4 font-medium text-white tabular-nums dark:bg-neutral-200 dark:text-neutral-900"
-                    >
-                      {level()}
-                    </span>
-                    <Show when={edited()}>
+                      <span
+                        class={[
+                          'grid size-full',
+                          {
+                            'opacity-40 grayscale': state() === 'not unlocked',
+                          },
+                        ]}
+                      >
+                        <Icon
+                          name={skillArt(item().node.id)}
+                          class="size-full"
+                        />
+                      </span>
                       <span
                         aria-hidden="true"
-                        class="absolute -top-1.5 -right-1.5 size-3 rounded-full border-2 border-neutral-50 bg-fuchsia-500 dark:border-neutral-950"
-                      />
-                    </Show>
-                  </button>
-                );
-              }}
-            </For>
+                        class="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded bg-neutral-800 px-1 text-[10px] leading-4 font-medium text-white tabular-nums dark:bg-neutral-200 dark:text-neutral-900"
+                      >
+                        {level()}
+                      </span>
+                      <Show when={edited()}>
+                        <span
+                          aria-hidden="true"
+                          class="absolute -top-1.5 -right-1.5 size-3 rounded-full border-2 border-neutral-50 bg-fuchsia-500 dark:border-neutral-950"
+                        />
+                      </Show>
+                    </button>
+                  );
+                }}
+              </For>
+            </div>
           </div>
         </div>
       </div>

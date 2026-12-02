@@ -57,18 +57,17 @@ test('selecting a node shows its panel; − and + there change and keep its leve
   const tree = skillTree(page);
   // The first skill is selected until another is.
   await expect(node(page, 'Lucky Strikes')).toHaveAttribute(
-    'aria-pressed',
+    'aria-current',
     'true',
   );
   await expect(
     tree.getByRole('group', { name: 'About Lucky Strikes' }),
   ).toContainText('Pickaxe Crit Chance +5%');
 
-  // By keyboard: nodes are buttons in tree order.
   const fishing = 'Fishing With Friends';
-  await node(page, fishing).focus();
-  await page.keyboard.press('Enter');
-  await expect(node(page, fishing)).toHaveAttribute('aria-pressed', 'true');
+  await node(page, fishing).click();
+  await expect(node(page, fishing)).toHaveAttribute('aria-current', 'true');
+  await expect(node(page, 'Lucky Strikes')).not.toHaveAttribute('aria-current');
   const panel = tree.getByRole('group', { name: `About ${fishing}` });
   // Owner's export: 3 of 3, effects at level 3 (Fishing Drones +5 per level).
   await expect(panel).toContainText('Level 3/3');
@@ -149,4 +148,37 @@ test('the panel says what a skill needs, caps and online-only unlocks', async ({
   await expect(panel("Take It Back Now Y'all")).toContainText(
     'Unlock Auto Prestige (online only)',
   );
+});
+
+test('by keyboard the tree is one Tab stop: arrows move, Enter selects, Tab goes to the panel', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  // Start just before the tree: its heading.
+  await tree.getByRole('heading', { name: 'Skill tree' }).click();
+  await page.keyboard.press('Tab');
+  await expect(node(page, 'Lucky Strikes')).toBeFocused();
+  await expect(tree.locator('button[tabindex="0"]')).toHaveCount(1);
+  // Skill-Tree: Bigger Blasts and Swing Harder sit below Lucky Strikes; Arsenal Advancement is
+  // the nearest node right of Swing Harder (a row down), nearer than Ingot Intuition on its row.
+  await page.keyboard.press('ArrowDown');
+  await expect(node(page, 'Bigger Blasts')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(node(page, 'Swing Harder')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  const arsenal = node(page, 'Arsenal Advancement');
+  await expect(arsenal).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(arsenal).toHaveAttribute('aria-current', 'true');
+  await page.keyboard.press('Tab');
+  await expect(
+    tree
+      .getByRole('group', { name: 'About Arsenal Advancement' })
+      .getByRole('button', { name: 'Lower Arsenal Advancement' }),
+  ).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(arsenal).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(node(page, 'Fronks')).toBeFocused();
 });
