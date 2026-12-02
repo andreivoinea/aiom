@@ -36,8 +36,8 @@ import * as workshop from '@aiom/data/workshop';
 import { Schema } from 'effect';
 import { effectAt } from '../core/stat';
 import { resolveStat } from '../core/stat-key';
+import { wikiLineAt } from '../core/wiki-line';
 import type { ExportStats } from '../profile/export';
-import { wikiLineAt } from '../skill-tree/layout';
 import {
   evaluateListing,
   type ListingEvaluation,

@@ -20,20 +20,11 @@ describe('arrayViews', () => {
     expect(arrayViews(loadProfile(emptyProfile(now)))).toEqual([]);
   });
 
-  it('groups the skill tree by Obelisk Level band, in tree order', () => {
+  it('lists the skill tree in one group, in tree order', () => {
     const [tree, pets] = arrayViews(loadProfile(imported));
-    expect(tree?.groups.map((group) => group.label)).toEqual([
-      'Obelisk 1+',
-      'Obelisk 10+',
-      'Obelisk 20+',
-      'Obelisk 30+',
-      'Obelisk 40+',
-      'Obelisk 50+',
-      'Obelisk 60+',
-      'Obelisk 70+',
-    ]);
-    expect(tree?.groups.flatMap((group) => group.entries)).toHaveLength(70);
-    // Skill-Tree: Lucky Strikes (row 1) opens the tree; Fishing With Friends needs Obelisk 37.
+    expect(tree?.groups.map((group) => group.label)).toEqual(['']);
+    expect(tree?.groups[0]?.entries).toHaveLength(70);
+    // Skill-Tree: Lucky Strikes (row 1) opens the tree.
     expect(tree?.groups[0]?.entries[0]).toEqual({
       key: 'skill_tree_nodes_array',
       index: 0,
@@ -44,7 +35,7 @@ describe('arrayViews', () => {
       max: 1,
     });
     expect(
-      tree?.groups[3]?.entries.find((entry) => entry.index === 42),
+      tree?.groups[0]?.entries.find((entry) => entry.index === 42),
     ).toMatchObject({ name: 'Fishing With Friends', value: 3, cap: 3 });
     expect(pets?.groups).toHaveLength(1);
     expect(pets?.groups[0]?.entries).toHaveLength(16);
