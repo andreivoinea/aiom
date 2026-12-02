@@ -140,10 +140,19 @@ function BestFloors(props: { result: BestFloorResult }) {
             />
             <span>
               Bars:{' '}
-              <span class="font-medium">{bombNames[advice().bomb][0]}</span>{' '}
-              <span class="text-neutral-600 tabular-nums dark:text-neutral-400">
-                {formatAmount(advice().times)}x {bombNames[advice().bomb][1]}
-              </span>
+              <Show
+                when={formatAmount(advice().times) !== '1'}
+                fallback={
+                  <span class="font-medium">
+                    {bombNames[advice().bomb].join(' = ')}
+                  </span>
+                }
+              >
+                <span class="font-medium">{bombNames[advice().bomb][0]}</span>{' '}
+                <span class="text-neutral-600 tabular-nums dark:text-neutral-400">
+                  {formatAmount(advice().times)}x {bombNames[advice().bomb][1]}
+                </span>
+              </Show>
             </span>
           </p>
         )}

@@ -137,3 +137,22 @@ test('the best floor tool refuses a value it cannot use, at its field', async ({
     'Floor 1',
   );
 });
+
+test('the best floor tool shows bombs that round to 1x as equal', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Best floor to farm' }).click();
+  // For Omeletite, Bomb of Plenty then gives 1.003 times the Transmuter's bars.
+  await importExport(page, {
+    current_floor: 60,
+    golden_floor_chance: 100,
+    bomb_transmuter_multi: 47.4,
+  });
+  await openTool(page);
+  await main.getByLabel('Ore or vein').selectOption('Omeletite');
+  await expect(
+    main.getByText('Bars: Bomb of Plenty = Transmuter Bomb'),
+  ).toBeVisible();
+});
