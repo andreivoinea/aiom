@@ -203,3 +203,23 @@ test('on a phone the panel of a node tapped low in the tree is in view, and the 
     await scroller.evaluate((el) => getComputedStyle(el).overscrollBehaviorY),
   ).toBe('auto');
 });
+
+test('at 280px nodes stay 36px and the tree scrolls sideways in its box, not the page', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 280, height: 640 });
+  await importOwnerExport(page);
+  const lucky = node(page, 'Lucky Strikes');
+  await expect(lucky).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  expect((await lucky.boundingBox())?.width).toBe(36);
+  expect(
+    await skillTree(page)
+      .locator('.overflow-auto')
+      .evaluate((el) => el.scrollWidth > el.clientWidth),
+  ).toBe(true);
+});
