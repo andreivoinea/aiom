@@ -134,7 +134,10 @@ export const WORLD_3_SPEED_NOTICE = (() => {
   return index;
 })();
 
-/** Game speed on `floor` against a World 1 floor, so also its floor clears (D45). */
+/**
+ * Game speed on `floor` against a World 1 floor, so also its floor clears (D45).
+ * Assumption `speed-penalties-multiply`: an ore's game speed penalty and the world's multiply.
+ */
 export function floorSpeed(
   floor: number,
   inputs: Pick<FarmInputs, 'world3SpeedFixed' | 'world4Quests'>,

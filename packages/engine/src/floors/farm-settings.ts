@@ -178,9 +178,12 @@ function bombAdvice(
 
 /**
  * The best floors for the chosen ore or vein, from export and manual stats. `effectiveStats` is
- * enough: no timed buff touches a stat read here (D50).
- * Assumption `all-portal-multi`: the exported portal multipliers have All Void Portal Multiplier
- * factored in, as the floor multipliers have All Floor Multi (Stats/Ore rev 32127).
+ * enough: no buff D50 divides out touches a stat read here; items running at export stay in.
+ * `void_portal_multi` and `galactic_void_portal_multi` are exported with All Void Portal Multi
+ * factored in: "Guides/Working With ExportStats/example.json" rev 26131 has 142.2733375 at fuel
+ * grade 124, (3 + 124) × its 1.1202625, and 5.71333875, 5.1 × 1.1202625.
+ * Assumption `all-portal-multi`: the base, golden and rainbow portal multipliers need no All Void
+ * Portal Multi on top either.
  */
 export function bestFloor(
   loaded: LoadedProfile,
