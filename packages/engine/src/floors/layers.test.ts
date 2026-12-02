@@ -1,6 +1,10 @@
 import { floorLayers, veinLayers } from '@aiom/data';
 import { describe, expect, it } from 'vitest';
-import { expectedLayeredMultiplier, layeredMultiplier } from './layers';
+import {
+  chainedMultiplier,
+  expectedLayeredMultiplier,
+  layeredMultiplier,
+} from './layers';
 
 describe('layeredMultiplier', () => {
   it('multiplies the layers a floor rolled', () => {
@@ -102,5 +106,19 @@ describe('expectedLayeredMultiplier', () => {
         golden: { chance: 0, multiplier: -5 },
       }),
     ).toThrow(RangeError);
+  });
+});
+
+describe('chainedMultiplier', () => {
+  it('rolls each portal type only on the one before it', () => {
+    // Drones rev 32997: golden ×5, then rainbow ×5 more (×25), then galactic ×5 more (×125).
+    const roll = (chance: number) => ({ chance, multiplier: 5 });
+    expect(chainedMultiplier([roll(100), roll(100), roll(100)])).toBe(125);
+    expect(chainedMultiplier([roll(0), roll(100), roll(100)])).toBe(1);
+    // Half stay normal, a quarter are golden, a quarter rainbow.
+    expect(chainedMultiplier([roll(50), roll(50), roll(0)])).toBe(
+      0.5 + 0.25 * 5 + 0.25 * 25,
+    );
+    expect(chainedMultiplier([roll(150)])).toBe(5);
   });
 });

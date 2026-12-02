@@ -1,4 +1,4 @@
-import type { WikiSource } from '../schema/source';
+import { type WikiSource, wikiSource } from '../schema/source';
 import type { Relic, RelicConstants, RelicTierChance } from './schema';
 
 // Extracted from the Chests article (relic list and rerolling).
@@ -10,6 +10,18 @@ export const source = {
   fetched: '2026-11-28',
   gameVersion: '2.2.23',
 } as const satisfies WikiSource;
+
+export const relicIndexSource = wikiSource(
+  'Guides/Working With ExportStats',
+  32685,
+  null,
+);
+
+/**
+ * Where `mythic_relic_golden_floor_chance`'s level is in the export's `relics_array`
+ * (`relicIndexSource`). The other relics' indices aren't recorded: nothing reads them.
+ */
+export const GOLDEN_FLOOR_CHANCE_RELIC_INDEX = 14;
 
 /** Relics; the effect's level is the number owned, up to `cap`. */
 export const relics = [
