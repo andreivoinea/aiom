@@ -1,10 +1,10 @@
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REPLACED_KEY, STORAGE_KEY } from '../user/storage';
-import { createUserStore } from '../user/store';
+import { createUserStore, type UpdateListener } from '../user/store';
 import { type UserDoc, withToolEnabled } from '../user/userDoc';
 import { fakeCloud } from './fakeCloud';
-import { startSync, type SyncStatus } from './sync';
+import { type SyncedStore, startSync, type SyncStatus } from './sync';
 
 const DEBOUNCE = 500;
 
@@ -48,6 +48,12 @@ const doc = (updatedAt: string, enabledTools: string[]): UserDoc => ({
 });
 const monday = doc('2026-11-02T10:00:00.000Z', ['monday']);
 const tuesday = doc('2026-11-03T10:00:00.000Z', ['tuesday']);
+/** A newer version's doc this version cannot read: it lacks `enabledTools`. */
+const unreadable = ({ updatedAt }: UserDoc) => ({
+  schemaVersion: 2,
+  profile: null,
+  updatedAt,
+});
 
 const start = (
   cloud: ReturnType<typeof fakeCloud>,
@@ -201,7 +207,7 @@ describe('startSync', () => {
   });
 
   it('never writes over a doc it cannot read', async () => {
-    const remote = { ...tuesday, schemaVersion: 2 };
+    const remote = unreadable(tuesday);
     const cloud = fakeCloud(remote);
     const local = localWith(monday);
     const { statuses } = start(cloud, local);
@@ -211,6 +217,169 @@ describe('startSync', () => {
     expect(cloud.writes).toEqual([]);
     expect(cloud.stored()).toEqual(remote);
     expect(statuses.at(-1)).toBe('unreadable');
+  });
+
+  describe("a newer version's doc", () => {
+    const v2 = (d: UserDoc): UserDoc => ({ ...d, schemaVersion: 2 });
+    /** `d` with a profile a newer version saved, which this version reads. */
+    const newerProfile = (d: UserDoc, level: number): UserDoc => ({
+      ...d,
+      profile: {
+        schemaVersion: 2,
+        manual: { player_level: level },
+        updatedAt: d.updatedAt,
+      },
+    });
+
+    it('with a newer profile takes no edit offline, so none is written over a later one', async () => {
+      const cloud = fakeCloud(newerProfile(monday, 120));
+      const local = localWith(monday);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(newerProfile(monday, 120));
+      cloud.goOffline();
+      local.update((d) => withToolEnabled(d, 'offline', true));
+      await vi.runAllTimersAsync();
+      // Dated before an edit made now: only the profile's version could refuse that edit's write.
+      const later = newerProfile(doc('2026-11-02T10:00:30.000Z', []), 121);
+      cloud.anotherDeviceWrites(later);
+      cloud.goOnline();
+      await vi.runAllTimersAsync();
+      expect(cloud.stored()).toEqual(later);
+      expect(cloud.writes).toEqual([]);
+      expect(local.current()).toEqual(later);
+      expect(statuses.at(-1)).toBe('synced');
+    });
+
+    it('is never uploaded, whatever edit hands it to sync', async () => {
+      const cloud = fakeCloud(monday);
+      const local = localWith(monday);
+      // A store that lets an edit through to newer data: only sync's own check is left.
+      let current = monday;
+      const listeners = new Set<UpdateListener>();
+      const store: SyncedStore = {
+        ...local,
+        current: () => current,
+        onUpdate: (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      };
+      const statuses: SyncStatus[] = [];
+      startSync(cloud.adapter, ME, store, {
+        onStatus: (status) => statuses.push(status),
+        debounceMs: DEBOUNCE,
+      });
+      cloud.serverSends();
+      current = newerProfile(tuesday, 121);
+      for (const listener of listeners) listener(current, monday);
+      await vi.runAllTimersAsync();
+      expect(cloud.writes).toEqual([]);
+      expect(cloud.stored()).toEqual(monday);
+      expect(statuses.at(-1)).toBe('newer');
+    });
+
+    it("synced from this account is not backed up when the account's later one replaces it", () => {
+      const storage = memoryStorage();
+      storage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ owner: ME, synced: true, doc: v2(monday) }),
+      );
+      const local = createUserStore(storage, tick);
+      const cloud = fakeCloud(v2(tuesday));
+      start(cloud, local);
+      cloud.serverSends();
+      expect(local.current()).toEqual(v2(tuesday));
+      expect(stored(storage, REPLACED_KEY)).toBeNull();
+    });
+
+    it('is read and shown, then neither changed nor written over', async () => {
+      const cloud = fakeCloud(v2(tuesday));
+      const local = localWith(monday);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(v2(tuesday));
+      expect(statuses.at(-1)).toBe('synced');
+      local.update((d) => withToolEnabled(d, 'sample', true));
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(v2(tuesday));
+      expect(cloud.writes).toEqual([]);
+    });
+
+    it('missing a field never replaces the one read before, nor is written over', async () => {
+      const cloud = fakeCloud(v2(tuesday));
+      const local = localWith(monday);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      const broken = unreadable(doc('2026-12-01T10:00:00.000Z', []));
+      cloud.anotherDeviceWrites(broken);
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(v2(tuesday));
+      expect(cloud.stored()).toEqual(broken);
+      expect(cloud.writes).toEqual([]);
+      expect(statuses.at(-1)).toBe('unreadable');
+    });
+
+    it('with a profile it cannot read never replaces the synced profile read before', async () => {
+      const withStats: UserDoc = {
+        ...monday,
+        profile: {
+          schemaVersion: 1,
+          manual: { player_level: 120 },
+          updatedAt: monday.updatedAt,
+        },
+      };
+      const cloud = fakeCloud(withStats);
+      const storage = memoryStorage();
+      const local = localWith(withStats, ME, storage);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      const later = v2(doc('2026-12-01T10:00:00.000Z', ['later']));
+      // A newer profile without `manual`, which this version needs.
+      const broken = {
+        ...later,
+        profile: { schemaVersion: 2, updatedAt: later.updatedAt },
+      };
+      cloud.anotherDeviceWrites(broken);
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(withStats);
+      expect(stored(storage, STORAGE_KEY)).toMatchObject({ doc: withStats });
+      expect(cloud.stored()).toEqual(broken);
+      expect(statuses.at(-1)).toBe('unreadable');
+    });
+
+    it('synced from another account is backed up before an empty account replaces it', () => {
+      const storage = memoryStorage();
+      storage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ owner: 'uid-2', synced: true, doc: v2(tuesday) }),
+      );
+      const local = createUserStore(storage, tick);
+      const cloud = fakeCloud();
+      start(cloud, local);
+      cloud.serverSends();
+      expect(local.current().enabledTools).toEqual([]);
+      expect(stored(storage, REPLACED_KEY)).toMatchObject([
+        { owner: 'uid-2', doc: v2(tuesday) },
+      ]);
+    });
+
+    it('older than the local doc keeps local edits here and is never written over', async () => {
+      const cloud = fakeCloud(v2(monday));
+      const local = localWith(tuesday);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      local.update((d) => withToolEnabled(d, 'sample', true));
+      await vi.runAllTimersAsync();
+      expect(local.current().enabledTools).toEqual(['tuesday', 'sample']);
+      expect(cloud.stored()).toEqual(v2(monday));
+      expect(cloud.writes).toEqual([]);
+      expect(statuses.at(-1)).toBe('newer');
+    });
   });
 
   it('flush writes an edit waiting for the debounce at once, and only once', async () => {
@@ -338,6 +507,40 @@ describe('startSync and the owner of the local doc', () => {
     await vi.runAllTimersAsync();
     expect(cloud.stored()).toEqual(local.current());
     expect(local.current().enabledTools).toEqual(['monday', 'while-out']);
+  });
+
+  it("takes another device's first profile over a later edit without one, backing the edit up", async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const local = localWith(monday, ME, storage);
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    await vi.runAllTimersAsync();
+    cloud.goOffline();
+    // Another device imports an export; this one has not heard of it when it edits.
+    const imported: UserDoc = {
+      ...tuesday,
+      profile: {
+        schemaVersion: 1,
+        manual: { player_level: 120 },
+        updatedAt: tuesday.updatedAt,
+      },
+    };
+    cloud.anotherDeviceWrites(imported);
+    local.update((d) => withToolEnabled(d, 'later', true));
+    await vi.runAllTimersAsync();
+    cloud.goOnline();
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(imported);
+    expect(local.current()).toEqual(imported);
+    expect(stored(storage, REPLACED_KEY)).toMatchObject([
+      { doc: { enabledTools: ['monday', 'later'], profile: null } },
+    ]);
+    expect(statuses.at(-1)).toBe('synced');
+    local.update((d) => withToolEnabled(d, 'next', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(local.current());
+    expect(statuses.at(-1)).toBe('synced');
   });
 
   it('keeps the first backup while later docs the server already has replace each other', async () => {
@@ -548,7 +751,7 @@ describe('startSync with writes the server refuses', () => {
 
   it('never writes over a newer schema that reached the server while offline', async () => {
     const { cloud, local, statuses } = inStep();
-    const newerApp = { ...later, schemaVersion: 2 };
+    const newerApp = unreadable(later);
     cloud.goOffline();
     local.update((d) => withToolEnabled(d, 'offline', true));
     await vi.runAllTimersAsync();
@@ -560,6 +763,31 @@ describe('startSync with writes the server refuses', () => {
     expect(cloud.stored()).toEqual(newerApp);
     expect(cloud.writes).toHaveLength(1);
     expect(statuses.at(-1)).toBe('unreadable');
+    expect(local.current().enabledTools).toEqual([
+      'monday',
+      'offline',
+      'after',
+    ]);
+  });
+
+  it('holds, never writing over a readable newer doc that reached the server while offline', async () => {
+    const { cloud, local, statuses } = inStep();
+    // Dated before the offline edit, so the local doc wins by date.
+    const newerApp: UserDoc = {
+      ...doc('2026-11-02T10:00:30.000Z', ['newer-app']),
+      schemaVersion: 2,
+    };
+    cloud.goOffline();
+    local.update((d) => withToolEnabled(d, 'offline', true));
+    await vi.runAllTimersAsync();
+    cloud.anotherDeviceWrites(newerApp);
+    cloud.goOnline();
+    await vi.runAllTimersAsync();
+    local.update((d) => withToolEnabled(d, 'after', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(newerApp);
+    expect(cloud.writes).toHaveLength(1);
+    expect(statuses.at(-1)).toBe('newer');
     expect(local.current().enabledTools).toEqual([
       'monday',
       'offline',
@@ -598,7 +826,7 @@ describe('startSync with writes the server refuses', () => {
     cloud.serverSends();
     local.update((d) => withToolEnabled(d, 'a', true));
     flush();
-    cloud.anotherDeviceWrites({ ...later, schemaVersion: 2 });
+    cloud.anotherDeviceWrites(unreadable(later));
     await vi.runAllTimersAsync();
     expect(statuses.at(-1)).toBe('unreadable');
   });

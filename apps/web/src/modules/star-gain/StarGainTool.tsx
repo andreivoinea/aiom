@@ -9,6 +9,7 @@ import {
 } from '@aiom/engine';
 import { Struct } from 'effect';
 import {
+  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -23,13 +24,14 @@ import { type IconName, Icon } from '../../icons/Icon';
 import { readProfile } from '../../user/profile';
 import { UserContext } from '../../user/store';
 import { useToolSettings } from '../../user/toolSettings';
+import { hasNewerData } from '../../user/userDoc';
 import { formatAmount, formatDuration } from '../format';
 import { ManualStatField } from '../ManualStatField';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const alert = 'text-sm text-red-700 dark:text-red-400';
 const field =
-  'h-9 w-full min-w-0 rounded-md border border-neutral-300 bg-white px-2 text-sm tabular-nums aria-invalid:border-red-600 dark:border-neutral-700 dark:bg-neutral-950 dark:aria-invalid:border-red-400';
+  'h-9 w-full min-w-0 rounded-md border border-neutral-300 bg-white px-2 text-sm tabular-nums aria-invalid:border-red-600 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-950 dark:aria-invalid:border-red-400';
 const fieldLabel =
   'flex items-center gap-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300';
 const accentIcon =
@@ -137,25 +139,33 @@ const duration = (hours: number | undefined) =>
 
 /**
  * The highest floor the player reached; an invalid entry, or one the save refuses, keeps its text,
- * marked, and saves nothing.
+ * marked, and saves nothing. `locked` drops that text and shows the saved floor.
  */
 function HighestFloorField(props: {
   saved: number | undefined;
+  locked: boolean;
   /** False when the floor wasn't saved. */
   onSave: (floor: number | undefined) => boolean;
 }) {
   const errorId = createUniqueId();
   /** The invalid text the field keeps showing; undefined while the entry is valid. */
-  const [invalid, setInvalid] = createSignal<string>();
+  const [kept, setKept] = createSignal<string>();
+  const invalid = () => (props.locked ? undefined : kept());
+  createEffect(
+    () => props.locked,
+    (locked) => {
+      if (locked) setKept(undefined);
+    },
+  );
   const commit = (input: HTMLInputElement) => {
     const text = input.value.trim();
     const floor = Number(text);
     const valid = text === '' || (/^\d+$/.test(text) && floor >= 1);
     if (!valid || !props.onSave(text === '' ? undefined : floor)) {
-      setInvalid(input.value);
+      setKept(input.value);
       return;
     }
-    setInvalid(undefined);
+    setKept(undefined);
   };
   return (
     <div class="space-y-1">
@@ -167,6 +177,7 @@ function HighestFloorField(props: {
           aria-invalid={invalid() === undefined ? 'false' : 'true'}
           aria-describedby={invalid() === undefined ? undefined : errorId}
           class={field}
+          // Reads `locked` through `invalid`: locking also replaces text typed but not committed.
           value={invalid() ?? props.saved ?? ''}
           onChange={(event) => {
             commit(event.currentTarget);
@@ -198,9 +209,11 @@ const readGoal = (
  * The star goal. The text stays local while typed and is saved on change or Enter, so a prefix
  * never replaces the saved goal. An invalid entry is marked with a hint and saves nothing; blur
  * shows the saved goal again. An entry the save refuses keeps its text, marked, until edited.
+ * `locked` drops the text and shows the saved goal.
  */
 function GoalField(props: {
   saved: number | undefined;
+  locked: boolean;
   /** False when the goal wasn't saved. */
   onSave: (goal: number | undefined) => boolean;
 }) {
@@ -209,6 +222,14 @@ function GoalField(props: {
   const [draft, setDraft] = createSignal<string>();
   /** True when the save refused the draft. */
   const [refused, setRefused] = createSignal(false);
+  createEffect(
+    () => props.locked,
+    (locked) => {
+      if (!locked) return;
+      setDraft(undefined);
+      setRefused(false);
+    },
+  );
   const hint = () => {
     const text = draft();
     if (text === undefined) return undefined;
@@ -286,6 +307,8 @@ export function StarGainTool() {
   };
   const update = (change: Partial<StarGainSettings>) =>
     setSettings({ ...settings(), ...change });
+  /** A newer version's data takes no changes here (D21): its choices are shown, locked. */
+  const locked = () => hasNewerData(user.doc);
   const followName = createUniqueId();
   const modes = (current: StarGainResult): readonly StarFollowing[] => [
     'none',
@@ -379,12 +402,17 @@ export function StarGainTool() {
                 </Show>
               </div>
             </div>
-            <div class="grid gap-3 @sm:grid-cols-2">
+            <fieldset
+              disabled={locked()}
+              class="grid min-w-0 gap-3 @sm:grid-cols-2"
+            >
               <Field icon="telescope" label="Star">
                 <select
                   class={field}
                   onChange={(event) => {
-                    update({ star: event.currentTarget.value });
+                    // Refused: show the star the rates are for again.
+                    if (!update({ star: event.currentTarget.value }))
+                      event.currentTarget.value = current().star;
                   }}
                 >
                   <For each={current().stars}>
@@ -401,6 +429,7 @@ export function StarGainTool() {
               </Field>
               <GoalField
                 saved={settings().goal}
+                locked={locked()}
                 onSave={(goal) =>
                   setSettings(
                     goal === undefined
@@ -418,14 +447,22 @@ export function StarGainTool() {
                   <div class="flex rounded-md border border-neutral-300 p-0.5 dark:border-neutral-700">
                     <For each={modes(current())}>
                       {(mode) => (
-                        <label class="relative flex h-8 flex-1 cursor-pointer items-center justify-center rounded text-sm transition-colors duration-150 ease-ui has-checked:bg-fuchsia-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fuchsia-500">
+                        <label class="relative flex h-8 flex-1 cursor-pointer items-center justify-center rounded text-sm transition-colors duration-150 ease-ui has-checked:bg-fuchsia-700 has-checked:text-white has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fuchsia-500">
                           <input
                             type="radio"
-                            class="absolute inset-0 cursor-pointer appearance-none rounded focus-visible:outline-none"
+                            class="absolute inset-0 cursor-pointer appearance-none rounded focus-visible:outline-none disabled:cursor-default"
                             name={followName}
+                            value={mode}
                             checked={current().following === mode}
                             onChange={() => {
-                              update({ following: mode });
+                              if (update({ following: mode })) return;
+                              // Refused: check the mode the rates are for again.
+                              for (const radio of document.getElementsByName(
+                                followName,
+                              ))
+                                if (radio instanceof HTMLInputElement)
+                                  radio.checked =
+                                    radio.value === current().following;
                             }}
                           />
                           {followLabel[mode]}
@@ -438,6 +475,7 @@ export function StarGainTool() {
               <Show when={current().asksHighestFloor}>
                 <HighestFloorField
                   saved={settings().highestFloor}
+                  locked={locked()}
                   onSave={(highestFloor) =>
                     setSettings(
                       highestFloor === undefined
@@ -447,7 +485,7 @@ export function StarGainTool() {
                   }
                 />
               </Show>
-            </div>
+            </fieldset>
           </div>
         )}
       </Match>

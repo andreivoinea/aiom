@@ -23,7 +23,7 @@ const memoryStorage = (entries: Record<string, string> = {}) => {
 
 const now = () => new Date('2026-11-02T10:00:00.000Z');
 
-/** A profile saved by a newer AIOM: this version cannot read it. */
+/** A profile saved by a newer AIOM without `updatedAt`: this version cannot read it. */
 const newerProfile = { schemaVersion: 2, manual: { player_level: 9 } };
 const doc: UserDoc = {
   schemaVersion: 1,
@@ -33,8 +33,11 @@ const doc: UserDoc = {
 };
 const saved = JSON.stringify({ owner: 'uid-1', synced: true, doc });
 const v1 = JSON.stringify({ ...doc, profile: null });
-const v2 = JSON.stringify({ ...doc, schemaVersion: 2 });
-const v3 = JSON.stringify({ ...doc, schemaVersion: 3 });
+/** Docs saved by newer AIOMs without `enabledTools`: this version cannot read them. */
+const newerDoc = (schemaVersion: number) =>
+  JSON.stringify({ schemaVersion, profile: null, updatedAt: doc.updatedAt });
+const v2 = newerDoc(2);
+const v3 = newerDoc(3);
 const backups = JSON.stringify([]);
 
 describe('problemsIn', () => {

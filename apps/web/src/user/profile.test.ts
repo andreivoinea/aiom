@@ -15,6 +15,7 @@ import {
   importExport,
   MANUAL_CHANGED,
   manualValue,
+  NEWER_DATA,
   readProfile,
   resetEdited,
   SAVED_EXPORT_CHANGED,
@@ -79,8 +80,22 @@ describe('readProfile', () => {
     });
   });
 
+  it("reads a newer version's profile with the fields it knows", () => {
+    const view = readProfile(
+      profileWith({
+        schemaVersion: 2,
+        manual: { player_level: 120 },
+        tabs: [],
+      }),
+    );
+    expect(statsOf(view)?.player_level).toEqual({
+      source: 'manual',
+      value: 120,
+    });
+  });
+
   it('reports a profile it cannot decode', () => {
-    const view = readProfile(profileWith({ schemaVersion: 2 }));
+    const view = readProfile(profileWith({ schemaVersion: 0 }));
     expect(view.kind).toBe('invalid');
     expect(view.kind === 'invalid' && view.message).toContain('schemaVersion');
     expect(statsOf(view)).toBeUndefined();
@@ -295,7 +310,8 @@ describe('editProfile', () => {
   });
 
   it('never writes over a profile it cannot decode', () => {
-    const doc = docWith(profileWith({ schemaVersion: 2, manual: { a: 1 } }));
+    // A newer version's profile without `updatedAt`.
+    const doc = docWith({ schemaVersion: 2, manual: { a: 1 } });
     const result = editProfile(doc, setManual('player_level', 250), now);
     expect(result).toEqual(Result.fail(UNREADABLE_PROFILE));
     const parsed = ready(checkImport(exportText(46000), { kind: 'empty' }));
@@ -304,6 +320,15 @@ describe('editProfile', () => {
         editProfile(doc, importExport(parsed.parsed, undefined), now),
       ),
     ).toBe(true);
+  });
+
+  it.each([
+    ['profile', docWith(profileWith({ schemaVersion: 2 }))],
+    ['doc', { ...docWith(profileWith({})), schemaVersion: 2 }],
+  ])("never writes over a newer version's %s it can read", (_, doc) => {
+    expect(editProfile(doc, setManual('player_level', 250), now)).toEqual(
+      Result.fail(NEWER_DATA),
+    );
   });
 
   it('refuses a manual value out of range and changes nothing', () => {

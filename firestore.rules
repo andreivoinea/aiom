@@ -17,14 +17,24 @@ service cloud.firestore {
           && doc.schemaVersion is int;
       }
 
+      // The profile's own `schemaVersion` (D21), 0 without one. Not checked on create: sync only
+      // creates a doc the server lacks.
+      function profileVersion(doc) {
+        let profile = doc.get('profile', null);
+        return profile is map && profile.get('schemaVersion', 0) is int
+          ? profile.get('schemaVersion', 0)
+          : 0;
+      }
+
       allow read: if owner();
       allow create: if owner() && valid(request.resource.data);
-      // A stale offline write (not newer than the stored doc) or an older app (lower schema) is
-      // refused, so it can never replace newer data.
+      // A stale offline write (not newer than the stored doc) or an older app (lower schema, of
+      // the doc or its profile) is refused, so it can never replace newer data.
       allow update: if owner()
         && valid(request.resource.data)
         && request.resource.data.updatedAt > resource.data.updatedAt
-        && request.resource.data.schemaVersion >= resource.data.schemaVersion;
+        && request.resource.data.schemaVersion >= resource.data.schemaVersion
+        && profileVersion(request.resource.data) >= profileVersion(resource.data);
       // No delete: the app never deletes the doc.
     }
   }

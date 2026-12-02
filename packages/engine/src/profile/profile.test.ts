@@ -641,7 +641,7 @@ describe('decodeProfile', () => {
     const error = Effect.runSync(
       Effect.flip(
         decodeProfile({
-          schemaVersion: 2,
+          schemaVersion: 0,
           manual: { player_level: 'high' },
           updatedAt: 'yesterday',
         }),

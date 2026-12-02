@@ -1,6 +1,7 @@
+import { isNewerProfile } from '@aiom/engine';
 import { Result, Schema } from 'effect';
 import { readProfile } from './profile';
-import { decodeUserDoc, emptyUserDoc, UserDoc } from './userDoc';
+import { decodeUserDoc, emptyUserDoc, isNewerDoc, UserDoc } from './userDoc';
 
 /** The part of `Storage` this module uses. Every call may throw (blocked storage, full quota). */
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
@@ -121,10 +122,14 @@ export const loadLocal = (
 /**
  * `doc` with its profile as the engine stores it (`stored`), which JSON keeps as it is: e.g. a
  * Firestore Timestamp at `profile.edits` would read back as a map of edits and unlock edit writes.
+ * A newer version's doc or profile is kept as it came: this version's rules must not change it.
  */
 const storable = (doc: UserDoc): UserDoc => {
+  if (isNewerDoc(doc)) return doc;
   const view = readProfile(doc.profile);
-  return view.kind === 'loaded' ? { ...doc, profile: view.loaded.stored } : doc;
+  return view.kind === 'loaded' && !isNewerProfile(view.loaded.stored)
+    ? { ...doc, profile: view.loaded.stored }
+    : doc;
 };
 
 /** False when nothing was saved: no storage, or the write failed (e.g. full quota). */

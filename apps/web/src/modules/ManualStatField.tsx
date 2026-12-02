@@ -1,5 +1,11 @@
 import { type StatValue, statDefinitions } from '@aiom/engine';
-import { createSignal, createUniqueId, Show, useContext } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  createUniqueId,
+  Show,
+  useContext,
+} from 'solid-js';
 import { Icon, type IconName } from '../icons/Icon';
 import { saveManual } from '../user/manualStat';
 import {
@@ -10,9 +16,10 @@ import {
 } from '../user/profile';
 import { inputText, parseStatInput, rangeHint } from '../user/statInput';
 import { UserContext } from '../user/store';
+import { hasNewerData } from '../user/userDoc';
 
 const field =
-  'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-950';
+  'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-950';
 
 /**
  * A manual stat (the one `/me` edits), asked for inside a tool: a value the export lacks or a
@@ -41,7 +48,9 @@ export function ManualStatField(props: {
     const value = saved();
     return value === undefined ? '' : inputText(value);
   };
-  /** The typed text, until it is saved or left: a sync doesn't replace it. */
+  /** A newer version's data takes no changes here (D21): the saved value is shown, locked. */
+  const locked = () => hasNewerData(user.doc);
+  /** The typed text, until it is saved or left: a sync doesn't replace it, a lock drops it. */
   const [draft, setDraft] = createSignal<string>();
   const [error, setError] = createSignal<string>();
   const message = () => {
@@ -53,6 +62,15 @@ export function ManualStatField(props: {
    * kept after leaving keeps it until that draft is saved.
    */
   let base: { readonly value: StatValue | undefined } | undefined;
+  createEffect(
+    () => locked(),
+    (isLocked) => {
+      if (!isLocked) return;
+      setDraft(undefined);
+      setError(undefined);
+      base = undefined;
+    },
+  );
   const begin = () => {
     base ??= { value: saved() };
   };
@@ -121,6 +139,7 @@ export function ManualStatField(props: {
             inputmode="decimal"
             autocomplete="off"
             placeholder={rangeHint(definition())}
+            disabled={locked()}
             value={draft() ?? stored()}
             onFocus={begin}
             onInput={(event) => {
@@ -139,6 +158,7 @@ export function ManualStatField(props: {
         <select
           id={inputId}
           value={stored()}
+          disabled={locked()}
           onFocus={begin}
           onChange={(event) => {
             commit(event.currentTarget);

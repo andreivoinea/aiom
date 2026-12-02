@@ -38,6 +38,8 @@ export {
   EditError,
   effectiveStats,
   emptyProfile,
+  isNewerProfile,
+  isNewerProfileData,
   loadProfile,
   type LoadedProfile,
   ManualStatError,
