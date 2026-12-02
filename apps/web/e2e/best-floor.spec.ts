@@ -94,3 +94,21 @@ test('the best floor tool ranks floors for the chosen ore or vein', async ({
   await openTool(page);
   await expect(main.getByLabel('Ore or vein')).toHaveValue('atomic_vein');
 });
+
+test('the best floor tool keeps the choice of targets while an ore is refused', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Best floor to farm' }).click();
+  await importExport(page, { current_floor: 65 });
+  await openTool(page);
+  await expect(main.getByRole('alert')).toBeVisible();
+
+  // Veins don't read the stat floor 65 changes.
+  await main.getByLabel('Ore or vein').selectOption('Space Vein');
+  await expect(main.getByRole('status', { name: 'Best floor' })).toHaveText(
+    'Floor 25',
+  );
+  await expect(main.getByRole('alert')).toHaveCount(0);
+});

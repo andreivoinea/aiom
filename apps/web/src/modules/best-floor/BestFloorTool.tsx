@@ -98,6 +98,82 @@ function FloorRow(props: { floor: FarmFloor; drone: boolean }) {
   );
 }
 
+/** The best floor, the better bomb for its bars and the ranking. */
+function BestFloors(props: { result: BestFloorResult }) {
+  return (
+    <div class="space-y-3">
+      <p
+        role="status"
+        aria-label="Best floor"
+        class="text-2xl font-semibold tracking-tight tabular-nums"
+      >
+        <Show when={props.result.floors[0]}>
+          {(best) => (
+            <>
+              Floor {best().floor}
+              <Show when={props.result.voidDrone !== 'off'}>
+                <span class="ml-2 text-sm font-normal text-neutral-600 dark:text-neutral-400">
+                  Void Drone {droneText(best()).toLowerCase()}
+                </span>
+              </Show>
+            </>
+          )}
+        </Show>
+      </p>
+      <Show when={droneNote[props.result.voidDrone]}>
+        {(note) => <p class={muted}>{note()}</p>}
+      </Show>
+      <Show when={props.result.bomb}>
+        {(advice) => (
+          <p class="flex items-baseline gap-1.5 text-sm">
+            <Icon
+              name="bomb"
+              class="size-4 shrink-0 self-center text-neutral-500"
+            />
+            <span>
+              Bars:{' '}
+              <span class="font-medium">{bombNames[advice().bomb][0]}</span>{' '}
+              <span class="text-neutral-600 tabular-nums dark:text-neutral-400">
+                {formatAmount(advice().times)}x {bombNames[advice().bomb][1]}
+              </span>
+            </span>
+          </p>
+        )}
+      </Show>
+      <table aria-label="Floors" class="w-full text-sm">
+        <thead class="text-xs text-neutral-600 dark:text-neutral-400">
+          <tr>
+            <th scope="col" class={head}>
+              Floor
+            </th>
+            <th scope="col" class={head}>
+              Ores
+            </th>
+            <Show when={props.result.voidDrone !== 'off'}>
+              <th scope="col" class={`${head} pl-2`}>
+                Void Drone
+              </th>
+            </Show>
+            <th scope="col" class="py-1.5 pl-2 text-right font-medium">
+              Of best
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
+          <For each={props.result.floors.slice(0, SHOWN)}>
+            {(floor) => (
+              <FloorRow
+                floor={floor}
+                drone={props.result.voidDrone !== 'off'}
+              />
+            )}
+          </For>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** The best floors for the ore or vein the player looks for. */
 export function BestFloorTool() {
   const user = useContext(UserContext);
@@ -141,26 +217,7 @@ export function BestFloorTool() {
           floors.
         </p>
       </Match>
-      <Match when={missing()}>
-        {(ids) => (
-          <div class="grid gap-3 @lg:grid-cols-2">
-            <For each={ids()}>{(id) => <ManualStatField id={id} />}</For>
-          </div>
-        )}
-      </Match>
-      <Match when={changed()}>
-        {(current) => (
-          <p role="alert" class={alert}>
-            Floor {current().exportFloor}, where you exported, changes your{' '}
-            {current()
-              .changed.map((id) => labels.get(id) ?? id)
-              .join(', ')}
-            . Export on another floor and{' '}
-            <UserPageLink>import again</UserPageLink>.
-          </p>
-        )}
-      </Match>
-      <Match when={ready()}>
+      <Match when={output()}>
         {(current) => (
           <div class="grid gap-4 @3xl:grid-cols-[18rem_minmax(0,36rem)] @3xl:items-start @3xl:gap-8">
             <Field icon="target" label="Ore or vein">
@@ -195,79 +252,33 @@ export function BestFloorTool() {
                 </For>
               </select>
             </Field>
-            <div class="space-y-3">
-              <p
-                role="status"
-                aria-label="Best floor"
-                class="text-2xl font-semibold tracking-tight tabular-nums"
-              >
-                <Show when={current().floors[0]}>
-                  {(best) => (
-                    <>
-                      Floor {best().floor}
-                      <Show when={current().voidDrone !== 'off'}>
-                        <span class="ml-2 text-sm font-normal text-neutral-600 dark:text-neutral-400">
-                          Void Drone {droneText(best()).toLowerCase()}
-                        </span>
-                      </Show>
-                    </>
-                  )}
-                </Show>
-              </p>
-              <Show when={droneNote[current().voidDrone]}>
-                {(note) => <p class={muted}>{note()}</p>}
-              </Show>
-              <Show when={current().bomb}>
-                {(advice) => (
-                  <p class="flex items-baseline gap-1.5 text-sm">
-                    <Icon
-                      name="bomb"
-                      class="size-4 shrink-0 self-center text-neutral-500"
-                    />
-                    <span>
-                      Bars:{' '}
-                      <span class="font-medium">
-                        {bombNames[advice().bomb][0]}
-                      </span>{' '}
-                      <span class="text-neutral-600 tabular-nums dark:text-neutral-400">
-                        {formatAmount(advice().times)}x{' '}
-                        {bombNames[advice().bomb][1]}
-                      </span>
-                    </span>
+            <Switch>
+              <Match when={missing()}>
+                {(ids) => (
+                  <div class="grid gap-3 @lg:grid-cols-2">
+                    <For each={ids()}>
+                      {(id) => <ManualStatField id={id} />}
+                    </For>
+                  </div>
+                )}
+              </Match>
+              <Match when={changed()}>
+                {(refused) => (
+                  <p role="alert" class={alert}>
+                    Floor {refused().exportFloor}, where you exported, changes
+                    your{' '}
+                    {refused()
+                      .changed.map((id) => labels.get(id) ?? id)
+                      .join(', ')}
+                    . Export on another floor and{' '}
+                    <UserPageLink>import again</UserPageLink>.
                   </p>
                 )}
-              </Show>
-              <table aria-label="Floors" class="w-full text-sm">
-                <thead class="text-xs text-neutral-600 dark:text-neutral-400">
-                  <tr>
-                    <th scope="col" class={head}>
-                      Floor
-                    </th>
-                    <th scope="col" class={head}>
-                      Ores
-                    </th>
-                    <Show when={current().voidDrone !== 'off'}>
-                      <th scope="col" class={`${head} pl-2`}>
-                        Void Drone
-                      </th>
-                    </Show>
-                    <th scope="col" class="py-1.5 pl-2 text-right font-medium">
-                      Of best
-                    </th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                  <For each={current().floors.slice(0, SHOWN)}>
-                    {(floor) => (
-                      <FloorRow
-                        floor={floor}
-                        drone={current().voidDrone !== 'off'}
-                      />
-                    )}
-                  </For>
-                </tbody>
-              </table>
-            </div>
+              </Match>
+              <Match when={ready()}>
+                {(result) => <BestFloors result={result()} />}
+              </Match>
+            </Switch>
           </div>
         )}
       </Match>
