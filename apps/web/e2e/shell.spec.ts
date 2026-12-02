@@ -302,6 +302,35 @@ test('a moved card does not replay its entrance', async ({ page }) => {
   ]);
 });
 
+test('a press on a move button at the end neither moves nor scrolls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+  const titles = main.getByRole('article').getByRole('heading');
+  const later = main.getByRole('button', {
+    name: 'Move Lootbug advisor later',
+  });
+  await later.focus();
+  await page.keyboard.press('Enter');
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+  await expect(later).toBeDisabled();
+
+  // Scrolled back to the top with focus still on the button, which is now below the fold.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+  await expect(later).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('a module that is not enabled is not available', async ({ page }) => {
   await page.goto('/tools/star-gain');
   await expect(

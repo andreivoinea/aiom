@@ -42,6 +42,7 @@ function MoveButton(props: {
       aria-disabled={props.disabled ? 'true' : 'false'}
       class={`${iconButton} aria-disabled:pointer-events-none aria-disabled:*:opacity-30 scroll-my-2`}
       onClick={(event) => {
+        if (props.disabled) return;
         const button = event.currentTarget;
         const { id } = props.tool;
         const { delta } = props;
