@@ -1,10 +1,10 @@
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REPLACED_KEY, STORAGE_KEY } from '../user/storage';
-import { createUserStore } from '../user/store';
+import { createUserStore, type UpdateListener } from '../user/store';
 import { type UserDoc, withToolEnabled } from '../user/userDoc';
 import { fakeCloud } from './fakeCloud';
-import { startSync, type SyncStatus } from './sync';
+import { type SyncedStore, startSync, type SyncStatus } from './sync';
 
 const DEBOUNCE = 500;
 
@@ -250,6 +250,34 @@ describe('startSync', () => {
       expect(cloud.writes).toEqual([]);
       expect(local.current()).toEqual(later);
       expect(statuses.at(-1)).toBe('synced');
+    });
+
+    it('is never uploaded, whatever edit hands it to sync', async () => {
+      const cloud = fakeCloud(monday);
+      const local = localWith(monday);
+      // A store that lets an edit through to newer data: only sync's own check is left.
+      let current = monday;
+      const listeners = new Set<UpdateListener>();
+      const store: SyncedStore = {
+        ...local,
+        current: () => current,
+        onUpdate: (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      };
+      const statuses: SyncStatus[] = [];
+      startSync(cloud.adapter, ME, store, {
+        onStatus: (status) => statuses.push(status),
+        debounceMs: DEBOUNCE,
+      });
+      cloud.serverSends();
+      current = newerProfile(tuesday, 121);
+      for (const listener of listeners) listener(current, monday);
+      await vi.runAllTimersAsync();
+      expect(cloud.writes).toEqual([]);
+      expect(cloud.stored()).toEqual(monday);
+      expect(statuses.at(-1)).toBe('newer');
     });
 
     it('is read and shown, then neither changed nor written over', async () => {

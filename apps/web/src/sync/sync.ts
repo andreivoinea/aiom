@@ -93,6 +93,12 @@ export const startSync = (
       status('error');
       return;
     }
+    // A newer version's data is never uploaded (D21), whatever edit led here.
+    if (hasNewerData(doc)) {
+      inStep = false;
+      status('newer');
+      return;
+    }
     writing += 1;
     status('saving');
     // writeDoc can throw before it returns a promise (data Firestore refuses, e.g. nested arrays).
