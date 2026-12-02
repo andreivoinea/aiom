@@ -223,3 +223,26 @@ test('at 280px nodes stay 36px and the tree scrolls sideways in its box, not the
       .evaluate((el) => el.scrollWidth > el.clientWidth),
   ).toBe(true);
 });
+
+test('on a phone the panel never hides the node that arrow keys focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  const panel = tree.getByRole('group', { name: 'About Lucky Strikes' });
+  await tree.getByRole('heading', { name: 'Skill tree' }).click();
+  await page.keyboard.press('Tab');
+  const fronks = node(page, 'Fronks');
+  // Down from Lucky Strikes reaches Fronks, the last row, in under 40 presses.
+  for (let press = 0; press < 40; press += 1) {
+    await page.keyboard.press('ArrowDown');
+    const focused = await tree.locator('button:focus').boundingBox();
+    const shown = await panel.boundingBox();
+    expect(focused && shown && focused.y + focused.height).toBeLessThanOrEqual(
+      shown?.y ?? 0,
+    );
+    if (await fronks.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(fronks).toBeFocused();
+});

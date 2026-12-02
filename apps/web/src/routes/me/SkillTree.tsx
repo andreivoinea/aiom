@@ -5,7 +5,14 @@ import {
   skillTreeSize,
   wikiLineAt,
 } from '@aiom/engine';
-import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  onCleanup,
+  Show,
+} from 'solid-js';
 import { Icon } from '../../icons/Icon';
 import { formatAmount, formatEffectLine } from '../../modules/format';
 import type { ProfileEdit } from '../../user/profile';
@@ -89,8 +96,8 @@ const nearest = (
  * The skill tree as the game draws it: icon nodes on their grid, a right-angled line from each
  * parent (across at its row, then up or down at the child's column), and the selected skill's
  * effects and level controls beside the tree (pinned to the bottom of the screen on narrow ones,
- * as in the game). Nodes shrink with the width down to 36px; narrower, the tree scrolls inside its
- * box. Rows keep the data's order without its empty rows (`skillTreeNodes`). The tree is one Tab
+ * as in the game; nodes keep its height as a scroll margin so focus never lands behind it).
+ * Nodes shrink with the width down to 36px; narrower, the tree scrolls inside its box. Rows keep the data's order without its empty rows (`skillTreeNodes`). The tree is one Tab
  * stop: arrow keys move to the nearest node that way, Home and End to the first and last, Enter
  * or Space selects.
  */
@@ -149,8 +156,12 @@ export function SkillTree(props: {
     setFocused(to.node.id);
     buttons.get(to.node.id)?.focus();
   };
+  const [panelHeight, setPanelHeight] = createSignal(0);
   return (
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+    <div
+      class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
+      style={{ '--panel': `${String(panelHeight())}px` }}
+    >
       <div class="@container max-h-[60vh] overflow-auto rounded-md border border-neutral-200 bg-neutral-50 bg-[radial-gradient(var(--color-neutral-300)_1px,transparent_1.5px)] bg-size-[24px_24px] lg:max-h-[75vh] dark:border-neutral-800 dark:bg-neutral-950 dark:bg-[radial-gradient(var(--color-neutral-800)_1px,transparent_1.5px)]">
         <div
           class="relative mx-auto w-full max-w-md min-w-54 [--m:calc(var(--s)/2+4px)] [--p:calc(var(--s)+20px)] [--s:clamp(36px,calc(100cqw/6),52px)]"
@@ -203,7 +214,7 @@ export function SkillTree(props: {
                         moveFocus(event, item().node);
                       }}
                       class={[
-                        'absolute grid size-(--s) -translate-1/2 place-items-center rounded-lg border-2 bg-white p-1 text-neutral-600 transition-[translate,scale,background-color] duration-150 ease-ui hover:scale-105 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-500 active:scale-95 motion-reduce:transition-none dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800',
+                        'absolute grid size-(--s) -translate-1/2 place-items-center max-lg:scroll-mb-[calc(var(--panel)+1rem)] rounded-lg border-2 bg-white p-1 text-neutral-600 transition-[translate,scale,background-color] duration-150 ease-ui hover:scale-105 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-500 active:scale-95 motion-reduce:transition-none dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800',
                         frame[state()],
                         current() === item()
                           ? 'ring-2 ring-neutral-900 ring-offset-2 ring-offset-neutral-50 dark:ring-white dark:ring-offset-neutral-950'
@@ -253,8 +264,17 @@ export function SkillTree(props: {
           const edited = () => entry().editedFrom !== undefined;
           /** Level 0 shows what level 1 gives. */
           const shownLevel = () => Math.max(entry().value, 1);
+          const resize = new ResizeObserver(([box]) => {
+            setPanelHeight(box?.borderBoxSize[0]?.blockSize ?? 0);
+          });
+          onCleanup(() => {
+            resize.disconnect();
+          });
           return (
             <div
+              ref={(el) => {
+                resize.observe(el);
+              }}
               role="group"
               aria-label={`About ${entry().name}`}
               class="sticky bottom-0 rounded-md border border-neutral-200 bg-white p-3 shadow-lg lg:top-18 lg:bottom-auto lg:shadow-none dark:border-neutral-800 dark:bg-neutral-900"
