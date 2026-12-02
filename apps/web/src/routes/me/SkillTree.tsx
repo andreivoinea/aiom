@@ -172,8 +172,8 @@ export function SkillTree(props: {
                     vector-effect="non-scaling-stroke"
                     class={
                       link().lit
-                        ? 'stroke-fuchsia-500/70'
-                        : 'stroke-neutral-300 dark:stroke-neutral-700'
+                        ? 'stroke-fuchsia-600 dark:stroke-fuchsia-400'
+                        : 'stroke-neutral-500'
                     }
                   />
                 )}
@@ -203,7 +203,7 @@ export function SkillTree(props: {
                         moveFocus(event, item().node);
                       }}
                       class={[
-                        'absolute grid size-(--s) -translate-1/2 place-items-center rounded-lg border-2 bg-white p-1 text-neutral-600 transition-transform duration-150 ease-ui focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-500 active:scale-95 motion-reduce:transition-none dark:bg-neutral-900 dark:text-neutral-300',
+                        'absolute grid size-(--s) -translate-1/2 place-items-center rounded-lg border-2 bg-white p-1 text-neutral-600 transition-[translate,scale,background-color] duration-150 ease-ui hover:scale-105 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-500 active:scale-95 motion-reduce:transition-none dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800',
                         frame[state()],
                         current() === item()
                           ? 'ring-2 ring-neutral-900 ring-offset-2 ring-offset-neutral-50 dark:ring-white dark:ring-offset-neutral-950'
