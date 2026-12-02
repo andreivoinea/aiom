@@ -509,6 +509,40 @@ describe('startSync and the owner of the local doc', () => {
     expect(local.current().enabledTools).toEqual(['monday', 'while-out']);
   });
 
+  it("takes another device's first profile over a later edit without one, backing the edit up", async () => {
+    const cloud = fakeCloud(monday);
+    const storage = memoryStorage();
+    const local = localWith(monday, ME, storage);
+    const { statuses } = start(cloud, local);
+    cloud.serverSends();
+    await vi.runAllTimersAsync();
+    cloud.goOffline();
+    // Another device imports an export; this one has not heard of it when it edits.
+    const imported: UserDoc = {
+      ...tuesday,
+      profile: {
+        schemaVersion: 1,
+        manual: { player_level: 120 },
+        updatedAt: tuesday.updatedAt,
+      },
+    };
+    cloud.anotherDeviceWrites(imported);
+    local.update((d) => withToolEnabled(d, 'later', true));
+    await vi.runAllTimersAsync();
+    cloud.goOnline();
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(imported);
+    expect(local.current()).toEqual(imported);
+    expect(stored(storage, REPLACED_KEY)).toMatchObject([
+      { doc: { enabledTools: ['monday', 'later'], profile: null } },
+    ]);
+    expect(statuses.at(-1)).toBe('synced');
+    local.update((d) => withToolEnabled(d, 'next', true));
+    await vi.runAllTimersAsync();
+    expect(cloud.stored()).toEqual(local.current());
+    expect(statuses.at(-1)).toBe('synced');
+  });
+
   it('keeps the first backup while later docs the server already has replace each other', async () => {
     const cloud = fakeCloud(monday);
     const storage = memoryStorage();

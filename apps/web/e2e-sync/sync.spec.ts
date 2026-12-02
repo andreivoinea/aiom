@@ -245,6 +245,50 @@ const importText = async (page: Page, text: string) => {
   await expect(importer(page).getByRole('status')).toContainText('Imported');
 };
 
+test("a later edit without a profile takes the account's first one instead of being refused", async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+
+  // A imports an export while B is offline; B then edits, later, without a profile.
+  const seeded = await serverDoc(request, ALICE);
+  await b.context().setOffline(true);
+  await importText(a, exportOf('v2.2.20', 46000));
+  await expect
+    .poll(async () => (await serverDoc(request, ALICE))?.updatedAt)
+    .not.toBe(seeded?.updatedAt);
+  await goTo(b, 'Modules');
+  await toggleTool(b, 'Add');
+  await b.context().setOffline(false);
+
+  await goTo(b, 'User page');
+  await expect(importer(b)).toContainText('Current export: v2.2.20');
+  await expect(syncStatus(b)).toHaveText(SYNCED);
+  // B's edit is kept aside, not lost.
+  const backups = await b.evaluate(() =>
+    localStorage.getItem('aiom.user.replaced'),
+  );
+  expect(JSON.parse(backups ?? '[]')).toMatchObject([
+    { doc: { enabledTools: ['star-gain'], profile: null } },
+  ]);
+
+  // B's next edit uploads.
+  await goTo(b, 'Modules');
+  await toggleTool(b, 'Add');
+  await expect
+    .poll(async () => (await serverDoc(request, ALICE))?.enabledTools)
+    .toEqual(['star-gain']);
+  await goTo(b, 'User page');
+  await expect(syncStatus(b)).toHaveText(SYNCED);
+  await expect(importer(b)).toContainText('Current export: v2.2.20');
+});
+
 test('a key held on Apply import does not replace a newer export another device saved meanwhile', async ({
   device,
 }) => {

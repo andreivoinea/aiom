@@ -52,6 +52,17 @@ describe('decide', () => {
     });
   });
 
+  it('pulls a doc with a profile over a newer local one without, which the server refuses', () => {
+    const withProfile: UserDoc = {
+      ...older,
+      profile: { schemaVersion: 1, manual: {}, updatedAt: older.updatedAt },
+    };
+    expect(decide(mine(newer), ME, remote(withProfile))).toEqual({
+      action: 'pull',
+      doc: withProfile,
+    });
+  });
+
   it('pulls even over a newer date once the local doc lost to the account and still waits', () => {
     expect(decide({ ...mine(newer), behind: true }, ME, remote(older))).toEqual(
       { action: 'pull', doc: older },

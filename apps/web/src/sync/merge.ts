@@ -27,11 +27,17 @@ export type Decision =
    */
   | { readonly action: 'unreadable' };
 
-/** `push`, unless that writes a newer version's data or over it. */
-const push = (local: UserDoc, remote?: UserDoc): Decision =>
-  hasNewerData(local) || (remote !== undefined && hasNewerData(remote))
-    ? { action: 'hold' }
-    : { action: 'push' };
+/**
+ * `push`, unless that writes a newer version's data or over it, or drops the account's profile:
+ * the server refuses that write, so the account's doc is taken instead.
+ */
+const push = (local: UserDoc, remote?: UserDoc): Decision => {
+  if (hasNewerData(local) || (remote !== undefined && hasNewerData(remote)))
+    return { action: 'hold' };
+  if (remote !== undefined && remote.profile !== null && local.profile === null)
+    return { action: 'pull', doc: remote };
+  return { action: 'push' };
+};
 
 /**
  * How the local doc meets the signed-in account `uid`'s doc.
