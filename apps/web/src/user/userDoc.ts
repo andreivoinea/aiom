@@ -74,6 +74,36 @@ export const withToolEnabled = (
   return { ...doc, enabledTools: enabled ? [...others, id] : others };
 };
 
+/**
+ * Moves tool `id` one place earlier (`-1`) or later (`1`) among the tools the dashboard shows: each
+ * id once, in first occurrence order, only those `shown` accepts. It swaps the two first
+ * occurrences; other ids (unknown, repeated) keep their index. Only adjacent moves: a longer one
+ * could put a repeat ahead of the moved id. Returns `doc` itself at either end or for an id not shown.
+ */
+export const withToolMoved = (
+  doc: UserDoc,
+  id: string,
+  delta: -1 | 1,
+  shown: (id: string) => boolean,
+): UserDoc => {
+  const slots: number[] = [];
+  const order: string[] = [];
+  doc.enabledTools.forEach((tool, index) => {
+    if (order.includes(tool) || !shown(tool)) return;
+    slots.push(index);
+    order.push(tool);
+  });
+  const at = order.indexOf(id);
+  const from = slots[at];
+  const to = slots[at + delta];
+  const other = order[at + delta];
+  if (from === undefined || to === undefined || other === undefined) return doc;
+  const enabledTools = [...doc.enabledTools];
+  enabledTools[from] = other;
+  enabledTools[to] = id;
+  return { ...doc, enabledTools };
+};
+
 /** An object literal or `Object.create(null)`: not an array, Date, Map or class instance. */
 export const isPlainObject = (
   value: unknown,
