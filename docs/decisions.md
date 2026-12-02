@@ -256,8 +256,8 @@ Why: players adjust values without re-exporting, and a newer export is the newer
 ### D9 Game version baseline 2.2.23
 
 Most wiki articles state 2.2.23, so that is the data baseline. Every data file records its source
-page's `{{Version}}` (`gameVersion`) and revid; values are updated per page later. The update to
-2.2.61 is tracked in issue #126.
+page's revid and its `{{Version}}` tag as `gameVersion`, or `null` when the page has none; values
+are updated per page later. The update to 2.2.61 is tracked in issue #126.
 Why: the version most sources agree on.
 
 ### D10 Wiki source-of-truth rule
@@ -566,11 +566,11 @@ Why: the player climbs back before farming, and unlocking a star needs its world
 ### D58 Skill tree looks like the game's
 
 The `/me` skill tree is drawn like the in-game tree (PRs #130/#131): nodes on the data's grid
-positions, right-angled connector lines (≥ 3:1 contrast), the skill's wiki icon (L9), a level/cap
-badge and state styles. The tree is one Tab stop with arrow keys. Selecting a node opens a panel
-with its effects, unlock requirements, caps, online-only marks and the D56 −/+ controls: beside
-the tree on desktop, pinned to the bottom on tall phones. Reference screenshots stay out of the
-repo. Follow-ups: #133, #134.
+positions, with rows the data leaves empty dropped so occupied rows are spaced evenly, right-angled
+connector lines (≥ 3:1 contrast), the skill's wiki icon (L9), a level/cap badge and state styles.
+The tree is one Tab stop with arrow keys. Selecting a node opens a panel with its effects, unlock
+requirements, caps, online-only marks and the D56 −/+ controls: beside the tree on desktop, pinned
+to the bottom on tall phones. Reference screenshots stay out of the repo. Follow-ups: #133, #134.
 Why: owner request.
 
 ## Hosting, CI and process
