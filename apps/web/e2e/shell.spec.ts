@@ -210,7 +210,7 @@ for (const native of [true, false]) {
     const bar = await banner.boundingBox();
     if (!bar) throw new Error('top bar is not rendered');
     // The focus ring is 2px wide and 2px off the control: all of it clears the bar and the fold.
-    // Checked once the moved card's entrance, which replays, has settled.
+    // Checked once the cards' entrances and the focus ring's animation have settled.
     const ringInView = async (button: Locator) => {
       await expect
         .poll(() =>

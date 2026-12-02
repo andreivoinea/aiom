@@ -20,8 +20,8 @@ const shipped = (id: string) => findTool(id) !== undefined;
  * Moves its card one place. Cards stack in one column below 52rem and sit in rows from there (see
  * `ModuleCard`), so the arrow points up/down or left/right by the same breakpoint, in CSS. At an end
  * it is `aria-disabled`, not `disabled`, so the focus a move just kept stays on it; only its icon
- * fades, so the focus ring keeps its full contrast. `scroll-my-2` keeps the ring in view when a move
- * scrolls to the button, also while the moved card's entrance replays and it is still 6px low.
+ * fades, so the focus ring keeps its full contrast, and a press there does nothing. `scroll-my-2` keeps
+ * the whole ring, 2px off the button, in view when a move scrolls to the button.
  */
 const moves = {
   [-1]: { label: 'earlier', column: 'arrow-up', row: 'arrow-left' },
