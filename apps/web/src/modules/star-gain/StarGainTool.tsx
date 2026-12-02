@@ -9,6 +9,7 @@ import {
 } from '@aiom/engine';
 import { Struct } from 'effect';
 import {
+  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -138,16 +139,24 @@ const duration = (hours: number | undefined) =>
 
 /**
  * The highest floor the player reached; an invalid entry, or one the save refuses, keeps its text,
- * marked, and saves nothing.
+ * marked, and saves nothing. `locked` drops that text and shows the saved floor.
  */
 function HighestFloorField(props: {
   saved: number | undefined;
+  locked: boolean;
   /** False when the floor wasn't saved. */
   onSave: (floor: number | undefined) => boolean;
 }) {
   const errorId = createUniqueId();
   /** The invalid text the field keeps showing; undefined while the entry is valid. */
-  const [invalid, setInvalid] = createSignal<string>();
+  const [kept, setInvalid] = createSignal<string>();
+  const invalid = () => (props.locked ? undefined : kept());
+  createEffect(
+    () => props.locked,
+    (locked) => {
+      if (locked) setInvalid(undefined);
+    },
+  );
   const commit = (input: HTMLInputElement) => {
     const text = input.value.trim();
     const floor = Number(text);
@@ -168,6 +177,7 @@ function HighestFloorField(props: {
           aria-invalid={invalid() === undefined ? 'false' : 'true'}
           aria-describedby={invalid() === undefined ? undefined : errorId}
           class={field}
+          // Reads `locked` through `invalid`: locking also replaces text typed but not committed.
           value={invalid() ?? props.saved ?? ''}
           onChange={(event) => {
             commit(event.currentTarget);
@@ -199,9 +209,11 @@ const readGoal = (
  * The star goal. The text stays local while typed and is saved on change or Enter, so a prefix
  * never replaces the saved goal. An invalid entry is marked with a hint and saves nothing; blur
  * shows the saved goal again. An entry the save refuses keeps its text, marked, until edited.
+ * `locked` drops the text and shows the saved goal.
  */
 function GoalField(props: {
   saved: number | undefined;
+  locked: boolean;
   /** False when the goal wasn't saved. */
   onSave: (goal: number | undefined) => boolean;
 }) {
@@ -210,6 +222,14 @@ function GoalField(props: {
   const [draft, setDraft] = createSignal<string>();
   /** True when the save refused the draft. */
   const [refused, setRefused] = createSignal(false);
+  createEffect(
+    () => props.locked,
+    (locked) => {
+      if (!locked) return;
+      setDraft(undefined);
+      setRefused(false);
+    },
+  );
   const hint = () => {
     const text = draft();
     if (text === undefined) return undefined;
@@ -287,6 +307,8 @@ export function StarGainTool() {
   };
   const update = (change: Partial<StarGainSettings>) =>
     setSettings({ ...settings(), ...change });
+  /** A newer version's data takes no changes here (D21): its choices are shown, locked. */
+  const locked = () => hasNewerData(user.doc);
   const followName = createUniqueId();
   const modes = (current: StarGainResult): readonly StarFollowing[] => [
     'none',
@@ -380,9 +402,8 @@ export function StarGainTool() {
                 </Show>
               </div>
             </div>
-            {/* A newer version's data takes no changes here (D21): its choices are shown, locked. */}
             <fieldset
-              disabled={hasNewerData(user.doc)}
+              disabled={locked()}
               class="grid min-w-0 gap-3 @sm:grid-cols-2"
             >
               <Field icon="telescope" label="Star">
@@ -408,6 +429,7 @@ export function StarGainTool() {
               </Field>
               <GoalField
                 saved={settings().goal}
+                locked={locked()}
                 onSave={(goal) =>
                   setSettings(
                     goal === undefined
@@ -453,6 +475,7 @@ export function StarGainTool() {
               <Show when={current().asksHighestFloor}>
                 <HighestFloorField
                   saved={settings().highestFloor}
+                  locked={locked()}
                   onSave={(highestFloor) =>
                     setSettings(
                       highestFloor === undefined

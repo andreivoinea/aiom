@@ -1,5 +1,11 @@
 import { type StatValue, statDefinitions } from '@aiom/engine';
-import { createSignal, createUniqueId, Show, useContext } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  createUniqueId,
+  Show,
+  useContext,
+} from 'solid-js';
 import { Icon, type IconName } from '../icons/Icon';
 import { saveManual } from '../user/manualStat';
 import {
@@ -42,7 +48,9 @@ export function ManualStatField(props: {
     const value = saved();
     return value === undefined ? '' : inputText(value);
   };
-  /** The typed text, until it is saved or left: a sync doesn't replace it. */
+  /** A newer version's data takes no changes here (D21): the saved value is shown, locked. */
+  const locked = () => hasNewerData(user.doc);
+  /** The typed text, until it is saved or left: a sync doesn't replace it, a lock drops it. */
   const [draft, setDraft] = createSignal<string>();
   const [error, setError] = createSignal<string>();
   const message = () => {
@@ -54,6 +62,15 @@ export function ManualStatField(props: {
    * kept after leaving keeps it until that draft is saved.
    */
   let base: { readonly value: StatValue | undefined } | undefined;
+  createEffect(
+    () => locked(),
+    (isLocked) => {
+      if (!isLocked) return;
+      setDraft(undefined);
+      setError(undefined);
+      base = undefined;
+    },
+  );
   const begin = () => {
     base ??= { value: saved() };
   };
@@ -95,8 +112,6 @@ export function ManualStatField(props: {
     element.value = stored();
     setError('Changed on another device.');
   };
-  /** A newer version's data takes no changes here (D21): the saved value is shown, locked. */
-  const locked = () => hasNewerData(user.doc);
   const invalid = () => (message() === undefined ? 'false' : 'true');
   const describedBy = () => (message() === undefined ? undefined : errorId);
   return (

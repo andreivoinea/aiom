@@ -1,5 +1,6 @@
 // Sign-in and sync against the Firebase emulators, as `pnpm e2e:sync` (repo root) runs them.
 // Each browser context is one device; two contexts signed in to one account are two devices.
+import { readFile } from 'node:fs/promises';
 import {
   test as base,
   expect,
@@ -1088,4 +1089,120 @@ test("an offline edit is refused over a newer version's profile, so a later one 
     },
   });
   expect(await serverDoc(request, ALICE)).toMatchObject({ enabledTools: [] });
+});
+
+test("a tool turned read-only by a newer version's doc drops its drafts and shows the saved values", async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  await a.goto('/');
+  await signIn(a, ALICE);
+  await importText(
+    a,
+    await readFile(
+      new URL(
+        '../../../packages/engine/src/profile/fixtures/owner-v2.2.52.json',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
+  await goTo(a, 'Modules');
+  await toggleTool(a, 'Add');
+  await goTo(a, 'AIOM');
+  await a
+    .getByRole('main')
+    .getByRole('link', { name: 'Open Star gain estimator' })
+    .click();
+  const main = a.getByRole('main');
+
+  const url = await docUrl(request, ALICE);
+  const rawDoc = async () =>
+    Schema.decodeUnknownSync(RawDoc)(
+      await (await request.get(url, { headers: ADMIN })).json(),
+    ).fields;
+  /** Another device's doc of `version`, dated a minute on, with `settings` when given. */
+  const saveAsVersion = async (
+    version: number,
+    settings?: Readonly<Record<string, unknown>>,
+  ) => {
+    const fields = await rawDoc();
+    const { stringValue } = Schema.decodeUnknownSync(RawString)(
+      fields.updatedAt,
+    );
+    const later = new Date(Date.parse(stringValue) + 60_000).toISOString();
+    const data = {
+      fields: {
+        ...fields,
+        schemaVersion: { integerValue: String(version) },
+        updatedAt: { stringValue: later },
+        ...(settings === undefined
+          ? {}
+          : {
+              toolSettings: {
+                mapValue: {
+                  fields: { 'star-gain': { mapValue: { fields: settings } } },
+                },
+              },
+            }),
+      },
+    };
+    expect((await request.patch(url, { headers: ADMIN, data })).ok()).toBe(
+      true,
+    );
+  };
+
+  // A manual stat's refused draft, kept after leaving, goes when a newer doc locks it, for good.
+  const floors = main.getByLabel('Floors Cleared per Minute');
+  await floors.fill('abc');
+  await floors.press('Enter');
+  await floors.blur();
+  await expect(floors).toHaveAttribute('aria-invalid', 'true');
+  // The newer doc must date after this device's last upload, the tool's.
+  await expect
+    .poll(async () => (await serverDoc(request, ALICE))?.enabledTools)
+    .toEqual(['star-gain']);
+  await saveAsVersion(2);
+  await expect(floors).toBeDisabled();
+  await expect(floors).toHaveValue('');
+  await expect(floors).toHaveAttribute('aria-invalid', 'false');
+  await saveAsVersion(1);
+  await expect(floors).toBeEnabled();
+  await expect(floors).toHaveValue('');
+  await expect(floors).toHaveAttribute('aria-invalid', 'false');
+
+  await floors.fill('48');
+  await floors.press('Enter');
+  await main.getByRole('combobox', { name: 'Star' }).selectOption('Orion');
+  await main.getByLabel('Follow', { exact: true }).check();
+  const highest = main.getByLabel('Highest floor reached');
+  await highest.fill('74');
+  await highest.press('Enter');
+  const goal = main.getByLabel('Star goal');
+  await goal.fill('5000');
+  await goal.press('Enter');
+  await expect
+    .poll(async () => JSON.stringify((await rawDoc()).toolSettings))
+    .toContain('"goal":{"integerValue":"5000"}');
+  // An invalid floor stays, marked; a goal is being typed.
+  await highest.fill('74.5');
+  await highest.press('Enter');
+  await expect(highest).toHaveAttribute('aria-invalid', 'true');
+  await goal.fill('abc');
+  await expect(goal).toHaveAttribute('aria-invalid', 'true');
+
+  // A newer version on another device saves floor 75.
+  await saveAsVersion(2, {
+    star: { stringValue: 'orion' },
+    following: { stringValue: 'follow' },
+    goal: { integerValue: '5000' },
+    highestFloor: { integerValue: '75' },
+  });
+  await expect(highest).toBeDisabled();
+  await expect(highest).toHaveValue('75');
+  await expect(highest).toHaveAttribute('aria-invalid', 'false');
+  await expect(goal).toBeDisabled();
+  await expect(goal).toHaveValue('5000');
+  await expect(goal).toHaveAttribute('aria-invalid', 'false');
 });
