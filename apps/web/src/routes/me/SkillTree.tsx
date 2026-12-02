@@ -95,8 +95,8 @@ const nearest = (
 /**
  * The skill tree as the game draws it: icon nodes on their grid, a right-angled line from each
  * parent (across at its row, then up or down at the child's column), and the selected skill's
- * effects and level controls beside the tree (pinned to the bottom of the screen on narrow ones,
- * as in the game; nodes keep its height as a scroll margin so focus never lands behind it).
+ * effects and level controls beside the tree (pinned to the bottom of the screen on narrow, tall
+ * ones, as in the game; nodes keep its height as a scroll margin so focus never lands behind it).
  * Nodes shrink with the width down to 36px; narrower, the tree scrolls inside its box. Rows keep the data's order without its empty rows (`skillTreeNodes`). The tree is one Tab
  * stop: arrow keys move to the nearest node that way, Home and End to the first and last, Enter
  * or Space selects.
@@ -214,7 +214,7 @@ export function SkillTree(props: {
                         moveFocus(event, item().node);
                       }}
                       class={[
-                        'absolute grid size-(--s) -translate-1/2 place-items-center max-lg:scroll-mb-[calc(var(--panel)+1rem)] rounded-lg border-2 bg-white p-1 text-neutral-600 transition-[translate,scale,background-color] duration-150 ease-ui hover:scale-105 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-500 active:scale-95 motion-reduce:transition-none dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800',
+                        'absolute grid size-(--s) -translate-1/2 place-items-center max-lg:tall:scroll-mb-[calc(var(--panel)+1rem)] rounded-lg border-2 bg-white p-1 text-neutral-600 transition-[translate,scale,background-color] duration-150 ease-ui hover:scale-105 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-500 active:scale-95 motion-reduce:transition-none dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800',
                         frame[state()],
                         current() === item()
                           ? 'ring-2 ring-neutral-900 ring-offset-2 ring-offset-neutral-50 dark:ring-white dark:ring-offset-neutral-950'
@@ -277,7 +277,7 @@ export function SkillTree(props: {
               }}
               role="group"
               aria-label={`About ${entry().name}`}
-              class="sticky bottom-0 rounded-md border border-neutral-200 bg-white p-3 shadow-lg lg:top-18 lg:bottom-auto lg:shadow-none dark:border-neutral-800 dark:bg-neutral-900"
+              class="rounded-md border border-neutral-200 bg-white p-3 max-lg:tall:sticky max-lg:tall:bottom-0 max-lg:tall:shadow-lg lg:sticky lg:top-18 dark:border-neutral-800 dark:bg-neutral-900"
             >
               <div class="flex items-center gap-3">
                 <Icon

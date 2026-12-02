@@ -246,3 +246,21 @@ test('on a phone the panel never hides the node that arrow keys focus', async ({
   }
   await expect(fronks).toBeFocused();
 });
+
+test('on a phone held sideways the panel follows the tree instead of covering it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await importOwnerExport(page);
+  const tree = skillTree(page);
+  await tree
+    .getByRole('heading', { name: 'Skill tree' })
+    .scrollIntoViewIfNeeded();
+  const scroller = await tree.locator('.overflow-auto').boundingBox();
+  const panel = await tree
+    .getByRole('group', { name: 'About Lucky Strikes' })
+    .boundingBox();
+  expect(panel?.y).toBeGreaterThanOrEqual(
+    (scroller?.y ?? Infinity) + (scroller?.height ?? 0),
+  );
+});
