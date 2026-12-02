@@ -149,12 +149,12 @@ function HighestFloorField(props: {
 }) {
   const errorId = createUniqueId();
   /** The invalid text the field keeps showing; undefined while the entry is valid. */
-  const [kept, setInvalid] = createSignal<string>();
+  const [kept, setKept] = createSignal<string>();
   const invalid = () => (props.locked ? undefined : kept());
   createEffect(
     () => props.locked,
     (locked) => {
-      if (locked) setInvalid(undefined);
+      if (locked) setKept(undefined);
     },
   );
   const commit = (input: HTMLInputElement) => {
@@ -162,10 +162,10 @@ function HighestFloorField(props: {
     const floor = Number(text);
     const valid = text === '' || (/^\d+$/.test(text) && floor >= 1);
     if (!valid || !props.onSave(text === '' ? undefined : floor)) {
-      setInvalid(input.value);
+      setKept(input.value);
       return;
     }
-    setInvalid(undefined);
+    setKept(undefined);
   };
   return (
     <div class="space-y-1">
