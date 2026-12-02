@@ -23,13 +23,14 @@ import { type IconName, Icon } from '../../icons/Icon';
 import { readProfile } from '../../user/profile';
 import { UserContext } from '../../user/store';
 import { useToolSettings } from '../../user/toolSettings';
+import { hasNewerData } from '../../user/userDoc';
 import { formatAmount, formatDuration } from '../format';
 import { ManualStatField } from '../ManualStatField';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const alert = 'text-sm text-red-700 dark:text-red-400';
 const field =
-  'h-9 w-full min-w-0 rounded-md border border-neutral-300 bg-white px-2 text-sm tabular-nums aria-invalid:border-red-600 dark:border-neutral-700 dark:bg-neutral-950 dark:aria-invalid:border-red-400';
+  'h-9 w-full min-w-0 rounded-md border border-neutral-300 bg-white px-2 text-sm tabular-nums aria-invalid:border-red-600 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-950 dark:aria-invalid:border-red-400';
 const fieldLabel =
   'flex items-center gap-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300';
 const accentIcon =
@@ -379,12 +380,18 @@ export function StarGainTool() {
                 </Show>
               </div>
             </div>
-            <div class="grid gap-3 @sm:grid-cols-2">
+            {/* A newer version's data takes no changes here (D21): its choices are shown, locked. */}
+            <fieldset
+              disabled={hasNewerData(user.doc)}
+              class="grid min-w-0 gap-3 @sm:grid-cols-2"
+            >
               <Field icon="telescope" label="Star">
                 <select
                   class={field}
                   onChange={(event) => {
-                    update({ star: event.currentTarget.value });
+                    // Refused: show the star the rates are for again.
+                    if (!update({ star: event.currentTarget.value }))
+                      event.currentTarget.value = current().star;
                   }}
                 >
                   <For each={current().stars}>
@@ -418,14 +425,22 @@ export function StarGainTool() {
                   <div class="flex rounded-md border border-neutral-300 p-0.5 dark:border-neutral-700">
                     <For each={modes(current())}>
                       {(mode) => (
-                        <label class="relative flex h-8 flex-1 cursor-pointer items-center justify-center rounded text-sm transition-colors duration-150 ease-ui has-checked:bg-fuchsia-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fuchsia-500">
+                        <label class="relative flex h-8 flex-1 cursor-pointer items-center justify-center rounded text-sm transition-colors duration-150 ease-ui has-checked:bg-fuchsia-700 has-checked:text-white has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fuchsia-500">
                           <input
                             type="radio"
-                            class="absolute inset-0 cursor-pointer appearance-none rounded focus-visible:outline-none"
+                            class="absolute inset-0 cursor-pointer appearance-none rounded focus-visible:outline-none disabled:cursor-default"
                             name={followName}
+                            value={mode}
                             checked={current().following === mode}
                             onChange={() => {
-                              update({ following: mode });
+                              if (update({ following: mode })) return;
+                              // Refused: check the mode the rates are for again.
+                              for (const radio of document.getElementsByName(
+                                followName,
+                              ))
+                                if (radio instanceof HTMLInputElement)
+                                  radio.checked =
+                                    radio.value === current().following;
                             }}
                           />
                           {followLabel[mode]}
@@ -447,7 +462,7 @@ export function StarGainTool() {
                   }
                 />
               </Show>
-            </div>
+            </fieldset>
           </div>
         )}
       </Match>

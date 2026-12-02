@@ -152,6 +152,47 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   ).toContainText('48 (manual)');
 });
 
+/** Sets the saved doc's schemaVersion, as a newer AIOM in another tab would, and reloads. */
+const saveAsVersion = async (page: Page, version: number) => {
+  await page.evaluate((to) => {
+    const raw = localStorage.getItem('aiom.user') ?? '';
+    localStorage.setItem(
+      'aiom.user',
+      raw.replace(
+        /"doc":\{"schemaVersion":\d+,/u,
+        `"doc":{"schemaVersion":${String(to)},`,
+      ),
+    );
+  }, version);
+  await page.reload();
+};
+
+test("a newer version's saved doc shows the tool's inputs and choices, locked", async ({
+  page,
+}) => {
+  await enableTool(page);
+  await importExport(page, ownerExport);
+  const main = page.getByRole('main');
+  const floors = main.getByLabel('Floors Cleared per Minute');
+  await saveAsVersion(page, 2);
+  await openTool(page);
+  await expect(floors).toBeDisabled();
+  await saveAsVersion(page, 1);
+  await setFloorsPerMinute(page);
+  const star = main.getByRole('combobox', { name: 'Star' });
+  await star.selectOption('Orion');
+  await main.getByLabel('Follow', { exact: true }).check();
+
+  await saveAsVersion(page, 2);
+  await expect(star).toBeDisabled();
+  await expect(star).toHaveValue('orion');
+  await expect(main.getByLabel('Follow', { exact: true })).toBeDisabled();
+  await expect(main.getByLabel('Follow', { exact: true })).toBeChecked();
+  await expect(main.getByLabel('No follow', { exact: true })).toBeDisabled();
+  await expect(main.getByLabel('Star goal')).toBeDisabled();
+  await expect(main.getByLabel('Highest floor reached')).toBeDisabled();
+});
+
 test('online counts only auto-caught stars, and offline modes need their skills', async ({
   page,
 }) => {

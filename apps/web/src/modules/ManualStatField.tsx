@@ -10,9 +10,10 @@ import {
 } from '../user/profile';
 import { inputText, parseStatInput, rangeHint } from '../user/statInput';
 import { UserContext } from '../user/store';
+import { hasNewerData } from '../user/userDoc';
 
 const field =
-  'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-950';
+  'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-950';
 
 /**
  * A manual stat (the one `/me` edits), asked for inside a tool: a value the export lacks or a
@@ -94,6 +95,8 @@ export function ManualStatField(props: {
     element.value = stored();
     setError('Changed on another device.');
   };
+  /** A newer version's data takes no changes here (D21): the saved value is shown, locked. */
+  const locked = () => hasNewerData(user.doc);
   const invalid = () => (message() === undefined ? 'false' : 'true');
   const describedBy = () => (message() === undefined ? undefined : errorId);
   return (
@@ -121,6 +124,7 @@ export function ManualStatField(props: {
             inputmode="decimal"
             autocomplete="off"
             placeholder={rangeHint(definition())}
+            disabled={locked()}
             value={draft() ?? stored()}
             onFocus={begin}
             onInput={(event) => {
@@ -139,6 +143,7 @@ export function ManualStatField(props: {
         <select
           id={inputId}
           value={stored()}
+          disabled={locked()}
           onFocus={begin}
           onChange={(event) => {
             commit(event.currentTarget);
