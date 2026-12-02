@@ -160,6 +160,29 @@ describe('farmFloors with the Void Drone', () => {
     );
   });
 
+  it('averages the golden, rainbow and galactic portals, each with its own stats', () => {
+    // Drones rev 32997: a golden portal can become a rainbow one, and that a galactic one. With half
+    // the rocks portals, floor 7's Mithril against floor 5's shows what a portal averages.
+    const tiers = {
+      ...portals(1),
+      void_portal_chance: 50,
+      golden_void_portal_chance: 50,
+      golden_void_portal_multi: 2,
+      rainbow_void_portal_chance: 40,
+      rainbow_void_portal_multi: 3,
+      galactic_void_portal_chance: 20,
+      galactic_void_portal_multi: 5,
+    };
+    const floors = shares(farmFloors('mithril', 7, { ...base, portal: tiers }));
+    const galactic = 0.8 + 0.2 * 5;
+    const rainbow = 0.6 + 0.4 * 3 * galactic;
+    const portal = 0.5 + 0.5 * 2 * rainbow;
+    expect((floors.get(7) ?? 0) / (floors.get(5) ?? 0)).toBeCloseTo(
+      (portal * (0.8 / 4 + 0.2 / 5)) / (0.8 + portal * (0.8 / 3 + 0.2 / 4)),
+      10,
+    );
+  });
+
   it('finds a zone vein best on its last floor, from 8x portals on', () => {
     // Drones rev 32997: on floor 42 a portaled Radion-73 gives an Atomic Vein 3/25 of the time and a
     // Cranium 4/26, so 8x portals increase the gain.
