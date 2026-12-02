@@ -27,12 +27,19 @@ const skillTree = (page: Page) =>
 // Friendship Ended With Tier 1 Items: 0 of 3 in the owner's export.
 const skill = 'Friendship Ended With Tier 1 Items';
 
+/** Shows `name`'s level controls: the tree's panel shows the selected skill's. */
+const select = (page: Page, name: string) =>
+  skillTree(page)
+    .getByRole('button', { name: new RegExp(`^${name}, `, 'u') })
+    .click();
+
 test('a raised skill is kept as an edit after a reload; reset restores the export level', async ({
   page,
 }) => {
   await importOwnerExport(page);
   const tree = skillTree(page);
   const level = tree.getByLabel(skill, { exact: true });
+  await select(page, skill);
   await expect(level).toHaveValue('0');
   await expect(
     tree.getByRole('button', { name: `Lower ${skill}` }),
@@ -41,6 +48,7 @@ test('a raised skill is kept as an edit after a reload; reset restores the expor
   await expect(level).toHaveValue('1');
 
   await page.reload();
+  await select(page, skill);
   await expect(level).toHaveValue('1');
   await expect(
     tree.getByRole('button', { name: `Reset ${skill}` }),
@@ -76,6 +84,7 @@ test('a refused level shows its reason next to the field until the next change',
   await importOwnerExport(page);
   const tree = skillTree(page);
   const level = tree.getByLabel(skill, { exact: true });
+  await select(page, skill);
   for (const typed of ['', 'abc', '1.5']) {
     await level.fill(typed);
     await level.press('Enter');
@@ -90,13 +99,15 @@ test('a refused level shows its reason next to the field until the next change',
   await expect(tree.getByRole('alert')).toHaveCount(1);
 
   // Another entry's change clears it.
+  await select(page, 'Lucky Strikes');
   await tree.getByRole('button', { name: 'Lower Lucky Strikes' }).click();
   await expect(tree.getByRole('alert')).toHaveCount(0);
-  await expect(level).toHaveAccessibleDescription('');
   await expect(tree.getByText('Export: 1')).toBeVisible();
   await expect(
     tree.getByRole('button', { name: 'Reset Lucky Strikes to 1' }),
   ).toBeVisible();
+  await select(page, skill);
+  await expect(level).toHaveAccessibleDescription('');
 });
 
 test('a typed level taken back before leaving the field shows the next change', async ({
@@ -105,6 +116,7 @@ test('a typed level taken back before leaving the field shows the next change', 
   await importOwnerExport(page);
   const tree = skillTree(page);
   const level = tree.getByLabel(skill, { exact: true });
+  await select(page, skill);
   // Back to the level it started from: the browser sends no change on leaving.
   await level.fill('2');
   await level.fill('0');
@@ -123,11 +135,13 @@ test('reset-all activated without a press of its own acts on what it shows then'
 }) => {
   await importOwnerExport(page);
   const tree = skillTree(page);
+  await select(page, skill);
   await tree.getByRole('button', { name: `Raise ${skill}` }).click();
   // A press that never becomes a click.
   await tree
     .getByRole('button', { name: 'Reset 1 Skill tree edit' })
     .click({ button: 'right' });
+  await select(page, 'Lucky Strikes');
   await tree.getByRole('button', { name: 'Lower Lucky Strikes' }).click();
   // E.g. a screen reader's activation: a click with no press.
   await tree
@@ -139,5 +153,6 @@ test('reset-all activated without a press of its own acts on what it shows then'
   await expect(
     tree.getByRole('button', { name: /^Reset \d+ Skill tree edit/u }),
   ).toHaveCount(0);
+  await select(page, skill);
   await expect(tree.getByLabel(skill, { exact: true })).toHaveValue('0');
 });

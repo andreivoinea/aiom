@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { skillTreeNodes, skillTreeSize, wikiLineAt } from './layout';
+import { skillTreeNodes, skillTreeSize } from './layout';
 
 const node = (id: string) => {
   const found = skillTreeNodes.find((n) => n.id === id);
@@ -53,34 +53,27 @@ describe('skillTreeNodes', () => {
       effects: [],
       unlocks: 'Unlock Gem Bomb',
     });
-  });
-});
-
-describe('wikiLineAt', () => {
-  it('scales a line by the skill level', () => {
-    // Skill-Tree rev 32714: Fishing With Friends, per level Fishing Drones +5.
-    const [drones] = node('fishing_with_friends').effects;
-    expect(drones && wikiLineAt(drones, 3)).toMatchObject({
-      stat: 'Fishing Drones',
-      operator: '+',
-      value: 15,
+    // Skill-Tree rev 32714: Auto-Prestige does not function offline.
+    expect(node('take_it_back_now_yall')).toMatchObject({
+      unlocks: 'Unlock Auto Prestige',
+      onlineOnly: true,
     });
-    // A negative line stays negative: Let's Pick Up The Pace, Tick Speed -2s.
-    const [tick] = node('lets_pick_up_the_pace').effects;
-    expect(tick && wikiLineAt(tick, 2).value).toBe(-4);
+    expect(node('gem_bomb').onlineOnly).toBeUndefined();
   });
 
-  it('compounds an Nx factor as 1 + (N - 1) x level and leaves = lines', () => {
-    const factor = {
-      stat: 'Ore Sell Price',
-      operator: '',
-      value: 1.2,
-      unit: 'x',
-    } as const;
-    expect(wikiLineAt(factor, 1).value).toBe(1.2);
-    expect(wikiLineAt(factor, 3).value).toBeCloseTo(1.6);
-    const set = { stat: 'Speed', operator: '=', value: 5, unit: '' } as const;
-    expect(wikiLineAt(set, 3).value).toBe(5);
-    expect(wikiLineAt({ ...set, operator: 'x' }, 3).value).toBe(15);
+  it('keeps the unlock requirement: parents and Obelisk Level', () => {
+    expect(node('fronks')).toMatchObject({
+      name: 'Fronks',
+      parents: ['straight_outta_yanille'],
+      obeliskLevel: 72,
+    });
+    expect(node('lucky_strikes').obeliskLevel).toBe(4);
+    expect(node('bigger_blasts').obeliskLevel).toBeUndefined();
+  });
+
+  it('keeps the cap of a per quantity', () => {
+    // Skill-Tree rev 32714: Pond Yield is capped at 5000 Golden Frogs.
+    expect(node('pond_yield').perCap).toBe(5000);
+    expect(node('call_of_the_void').perCap).toBeUndefined();
   });
 });
