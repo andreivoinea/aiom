@@ -63,6 +63,25 @@ describe('decide', () => {
     });
   });
 
+  it('pulls a doc with a profile over a newer local one whose profile has no version', () => {
+    const withProfile: UserDoc = {
+      ...older,
+      profile: { schemaVersion: 1, manual: {}, updatedAt: older.updatedAt },
+    };
+    const local: UserDoc = { ...newer, profile: { manual: {} } };
+    expect(decide(mine(local), ME, remote(withProfile))).toEqual({
+      action: 'pull',
+      doc: withProfile,
+    });
+  });
+
+  it('pushes a newer local doc without a profile over one whose profile has no version', () => {
+    const versionless: UserDoc = { ...older, profile: { manual: {} } };
+    expect(decide(mine(newer), ME, remote(versionless))).toEqual({
+      action: 'push',
+    });
+  });
+
   it('pulls even over a newer date once the local doc lost to the account and still waits', () => {
     expect(decide({ ...mine(newer), behind: true }, ME, remote(older))).toEqual(
       { action: 'pull', doc: older },

@@ -27,14 +27,27 @@ export type Decision =
    */
   | { readonly action: 'unreadable' };
 
+/** The profile's `schemaVersion` as `firestore.rules` reads it: 0 without one. */
+const profileVersion = (profile: unknown): number =>
+  typeof profile === 'object' &&
+  profile !== null &&
+  'schemaVersion' in profile &&
+  typeof profile.schemaVersion === 'number' &&
+  Number.isInteger(profile.schemaVersion)
+    ? profile.schemaVersion
+    : 0;
+
 /**
- * `push`, unless that writes a newer version's data or over it, or drops the account's profile:
+ * `push`, unless that writes a newer version's data or over it, or lowers the profile's version:
  * the server refuses that write, so the account's doc is taken instead.
  */
 const push = (local: UserDoc, remote?: UserDoc): Decision => {
   if (hasNewerData(local) || (remote !== undefined && hasNewerData(remote)))
     return { action: 'hold' };
-  if (remote !== undefined && remote.profile !== null && local.profile === null)
+  if (
+    remote !== undefined &&
+    profileVersion(local.profile) < profileVersion(remote.profile)
+  )
     return { action: 'pull', doc: remote };
   return { action: 'push' };
 };
