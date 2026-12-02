@@ -85,6 +85,88 @@ Why: adding extensions everywhere isn't worth it until a real Node script or CLI
 
 Why: merging all early PRs together showed lint memory blow-ups and name collisions.
 
+## Sync
+
+### D3 Sync model
+
+Local-first: the user doc persists in localStorage (`aiom.user`) and, when signed in with Google,
+mirrors to Firestore `users/{uid}`. Conflicts resolve last-write-wins by `updatedAt`. The app works
+fully offline and signed out. D19, D21 and D42 refine when local or remote wins.
+Why: the simplest model that syncs phone, laptop and PC; revisit only if concurrent edits on two
+devices become a real problem.
+
+### D19 First sign-in on a device: account data wins, local copy kept
+
+On a browser's first sign-in to an account that already has data, the account's doc wins whatever
+the dates. The replaced local doc goes into the D24 backups (reason `first-sign-in`), never silently
+dropped. After that, last-write-wins by `updatedAt`.
+Why: plain newer-wins would let a fresh device wipe the account.
+
+### D20 Web runtime choices
+
+- Effect Schema in the startup bundle is accepted (~46 kB gzip; the engine needs it anyway).
+- Sign-out keeps local data.
+- `updatedAt` comes from device clocks, not server timestamps.
+- The iOS first-tap popup block is accepted (a second tap works).
+- No cross-tab live sync: a reload picks up another tab's changes.
+- Firestore rules: `users/{uid}` read/write only when `request.auth.uid == uid` (D33).
+
+Why: each is the cheaper option, and its failure case is rare or mild.
+
+### D21 Sync ownership and stale-write guard
+
+- The stored record holds the doc and its owner (`null` = never synced, or a uid) in one storage
+  write, so they never disagree. "Was signed in" (`aiom.signedIn`) is tracked apart from ownership.
+- Sign-in: owner `null` + empty account → upload (seed); owner `null` + account has data → account
+  wins (D19); same uid → last-write-wins; other uid → account wins, or this browser starts empty
+  if the account is empty. Another account's data is never uploaded.
+- Every replaced local doc is backed up first (D24). If the backup fails, the original stays, is
+  marked `behind` (it lost by date, so a later edit must not make it win) and the session runs in
+  memory with a visible warning.
+- Stale offline writes are stopped by the Firestore rules (D33): `updatedAt` must increase, and
+  neither the doc's nor the profile's `schemaVersion` may drop. A refused write is re-merged
+  against the latest snapshot, never retried as is.
+- The client never writes over or uploads a newer version's doc or profile (D42).
+
+Why: ownership stops one account's data leaking into another; the server-side guard catches
+writes the client can't see as stale.
+
+### D24 Replaced-doc backups are a short list
+
+`aiom.user.replaced` holds the last 5 replaced docs (owner, time, reason), newest first. A replaced
+doc is backed up whenever its content differs from the incoming doc and the server doesn't have it
+(unsynced, or another account's newer-version data, D42). If the backup can't be written,
+including when browser storage is blocked, the replacement doesn't happen: sync pauses with a
+visible warning and the local doc stays. Only empty or content-matching local docs are replaced
+without a backup. An older single backup is upgraded to a list of one at startup.
+Why: a later replacement must not push out the only copy of earlier data.
+
+### D42 Recovering an unreadable stored profile: download only
+
+On a version mismatch AIOM tries to read the data, and fails only when it can't (not JSON, or
+required fields missing or malformed). On failure it doesn't take in the new data and keeps what
+it had. D21's write guard stays. Implemented in PR #128:
+
+- A doc or profile with a higher `schemaVersion` is read with the fields this build knows and is
+  read-only here: a banner asks for a reload, the sync status is `newer`, tool settings and stat
+  fields are disabled and their drafts dropped, and edits are refused.
+- Sync never uploads newer data or writes over it (`hold`). Local edits dated after a newer cloud
+  doc stay in this browser until an updated build syncs them.
+- Firestore rules refuse lowering or dropping the profile's `schemaVersion` (missing = 0). The
+  client mirrors that: a local doc whose profile version is lower than the account's pulls the
+  account's doc (local backed up, D24) instead of attempting a refused upload.
+- Newer local data is backed up before another account's doc replaces it.
+- Unreadable data is set aside (`aiom.user.unreadable` for a stored doc; status `unreadable` for a
+  remote one) and never written over. The user page offers **Download saved data** only: lossless,
+  stored values kept as raw JSON strings, in-memory values through `toLossless`
+  (`$number`/`$toJSON`/`$object` tags). Reset, restore-from-backup and re-import are deferred to
+  issue #50: a safe reset needs cross-tab locking and a server-side revision check.
+- Known gap: an already-open old-build tab can still save over a newer doc another tab just stored
+  (no cross-tab sync, D20).
+
+Why: owner rule (2026-12-02): a version mismatch alone must not make data unreadable, and an old
+build must never change data it doesn't fully understand.
+
 ## Profile and import
 
 ### D13 Export import is lossless
@@ -144,8 +226,7 @@ acceptable, a silent clear never".
 
 ### D56 Profile views with +/- edits
 
-The user page shows export values as grouped views (skill tree first, by Obelisk Level band, then
-other named menus) with +/- steppers. An edit to an exported value is an overlay in the profile
+The user page shows export values as grouped views (skill tree first, then other named menus) with +/- steppers. An edit to an exported value is an overlay in the profile
 (`edits`, by export key and index), applied on load so every tool sees it, marked "edited" with a
 reset, and cleared when a new export is imported.
 
@@ -153,11 +234,18 @@ reset, and cleared when a new export is imported.
 - Edits of entries this version doesn't know are kept silently.
 - While the stored `edits` field has a shape this version can't read, edits and resets are refused
   until a new import. NaN edits are dropped with an issue.
-- The skill tree's final look is still open.
+- D58 sets the skill tree's look; it no longer groups skills by Obelisk Level band.
 
 Why: players adjust values without re-exporting, and a newer export is the newer truth.
 
 ## Game data
+
+### D9 Game version baseline 2.2.23
+
+Most wiki articles state 2.2.23, so that is the data baseline. Every data file records its source
+page's `{{Version}}` (`gameVersion`) and revid; values are updated per page later. The update to
+2.2.61 is tracked in issue #126.
+Why: the version most sources agree on.
 
 ### D10 Wiki source-of-truth rule
 
@@ -370,7 +458,7 @@ Why: our own implementation (L3); every reading above was confirmed in-game.
 - Non-integer chest rewards round randomly; the advisor uses the average.
 - D48 approved a caveat next to the 2x Game Speed and Item Chest returns: a purchase brings nothing
   when the player's 2x timer only grows, which the export can't show. The D54 rewrite removed it (no
-  assumption prose); whether to restore it as an icon mark is an open owner question.
+  assumption prose), and the owner rejected restoring it as an icon (2026-12-02): it stays removed.
 
 Why: our own implementation (L3) limited to what the export and wiki support; timer model confirmed
 in-game.
@@ -423,8 +511,37 @@ Why: tools need base stats, and the export bakes in whatever buffs happened to b
 - D48's partial Item Chests number and D49's permanent-buff rows show a small icon with an
   accessible label instead of text.
 - **Icons:** generic UI icons from Lucide (ISC), inlined as a small local set.
+- **Card order** (PR #127): previous/next buttons in each card header move it one place among the
+  shown cards (`withToolMoved`); the order syncs as `enabledTools`. Arrows point up/down when cards
+  stack in one column, left/right when they sit in a row; at an end the button is `aria-disabled`
+  so focus stays. A card's entrance animation plays only on its first appearance.
+- Card size stays fixed (owner, 2026-12-02). Deferred: a quick switcher (issue #124) and shared
+  tool pieces for values several tools use (issue #125).
 
 Why: owner request: dashboard first, less text, wider desktop layout.
+
+### D55 Module settings and shared outputs
+
+- A module's player choices (e.g. the star you farm, a goal) persist in the user doc under
+  `toolSettings[<tool id>]` and sync like the rest. No `schemaVersion` bump: old versions keep
+  unknown keys (D15).
+- Each module decodes its own entry with its own schema, a top-level struct whose fields are the
+  keys it owns. Schemas and defaults live in `@aiom/engine` next to the producer's output function.
+  `toolSettings` stays opaque at the UserDoc boundary, so a malformed container never makes a doc
+  unreadable. An unreadable entry falls back to defaults and is kept until the module writes.
+- A write keeps stored keys the schema doesn't know; an `undefined` field clears its key. A save is
+  refused unless the merged entry survives JSON and Firestore (no nested arrays, `''` or `__x__`
+  field names, -0 or non-finite numbers) and still decodes.
+- Limits (#115), checked on save: all settings together ≤ 64 KiB of JSON; ≤ 20 nesting levels;
+  field names ≤ 64 bytes; field paths ≤ 256 bytes; ≤ 500 nodes (maps, arrays and values) across
+  `toolSettings`, which keeps Firestore's 8 MiB per-doc index limit without an index exemption. A
+  stored map already over budget still accepts saves that shrink it.
+- Outputs other modules use are pure engine functions of (profile, that module's settings); a
+  consumer calls the same function with the producer's stored settings. No pub/sub, no output
+  cache.
+
+Why: the simplest store that syncs and survives version skew; the owner kept the current limits
+(2026-12-02). An index exemption would change the deploy workflows and need index-admin rights.
 
 ### D57 Star gain v2: unlocked floors and stars
 
@@ -433,13 +550,23 @@ worlds unlocked, current floor and "Highest floor reached". A star at level 0 is
 picker lists only stars with level > 0. An unlocked star's world counts as unlocked.
 Why: the player climbs back before farming, and unlocking a star needs its world's veins.
 
+### D58 Skill tree looks like the game's
+
+The `/me` skill tree is drawn like the in-game tree (PRs #130/#131): nodes on the data's grid
+positions, right-angled connector lines (≥ 3:1 contrast), the skill's wiki icon (L9), a level/cap
+badge and state styles. The tree is one Tab stop with arrow keys. Selecting a node opens a panel
+with its effects, unlock requirements, caps, online-only marks and the D56 −/+ controls: beside
+the tree on desktop, pinned to the bottom on tall phones. Reference screenshots stay out of the
+repo. Follow-ups: #133, #134.
+Why: owner request.
+
 ## Hosting, CI and process
 
 ### D33 Firestore rules and emulator testing
 
 Rules: `users/{uid}` read/write only by that user; an update must raise `updatedAt` and keep or
-raise `schemaVersion`, so a stale offline write can't replace newer data (the stale-write guard from
-D21, still under review); deletes denied for everyone (a deleted doc would let a stale device
+raise both the doc's and the profile's `schemaVersion` (missing profile version = 0, D42), so a
+stale offline write or an older build can't replace newer data (D21's stale-write guard); deletes denied for everyone (a deleted doc would let a stale device
 re-seed); account deletion later needs a rule change. Emulator tests run firebase-tools via
 `pnpm dlx` (pinned) in their own CI jobs; e2e is served on 127.0.0.1 (the emulator sign-in iframe
 breaks cross-site on localhost); one emulator run per machine (fixed ports).
