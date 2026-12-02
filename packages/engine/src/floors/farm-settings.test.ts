@@ -79,12 +79,12 @@ describe('bestFloor', () => {
   it('refuses an ore when its value off the export floor is unknown', () => {
     const changed = (changes: Record<string, unknown>) =>
       bestFloor(withStats(changes), { target: 'tin' });
-    expect(changed({ relics_array: undefined })).toEqual({
+    expect(changed({ relics_array: undefined })).toMatchObject({
       exportFloor: 69,
       changed: ['golden_floor_chance'],
     });
     // Ores rev 32641: Carnivorian halves the rainbow multiplier on floors 65-66.
-    expect(changed({ current_floor: 65 })).toEqual({
+    expect(changed({ current_floor: 65 })).toMatchObject({
       exportFloor: 65,
       changed: ['rainbow_floor_multi'],
     });
@@ -267,7 +267,7 @@ describe('bestFloor', () => {
       golden_floor_multi: undefined,
       worlds_unlocked: undefined,
     };
-    expect(bestFloor(withStats(without), { target: 'tin' })).toEqual({
+    expect(bestFloor(withStats(without), { target: 'tin' })).toMatchObject({
       missing: ['worlds_unlocked', 'golden_floor_multi'],
     });
     const manual = loadProfile(
@@ -278,6 +278,38 @@ describe('bestFloor', () => {
     expect(bestFloor(manual, { target: 'stone_vein' })).toMatchObject({
       target: 'stone_vein',
       voidDrone: 'off',
+    });
+  });
+});
+
+describe('the choice of targets', () => {
+  it('stays while the chosen ore is refused or lacks a stat', () => {
+    const { targets } = resultOf(neutral, { target: 'tin' });
+    const blocked = { target: 'mithril' };
+    expect(bestFloor(withStats({ current_floor: 65 }), blocked)).toEqual({
+      targets,
+      target: 'mithril',
+      exportFloor: 65,
+      changed: ['rainbow_floor_multi'],
+    });
+    expect(
+      bestFloor(
+        withStats({ ...neutral, golden_floor_multi: undefined }),
+        blocked,
+      ),
+    ).toEqual({ targets, target: 'mithril', missing: ['golden_floor_multi'] });
+  });
+
+  it("lists World 1's while the worlds unlocked are missing", () => {
+    const world1 = resultOf(
+      { ...neutral, worlds_unlocked: 1 },
+      { target: 'tin' },
+    ).targets;
+    const without = withStats({ ...neutral, worlds_unlocked: undefined });
+    expect(bestFloor(without, { target: 'stone_vein' })).toEqual({
+      targets: world1,
+      target: 'stone_vein',
+      missing: ['worlds_unlocked'],
     });
   });
 });

@@ -71,11 +71,18 @@ export interface BombAdvice {
   readonly times: number;
 }
 
-export interface BestFloorResult {
-  /** What can be farmed in the unlocked worlds, in game order. */
+/** Every output has it, so the player can choose another target whatever this one lacks. */
+export interface BestFloorChoice {
+  /**
+   * What can be farmed in the unlocked worlds, in game order; in World 1 while `worlds_unlocked` is
+   * missing.
+   */
   readonly targets: readonly FarmTarget[];
-  /** The target the floors are for: the chosen one, or the first when it isn't in `targets`. */
+  /** The target the output is for: the chosen one, or the first when it isn't in `targets`. */
   readonly target: string;
+}
+
+export interface BestFloorResult extends BestFloorChoice {
   /** `farmFloors`, best first. */
   readonly floors: readonly FarmFloor[];
   /** The Void Drone at export: `off` leaves portals out, and `unfueled` ones give exactly 1x. */
@@ -86,13 +93,16 @@ export interface BestFloorResult {
 
 export type BestFloorOutput =
   /** Stat ids with no usable value. */
-  | { readonly missing: readonly string[] }
+  | (BestFloorChoice & { readonly missing: readonly string[] })
   /**
    * The export was made on a floor whose ores change these stats, so their values elsewhere are
    * unknown: it must be made again on another floor. The golden floor chance is one of them only
    * when the export has no relics to take it from.
    */
-  | { readonly exportFloor: number; readonly changed: readonly string[] }
+  | (BestFloorChoice & {
+      readonly exportFloor: number;
+      readonly changed: readonly string[];
+    })
   | BestFloorResult;
 
 const lastKnownFloor = Math.max(...zones.map((zone) => zone.maxFloor));
@@ -208,6 +218,7 @@ export function bestFloor(
   const target =
     reachable.find((t) => t.id === settings.target) ?? reachable[0];
   if (target === undefined) throw new Error('no target on floor 1');
+  const choice: BestFloorChoice = { targets: reachable, target: target.id };
 
   const equipped = flag('is_drone_void_equipped');
   const fueled = equipped && flag('is_drone_void_equipped_and_fueled');
@@ -224,9 +235,9 @@ export function bestFloor(
         0) >= 1,
     world4Quests: world >= 4 ? number('world_4_quest_progress') : 0,
   };
-  if (missing.length > 0) return { missing };
+  if (missing.length > 0) return { ...choice, missing };
   if (isFloor(exportFloor) && changed.length > 0) {
-    return { exportFloor, changed };
+    return { ...choice, exportFloor, changed };
   }
   const floors = farmFloors(target.id, lastFloor, inputs);
   const bombs = numbers(barBombStats);
@@ -234,8 +245,7 @@ export function bestFloor(
     missing.length === 0 &&
     (loaded.export?.stats.workshop_array?.[PLENTY_INDEX] ?? 0) >= 1;
   return {
-    targets: reachable,
-    target: target.id,
+    ...choice,
     floors,
     voidDrone: fueled ? 'fueled' : equipped ? 'unfueled' : 'off',
     bomb:
