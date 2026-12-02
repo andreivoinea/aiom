@@ -13,13 +13,14 @@ const ownerExport = readFileSync(
   'utf8',
 );
 
-/** Imports the owner's export on /me, with `changes` to its stats. */
+/** Imports the owner's export on /me, with `changes` to its stats; an `undefined` one is removed. */
 const importExport = async (page: Page, changes: Record<string, unknown>) => {
   const text = Object.entries(changes).reduce((json, [key, value]) => {
-    const changed = json.replace(
-      new RegExp(`"${key}":\\s*[^,\\n}]+`),
-      `"${key}": ${JSON.stringify(value)}`,
-    );
+    const stat = `"${key}":\\s*[^,\\n}]+`;
+    const changed =
+      value === undefined
+        ? json.replace(new RegExp(`${stat},`), '')
+        : json.replace(new RegExp(stat), `"${key}": ${JSON.stringify(value)}`);
     expect(changed).not.toBe(json);
     return changed;
   }, ownerExport);
@@ -111,4 +112,28 @@ test('the best floor tool keeps the choice of targets while an ore is refused', 
     'Floor 25',
   );
   await expect(main.getByRole('alert')).toHaveCount(0);
+});
+
+test('the best floor tool refuses a value it cannot use, at its field', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Best floor to farm' }).click();
+  await importExport(page, {
+    current_floor: 60,
+    golden_floor_chance: 100,
+    golden_floor_multi: undefined,
+  });
+  await openTool(page);
+
+  const field = main.getByLabel('Golden Floor Multiplier');
+  await field.fill('0');
+  await field.press('Enter');
+  await expect(field).toHaveAccessibleDescription('Must be above 0.');
+  await field.fill('5');
+  await field.press('Enter');
+  await expect(main.getByRole('status', { name: 'Best floor' })).toHaveText(
+    'Floor 1',
+  );
 });

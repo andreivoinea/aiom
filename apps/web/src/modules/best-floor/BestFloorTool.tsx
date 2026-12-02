@@ -1,6 +1,7 @@
 import {
   bestFloor,
   bestFloorDefaults,
+  bestFloorRefusal,
   type BestFloorResult,
   BestFloorSettings,
   type FarmFloor,
@@ -8,6 +9,7 @@ import {
   type BombAdvice,
   type FarmTarget,
   statDefinitions,
+  type StatValue,
 } from '@aiom/engine';
 import { createMemo, For, Match, Show, Switch, useContext } from 'solid-js';
 import { readProfile } from '../../user/profile';
@@ -51,6 +53,12 @@ const droneNote: Record<BestFloorResult['voidDrone'], string | undefined> = {
 const bombNames: Record<BombAdvice['bomb'], readonly [string, string]> = {
   bomb_of_plenty: ['Bomb of Plenty', 'Transmuter Bomb'],
   transmuter_bomb: ['Transmuter Bomb', 'Bomb of Plenty'],
+};
+
+/** The tool's reason it can't use a value of stat `id`, shown at its field. */
+const checkFor = (id: string) => (value: StatValue) => {
+  const range = bestFloorRefusal(id, value);
+  return range === undefined ? undefined : `Must be ${range}.`;
 };
 
 const droneText = (floor: FarmFloor) => (floor.portals ? 'On' : 'Off');
@@ -257,7 +265,7 @@ export function BestFloorTool() {
                 {(ids) => (
                   <div class="grid gap-3 @lg:grid-cols-2">
                     <For each={ids()}>
-                      {(id) => <ManualStatField id={id} />}
+                      {(id) => <ManualStatField id={id} check={checkFor(id)} />}
                     </For>
                   </div>
                 )}
