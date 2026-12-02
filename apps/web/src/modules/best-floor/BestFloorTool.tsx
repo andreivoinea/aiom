@@ -144,7 +144,7 @@ function BestFloors(props: { result: BestFloorResult }) {
                 when={formatAmount(advice().times) !== '1'}
                 fallback={
                   <span class="font-medium">
-                    {bombNames[advice().bomb].join(' = ')}
+                    {bombNames[advice().bomb].join(' ≈ ')}
                   </span>
                 }
               >

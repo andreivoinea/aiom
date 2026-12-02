@@ -153,6 +153,6 @@ test('the best floor tool shows bombs that round to 1x as equal', async ({
   await openTool(page);
   await main.getByLabel('Ore or vein').selectOption('Omeletite');
   await expect(
-    main.getByText('Bars: Bomb of Plenty = Transmuter Bomb'),
+    main.getByText('Bars: Bomb of Plenty ≈ Transmuter Bomb'),
   ).toBeVisible();
 });
