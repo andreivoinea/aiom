@@ -1,3 +1,4 @@
+import { isNewerProfileData } from '@aiom/engine';
 import { Result, Schema } from 'effect';
 
 /** A UTC timestamp as produced by `Date.prototype.toISOString`. */
@@ -22,13 +23,17 @@ const Present = Schema.Unknown.check(
   }),
 );
 
+/** The doc shape this version writes. A newer version's doc is read, never written over. */
+const USER_DOC_VERSION = 1;
+
 /**
  * Everything AIOM keeps for one user, in this browser and (signed in) in the cloud.
  * Keys this version does not know are kept: a newer app on another device must not lose data.
  */
 export const UserDoc = Schema.StructWithRest(
   Schema.Struct({
-    schemaVersion: Schema.Literal(1),
+    /** Newer versions are decoded with this version's fields (D42): see `isNewerDoc`. */
+    schemaVersion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
     /** Tool ids. Ids this version does not ship are kept and ignored. */
     enabledTools: Schema.Array(Schema.String),
     /** Owned by @aiom/engine; opaque here. `null` until the user adds stats. */
@@ -48,9 +53,17 @@ export type UserDoc = typeof UserDoc.Type;
 export const decodeUserDoc = (input: unknown): UserDoc | undefined =>
   Result.getOrUndefined(Schema.decodeUnknownResult(UserDoc)(input));
 
+/** Saved by a newer version: this version reads it but never changes, saves or uploads it (D21). */
+export const isNewerDoc = (doc: UserDoc): boolean =>
+  doc.schemaVersion > USER_DOC_VERSION;
+
+/** The doc or its profile was saved by a newer version: this version never changes it (D21). */
+export const hasNewerData = (doc: UserDoc): boolean =>
+  isNewerDoc(doc) || isNewerProfileData(doc.profile);
+
 /** Dated at the epoch so it never wins against saved data. */
 export const emptyUserDoc = (): UserDoc => ({
-  schemaVersion: 1,
+  schemaVersion: USER_DOC_VERSION,
   enabledTools: [],
   profile: null,
   updatedAt: new Date(0).toISOString(),
@@ -72,6 +85,36 @@ export const withToolEnabled = (
   if (doc.enabledTools.includes(id) === enabled) return doc;
   const others = doc.enabledTools.filter((tool) => tool !== id);
   return { ...doc, enabledTools: enabled ? [...others, id] : others };
+};
+
+/**
+ * Moves tool `id` one place earlier (`-1`) or later (`1`) among the tools the dashboard shows: each
+ * id once, in first occurrence order, only those `shown` accepts. It swaps the two first
+ * occurrences; other ids (unknown, repeated) keep their index. Only adjacent moves: a longer one
+ * could put a repeat ahead of the moved id. Returns `doc` itself at either end or for an id not shown.
+ */
+export const withToolMoved = (
+  doc: UserDoc,
+  id: string,
+  delta: -1 | 1,
+  shown: (id: string) => boolean,
+): UserDoc => {
+  const slots: number[] = [];
+  const order: string[] = [];
+  doc.enabledTools.forEach((tool, index) => {
+    if (order.includes(tool) || !shown(tool)) return;
+    slots.push(index);
+    order.push(tool);
+  });
+  const at = order.indexOf(id);
+  const from = slots[at];
+  const to = slots[at + delta];
+  const other = order[at + delta];
+  if (from === undefined || to === undefined || other === undefined) return doc;
+  const enabledTools = [...doc.enabledTools];
+  enabledTools[from] = other;
+  enabledTools[to] = id;
+  return { ...doc, enabledTools };
 };
 
 /** An object literal or `Object.create(null)`: not an array, Date, Map or class instance. */

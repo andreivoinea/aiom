@@ -13,6 +13,7 @@ import {
   effectiveStats,
   type EntryView,
   emptyProfile,
+  isNewerProfile,
   loadProfile,
   type LoadedProfile,
   type ParsedExport,
@@ -30,14 +31,20 @@ import {
 } from '@aiom/engine';
 import { Effect, Result } from 'effect';
 import type { UserStore } from './store';
-import { isPlainObject, type UserDoc } from './userDoc';
+import {
+  hasNewerData,
+  isNewerDoc,
+  isPlainObject,
+  type UserDoc,
+} from './userDoc';
 
 /** The doc's `profile` as this version reads it. */
 export type ProfileView =
   /** No stats yet: the doc's `profile` is `null`. */
   | { readonly kind: 'empty' }
+  /** Also a newer AIOM's profile, read with this version's fields: it is not changed (`editProfile`). */
   | { readonly kind: 'loaded'; readonly loaded: LoadedProfile }
-  /** Damaged, or saved by a newer AIOM: shown as an error and never written over. */
+  /** Damaged, or a newer AIOM's profile without fields this version needs: never written over. */
   | { readonly kind: 'invalid'; readonly message: string };
 
 export const readProfile = (profile: unknown): ProfileView => {
@@ -47,6 +54,10 @@ export const readProfile = (profile: unknown): ProfileView => {
     ? { kind: 'loaded', loaded: result.success }
     : { kind: 'invalid', message: result.failure.message };
 };
+
+/** Newer data this version cannot read (D42): never taken in over data it can. */
+export const isUnreadableNewer = (doc: UserDoc): boolean =>
+  hasNewerData(doc) && readProfile(doc.profile).kind === 'invalid';
 
 const noStats = loadProfile(emptyProfile(new Date(0)));
 
@@ -101,9 +112,13 @@ export type ProfileEdit = (
 export const UNREADABLE_PROFILE =
   'Your saved stats cannot be read by this version of AIOM, so they are not changed.';
 
+export const NEWER_DATA =
+  'Your saved data comes from a newer version of AIOM, so this version does not change it. Reload the page to update.';
+
 /**
- * `doc` with `edit` applied to its profile (a new one when it has none). An invalid profile is
- * never written over: that fails, as does a refused edit, and nothing changes.
+ * `doc` with `edit` applied to its profile (a new one when it has none). An invalid profile, or a
+ * doc or profile a newer version saved, is never written over: that fails, as does a refused edit,
+ * and nothing changes.
  */
 export const editProfile = (
   doc: UserDoc,
@@ -112,6 +127,11 @@ export const editProfile = (
 ): Result.Result<UserDoc, string> => {
   const view = readProfile(doc.profile);
   if (view.kind === 'invalid') return Result.fail(UNREADABLE_PROFILE);
+  if (
+    isNewerDoc(doc) ||
+    (view.kind === 'loaded' && isNewerProfile(view.loaded.stored))
+  )
+    return Result.fail(NEWER_DATA);
   const profile =
     view.kind === 'loaded' ? view.loaded.stored : emptyProfile(now);
   return Result.map(edit(profile, now), (next) =>

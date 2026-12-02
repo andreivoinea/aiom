@@ -153,6 +153,27 @@ describe('toolSettings', () => {
     expect(user.current()).toBe(before);
   });
 
+  it("saves nothing and returns false for a newer version's doc", () => {
+    const newer = { ...legacy, schemaVersion: 2 };
+    const user = storeOn(storageWith(newer));
+    const [value, set] = toolSettings(user, 'sample', Settings, defaults);
+    expect(set({ star: 5 })).toBe(false);
+    expect(value()).toEqual(defaults);
+    expect(user.current()).toEqual(newer);
+  });
+
+  it("saves nothing and returns false for a newer version's profile", () => {
+    const newer = {
+      ...legacy,
+      profile: { schemaVersion: 2, manual: { player_level: 120 } },
+    };
+    const user = storeOn(storageWith(newer));
+    const [value, set] = toolSettings(user, 'sample', Settings, defaults);
+    expect(set({ star: 5 })).toBe(false);
+    expect(value()).toEqual(defaults);
+    expect(user.current()).toEqual(newer);
+  });
+
   it("stores a copy that the caller's later changes do not reach", () => {
     const user = storeWith({});
     const Lanes = Schema.Struct({ lanes: Schema.Unknown });

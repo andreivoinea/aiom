@@ -9,6 +9,7 @@ export * from './core/piecewise';
 export * from './core/stat';
 export * from './core/stat-key';
 export * from './core/requirement';
+export * from './core/wiki-line';
 
 export {
   ExportParseError,
@@ -37,6 +38,8 @@ export {
   EditError,
   effectiveStats,
   emptyProfile,
+  isNewerProfile,
+  isNewerProfileData,
   loadProfile,
   type LoadedProfile,
   ManualStatError,

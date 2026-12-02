@@ -4,15 +4,28 @@ import type { Account, RemoteSnapshot, SyncAdapter } from './adapter';
 
 const ME: Account = { uid: 'uid-1', name: 'Me', photoUrl: null };
 
-/** The rules a later task adds to Firestore: `updatedAt` must grow, `schemaVersion` must not drop. */
+/**
+ * The rules of `firestore.rules`: `updatedAt` must grow, and neither the doc's `schemaVersion` nor
+ * its profile's (0 without one) may drop.
+ */
 export interface ServerDoc {
   readonly updatedAt: string;
   readonly schemaVersion: number;
+  readonly profile?: unknown;
 }
+const profileVersion = ({ profile }: ServerDoc): number =>
+  typeof profile === 'object' &&
+  profile !== null &&
+  'schemaVersion' in profile &&
+  typeof profile.schemaVersion === 'number' &&
+  Number.isInteger(profile.schemaVersion)
+    ? profile.schemaVersion
+    : 0;
 const allowed = (previous: ServerDoc | undefined, next: ServerDoc) =>
   previous === undefined ||
   (Date.parse(next.updatedAt) > Date.parse(previous.updatedAt) &&
-    next.schemaVersion >= previous.schemaVersion);
+    next.schemaVersion >= previous.schemaVersion &&
+    profileVersion(next) >= profileVersion(previous));
 
 /**
  * One account's doc on the server, as Firestore shows it to one browser. Online, a write reaches

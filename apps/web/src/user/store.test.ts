@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
-import { editEntry, updateProfile } from './profile';
+import { editEntry, NEWER_DATA, setManual, updateProfile } from './profile';
 import { REPLACED_KEY, STORAGE_KEY, UNREADABLE_KEY } from './storage';
 import { createUserStore } from './store';
 import { type UserDoc, withToolEnabled } from './userDoc';
@@ -38,6 +38,12 @@ const saved: UserDoc = {
   updatedAt: '2026-11-01T10:00:00.000Z',
 };
 const now = () => new Date('2026-11-02T10:00:00.000Z');
+/** A doc a newer version saved without `enabledTools`: this version cannot read it. */
+const newerBroken = (schemaVersion: number) => ({
+  schemaVersion,
+  profile: null,
+  updatedAt: saved.updatedAt,
+});
 
 describe('createUserStore', () => {
   it('starts from the saved doc', () => {
@@ -120,14 +126,41 @@ describe('saving', () => {
   });
 });
 
+describe("a newer version's saved doc", () => {
+  it('is shown, but neither changed nor saved over', () => {
+    const raw = JSON.stringify({ ...saved, schemaVersion: 2 });
+    const storage = memoryStorage({ [STORAGE_KEY]: raw });
+    const user = createUserStore(storage, now);
+    expect(user.doc.enabledTools).toEqual(['sample']);
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    expect(updateProfile(user, setManual('player_level', 250))).toBe(
+      NEWER_DATA,
+    );
+    flush();
+    expect(user.doc.enabledTools).toEqual(['sample']);
+    expect(storage.map.get(STORAGE_KEY)).toBe(raw);
+  });
+
+  it("is not changed when only its profile is a newer version's", () => {
+    const profile = {
+      schemaVersion: 2,
+      manual: { player_level: 120 },
+      updatedAt: saved.updatedAt,
+    };
+    const raw = JSON.stringify({ ...saved, profile });
+    const storage = memoryStorage({ [STORAGE_KEY]: raw });
+    const user = createUserStore(storage, now);
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    flush();
+    expect(user.doc.enabledTools).toEqual(['sample']);
+    expect(storage.map.get(STORAGE_KEY)).toBe(raw);
+  });
+});
+
 describe('unreadable saved data', () => {
   it('is never written over when copying it aside fails', () => {
     // A large doc from a newer version: its copy hits the quota, a small doc would still fit.
-    const raw = JSON.stringify({
-      ...saved,
-      schemaVersion: 2,
-      big: 'x'.repeat(99),
-    });
+    const raw = JSON.stringify({ ...newerBroken(2), big: 'x'.repeat(99) });
     const storage = memoryStorage({ [STORAGE_KEY]: raw });
     const user = createUserStore(
       {
@@ -324,13 +357,13 @@ describe('replace and claim', () => {
 
 describe('a second unreadable doc', () => {
   it("keeps the first one's copy and runs in memory", () => {
-    const v2 = JSON.stringify({ ...saved, schemaVersion: 2 });
+    const v2 = JSON.stringify(newerBroken(2));
     const storage = memoryStorage({ [STORAGE_KEY]: v2 });
     createUserStore(storage, now).update((doc) =>
       withToolEnabled(doc, 'a', true),
     );
     // A newer version in another tab writes over the v1 edit.
-    const v3 = JSON.stringify({ ...saved, schemaVersion: 3 });
+    const v3 = JSON.stringify(newerBroken(3));
     storage.setItem(STORAGE_KEY, v3);
 
     const user = createUserStore(storage, now);

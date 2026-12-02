@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* Screens tall enough to pin a panel without hiding most of what it covers: not a phone held
+   sideways. */
+@custom-variant tall (@media (min-height: 32rem));
+
 @theme {
   --font-sans:
     'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',

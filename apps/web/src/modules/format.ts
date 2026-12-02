@@ -1,4 +1,4 @@
-import { formatNumber } from '@aiom/engine';
+import { formatNumber, type SkillNode } from '@aiom/engine';
 
 /** A count or rate in game notation, 3 significant digits. */
 export const formatAmount = (value: number): string =>
@@ -27,4 +27,21 @@ export function formatDuration(hours: number): string {
     .filter(([count]) => count > 0)
     .map(([count, unit]) => `${String(count)}${unit}`)
     .join(' ');
+}
+
+/** An effect line as the game writes it: `Pickaxe Crit Chance +5%`, `Ore Sell Price 1.2x`. */
+export function formatEffectLine(line: SkillNode['effects'][number]): string {
+  const sign =
+    line.operator === '+'
+      ? line.value < 0
+        ? '-'
+        : '+'
+      : line.operator === '='
+        ? '= '
+        : line.operator;
+  const value = formatAmount(
+    line.operator === '+' ? Math.abs(line.value) : line.value,
+  );
+  const per = line.per === undefined ? '' : ` per ${line.per}`;
+  return `${line.stat} ${sign}${value}${line.unit}${per}`;
 }

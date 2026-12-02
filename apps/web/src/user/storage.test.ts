@@ -48,6 +48,12 @@ const doc: UserDoc = {
 };
 const record: LocalRecord = { owner: 'uid-1', synced: true, doc };
 const empty = { owner: null, synced: false, doc: emptyUserDoc() };
+/** A doc a newer version saved without `enabledTools`: this version cannot read it. */
+const newerBroken = (schemaVersion: number) => ({
+  schemaVersion,
+  profile: null,
+  updatedAt: doc.updatedAt,
+});
 
 describe('openStorage', () => {
   it('gives the storage it opened', () => {
@@ -94,6 +100,13 @@ describe('loadLocal', () => {
     expect(loadLocal(storage)).toEqual(record);
   });
 
+  it("reads a newer version's doc with the fields it knows, keeping the rest", () => {
+    const newer = { ...record, doc: { ...doc, schemaVersion: 2 } };
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(newer) });
+    expect(loadLocal(storage)).toEqual(newer);
+    expect(storage.map.has(UNREADABLE_KEY)).toBe(false);
+  });
+
   it('reads a bare doc saved before records existed as never synced', () => {
     const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(doc) });
     expect(loadLocal(storage)).toEqual({ owner: null, synced: false, doc });
@@ -101,10 +114,10 @@ describe('loadLocal', () => {
 
   it.each([
     ['invalid JSON', '{"schemaVersion":1,'],
-    ['a newer schema version', JSON.stringify({ ...doc, schemaVersion: 2 })],
+    ['a newer doc missing a field', JSON.stringify(newerBroken(2))],
     [
-      'a record with a newer doc',
-      JSON.stringify({ ...record, doc: { ...doc, schemaVersion: 2 } }),
+      'a record with a newer doc missing a field',
+      JSON.stringify({ ...record, doc: newerBroken(2) }),
     ],
     ['a record without an owner', JSON.stringify({ synced: false, doc })],
   ])('keeps a copy of %s before starting empty', (_, raw) => {
@@ -117,7 +130,7 @@ describe('loadLocal', () => {
 
 describe('loadLocal when the copy fails', () => {
   it('leaves unreadable data in place and says so', () => {
-    const raw = JSON.stringify({ ...doc, schemaVersion: 2 });
+    const raw = JSON.stringify(newerBroken(2));
     const storage = memoryStorage({ [STORAGE_KEY]: raw });
     const full = {
       getItem: storage.getItem,
@@ -137,6 +150,28 @@ describe('saveLocal', () => {
     expect([...storage.map.keys()]).toEqual([STORAGE_KEY]);
     expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toEqual(record);
   });
+
+  it.each([
+    ['doc', 2, 1],
+    ['profile', 1, 2],
+  ])(
+    "keeps a newer version's %s as it came, unsorted by this version's rules",
+    (_, docVersion, profileVersion) => {
+      // This version would move a list out of `manual` into `quarantinedManual`.
+      const profile = {
+        schemaVersion: profileVersion,
+        manual: { player_level: [1, 2] },
+        updatedAt: doc.updatedAt,
+      };
+      const newer = {
+        ...record,
+        doc: { ...doc, schemaVersion: docVersion, profile },
+      };
+      const storage = memoryStorage();
+      saveLocal(storage, newer);
+      expect(JSON.parse(storage.map.get(STORAGE_KEY) ?? '')).toEqual(newer);
+    },
+  );
 
   it('does not throw when storage throws or is missing', () => {
     expect(() => {
@@ -223,10 +258,10 @@ describe('signed in', () => {
 });
 
 describe('loadLocal when an earlier copy is kept', () => {
-  const earlier = JSON.stringify({ ...doc, schemaVersion: 2 });
+  const earlier = JSON.stringify(newerBroken(2));
 
   it('never writes over a different unreadable doc', () => {
-    const raw = JSON.stringify({ ...doc, schemaVersion: 3 });
+    const raw = JSON.stringify(newerBroken(3));
     const storage = memoryStorage({
       [STORAGE_KEY]: raw,
       [UNREADABLE_KEY]: earlier,
@@ -250,7 +285,7 @@ describe('canRead', () => {
     expect(canRead(JSON.stringify(record))).toBe(true);
     expect(canRead(JSON.stringify(doc))).toBe(true);
     expect(canRead('{"schemaVersion":1,')).toBe(false);
-    expect(canRead(JSON.stringify({ ...doc, schemaVersion: 2 }))).toBe(false);
+    expect(canRead(JSON.stringify(newerBroken(2)))).toBe(false);
   });
 });
 

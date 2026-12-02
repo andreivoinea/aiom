@@ -1,5 +1,5 @@
 import type { UserStore } from '../user/store';
-import { sameContent, type UserDoc } from '../user/userDoc';
+import { hasNewerData, sameContent, type UserDoc } from '../user/userDoc';
 import type { RemoteSnapshot, SyncAdapter } from './adapter';
 import { decide } from './merge';
 
@@ -8,6 +8,8 @@ export type SyncStatus =
   | 'saving'
   | 'synced'
   | 'unreadable'
+  /** A newer version's doc is here or in the account, and local data would win: nothing syncs. */
+  | 'newer'
   | 'error'
   /**
    * A save to this browser that must come first failed: nothing was replaced or uploaded. A pull
@@ -74,8 +76,12 @@ export const startSync = (
   /** Replacing the local doc with `theirs` would lose data the server does not have. */
   const worthKeeping = (theirs: UserDoc) => {
     const mine = local.current();
-    // Synced: the server has it. Dated at the epoch: never edited.
-    if (local.synced() || Date.parse(mine.updatedAt) === 0) return false;
+    const newer = hasNewerData(mine);
+    // Synced: the server has it. Another account's newer version data is kept anyway: this
+    // version can't sign in there to read it back (D21).
+    if (local.synced() && !(newer && local.owner() !== uid)) return false;
+    // Dated at the epoch: never edited.
+    if (!newer && Date.parse(mine.updatedAt) === 0) return false;
     return !sameContent(mine, theirs);
   };
 
@@ -84,6 +90,12 @@ export const startSync = (
     const doc = local.current();
     if (doc.updatedAt === refused) {
       status('error');
+      return;
+    }
+    // A newer version's data is never uploaded (D21), whatever edit led here.
+    if (hasNewerData(doc)) {
+      inStep = false;
+      status('newer');
       return;
     }
     writing += 1;
@@ -125,10 +137,10 @@ export const startSync = (
       remote,
     );
     if (decision.action === 'wait') return;
-    if (decision.action === 'unreadable') {
+    if (decision.action === 'unreadable' || decision.action === 'hold') {
       inStep = false;
       cancelTimer();
-      status('unreadable');
+      status(decision.action === 'hold' ? 'newer' : 'unreadable');
       return;
     }
     if (decision.action === 'pull') {

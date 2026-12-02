@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatShare } from './format';
+import { formatDuration, formatEffectLine, formatShare } from './format';
 
 describe('formatDuration', () => {
   it('shows days and hours, or hours and minutes', () => {
@@ -28,5 +28,56 @@ describe('formatShare', () => {
   it('shows a share as a percentage', () => {
     expect(formatShare(0.243)).toBe('24.3%');
     expect(formatShare(1)).toBe('100%');
+  });
+});
+
+describe('formatEffectLine', () => {
+  it('writes a line as the game does, its sign before the value', () => {
+    // Skill-Tree rev 32714: Lucky Strikes, Easy Progressor, Just Wait Faster, Treasure Hunter.
+    expect(
+      formatEffectLine({
+        stat: 'Pickaxe Crit Chance',
+        operator: '+',
+        value: 5,
+        unit: '%',
+      }),
+    ).toBe('Pickaxe Crit Chance +5%');
+    expect(
+      formatEffectLine({
+        stat: 'Ore Sell Price',
+        operator: '',
+        value: 1.2,
+        unit: 'x',
+      }),
+    ).toBe('Ore Sell Price 1.2x');
+    expect(
+      formatEffectLine({
+        stat: 'Freebie Timer',
+        operator: '+',
+        value: -60,
+        unit: 's',
+      }),
+    ).toBe('Freebie Timer -60s');
+    expect(
+      formatEffectLine({
+        stat: 'Freebie Relic Chance',
+        operator: '+',
+        value: 1,
+        unit: '%',
+        per: '250 Relics Opened',
+        perAmount: 250,
+      }),
+    ).toBe('Freebie Relic Chance +1% per 250 Relics Opened');
+  });
+
+  it('rounds a scaled value to 3 significant digits', () => {
+    expect(
+      formatEffectLine({
+        stat: 'Shiny Fish Chance',
+        operator: '+',
+        value: 0.1 * 3,
+        unit: '%',
+      }),
+    ).toBe('Shiny Fish Chance +0.3%');
   });
 });
