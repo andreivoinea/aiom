@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chainedMultiplier, farmFloors, floorSpeed } from './farm';
+import { farmFloors, floorSpeed } from './farm';
 
 /** No special floors or ores: every multiplier rolls never. */
 const plainOre = {
@@ -32,20 +32,6 @@ const base = { ore: plainOre, world3SpeedFixed: false, world4Quests: 0 };
 /** Each floor's share of the best, by floor. */
 const shares = (floors: ReturnType<typeof farmFloors>) =>
   new Map(floors.map((f) => [f.floor, f.relative]));
-
-describe('chainedMultiplier', () => {
-  it('rolls each portal type only on the one before it', () => {
-    // Drones rev 32997: golden ×5, then rainbow ×5 more (×25), then galactic ×5 more (×125).
-    const roll = (chance: number) => ({ chance, multiplier: 5 });
-    expect(chainedMultiplier([roll(100), roll(100), roll(100)])).toBe(125);
-    expect(chainedMultiplier([roll(0), roll(100), roll(100)])).toBe(1);
-    // Half stay normal, a quarter are golden, a quarter rainbow.
-    expect(chainedMultiplier([roll(50), roll(50), roll(0)])).toBe(
-      0.5 + 0.25 * 5 + 0.25 * 25,
-    );
-    expect(chainedMultiplier([roll(150)])).toBe(5);
-  });
-});
 
 describe('floorSpeed', () => {
   it("takes the world's penalty, less what the notice and the quests give back", () => {

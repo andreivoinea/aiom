@@ -13,7 +13,7 @@ import {
 } from '@aiom/data';
 import { resolveStat } from '../core/stat-key';
 import { floorOreShares, worldOfFloor } from './floors';
-import { expectedLayeredMultiplier } from './layers';
+import { chainedMultiplier, expectedLayeredMultiplier } from './layers';
 
 /** Export stats that set an ore's gain on a floor, veins' excluded (Floors: none affects veins). */
 export const farmOreStats = [
@@ -122,20 +122,6 @@ export function statOnFloor(
     else result *= 1 + modifier.value / 100;
   }
   return Math.max(result, 0);
-}
-
-/**
- * Average multiplier of rolls made in order, each only after the one before it succeeded: a golden
- * Void Portal can become a rainbow one, and that a galactic one (Drones "Void Drone Mechanics").
- */
-export function chainedMultiplier(
-  rolls: readonly { readonly chance: number; readonly multiplier: number }[],
-): number {
-  return rolls.reduceRight(
-    (next, { chance, multiplier }) =>
-      1 + Math.min(chance / 100, 1) * (multiplier * next - 1),
-    1,
-  );
 }
 
 /** The fishing notice that removes World 3's speed penalty, as the export's array counts it. */
