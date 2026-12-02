@@ -10,7 +10,7 @@ import {
   type KeyValueStore,
   upgradeBackups,
 } from './storage';
-import { isNewerDoc, nextUpdatedAt, type UserDoc } from './userDoc';
+import { hasNewerData, nextUpdatedAt, type UserDoc } from './userDoc';
 
 /** Whether changes reach this browser's storage. Anything but `saved`: lost when the tab closes. */
 export type SaveState =
@@ -29,7 +29,7 @@ export interface UserStore {
   readonly saving: () => SaveState;
   /**
    * Applies a pure change, stamps `updatedAt` and saves. A change that returns `doc` is a no-op, as
-   * is any change to a doc a newer version saved (`isNewerDoc`).
+   * is any change to a doc or profile a newer version saved (`hasNewerData`).
    */
   readonly update: (change: (doc: UserDoc) => UserDoc) => void;
   /** The latest doc as plain data. */
@@ -118,7 +118,7 @@ export const createUserStore = (
     update: (change) => {
       const previous = record.doc;
       const changed = change(previous);
-      if (changed === previous || isNewerDoc(previous)) return;
+      if (changed === previous || hasNewerData(previous)) return;
       save({
         ...record,
         synced: false,

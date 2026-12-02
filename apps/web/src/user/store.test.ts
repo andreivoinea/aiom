@@ -140,6 +140,21 @@ describe("a newer version's saved doc", () => {
     expect(user.doc.enabledTools).toEqual(['sample']);
     expect(storage.map.get(STORAGE_KEY)).toBe(raw);
   });
+
+  it("is not changed when only its profile is a newer version's", () => {
+    const profile = {
+      schemaVersion: 2,
+      manual: { player_level: 120 },
+      updatedAt: saved.updatedAt,
+    };
+    const raw = JSON.stringify({ ...saved, profile });
+    const storage = memoryStorage({ [STORAGE_KEY]: raw });
+    const user = createUserStore(storage, now);
+    user.update((doc) => withToolEnabled(doc, 'a', true));
+    flush();
+    expect(user.doc.enabledTools).toEqual(['sample']);
+    expect(storage.map.get(STORAGE_KEY)).toBe(raw);
+  });
 });
 
 describe('unreadable saved data', () => {

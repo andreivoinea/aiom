@@ -1,6 +1,5 @@
-import { hasNewerData } from '../user/profile';
 import type { UserStore } from '../user/store';
-import { sameContent, type UserDoc } from '../user/userDoc';
+import { hasNewerData, sameContent, type UserDoc } from '../user/userDoc';
 import type { RemoteSnapshot, SyncAdapter } from './adapter';
 import { decide } from './merge';
 

@@ -14,7 +14,6 @@ import {
   type EntryView,
   emptyProfile,
   isNewerProfile,
-  isNewerProfileData,
   loadProfile,
   type LoadedProfile,
   type ParsedExport,
@@ -32,7 +31,12 @@ import {
 } from '@aiom/engine';
 import { Effect, Result } from 'effect';
 import type { UserStore } from './store';
-import { isNewerDoc, isPlainObject, type UserDoc } from './userDoc';
+import {
+  hasNewerData,
+  isNewerDoc,
+  isPlainObject,
+  type UserDoc,
+} from './userDoc';
 
 /** The doc's `profile` as this version reads it. */
 export type ProfileView =
@@ -50,10 +54,6 @@ export const readProfile = (profile: unknown): ProfileView => {
     ? { kind: 'loaded', loaded: result.success }
     : { kind: 'invalid', message: result.failure.message };
 };
-
-/** The doc or its profile was saved by a newer version: this version never writes it (D21). */
-export const hasNewerData = (doc: UserDoc): boolean =>
-  isNewerDoc(doc) || isNewerProfileData(doc.profile);
 
 /** Newer data this version cannot read (D42): never taken in over data it can. */
 export const isUnreadableNewer = (doc: UserDoc): boolean =>

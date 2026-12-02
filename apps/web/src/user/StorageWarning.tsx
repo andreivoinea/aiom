@@ -1,6 +1,6 @@
 import { Show, useContext } from 'solid-js';
 import { type SaveState, UserContext } from './store';
-import { isNewerDoc } from './userDoc';
+import { hasNewerData } from './userDoc';
 
 const warnings: Record<Exclude<SaveState, 'saved'>, string> = {
   blocked:
@@ -33,7 +33,7 @@ const newer =
 export function StorageWarning() {
   const user = useContext(UserContext);
   const warning = () => {
-    if (isNewerDoc(user.doc)) return newer;
+    if (hasNewerData(user.doc)) return newer;
     const state = user.saving();
     return state === 'saved' ? undefined : warnings[state];
   };

@@ -1,6 +1,11 @@
-import { hasNewerData, isUnreadableNewer } from '../user/profile';
+import { isUnreadableNewer } from '../user/profile';
 import type { LocalRecord } from '../user/storage';
-import { decodeUserDoc, emptyUserDoc, type UserDoc } from '../user/userDoc';
+import {
+  decodeUserDoc,
+  emptyUserDoc,
+  hasNewerData,
+  type UserDoc,
+} from '../user/userDoc';
 import type { RemoteSnapshot } from './adapter';
 
 export type Decision =

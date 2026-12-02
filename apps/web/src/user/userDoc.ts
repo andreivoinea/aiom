@@ -1,3 +1,4 @@
+import { isNewerProfileData } from '@aiom/engine';
 import { Result, Schema } from 'effect';
 
 /** A UTC timestamp as produced by `Date.prototype.toISOString`. */
@@ -55,6 +56,10 @@ export const decodeUserDoc = (input: unknown): UserDoc | undefined =>
 /** Saved by a newer version: this version reads it but never changes, saves or uploads it (D21). */
 export const isNewerDoc = (doc: UserDoc): boolean =>
   doc.schemaVersion > USER_DOC_VERSION;
+
+/** The doc or its profile was saved by a newer version: this version never changes it (D21). */
+export const hasNewerData = (doc: UserDoc): boolean =>
+  isNewerDoc(doc) || isNewerProfileData(doc.profile);
 
 /** Dated at the epoch so it never wins against saved data. */
 export const emptyUserDoc = (): UserDoc => ({

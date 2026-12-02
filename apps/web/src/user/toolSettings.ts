@@ -2,7 +2,7 @@ import { Result, Schema, SchemaAST } from 'effect';
 import { useContext } from 'solid-js';
 import { UserContext, type UserStore } from './store';
 import {
-  isNewerDoc,
+  hasNewerData,
   isPlainObject,
   toolSettingsOf,
   type UserDoc,
@@ -14,10 +14,10 @@ export type ToolSettings<T> = readonly [
   value: () => T,
   /**
    * Saves `value` (encoded) as the tool's entry through `user.update`; a field set to `undefined`
-   * is removed. False, saving nothing, when the doc is a newer version's, the schema rejects it, or
-   * the entry to save, with the stored keys it keeps, would not decode or would not survive a save
-   * (see `savedCopy`), or it would leave the settings map over `MAX_SETTINGS_BYTES` or `MAX_NODES`
-   * and larger than before.
+   * is removed. False, saving nothing, when the doc or its profile is a newer version's, the schema
+   * rejects it, or the entry to save, with the stored keys it keeps, would not decode or would not
+   * survive a save (see `savedCopy`), or it would leave the settings map over `MAX_SETTINGS_BYTES`
+   * or `MAX_NODES` and larger than before.
    */
   set: (value: T) => boolean,
 ];
@@ -205,8 +205,8 @@ export const toolSettings = <T, E>(
       const encoded = encode(value);
       if (Result.isFailure(encoded)) return false;
       const doc = user.current();
-      // `user.update` ignores changes to a newer version's doc (D21).
-      if (isNewerDoc(doc)) return false;
+      // `user.update` ignores changes to a newer version's doc or profile (D21).
+      if (hasNewerData(doc)) return false;
       const next = savedCopy(toEntry(entryOf(doc), encoded.success), id);
       // Dropping `undefined` fields can remove a key the schema requires.
       if (next === undefined || Result.isFailure(decode(next))) return false;

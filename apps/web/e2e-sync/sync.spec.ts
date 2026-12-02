@@ -979,3 +979,69 @@ test("a newer version's doc is read and shown, and never written over", async ({
   await expect(syncStatus(a)).toHaveText(SYNCED);
   expect(await serverDoc(request, ALICE)).toEqual(newer);
 });
+
+test("an offline edit is refused over a newer version's profile, so a later one stays", async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  await a.goto('/tools');
+  await signIn(a, ALICE);
+
+  // A newer AIOM on another device saves a newer profile, then raises its level. Each is dated a
+  // millisecond on: an edit made here now would be later and win by date.
+  const url = await docUrl(request, ALICE);
+  const { fields } = Schema.decodeUnknownSync(RawDoc)(
+    await (await request.get(url, { headers: ADMIN })).json(),
+  );
+  const { stringValue } = Schema.decodeUnknownSync(RawString)(fields.updatedAt);
+  const saveElsewhere = async (ms: number, level: number) => {
+    const at = {
+      stringValue: new Date(Date.parse(stringValue) + ms).toISOString(),
+    };
+    const profile = {
+      schemaVersion: { integerValue: '2' },
+      manual: {
+        mapValue: { fields: { player_level: { integerValue: String(level) } } },
+      },
+      updatedAt: at,
+    };
+    const data = {
+      fields: {
+        ...fields,
+        updatedAt: at,
+        profile: { mapValue: { fields: profile } },
+      },
+    };
+    expect((await request.patch(url, { headers: ADMIN, data })).ok()).toBe(
+      true,
+    );
+  };
+  await saveElsewhere(1, 120);
+  await expect(
+    a.getByRole('alert').filter({ hasText: 'saved by a newer version' }),
+  ).toBeVisible();
+
+  await a.context().setOffline(true);
+  await goTo(a, 'Modules');
+  await toggleTool(a, 'Add');
+  await saveElsewhere(2, 121);
+  await a.context().setOffline(false);
+  await goTo(a, 'AIOM');
+  await expect(toolOnDashboard(a)).toHaveCount(0);
+  await goTo(a, 'User page');
+  await expect(syncStatus(a)).toHaveText(SYNCED);
+  const after = Schema.decodeUnknownSync(RawDoc)(
+    await (await request.get(url, { headers: ADMIN })).json(),
+  );
+  expect(after.fields.profile).toMatchObject({
+    mapValue: {
+      fields: {
+        manual: {
+          mapValue: { fields: { player_level: { integerValue: '121' } } },
+        },
+      },
+    },
+  });
+  expect(await serverDoc(request, ALICE)).toMatchObject({ enabledTools: [] });
+});

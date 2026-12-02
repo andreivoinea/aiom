@@ -221,6 +221,36 @@ describe('startSync', () => {
 
   describe("a newer version's doc", () => {
     const v2 = (d: UserDoc): UserDoc => ({ ...d, schemaVersion: 2 });
+    /** `d` with a profile a newer version saved, which this version reads. */
+    const newerProfile = (d: UserDoc, level: number): UserDoc => ({
+      ...d,
+      profile: {
+        schemaVersion: 2,
+        manual: { player_level: level },
+        updatedAt: d.updatedAt,
+      },
+    });
+
+    it('with a newer profile takes no edit offline, so none is written over a later one', async () => {
+      const cloud = fakeCloud(newerProfile(monday, 120));
+      const local = localWith(monday);
+      const { statuses } = start(cloud, local);
+      cloud.serverSends();
+      await vi.runAllTimersAsync();
+      expect(local.current()).toEqual(newerProfile(monday, 120));
+      cloud.goOffline();
+      local.update((d) => withToolEnabled(d, 'offline', true));
+      await vi.runAllTimersAsync();
+      // Dated before an edit made now: only the profile's version could refuse that edit's write.
+      const later = newerProfile(doc('2026-11-02T10:00:30.000Z', []), 121);
+      cloud.anotherDeviceWrites(later);
+      cloud.goOnline();
+      await vi.runAllTimersAsync();
+      expect(cloud.stored()).toEqual(later);
+      expect(cloud.writes).toEqual([]);
+      expect(local.current()).toEqual(later);
+      expect(statuses.at(-1)).toBe('synced');
+    });
 
     it('is read and shown, then neither changed nor written over', async () => {
       const cloud = fakeCloud(v2(tuesday));
