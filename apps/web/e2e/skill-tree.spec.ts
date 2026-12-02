@@ -182,3 +182,24 @@ test('by keyboard the tree is one Tab stop: arrows move, Enter selects, Tab goes
   await page.keyboard.press('End');
   await expect(node(page, 'Fronks')).toBeFocused();
 });
+
+test('on a phone the panel of a node tapped low in the tree is in view, and the page still scrolls from the tree', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await importOwnerExport(page);
+  const fronks = node(page, 'Fronks');
+  const scroller = skillTree(page).locator('.overflow-auto');
+  await scroller.scrollIntoViewIfNeeded();
+  await scroller.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await fronks.click();
+  await expect(
+    skillTree(page).getByRole('group', { name: 'About Fronks' }),
+  ).toBeInViewport({ ratio: 1 });
+  // A swipe on the tree at its end scrolls the page: no scroll trap.
+  expect(
+    await scroller.evaluate((el) => getComputedStyle(el).overscrollBehaviorY),
+  ).toBe('auto');
+});

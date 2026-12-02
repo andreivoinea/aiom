@@ -88,10 +88,11 @@ const nearest = (
 /**
  * The skill tree as the game draws it: icon nodes on their grid, a right-angled line from each
  * parent (across at its row, then up or down at the child's column), and the selected skill's
- * effects and level controls beside the tree (below it on narrow screens). Nodes shrink with the
- * width down to 36px; narrower, the tree scrolls inside its box. Rows keep the data's order
- * without its empty rows (`skillTreeNodes`). The tree is one Tab stop: arrow keys move to the
- * nearest node that way, Home and End to the first and last, Enter or Space selects.
+ * effects and level controls beside the tree (pinned to the bottom of the screen on narrow ones,
+ * as in the game). Nodes shrink with the width down to 36px; narrower, the tree scrolls inside its
+ * box. Rows keep the data's order without its empty rows (`skillTreeNodes`). The tree is one Tab
+ * stop: arrow keys move to the nearest node that way, Home and End to the first and last, Enter
+ * or Space selects.
  */
 export function SkillTree(props: {
   readonly entries: readonly EntryView[];
@@ -150,7 +151,7 @@ export function SkillTree(props: {
   };
   return (
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-      <div class="@container max-h-[60vh] overflow-auto overscroll-contain rounded-md border border-neutral-200 bg-neutral-50 bg-[radial-gradient(var(--color-neutral-300)_1px,transparent_1.5px)] bg-size-[24px_24px] lg:max-h-[75vh] dark:border-neutral-800 dark:bg-neutral-950 dark:bg-[radial-gradient(var(--color-neutral-800)_1px,transparent_1.5px)]">
+      <div class="@container max-h-[60vh] overflow-auto rounded-md border border-neutral-200 bg-neutral-50 bg-[radial-gradient(var(--color-neutral-300)_1px,transparent_1.5px)] bg-size-[24px_24px] lg:max-h-[75vh] dark:border-neutral-800 dark:bg-neutral-950 dark:bg-[radial-gradient(var(--color-neutral-800)_1px,transparent_1.5px)]">
         <div
           class="relative mx-auto w-full max-w-md min-w-54 [--m:calc(var(--s)/2+4px)] [--p:calc(var(--s)+20px)] [--s:clamp(36px,calc(100cqw/6),52px)]"
           style={{ height: `calc(${String(skillTreeSize.rows)} * var(--p))` }}
@@ -256,7 +257,7 @@ export function SkillTree(props: {
             <div
               role="group"
               aria-label={`About ${entry().name}`}
-              class="rounded-md border border-neutral-200 p-3 lg:sticky lg:top-4 dark:border-neutral-800"
+              class="sticky bottom-0 rounded-md border border-neutral-200 bg-white p-3 shadow-lg lg:top-18 lg:bottom-auto lg:shadow-none dark:border-neutral-800 dark:bg-neutral-900"
             >
               <div class="flex items-center gap-3">
                 <Icon
