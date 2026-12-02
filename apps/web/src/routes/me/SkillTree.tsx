@@ -97,9 +97,10 @@ const nearest = (
  * parent (across at its row, then up or down at the child's column), and the selected skill's
  * effects and level controls beside the tree (pinned to the bottom of the screen on narrow, tall
  * ones, as in the game; nodes keep its height as a scroll margin so focus never lands behind it).
- * Nodes shrink with the width down to 36px; narrower, the tree scrolls inside its box. Rows keep the data's order without its empty rows (`skillTreeNodes`). The tree is one Tab
- * stop: arrow keys move to the nearest node that way, Home and End to the first and last, Enter
- * or Space selects.
+ * Nodes shrink with the width down to 36px; narrower, the tree scrolls inside its box. Rows keep
+ * the data's order without its empty rows (`skillTreeNodes`). The tree is one Tab stop: arrow
+ * keys move to the nearest node that way, Home and End to the first and last, Enter or Space
+ * selects.
  */
 export function SkillTree(props: {
   readonly entries: readonly EntryView[];
