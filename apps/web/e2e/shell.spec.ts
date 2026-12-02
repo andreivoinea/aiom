@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 test('a module added in the explorer shows on the dashboard, opens, and stays enabled after a reload', async ({
   page,
@@ -123,6 +123,214 @@ test('dashboard cards keep the enabled order and a fixed size; their body scroll
   await expect.poll(pageScroll).toBeGreaterThan(0);
 });
 
+test('a dashboard card moves earlier and later, keeps focus, and the order persists', async ({
+  page,
+}) => {
+  // As in Safari: without moveBefore, Solid reorders with insertBefore, which drops focus.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Element.prototype, 'moveBefore');
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+
+  const titles = main.getByRole('article').getByRole('heading');
+  const earlier = main.getByRole('button', {
+    name: 'Move Lootbug advisor earlier',
+  });
+  const later = main.getByRole('button', {
+    name: 'Move Lootbug advisor later',
+  });
+  // One path of each Lucide arrow, as Icon.tsx draws it.
+  const arrows = {
+    up: 'm5 12 7-7 7 7',
+    down: 'm19 12-7 7-7-7',
+    left: 'm12 19-7-7 7-7',
+    right: 'm12 5 7 7-7 7',
+  };
+  const icon = (button: typeof later, axis: 'up' | 'down' | 'left' | 'right') =>
+    button.locator(`svg:visible path[d="${arrows[axis]}"]`);
+
+  // Side by side: left/right arrows, and the first card can't move earlier.
+  await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
+  await expect(icon(earlier, 'left')).toHaveCount(1);
+  await expect(icon(later, 'right')).toHaveCount(1);
+  await expect(icon(later, 'down')).toHaveCount(0);
+  await expect(earlier).toBeDisabled();
+
+  await later.focus();
+  await page.keyboard.press('Enter');
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+  await expect(later).toBeFocused();
+  await expect(later).toBeDisabled();
+  // Only the icon fades: the focus ring on the button keeps its full contrast.
+  await expect(later).toHaveCSS('opacity', '1');
+  await expect(later.locator('svg:visible')).toHaveCSS('opacity', '0.3');
+  // A press at the end changes nothing.
+  await page.keyboard.press('Enter');
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+
+  await page.reload();
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+
+  // Stacked in one column: up/down arrows.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(icon(earlier, 'up')).toHaveCount(1);
+  await expect(icon(later, 'down')).toHaveCount(1);
+  await expect(icon(earlier, 'left')).toHaveCount(0);
+  await earlier.click();
+  await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
+  await expect(earlier).toBeFocused();
+});
+
+for (const native of [true, false]) {
+  test(`a keyboard move scrolls the moved card's button into view (moveBefore: ${String(native)})`, async ({
+    page,
+  }) => {
+    if (!native) {
+      await page.addInitScript(() => {
+        Reflect.deleteProperty(Element.prototype, 'moveBefore');
+      });
+    }
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto('/tools');
+    expect(await page.evaluate(() => 'moveBefore' in Element.prototype)).toBe(
+      native,
+    );
+    const main = page.getByRole('main');
+    const banner = page.getByRole('banner');
+    await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+    await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+    await banner.getByRole('link', { name: 'AIOM' }).click();
+
+    const titles = main.getByRole('article').getByRole('heading');
+    const bar = await banner.boundingBox();
+    if (!bar) throw new Error('top bar is not rendered');
+    // The focus ring is 2px wide and 2px off the control: all of it clears the bar and the fold.
+    // Checked once the cards' entrances and the focus ring's animation have settled.
+    const ringInView = async (button: Locator) => {
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((animation) => animation.playState === 'running')
+                .length,
+          ),
+        )
+        .toBe(0);
+      const box = await button.boundingBox();
+      return (
+        box !== null &&
+        box.y - 4 >= bar.y + bar.height &&
+        box.y + box.height + 4 <= 600
+      );
+    };
+
+    // The first card's header is in view; one place later it starts below the fold.
+    const later = main.getByRole('button', {
+      name: 'Move Lootbug advisor later',
+    });
+    await later.focus();
+    await page.keyboard.press('Space');
+    await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+    await expect(later).toBeFocused();
+    expect(await ringInView(later)).toBe(true);
+
+    // Scrolled to the end, the first card's header is above the viewport: move back up to it.
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const earlier = main.getByRole('button', {
+      name: 'Move Lootbug advisor earlier',
+    });
+    await earlier.focus();
+    await page.keyboard.press('Space');
+    await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
+    await expect(earlier).toBeFocused();
+    expect(await ringInView(earlier)).toBe(true);
+  });
+}
+
+test('a moved card does not replay its entrance', async ({ page }) => {
+  // Without moveBefore, Solid reinserts the moved card, which would restart its CSS animation.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Element.prototype, 'moveBefore');
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+  const titles = main.getByRole('article').getByRole('heading');
+  await expect(titles).toHaveText(['Lootbug advisor', 'Star gain estimator']);
+  // Finished entrances keep their end state (`both` fill), so only running ones count.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((animation) => animation.playState === 'running').length,
+      ),
+    )
+    .toBe(0);
+
+  await main
+    .getByRole('button', { name: 'Move Lootbug advisor later' })
+    .click();
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+  // Read once, right after the move: a replay starts hidden and would be running now. Either card
+  // may be the one Solid reinserts.
+  expect(
+    await main.getByRole('listitem').evaluateAll((cards) =>
+      cards.map((card) => ({
+        animations: card
+          .getAnimations()
+          .filter((animation) => animation.playState === 'running').length,
+        opacity: getComputedStyle(card).opacity,
+      })),
+    ),
+  ).toEqual([
+    { animations: 0, opacity: '1' },
+    { animations: 0, opacity: '1' },
+  ]);
+});
+
+test('a press on a move button at the end neither moves nor scrolls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+  const titles = main.getByRole('article').getByRole('heading');
+  const later = main.getByRole('button', {
+    name: 'Move Lootbug advisor later',
+  });
+  await later.focus();
+  await page.keyboard.press('Enter');
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+  await expect(later).toBeDisabled();
+
+  // Scrolled back to the top with focus still on the button, which is now below the fold.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(titles).toHaveText(['Star gain estimator', 'Lootbug advisor']);
+  await expect(later).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('a module that is not enabled is not available', async ({ page }) => {
   await page.goto('/tools/star-gain');
   await expect(
@@ -187,8 +395,11 @@ test('a control keyboard focus moves to is not hidden under the sticky top bar',
   await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
   await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
   await banner.getByRole('link', { name: 'AIOM' }).click();
-  const open = main.getByRole('link', { name: 'Open Lootbug advisor' });
-  await expect(open).toBeVisible();
+  // The card header's first control: an end card's move button stays focusable.
+  const first = main.getByRole('button', {
+    name: 'Move Lootbug advisor earlier',
+  });
+  await expect(first).toBeVisible();
 
   // Scrolled so the first card's header sits under the top bar, yet still inside the viewport.
   await page.evaluate(() => {
@@ -196,14 +407,43 @@ test('a control keyboard focus moves to is not hidden under the sticky top bar',
   });
   await banner.getByRole('link', { name: 'User page' }).focus();
   await page.keyboard.press('Tab');
-  await expect(open).toBeFocused();
+  await expect(first).toBeFocused();
 
   const bar = await banner.boundingBox();
   if (!bar) throw new Error('top bar is not rendered');
   // The focus ring is 2px wide and 2px off the control: it must clear the bar too.
   await expect
-    .poll(async () => ((await open.boundingBox())?.y ?? 0) - 4)
+    .poll(async () => ((await first.boundingBox())?.y ?? 0) - 4)
     .toBeGreaterThanOrEqual(bar.y + bar.height);
+});
+
+test('at 320px a dashboard card keeps its whole title inside its header', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+
+  const cards = main.getByRole('article');
+  await expect(cards).toHaveCount(2);
+  for (const card of await cards.all()) {
+    const title = card.getByRole('heading');
+    expect(
+      await title.evaluate(
+        (element) =>
+          element.scrollWidth <= element.clientWidth &&
+          element.scrollHeight <= element.clientHeight,
+      ),
+    ).toBe(true);
+    const header = await card.locator('header').boundingBox();
+    const box = await title.boundingBox();
+    if (!header || !box) throw new Error('card header is not rendered');
+    expect(box.y).toBeGreaterThanOrEqual(header.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(header.y + header.height);
+  }
 });
 
 test('at 320px an explorer row keeps its whole title and puts its actions under the description', async ({

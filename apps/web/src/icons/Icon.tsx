@@ -14,7 +14,10 @@ type Shape =
 
 /** Lucide icons (ISC, notice in public/LICENSE-Lucide.txt), only the ones the app uses. */
 const icons = {
+  'arrow-down': [{ d: 'M12 5v14' }, { d: 'm19 12-7 7-7-7' }],
   'arrow-left': [{ d: 'm12 19-7-7 7-7' }, { d: 'M19 12H5' }],
+  'arrow-right': [{ d: 'M5 12h14' }, { d: 'm12 5 7 7-7 7' }],
+  'arrow-up': [{ d: 'm5 12 7-7 7 7' }, { d: 'M12 19V5' }],
   ban: [{ cx: 12, cy: 12, r: 10 }, { d: 'M4.929 4.929 19.07 19.071' }],
   bomb: [
     { cx: 11, cy: 13, r: 9 },
