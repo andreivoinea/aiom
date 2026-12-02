@@ -97,9 +97,10 @@ devices become a real problem.
 
 ### D19 First sign-in on a device: account data wins, local copy kept
 
-On a browser's first sign-in to an account that already has data, the account's doc wins whatever
-the dates. The replaced local doc goes into the D24 backups (reason `first-sign-in`), never silently
-dropped. After that, last-write-wins by `updatedAt`.
+On a browser's first sign-in to an account that already has a doc, the account's doc wins whatever
+the dates or its content. The replaced local doc goes into the D24 backups (reason `first-sign-in`)
+unless D24 lets it go without one (never edited, or the same content). After that, last-write-wins
+by `updatedAt`.
 Why: plain newer-wins would let a fresh device wipe the account.
 
 ### D20 Web runtime choices
@@ -117,12 +118,14 @@ Why: each is the cheaper option, and its failure case is rare or mild.
 
 - The stored record holds the doc and its owner (`null` = never synced, or a uid) in one storage
   write, so they never disagree. "Was signed in" (`aiom.signedIn`) is tracked apart from ownership.
-- Sign-in: owner `null` + empty account → upload (seed); owner `null` + account has data → account
-  wins (D19); same uid → last-write-wins; other uid → account wins, or this browser starts empty
-  if the account is empty. Another account's data is never uploaded.
-- Every replaced local doc is backed up first (D24). If the backup fails, the original stays, is
-  marked `behind` (it lost by date, so a later edit must not make it win) and the session runs in
-  memory with a visible warning.
+- Sign-in: owner `null` + account has no doc → upload (seed); owner `null` + account has a doc →
+  account wins (D19); same uid → last-write-wins; other uid → account wins, or this browser starts
+  empty if the account has no doc. Another account's data is never uploaded.
+- A replaced local doc is backed up first when D24 says so. If that backup fails, nothing is
+  replaced and sync pauses (status `paused`) with a visible warning; local edits still save when
+  the browser's storage works, and each one retries the sync. A same-account doc is also marked
+  `behind` (it lost by date, so a later edit must not make it win); a never-synced or other-account
+  doc loses to the account's doc anyway.
 - Stale offline writes are stopped by the Firestore rules (D33): `updatedAt` must increase, and
   neither the doc's nor the profile's `schemaVersion` may drop. A refused write is re-merged
   against the latest snapshot, never retried as is.
@@ -134,11 +137,13 @@ writes the client can't see as stale.
 ### D24 Replaced-doc backups are a short list
 
 `aiom.user.replaced` holds the last 5 replaced docs (owner, time, reason), newest first. A replaced
-doc is backed up whenever its content differs from the incoming doc and the server doesn't have it
-(unsynced, or another account's newer-version data, D42). If the backup can't be written,
-including when browser storage is blocked, the replacement doesn't happen: sync pauses with a
-visible warning and the local doc stays. Only empty or content-matching local docs are replaced
-without a backup. An older single backup is upgraded to a list of one at startup.
+doc is backed up unless the server has it, it was never edited, or its content matches the incoming
+doc (`worthKeeping` in `sync.ts`). The server has it when it is synced with its owner's account;
+another account's synced doc holding a newer version's data is backed up anyway (D42), since this
+build can't sign in there to read it back. Never edited means dated at the epoch with no
+newer-version data. If the backup can't be written, including when browser storage is blocked, the
+replacement doesn't happen and sync pauses (D21). An older single backup is upgraded to a list of
+one at startup.
 Why: a later replacement must not push out the only copy of earlier data.
 
 ### D42 Recovering an unreadable stored profile: download only
@@ -147,17 +152,24 @@ On a version mismatch AIOM tries to read the data, and fails only when it can't 
 required fields missing or malformed). On failure it doesn't take in the new data and keeps what
 it had. D21's write guard stays. Implemented in PR #128:
 
-- A doc or profile with a higher `schemaVersion` is read with the fields this build knows and is
-  read-only here: a banner asks for a reload, the sync status is `newer`, tool settings and stat
-  fields are disabled and their drafts dropped, and edits are refused.
-- Sync never uploads newer data or writes over it (`hold`). Local edits dated after a newer cloud
-  doc stay in this browser until an updated build syncs them.
+- A local doc or profile with a higher `schemaVersion` is read with the fields this build knows and
+  is read-only here: a banner asks for a reload, tool settings and stat fields are disabled and
+  their drafts dropped, and edits are refused. This follows the local doc, not the sync status.
+- Sync never uploads newer data or writes over it: where it would upload, it holds (`hold`, sync
+  status `newer`). A newer cloud doc that wins by date is pulled as usual (status `synced`) and is
+  then read-only as above. Local edits dated after a newer cloud doc stay in this browser until an
+  updated build syncs them.
 - Firestore rules refuse lowering or dropping the profile's `schemaVersion` (missing = 0). The
   client mirrors that: a local doc whose profile version is lower than the account's pulls the
   account's doc (local backed up, D24) instead of attempting a refused upload.
 - Newer local data is backed up before another account's doc replaces it.
-- Unreadable data is set aside (`aiom.user.unreadable` for a stored doc; status `unreadable` for a
-  remote one) and never written over. The user page offers **Download saved data** only: lossless,
+- Unreadable data is never taken in. A stored doc this build can't read is copied to
+  `aiom.user.unreadable` at startup, which is never written over, and the app starts empty: later
+  saves replace `aiom.user`, and startup never reads the copy back. If the copy fails, or that key
+  already holds different data, both keys stay as they are and the session runs in memory (warning
+  `kept`). A remote doc this build can't read stays on the server as it is (sync status
+  `unreadable`).
+- The user page offers **Download saved data** only, `aiom.user.unreadable` included: lossless,
   stored values kept as raw JSON strings, in-memory values through `toLossless`
   (`$number`/`$toJSON`/`$object` tags). Reset, restore-from-backup and re-import are deferred to
   issue #50: a safe reset needs cross-tab locking and a server-side revision check.
