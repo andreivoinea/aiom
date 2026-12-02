@@ -112,7 +112,8 @@ Why: plain newer-wins would let a fresh device wipe the account.
 - No cross-tab live sync: a reload picks up another tab's changes.
 - Firestore rules: `users/{uid}` read/write only when `request.auth.uid == uid` (D33).
 
-Why: each is the cheaper option, and its failure case is rare or mild.
+Why: the engine needs Effect Schema anyway, and keeping local data on sign-out means a sign-out
+never loses unsynced edits (D3's local-first model).
 
 ### D21 Sync ownership and stale-write guard
 
