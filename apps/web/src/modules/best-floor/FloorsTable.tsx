@@ -2,7 +2,8 @@ import type { FarmFloor, FarmOre } from '@aiom/engine';
 import { For, Show } from 'solid-js';
 import { oreArt } from '../../icons/farmArt';
 import { Icon } from '../../icons/Icon';
-import { formatEffectLine, formatShare } from '../format';
+import { formatEffectLine } from '../format';
+import { Delta } from './Delta';
 import { Drones } from './Drones';
 import { head, headRow, num, rows } from './table';
 
@@ -54,7 +55,9 @@ function FloorRow(props: { floor: FarmFloor; drones: boolean }) {
           <Drones drones={props.floor.drones} iconsOnly />
         </td>
       </Show>
-      <td class={`${num} align-top`}>{formatShare(props.floor.relative)}</td>
+      <td class={`${num} align-top`}>
+        <Delta relative={props.floor.relative} />
+      </td>
     </tr>
   );
 }
@@ -79,7 +82,7 @@ export function FloorsTable(props: { floors: readonly FarmFloor[] }) {
             </th>
           </Show>
           <th scope="col" class={`${num} font-medium`}>
-            Of best
+            Delta
           </th>
         </tr>
       </thead>

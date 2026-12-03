@@ -4,9 +4,14 @@ import { formatNumber, type SkillNode } from '@aiom/engine';
 export const formatAmount = (value: number): string =>
   formatNumber(value, 'suffix', 3);
 
-/** A share (0.243) as a percentage, `24.3%`. */
-export const formatShare = (share: number): string =>
-  `${formatAmount(share * 100)}%`;
+/** What `formatDelta` writes for no difference. */
+export const BEST = 'Best';
+
+/** A share of the best (0.822) as its distance from it, `-17.8%`; `Best` when that shows as 0%. */
+export function formatDelta(share: number): string {
+  const tenths = Math.round((1 - share) * 1000);
+  return tenths === 0 ? BEST : `-${String(tenths / 10)}%`;
+}
 
 const MINUTES_PER_DAY = 24 * 60;
 const DAYS_PER_YEAR = 365;

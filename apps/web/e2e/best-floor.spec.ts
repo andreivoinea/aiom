@@ -105,7 +105,7 @@ test('the best floor tool ranks floors for the chosen ore or vein', async ({
   const rows = main.getByRole('table', { name: 'Floors' }).getByRole('row');
   await expect(rows).toHaveCount(11);
   await expect(rows.nth(1)).toHaveText(
-    /^42.*Radion-73 50%.*Cranium 50%.*100%$/,
+    /^42.*Radion-73 50%.*Cranium 50%.*Best$/,
   );
 
   // Veins give no bars.
@@ -212,7 +212,7 @@ test('the best floor tool compares the best drones with the next best sets', asy
   // The engine's tests work these numbers out (`farm-settings.test.ts`).
   await pick(main, 'Cranium');
   await expect(best).toHaveText('Floor 42 Chain Elixir 1 slot free');
-  await expect(others.nth(1)).toHaveText(/^Chain Elixir Void\s*96%$/);
+  await expect(others.nth(1)).toHaveText(/^Chain Elixir Void\s*-4%$/);
   await expect(firstFloor.getByRole('img')).toHaveCount(2);
   for (const name of ['Chain Drone', 'Elixir Drone'])
     await expect(firstFloor.getByRole('img', { name })).toBeVisible();

@@ -1,6 +1,6 @@
 import type { FarmDroneSet } from '@aiom/engine';
 import { For } from 'solid-js';
-import { formatShare } from '../format';
+import { Delta } from './Delta';
 import { Drones } from './Drones';
 import { head, headRow, num, rows } from './table';
 
@@ -14,7 +14,7 @@ export function OtherDrones(props: { sets: readonly FarmDroneSet[] }) {
             Other drones
           </th>
           <th scope="col" class={`${num} font-medium`}>
-            Of best
+            Delta
           </th>
         </tr>
       </thead>
@@ -25,7 +25,9 @@ export function OtherDrones(props: { sets: readonly FarmDroneSet[] }) {
               <td class="py-1.5">
                 <Drones drones={set.drones} />
               </td>
-              <td class={`${num} align-top`}>{formatShare(set.relative)}</td>
+              <td class={`${num} align-top`}>
+                <Delta relative={set.relative} />
+              </td>
             </tr>
           )}
         </For>
