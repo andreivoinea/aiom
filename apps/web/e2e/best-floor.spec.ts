@@ -92,11 +92,11 @@ test('the best floor tool ranks floors for the chosen ore or vein', async ({
   const best = main.getByRole('status', { name: 'Best floor' });
   await expect(best).toHaveText('Floor 1 Chain Elixir Void');
   await expect(
-    main.getByText('Bars: Bomb of Plenty 3.34x Transmuter Bomb'),
+    main.getByText('Bars: Bomb of Plenty 3.34x better than Transmuter Bomb'),
   ).toBeVisible();
   await pick(main, 'MVPD-1988');
   await expect(
-    main.getByText('Bars: Transmuter Bomb 4.32x Bomb of Plenty'),
+    main.getByText('Bars: Transmuter Bomb 4.32x better than Bomb of Plenty'),
   ).toBeVisible();
 
   await switchTo(main, 'Vein');
