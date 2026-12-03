@@ -109,6 +109,7 @@ describe('voidPortalChance (Stats/Drones rev 31215)', () => {
     );
     // Stargazing rev 32700: Black Hole 25 gives +7.5%.
     expect(voidPortalChance(suit, { black_hole_level: 24 })).toBe(10);
+    expect(voidPortalChance(suit, { black_hole_level: 25 })).toBe(17.5);
     expect(voidPortalChance(suit, { black_hole_level: 26 })).toBe(17.5);
     // Archaeology rev 32882: the first Themis, idol 31, gives +10% from Void fuel grade 100 on; more
     // add nothing here.
