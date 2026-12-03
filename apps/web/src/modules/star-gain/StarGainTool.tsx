@@ -25,15 +25,9 @@ import { UserContext } from '../../user/store';
 import { useToolSettings } from '../../user/toolSettings';
 import { hasNewerData } from '../../user/userDoc';
 import { formatAmount, formatDuration } from '../format';
-import {
-  alert,
-  Field,
-  field,
-  fieldLabel,
-  muted,
-  UserPageLink,
-} from '../fields';
+import { alert, Field, field, muted, UserPageLink } from '../fields';
 import { ManualStatField } from '../ManualStatField';
+import { Segmented } from '../Segmented';
 
 const accentIcon =
   'size-4 text-fuchsia-600 drop-shadow-glow dark:text-fuchsia-400';
@@ -289,7 +283,6 @@ export function StarGainTool() {
     setSettings({ ...settings(), ...change });
   /** A newer version's data takes no changes here (D21): its choices are shown, locked. */
   const locked = () => hasNewerData(user.doc);
-  const followName = createUniqueId();
   const modes = (current: StarGainResult): readonly StarFollowing[] => [
     'none',
     ...(current.followUnlocked ? (['follow'] as const) : []),
@@ -419,38 +412,16 @@ export function StarGainTool() {
                 }
               />
               <Show when={modes(current()).length > 1}>
-                <fieldset class="space-y-1 @sm:col-span-2">
-                  <legend class={fieldLabel}>
-                    <Icon name="wifi-off" class="size-4 text-neutral-500" />
-                    Offline mode
-                  </legend>
-                  <div class="flex rounded-md border border-neutral-300 p-0.5 dark:border-neutral-700">
-                    <For each={modes(current())}>
-                      {(mode) => (
-                        <label class="relative flex h-8 flex-1 cursor-pointer items-center justify-center rounded text-sm transition-colors duration-150 ease-ui has-checked:bg-fuchsia-700 has-checked:text-white has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fuchsia-500">
-                          <input
-                            type="radio"
-                            class="absolute inset-0 cursor-pointer appearance-none rounded focus-visible:outline-none disabled:cursor-default"
-                            name={followName}
-                            value={mode}
-                            checked={current().following === mode}
-                            onChange={() => {
-                              if (update({ following: mode })) return;
-                              // Refused: check the mode the rates are for again.
-                              for (const radio of document.getElementsByName(
-                                followName,
-                              ))
-                                if (radio instanceof HTMLInputElement)
-                                  radio.checked =
-                                    radio.value === current().following;
-                            }}
-                          />
-                          {followLabel[mode]}
-                        </label>
-                      )}
-                    </For>
-                  </div>
-                </fieldset>
+                <div class="@sm:col-span-2">
+                  <Segmented
+                    icon="wifi-off"
+                    label="Offline mode"
+                    values={modes(current())}
+                    labels={followLabel}
+                    value={current().following}
+                    onSelect={(following) => update({ following })}
+                  />
+                </div>
               </Show>
               <Show when={current().asksHighestFloor}>
                 <HighestFloorField
