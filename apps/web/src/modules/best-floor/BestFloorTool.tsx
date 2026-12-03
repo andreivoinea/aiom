@@ -1,5 +1,6 @@
 import {
   bestFloor,
+  type BestFloorChoice,
   bestFloorDefaults,
   bestFloorRefusal,
   BestFloorSettings,
@@ -70,9 +71,9 @@ export function BestFloorTool() {
     const result = ready();
     return result?.ownsElixir === true && result.droneCount >= 1;
   };
-  /** Without a researched vein only ores can be chosen, whatever kind is saved. */
-  const kindOf = (targets: readonly FarmTarget[]) =>
-    hasVeins(targets) ? settings().kind : 'ore';
+  /** The kind the output is for: an ore without a researched vein, whatever kind is saved. */
+  const kindOf = ({ targets, target }: BestFloorChoice) =>
+    targets.find(({ id }) => id === target)?.kind ?? settings().kind;
   const update = (change: Partial<BestFloorSettings>) =>
     setSettings({ ...settings(), ...change });
   return (
@@ -95,14 +96,14 @@ export function BestFloorTool() {
               />
             </Show>
             <TargetPicker
-              label={kindLabel[kindOf(current().targets)]}
+              label={kindLabel[kindOf(current())]}
               targets={current().targets.filter(
-                ({ kind }) => kind === kindOf(current().targets),
+                ({ kind }) => kind === kindOf(current()),
               )}
               chosen={current().target}
               locked={hasNewerData(user.doc)}
               onSelect={(id) => {
-                update({ [kindOf(current().targets)]: id });
+                update({ [kindOf(current())]: id });
               }}
             />
             <Show when={canKeepElixir()}>

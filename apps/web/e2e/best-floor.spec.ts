@@ -430,4 +430,12 @@ test('the best floor tool offers only ores while no vein is researched', async (
   await expect(main.getByRole('status', { name: 'Best floor' })).toContainText(
     'Floor',
   );
+  await pick(main, 'Copper');
+
+  // Both choices are kept for when a vein is researched.
+  await importExport(page, { current_floor: 60 });
+  await openTool(page);
+  await expect(picker(main)).toHaveText(/^Vein:/);
+  await switchTo(main, 'Ore');
+  await expect(picker(main)).toContainText('Copper');
 });
