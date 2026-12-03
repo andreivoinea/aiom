@@ -256,9 +256,7 @@ Why: players adjust values without re-exporting, and a newer export is the newer
 ### D62 The export is right
 
 Tools assume that an export shows correct stats at all times. Where AIOM also works a stat out
-itself, the exported value wins. It is right for the state at export (floor, drones, buffs); tools
-still convert it to another state (D50, D59, D60). Comparing the two and reporting differences:
-issue #154.
+itself, the exported value wins. Comparing the two and reporting differences: issue #154.
 Why: owner rule (2026-12-03).
 
 ### D63 Oldest supported export
@@ -618,8 +616,9 @@ Why: owner request; the limits are what the export doesn't show.
 
 - **Drones:** every floor is rated with the best set of owned drones that fits `drone_count`. Ties
   go to the smaller set, so only a kept Elixir Drone in the best set may add nothing. The best floor
-  also lists up to three next best sets, and the best one with the Void Drone flipped when there is
-  one, even if the Void Drone adds nothing in it.
+  also lists up to three next best sets, skipping any that earns no more than a smaller part of it,
+  and the best one with the Void Drone flipped when there is one, even if the Void Drone adds nothing
+  in it.
 - A drone is owned when the export's suit array says so or it is equipped.
 - Candidates are the owned drones that change income. Ores: Chain, Elixir, Void, Prism, Minotaur.
   Veins: Veinseeker, Elixir, Void, Minotaur. Chain gives nothing for veins, because floor
@@ -632,8 +631,8 @@ Why: owner request; the limits are what the export doesn't show.
   Multiplier (e.g. 1.1x), and fuel raises the multiplier (in-game, 2026-12-03).
 - Void Portal Chance is worked out when the Void Drone was off at export: 10% + 2% per suit level +
   the sources the export shows. Rainbow Rift's passive effect isn't in the export and is left out.
-  Void Portal Multi is worked out when the drone was equipped without fuel, because no export shows
-  that state.
+  Void Portal Multi is worked out, with fuel, when the drone was equipped without fuel and no value
+  is typed: the project has no export made that way, so what the stat holds then is unknown.
 - Elixir counts by the average uptime of 2x Ore, 3x Vein Spawn Rate and 2x Game Speed; a buff marked
   permanent adds nothing. Working out which buffs it keeps running: issue #155.
 - Assumption `portal-multi-per-tier`: All Void Portal Multi, and so Minotaur's bonus, multiplies
