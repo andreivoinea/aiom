@@ -236,6 +236,7 @@ test('the best floor tool compares the best drones with the next best sets', asy
     current_floor: 60,
     golden_floor_chance: 100,
     drones_suit_owned_array: Array.from({ length: 11 }, () => 0),
+    is_drone_elixir_equipped: false,
   });
   await openTool(page);
   await expect(best).toHaveText('Floor 42 No drones 3 slots free');
