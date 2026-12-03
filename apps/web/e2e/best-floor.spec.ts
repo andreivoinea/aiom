@@ -108,6 +108,12 @@ test('the best floor tool ranks floors for the chosen ore or vein', async ({
     /^42.*Radion-73 50%.*Cranium 50%.*Best$/,
   );
 
+  // Each of its ores has its icon, and a vein has one where an ore has two.
+  await expect(
+    rows.nth(1).getByRole('cell').first().locator('img'),
+  ).toHaveCount(2);
+  await expect(picker(main).locator('img')).toHaveCount(1);
+
   // Veins give no bars.
   await expect(main.getByText('Bars:')).toHaveCount(0);
 
@@ -118,6 +124,26 @@ test('the best floor tool ranks floors for the chosen ore or vein', async ({
   );
   await switchTo(main, 'Ore');
   await expect(picker(main)).toContainText('MVPD-1988');
+  await openTool(page);
+  await expect(picker(main)).toContainText('MVPD-1988');
+  await switchTo(main, 'Vein');
+  await expect(picker(main)).toContainText('Atomic Vein');
+
+  // A newer version's saved doc, as another tab would leave it, shows the choices, locked.
+  await page.evaluate(() => {
+    const raw = localStorage.getItem('aiom.user') ?? '';
+    localStorage.setItem(
+      'aiom.user',
+      raw.replace(/"doc":\{"schemaVersion":\d+,/u, '"doc":{"schemaVersion":2,'),
+    );
+  });
+  await openTool(page);
+  await expect(picker(main)).toContainText('Atomic Vein');
+  await expect(picker(main)).toBeDisabled();
+  await expect(main.getByRole('radio', { name: 'Ore' })).toBeDisabled();
+  await expect(
+    main.getByRole('switch', { name: 'Keep Elixir' }),
+  ).toBeDisabled();
 });
 
 test('the best floor tool keeps the choice of targets while an ore is refused', async ({
