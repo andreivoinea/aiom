@@ -304,10 +304,8 @@ function farmInputs(
       (exported?.drones_suit_owned_array?.[suitOf(id).jsonIndex] ?? 0) >= 1 ||
       read.value(equippedFlag(id)) === true,
   );
-  const suitLevel = (id: FarmDrone) =>
-    exported?.drones_suit_level_array?.[suitOf(id).jsonIndex] ?? 0;
   const suit = (id: FarmDrone) => ({
-    level: suitLevel(id),
+    level: exported?.drones_suit_level_array?.[suitOf(id).jsonIndex] ?? 0,
     grade: read.usable(`${exportName(id)}_fuel_grade`) ?? 0,
   });
   const gains: Partial<Record<FarmDrone, readonly DroneGain[]>> = {};
@@ -331,7 +329,7 @@ function farmInputs(
       !read.isChanged('void_portal_chance');
     return read.numbers(farmPortalStats, (id) =>
       id === 'void_portal_chance' && !shown
-        ? voidPortalChance(suitLevel('void'), exported)
+        ? voidPortalChance(suit('void'), exported)
         : without(id),
     );
   };

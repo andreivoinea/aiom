@@ -355,11 +355,14 @@ describe('bestFloor', () => {
     expect(chanceOf(equipped)).toBeCloseTo(0.5);
     // Ores rev 32641: Hattium makes it 0.40x on floors 103-106; worked out instead, 36%.
     expect(chanceOf({ ...equipped, current_floor: 103 })).toBeCloseTo(0.36);
-    // Archaeology rev 32882: the first Themis, idol 31, adds 10%.
+    // Archaeology rev 32882: the first Themis, idol 31, adds 10% from Void fuel grade 100 on.
     const themis = ownerExport.stats.idols_array.map((n, i) =>
       i === 31 ? 1 : n,
     );
-    expect(chanceOf({ idols_array: themis })).toBeCloseTo(0.46);
+    expect(chanceOf({ idols_array: themis })).toBeCloseTo(0.36);
+    expect(chanceOf({ idols_array: themis, void_fuel_grade: 100 })).toBeCloseTo(
+      0.46,
+    );
     // Whatever the export says without the drone.
     expect(
       chanceOf({ ...equipped, is_drone_void_equipped: false }),
