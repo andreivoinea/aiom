@@ -9,13 +9,11 @@ const artOf = ({ id, kind }: FarmTarget) =>
     (name) => name !== undefined,
   );
 
-/** Its floors as shown and as read out: `F.71-72` and `Floors 71 to 72`. */
-const floorsOf = ({ minFloor, maxFloor }: FarmTarget) => {
-  const [min, max] = [String(minFloor), String(maxFloor)];
-  return minFloor === maxFloor
-    ? ([`F.${min}`, `Floor ${min}`] as const)
-    : ([`F.${min}-${max}`, `Floors ${min} to ${max}`] as const);
-};
+/** `Floors 71-72`, or `Floor 5`. */
+const floorsOf = ({ minFloor, maxFloor }: FarmTarget) =>
+  minFloor === maxFloor
+    ? `Floor ${String(minFloor)}`
+    : `Floors ${String(minFloor)}-${String(maxFloor)}`;
 
 /** An ore with its bar, or a vein, and at the right its floors. Its parent is `relative`. */
 function TargetRow(props: { target: FarmTarget }) {
@@ -33,9 +31,9 @@ function TargetRow(props: { target: FarmTarget }) {
         aria-hidden="true"
         class="text-xs text-neutral-600 tabular-nums dark:text-neutral-400"
       >
-        {floorsOf(props.target)[0]}
+        {floorsOf(props.target)}
       </span>
-      <span class="sr-only">{floorsOf(props.target)[1]}</span>
+      <span class="sr-only">{floorsOf(props.target).replace('-', ' to ')}</span>
     </>
   );
 }

@@ -260,6 +260,7 @@ test('the best floor picker works from the keyboard and loads its icons only whe
   const list = main.getByRole('listbox', { name: 'Ore' });
   const option = (name: string) => main.getByRole('option', { name });
   await expect(button).toHaveAccessibleName('Ore: Tin Floors 1 to 2');
+  await expect(button.getByText('Floors 1-2')).toBeVisible();
   await expect(button.locator('img')).toHaveCount(2);
   await expect(main.getByRole('table', { name: 'Floors' })).toBeVisible();
   await page.waitForLoadState('networkidle');
