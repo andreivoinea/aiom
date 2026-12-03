@@ -269,12 +269,18 @@ describe('bestFloor', () => {
     });
     // Equipped, not fueled: the Golden Floor Multiplier has no Chain in it.
     expectSame(ore('mithril'), { is_drone_chain_equipped: true });
-    expectSame(vein('atomic_vein'), {
-      is_drone_veinseeker_equipped: true,
-      is_drone_veinseeker_equipped_and_fueled: true,
-      vein_spawn_rate_multi: stats.vein_spawn_rate_multi * 1.1 * 1.26,
-      golden_vein_multi: stats.golden_vein_multi * 3,
-    });
+    // Its factors would cancel if every set listed had Veinseeker, so one slot, and if no set reached
+    // the spawn cap, so a screen of 3 rocks: each is a vein 54% of the time, with Elixir's 3x always.
+    expectSame(
+      vein('atomic_vein'),
+      {
+        is_drone_veinseeker_equipped: true,
+        is_drone_veinseeker_equipped_and_fueled: true,
+        vein_spawn_rate_multi: stats.vein_spawn_rate_multi * 1.1 * 1.26,
+        golden_vein_multi: stats.golden_vein_multi * 3,
+      },
+      { ...neutral, drone_count: 1, ores_per_screen: 3 },
+    );
     // Level 13: 36% while the Void Drone is equipped, 0% otherwise.
     expectSame(ore('mithril'), {
       is_drone_void_equipped: true,
@@ -299,6 +305,9 @@ describe('bestFloor', () => {
       minotaur_fuel_grade: 19,
       drone_count: 5,
       rainbow_floor_chance: 100,
+      golden_void_portal_chance: 50,
+      rainbow_void_portal_chance: 50,
+      galactic_void_portal_chance: 50,
     };
     // Prism: 0.25% × 11 and, fueled, 0.35% × 10 and +5% × 10. Minotaur: +0.25% × 20.
     expectSame(
