@@ -118,12 +118,16 @@ export function TargetPicker(props: {
       typed,
     );
   };
+  const buttonTop = () => button?.getBoundingClientRect().top ?? 0;
+  /** Where the button was once the list had opened. */
+  let openedAt = 0;
   /** Focuses the chosen option at once, so the next key is already the list's. */
   const show = () => {
     typed = '';
     setOpen(true);
     flush();
     if (button) list?.showPopover({ source: button });
+    openedAt = buttonTop();
     const chosen = list?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!list || !chosen) return;
     // Not `scrollIntoView` or `autofocus`: both can scroll the page too.
@@ -134,14 +138,12 @@ export function TargetPicker(props: {
   // As a native select: a scroll or a new window size closes it, so it never leaves its button.
   createEffect(open, (isOpen) => {
     if (!isOpen) return;
-    const top = () => button?.getBoundingClientRect().top ?? 0;
-    const before = top();
     const close = ({ target }: Event) => {
       if (target === list) return;
-      // Firefox shifts a scrolled page by a fraction of a pixel as the list opens.
+      // A scroll from before or while it opened (Firefox's scroll anchoring) is only reported now.
       const holdsButton =
         target instanceof Node && target.contains(button ?? null);
-      if (holdsButton && Math.abs(top() - before) < 1) return;
+      if (holdsButton && Math.abs(buttonTop() - openedAt) < 1) return;
       list?.hidePopover();
     };
     window.addEventListener('scroll', close, { capture: true });

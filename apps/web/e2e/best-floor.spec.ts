@@ -356,10 +356,17 @@ test('the best floor picker works from the keyboard and loads its icons only whe
   await expect(list).toHaveCount(0);
   await expect(main.getByRole('switch', { name: 'Keep Elixir' })).toBeFocused();
 
-  // So is scrolling the card: the list would leave its button.
-  await button.focus();
-  await page.keyboard.press('Enter');
+  // A scroll from before it opened is reported after, and doesn't count.
+  await button.evaluate(async (element: HTMLElement) => {
+    window.scrollBy(0, 10);
+    element.click();
+    // Scroll events come with the next frame.
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
   await expect(chosen).toBeFocused();
+
+  // Scrolling the card does: the list would leave its button.
   await button.hover();
   await page.mouse.wheel(0, 30);
   await expect(list).toHaveCount(0);
