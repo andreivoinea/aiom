@@ -7,6 +7,7 @@ import {
   flush,
   For,
   Show,
+  untrack,
 } from 'solid-js';
 import { barArt, oreArt, veinArt } from '../../icons/farmArt';
 import { Icon } from '../../icons/Icon';
@@ -140,10 +141,9 @@ export function TargetPicker(props: {
     if (!isOpen) return;
     const close = ({ target }: Event) => {
       if (target === list) return;
-      // A scroll from before or while it opened (Firefox's scroll anchoring) is only reported now.
-      const holdsButton =
-        target instanceof Node && target.contains(button ?? null);
-      if (holdsButton && Math.abs(buttonTop() - openedAt) < 1) return;
+      // Its button didn't move: another card scrolls, or a scroll from before or while it opened
+      // (Firefox's scroll anchoring) is only reported now.
+      if (target !== window && Math.abs(buttonTop() - openedAt) < 1) return;
       list?.hidePopover();
     };
     window.addEventListener('scroll', close, { capture: true });
@@ -158,8 +158,9 @@ export function TargetPicker(props: {
     [props.locked, ...props.targets.map(({ id }) => id)].join(),
   );
   createEffect(options, () => {
-    if (!list?.matches(':popover-open')) return;
-    list.hidePopover();
+    // Not `:popover-open`: this runs at mount, and a browser without popovers throws on it.
+    if (!untrack(open)) return;
+    list?.hidePopover();
     button?.focus({ preventScroll: true });
   });
   return (
