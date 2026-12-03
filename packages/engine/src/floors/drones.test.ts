@@ -175,6 +175,14 @@ describe('elixirBuffs (Drones rev 32997)', () => {
     );
   });
 
+  it('always runs its buffs at a suit level that leaves no interval', () => {
+    // 360 s − 15 s per level: 0 at level 24. The game ends at 15.
+    for (const level of [24, 25]) {
+      const { ore: all, vein, speed: fast } = elixirBuffs({ ...inputs, level });
+      expect([all.uptime, vein.uptime, fast.uptime]).toEqual([1, 1, 1]);
+    }
+  });
+
   it('adds nothing to a permanent buff, and only to that one', () => {
     const buffs = elixirBuffs({ ...inputs, permanent: new Set(['2x_ore']) });
     expect(buffs.ore.uptime).toBe(0);

@@ -228,7 +228,8 @@ export const averageBuff = ({ factor, uptime }: BuffShare): number =>
  *   the real time, u = r × (1 + (factor − 1) × u), is r ÷ (1 − r) at 2x.
  * - 100% Star Auto-Catch keeps its slot: from 75% Auto-Catch on it gives 3x Experience instead (Drones
  *   rev 32997). The fishing buff comes with Obelisk 37.
- * A `permanent` buff runs anyway: the drone adds nothing to it.
+ * A `permanent` buff runs anyway: the drone adds nothing to it. An interval of 0 or less, at a suit level
+ * above the game's 15, keeps every buff running.
  */
 export function elixirBuffs(inputs: {
   readonly level: number;
@@ -263,6 +264,7 @@ export function elixirBuffs(inputs: {
   const crit =
     1 + Math.min(inputs.critChance / 100, 1) * (inputs.critMulti - 1);
   const duration = (1 + drone.elixir_buff_duration / 100) * crit;
+  const interval = Math.max(drone.elixir_buff_interval_seconds, 0);
   const share = (id: string): BuffShare => {
     const buff = found(
       buffs.find((b) => b.id === id),
@@ -274,9 +276,7 @@ export function elixirBuffs(inputs: {
       1,
     );
     if (inputs.permanent.has(id)) return { factor, uptime: 0 };
-    const ratio =
-      (buff.duration * duration) /
-      (drone.elixir_buff_interval_seconds * available);
+    const ratio = (buff.duration * duration) / (interval * available);
     const own = buff.durationExcludesOwnEffect === true ? factor : 1;
     return {
       factor,
