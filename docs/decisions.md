@@ -252,6 +252,18 @@ export is imported.
 
 Why: players adjust values without re-exporting, and a newer export is the newer truth.
 
+### D62 The export is right
+
+Tools assume that an export shows correct stats at all times. Where AIOM also works a stat out
+itself, the exported value wins. Comparing the two and reporting differences: issue #154.
+Why: owner rule (2026-12-03).
+
+### D63 Oldest supported export
+
+Code handles exports from the oldest version the project has one of, v2.2.20 (the wiki's example),
+upwards. No backwards compatibility for older ones.
+Why: owner rule (2026-12-03); an export nobody has can't be tested.
+
 ## Game data
 
 ### D9 Game version baseline 2.2.23
@@ -573,6 +585,69 @@ The tree is one Tab stop with arrow keys. Selecting a node opens a panel with it
 requirements, caps, online-only marks and the D56 −/+ controls: beside the tree on desktop, pinned
 to the bottom on tall phones. Reference screenshots stay out of the repo. Follow-ups: #133, #134.
 Why: owner request.
+
+### D59 Tool 3: best floor to farm
+
+Pick an ore (its bar is farmed on the same floor) or a vein; the tool ranks floors with their ores,
+modifiers and income against the best floor. Own implementation from the wiki (L3). D60 replaced its
+Void Drone on/off.
+
+- No "Highest floor" input. Floors go up to the last floor of the highest unlocked world, because
+  the export has no highest floor reached; a player partway through that world can see floors above
+  their own. D61 is the general rule.
+- "Golden floor = X%" locks the chance at X, whatever the player has (in-game).
+- Income is relative only: ore cards aren't in the export, and they cancel when the same target is
+  compared with itself. Cards in User Stats: issue #153.
+- Exports made on a floor that changes a stat the tool reads: Golden Floor Chance comes from the
+  Mythic relic (`relics_array`), and the floor's multiplier on Void Portal Chance is divided out.
+  For Rainbow Multi, Golden Ore Multi or Prismatic Chance, or Golden Floor Chance without
+  `relics_array`, an ore asks for an export from another floor.
+- For an ore, one line says how many times better one of Bomb of Plenty and the Transmuter Bomb is
+  than the other, in bars per marked rock.
+- Assumption `speed-penalties-multiply`: an ore's game speed penalty and the world's multiply.
+- Assumption `turned-rainbow`: an ore Bomb of Plenty turns golden rolls rainbow like any golden one.
+- One-shot mechanics and a gold target are left out: issue #137.
+
+Why: owner request; the limits are what the export doesn't show.
+
+### D60 Best floor tool: drone sets, ore/vein toggle, icons
+
+- **Drones:** every floor is rated with the best set of owned drones that fits `drone_count`. The
+  best floor also lists the next three sets, and always the best one with the Void Drone flipped.
+  Ties go to the smaller set, so only a kept Elixir Drone in it may add nothing.
+- Candidates are the owned drones that change income. Ores: Chain, Elixir, Void, Prism, Minotaur.
+  Veins: Veinseeker, Elixir, Void, Minotaur. Chain gives nothing for veins, because floor
+  multipliers don't affect them. Clearing speed isn't modelled (issue #137).
+- Every drone in a set counts as equipped and fueled, at the export's suit level and fuel grade: a
+  "best" calculation assumes fuel wherever it is better. Showing that assumption: issue #151. The
+  effects of the drones equipped at export are taken out of the exported stats first. A missing
+  suit level or fuel grade counts as 0.
+- An unfueled Void Drone still opens portals by its chance; they give the Void Portal Base
+  Multiplier (e.g. 1.1x), and fuel raises the multiplier (in-game, 2026-12-03).
+- Void Portal Chance is worked out when the Void Drone was off at export: 10% + 2% per suit level +
+  the sources the export shows. Rainbow Rift's passive effect isn't in the export and is left out.
+- Elixir counts by the average uptime of 2x Ore, 3x Vein Spawn Rate and 2x Game Speed; a buff marked
+  permanent adds nothing. Working out which buffs it keeps running: issue #155.
+- Assumption `portal-multi-per-tier`: All Void Portal Multi, and so Minotaur's bonus, multiplies
+  every portal tier. Not checked in-game.
+- Assumption `all-portal-multi`: All Void Portal Multi is in the exported golden portal multiplier
+  too, and the base multiplier needs none.
+- Assumption `minotaur-own-factor`: Minotaur's bonus to All Void Portal Multi doesn't add up with
+  the coal upgrade's. Not checked in-game.
+- **UI:** an ore/vein toggle, then a picker with icons and each entry's floors ("Floors 79-82").
+  "Keep Elixir" always reserves a slot for an owned Elixir Drone.
+- "Delta" columns show income minus the best (82.2% reads "-17.8%"); 0% reads "Best" in green.
+- **Settings** are `kind`, `ore`, `vein` and `keepElixir`. The choice saved by release 11 falls back
+  to the default once.
+
+Why: owner request; the best drones depend on the floor, and the player shouldn't have to export
+again with other drones equipped.
+
+### D61 Show only what is unlocked
+
+Tools show only what the player has unlocked, as far as the export shows it. Not yet applied
+everywhere: issue #152.
+Why: owner rule (2026-12-03). If an early unlock is missed, the bug report tells us what to add.
 
 ## Hosting, CI and process
 
