@@ -343,8 +343,25 @@ test('the best floor picker works from the keyboard and loads its icons only whe
     390,
   );
 
+  // Opening scrolled the list itself, which is no reason to close. A new window size is.
+  expect(await list.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 390, height: 560 });
+  await expect(list).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(chosen).toBeFocused();
+
   // Tab leaves the list for the control after the button, as from a select.
   await page.keyboard.press('Tab');
   await expect(list).toHaveCount(0);
   await expect(main.getByRole('switch', { name: 'Keep Elixir' })).toBeFocused();
+
+  // So is scrolling the card: the list would leave its button.
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(chosen).toBeFocused();
+  await button.hover();
+  await page.mouse.wheel(0, 30);
+  await expect(list).toHaveCount(0);
+  await expect(button).toBeFocused();
 });

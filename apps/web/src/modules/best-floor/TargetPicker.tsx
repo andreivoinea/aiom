@@ -1,5 +1,12 @@
 import type { FarmTarget } from '@aiom/engine';
-import { createSignal, createUniqueId, flush, For, Show } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  createUniqueId,
+  flush,
+  For,
+  Show,
+} from 'solid-js';
 import { barArt, oreArt, veinArt } from '../../icons/farmArt';
 import { Icon } from '../../icons/Icon';
 
@@ -88,6 +95,7 @@ export function TargetPicker(props: {
 }) {
   const listId = createUniqueId();
   const [open, setOpen] = createSignal(false);
+  let button: HTMLElement | undefined;
   let list: HTMLElement | undefined;
   let typed = '';
   let typedAt = 0;
@@ -108,11 +116,11 @@ export function TargetPicker(props: {
     );
   };
   /** Focuses the chosen option at once, so the next key is already the list's. */
-  const show = (button: HTMLElement) => {
+  const show = () => {
     typed = '';
     setOpen(true);
     flush();
-    list?.showPopover({ source: button });
+    if (button) list?.showPopover({ source: button });
     const chosen = list?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!list || !chosen) return;
     // Not `scrollIntoView` or `autofocus`: both can scroll the page too.
@@ -120,9 +128,32 @@ export function TargetPicker(props: {
       chosen.offsetTop - (list.clientHeight - chosen.offsetHeight) / 2;
     chosen.focus({ preventScroll: true });
   };
+  // As a native select: a scroll or a new window size closes it, so it never leaves its button.
+  createEffect(open, (isOpen) => {
+    if (!isOpen) return;
+    const top = () => button?.getBoundingClientRect().top ?? 0;
+    const before = top();
+    const close = ({ target }: Event) => {
+      if (target === list) return;
+      // Firefox shifts a scrolled page by a fraction of a pixel as the list opens.
+      const holdsButton =
+        target instanceof Node && target.contains(button ?? null);
+      if (holdsButton && Math.abs(top() - before) < 1) return;
+      list?.hidePopover();
+    };
+    window.addEventListener('scroll', close, { capture: true });
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, { capture: true });
+      window.removeEventListener('resize', close);
+    };
+  });
   return (
     <>
       <button
+        ref={(element) => {
+          button = element;
+        }}
         type="button"
         popovertarget={listId}
         aria-haspopup="listbox"
@@ -133,7 +164,7 @@ export function TargetPicker(props: {
           event.preventDefault();
           // Safari doesn't focus a pressed button, and the popover gives focus back to what had it.
           event.currentTarget.focus({ preventScroll: true });
-          show(event.currentTarget);
+          show();
         }}
       >
         <span class="sr-only">{props.label}:</span>
