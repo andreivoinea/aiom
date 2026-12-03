@@ -57,8 +57,9 @@ export interface SuitState {
   readonly fueled: boolean;
 }
 
-/** The portal multipliers exported with All Void Portal Multi factored in (`droneGains`). */
+/** All Void Portal Multi and the portal multipliers exported with it factored in (`droneGains`). */
 const allPortalMultis = [
+  'all_void_portal_multi',
   'void_portal_multi',
   'golden_void_portal_multi',
   'rainbow_void_portal_multi',
@@ -159,16 +160,17 @@ const slipperite = found(
 );
 
 /**
- * Void Portal Chance with the Void Drone equipped at suit `level`, from its sources (Stats/Drones rev
- * 31215): the suit, and the skill, black hole bonus, idol and bar upgrade, whose levels the export
- * has. It doesn't show the passive effect of the Rainbow Rift spell, so that is left out. A real export
- * with the drone equipped and none of the other sources proves the suit's part.
+ * Void Portal Chance with the Void Drone equipped at its suit level and fuel grade, from its sources
+ * (Stats/Drones rev 31215): the suit, and the skill, black hole bonus, idol and bar upgrade, whose
+ * levels the export has. The idol's bonus needs a Void fuel grade, its `quest`. The export doesn't show
+ * the passive effect of the Rainbow Rift spell, so that is left out. A real export with the drone
+ * equipped and none of the other sources proves the suit's part.
  */
 export function voidPortalChance(
-  level: number,
+  { level, grade }: Pick<SuitState, 'level' | 'grade'>,
   stats: ExportStats | undefined,
 ): number {
-  const state = { level, grade: 0, equipped: true, fueled: false };
+  const state = { level, grade, equipped: true, fueled: true };
   const suit = withGains({ void_portal_chance: 0 }, droneGains('void', state));
   const points = (effects: readonly WikiEffect[] = [], count = 0) =>
     effects
@@ -176,6 +178,12 @@ export function voidPortalChance(
       .reduce((sum, effect) => sum + wikiLineAt(effect, count).value, 0);
   const holes = stats?.black_hole_level ?? 0;
   const idols = stats?.idols_array?.[themis.jsonIndex] ?? 0;
+  const idolActive =
+    idols >= 1 &&
+    requirementMet(themis.quest, (id) => {
+      if (id === 'Void DroneFuelGrade') return grade;
+      throw new RangeError(`unknown Themis requirement ${id}`);
+    });
   return (
     suit.void_portal_chance +
     points(
@@ -183,8 +191,23 @@ export function voidPortalChance(
       stats?.skill_tree_nodes_array?.[schmortal.jsonIndex],
     ) +
     points(blackHole.effects, holes >= blackHole.level ? 1 : 0) +
-    points(themis.firstEffects, idols >= 1 ? 1 : 0) +
+    points(themis.firstEffects, idolActive ? 1 : 0) +
     points(slipperite.effects, stats?.regular_upgrades_array?.[slipperiteIndex])
+  );
+}
+
+/**
+ * Void Portal Multiplier with the Void Drone fueled at `grade`: the suit's fuel bonus, 3 + 1 per grade,
+ * × All Void Portal Multi. The suit's data line names the Void Portal Base Multiplier, but the export
+ * has the bonus in this one: "Guides/Working With ExportStats/example.json" rev 26131 has 142.2733375
+ * at grade 124, (3 + 124) × its 1.1202625, and real exports fit too, with the drone off and fueled.
+ */
+export function voidPortalMulti(grade: number, allPortalMulti: number): number {
+  const state = { level: 0, grade, equipped: true, fueled: true };
+  const gains = droneGains('void', state);
+  return (
+    withGains({ void_portal_base_multi: 0 }, gains).void_portal_base_multi *
+    allPortalMulti
   );
 }
 
@@ -224,7 +247,8 @@ export const averageBuff = ({ factor, uptime }: BuffShare): number =>
  *   the real time, u = r × (1 + (factor − 1) × u), is r ÷ (1 − r) at 2x.
  * - 100% Star Auto-Catch keeps its slot: from 75% Auto-Catch on it gives 3x Experience instead (Drones
  *   rev 32997). The fishing buff comes with Obelisk 37.
- * A `permanent` buff runs anyway: the drone adds nothing to it.
+ * A `permanent` buff runs anyway: the drone adds nothing to it. An interval of 0 or less, at a suit level
+ * above the game's 15, keeps every buff running.
  */
 export function elixirBuffs(inputs: {
   readonly level: number;
@@ -259,6 +283,7 @@ export function elixirBuffs(inputs: {
   const crit =
     1 + Math.min(inputs.critChance / 100, 1) * (inputs.critMulti - 1);
   const duration = (1 + drone.elixir_buff_duration / 100) * crit;
+  const interval = Math.max(drone.elixir_buff_interval_seconds, 0);
   const share = (id: string): BuffShare => {
     const buff = found(
       buffs.find((b) => b.id === id),
@@ -270,9 +295,7 @@ export function elixirBuffs(inputs: {
       1,
     );
     if (inputs.permanent.has(id)) return { factor, uptime: 0 };
-    const ratio =
-      (buff.duration * duration) /
-      (drone.elixir_buff_interval_seconds * available);
+    const ratio = (buff.duration * duration) / (interval * available);
     const own = buff.durationExcludesOwnEffect === true ? factor : 1;
     return {
       factor,

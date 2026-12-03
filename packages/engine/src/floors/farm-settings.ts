@@ -23,6 +23,7 @@ import {
   type FarmDrone,
   suitOf,
   voidPortalChance,
+  voidPortalMulti,
   withoutGains,
 } from './drones';
 import {
@@ -215,6 +216,7 @@ const candidates: Readonly<Record<FarmTarget['kind'], readonly FarmDrone[]>> = {
 
 /** A suit's name in the export's `is_drone_<name>_equipped` and `<name>_fuel_grade`. */
 const exportName = (id: FarmDrone) => (id === 'chain_bomber' ? 'chain' : id);
+const equippedFlag = (id: FarmDrone) => `is_drone_${exportName(id)}_equipped`;
 
 /**
  * Reads the stats the tool needs, as tools read them (`toolStats`: the buffs that only ran at export
@@ -235,24 +237,32 @@ function statReader(loaded: LoadedProfile) {
       ? undefined
       : stat.value;
   };
+  /** A number the tool can use; undefined when there is none, without asking for it. */
+  const usable = (id: string) => {
+    const found = value(id);
+    return typeof found === 'number' &&
+      bestFloorRefusal(id, found) === undefined
+      ? found
+      : undefined;
+  };
   const isExported = (id: string) => stats[id]?.source === 'export';
-  const isChanged = (id: string) => isExported(id) && changedThere.has(id);
+  const isTyped = (id: string) => stats[id]?.source === 'manual';
+  /** Stat `id` away from `floor`, which changes it; undefined when that is unknown. */
+  const away = (id: string, floor: number) => {
+    if (id === 'golden_floor_chance') return relicGoldenFloorChance(loaded);
+    if (id !== 'void_portal_chance') return undefined;
+    // Its modifiers only multiply (Ores: Hattium's and Mintium's 0.40x), so they divide out.
+    const found = usable(id);
+    return found === undefined ? undefined : found / statOnFloor(id, 1, floor);
+  };
   const number = (id: string): number => {
-    if (isChanged(id)) {
-      const elsewhere =
-        id === 'golden_floor_chance'
-          ? relicGoldenFloorChance(loaded)
-          : undefined;
+    if (isFloor(exportFloor) && isExported(id) && changedThere.has(id)) {
+      const elsewhere = away(id, exportFloor);
       if (elsewhere !== undefined) return elsewhere;
       changed.add(id);
     }
-    const found = value(id);
-    if (
-      typeof found === 'number' &&
-      bestFloorRefusal(id, found) === undefined
-    ) {
-      return found;
-    }
+    const found = usable(id);
+    if (found !== undefined) return found;
     missing.add(id);
     return 0;
   };
@@ -271,8 +281,10 @@ function statReader(loaded: LoadedProfile) {
     missing,
     changed,
     exportFloor,
+    value,
+    usable,
     isExported,
-    isChanged,
+    isTyped,
     number,
     flag,
     numbers,
@@ -282,11 +294,12 @@ function statReader(loaded: LoadedProfile) {
 /**
  * The player's stats without any drone and what each owned drone adds to them, equipped and fueled at
  * its exported suit level and fuel grade. The drones equipped at export are in the exported stats, so
- * they come out first; a typed value counts as entered.
- * `void_portal_multi` is exported with the grade and All Void Portal Multi in it even without the Void
- * Drone: "Guides/Working With ExportStats/example.json" rev 26131 has 142.2733375 at fuel grade 124,
- * (3 + 124) × its 1.1202625. Void Portal Chance is exported only with it equipped (0 otherwise, Drones
- * rev 32997), so it is worked out when it wasn't, and when the export's floor changes it.
+ * they come out first; a typed value counts as entered. An export from before 2.2.16 has no suit arrays:
+ * an equipped suit is owned whatever they say, and a missing level or grade counts as 0.
+ * `void_portal_multi` is exported with the fuel bonus in it, also while the Void Drone is off
+ * (`voidPortalMulti`). No export has the drone equipped without fuel, when a portal gives 1x, so it is
+ * worked out then. Void Portal Chance is exported only with the drone equipped (0 otherwise, Drones rev
+ * 32997), so it is worked out when it wasn't.
  */
 function farmInputs(
   loaded: LoadedProfile,
@@ -296,20 +309,19 @@ function farmInputs(
   const exported = loaded.export?.stats;
   const owned = candidates[kind].filter(
     (id) =>
-      (exported?.drones_suit_owned_array?.[suitOf(id).jsonIndex] ?? 0) >= 1,
+      (exported?.drones_suit_owned_array?.[suitOf(id).jsonIndex] ?? 0) >= 1 ||
+      read.value(equippedFlag(id)) === true,
   );
-  const suitLevel = (id: FarmDrone) =>
-    exported?.drones_suit_level_array?.[suitOf(id).jsonIndex] ?? 0;
   const suit = (id: FarmDrone) => ({
-    level: suitLevel(id),
-    grade: read.number(`${exportName(id)}_fuel_grade`),
+    level: exported?.drones_suit_level_array?.[suitOf(id).jsonIndex] ?? 0,
+    grade: read.usable(`${exportName(id)}_fuel_grade`) ?? 0,
   });
   const gains: Partial<Record<FarmDrone, readonly DroneGain[]>> = {};
   const atExport: DroneGain[] = [];
   for (const id of owned) {
     if (id === 'void' || id === 'elixir') continue;
     const now = suit(id);
-    const name = `is_drone_${exportName(id)}_equipped`;
+    const name = equippedFlag(id);
     const equipped = read.flag(name);
     const fueled = read.flag(`${name}_and_fueled`);
     atExport.push(...droneGains(id, { ...now, equipped, fueled }));
@@ -319,15 +331,22 @@ function farmInputs(
     const value = read.number(id);
     return read.isExported(id) ? withoutGains(id, value, atExport) : value;
   };
-  const portal = () => {
-    const shown =
+  const portalStat = (id: (typeof farmPortalStats)[number]) => {
+    if (read.isTyped(id)) return read.number(id);
+    if (id === 'void_portal_chance') {
+      return read.flag('is_drone_void_equipped')
+        ? without(id)
+        : voidPortalChance(suit('void'), exported);
+    }
+    if (
+      id === 'void_portal_multi' &&
       read.flag('is_drone_void_equipped') &&
-      !read.isChanged('void_portal_chance');
-    return read.numbers(farmPortalStats, (id) =>
-      id === 'void_portal_chance' && !shown
-        ? voidPortalChance(suitLevel('void'), exported)
-        : without(id),
-    );
+      !read.flag('is_drone_void_equipped_and_fueled')
+    ) {
+      const all = without('all_void_portal_multi');
+      return voidPortalMulti(suit('void').grade, all);
+    }
+    return without(id);
   };
   const elixir = () =>
     elixirBuffs({
@@ -340,10 +359,15 @@ function farmInputs(
   return {
     ore: kind === 'ore' ? read.numbers(farmOreStats, without) : undefined,
     vein: kind === 'vein' ? read.numbers(farmVeinStats, without) : undefined,
-    portal: owned.includes('void') ? portal() : undefined,
+    portal: owned.includes('void')
+      ? read.numbers(farmPortalStats, portalStat)
+      : undefined,
     elixir: owned.includes('elixir') ? elixir() : undefined,
     gains,
-    slots: read.number('drone_count'),
+    slots:
+      owned.length > 0
+        ? read.number('drone_count')
+        : (read.usable('drone_count') ?? 0),
     keepElixir,
     world3SpeedFixed:
       (exported?.fishing_notices_array?.[WORLD_3_SPEED_NOTICE] ?? 0) >= 1,
