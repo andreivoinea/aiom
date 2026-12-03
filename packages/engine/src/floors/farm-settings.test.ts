@@ -344,17 +344,41 @@ describe('bestFloor', () => {
     ).toBeCloseTo((0.5 + 0.5 * 5) / (0.5 + 0.5 * 20.5), 9);
   });
 
-  it('uses the exported portal chance, but not from a floor that changes it', () => {
-    const chanceOf = (changes: Record<string, unknown>) => {
-      const result = resultOf({ ...neutral, ...changes }, ore('cranium'));
+  it('uses the exported or typed portal chance, and works it out with the drone off', () => {
+    const chanceOf = (changes: Record<string, unknown>, typed?: number) => {
+      const { stored } = withStats({ ...neutral, ...changes });
+      const result = bestFloor(
+        loadProfile(
+          typed === undefined
+            ? stored
+            : Effect.runSync(
+                setManualStat(stored, 'void_portal_chance', typed, now),
+              ),
+        ),
+        ore('cranium'),
+      );
+      if (!('floors' in result)) throw new Error(JSON.stringify(result));
       const set = result.otherSets.find((s) => s.drones.includes('void'));
       // Cranium on floor 42: 1 − chance × (1 − 23.1/26), see above.
       return (1 - (set?.relative ?? 0)) / (1 - 23.1 / 26);
     };
     const equipped = { is_drone_void_equipped: true, void_portal_chance: 50 };
     expect(chanceOf(equipped)).toBeCloseTo(0.5);
-    // Ores rev 32641: Hattium makes it 0.40x on floors 103-106; worked out instead, 36%.
-    expect(chanceOf({ ...equipped, current_floor: 103 })).toBeCloseTo(0.36);
+    // Ores rev 32641: Hattium makes it 0.40x on floors 103-106, Mintium on 129-132. 20% there is 50%.
+    for (const current_floor of [103, 132]) {
+      const there = { ...equipped, void_portal_chance: 20, current_floor };
+      expect(chanceOf(there)).toBeCloseTo(0.5);
+      expect(chanceOf({ ...there, is_drone_void_equipped: false })).toBeCloseTo(
+        0.36,
+      );
+      // A typed one isn't the export floor's.
+      expect(
+        chanceOf({ ...there, void_portal_chance: undefined }, 20),
+      ).toBeCloseTo(0.2);
+    }
+    // Typed, it counts as entered with the drone off too.
+    expect(chanceOf({ void_portal_chance: undefined }, 50)).toBeCloseTo(0.5);
+    expect(chanceOf({ void_portal_chance: undefined })).toBeCloseTo(0.36);
     // Archaeology rev 32882: the first Themis, idol 31, adds 10% from Void fuel grade 100 on.
     const themis = ownerExport.stats.idols_array.map((n, i) =>
       i === 31 ? 1 : n,

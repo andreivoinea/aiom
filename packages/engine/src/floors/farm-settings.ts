@@ -243,13 +243,18 @@ function statReader(loaded: LoadedProfile) {
       : undefined;
   };
   const isExported = (id: string) => stats[id]?.source === 'export';
-  const isChanged = (id: string) => isExported(id) && changedThere.has(id);
+  const isTyped = (id: string) => stats[id]?.source === 'manual';
+  /** Stat `id` away from `floor`, which changes it; undefined when that is unknown. */
+  const away = (id: string, floor: number) => {
+    if (id === 'golden_floor_chance') return relicGoldenFloorChance(loaded);
+    if (id !== 'void_portal_chance') return undefined;
+    // Its modifiers only multiply (Ores: Hattium's and Mintium's 0.40x), so they divide out.
+    const found = usable(id);
+    return found === undefined ? undefined : found / statOnFloor(id, 1, floor);
+  };
   const number = (id: string): number => {
-    if (isChanged(id)) {
-      const elsewhere =
-        id === 'golden_floor_chance'
-          ? relicGoldenFloorChance(loaded)
-          : undefined;
+    if (isFloor(exportFloor) && isExported(id) && changedThere.has(id)) {
+      const elsewhere = away(id, exportFloor);
       if (elsewhere !== undefined) return elsewhere;
       changed.add(id);
     }
@@ -276,7 +281,7 @@ function statReader(loaded: LoadedProfile) {
     value,
     usable,
     isExported,
-    isChanged,
+    isTyped,
     number,
     flag,
     numbers,
@@ -291,7 +296,7 @@ function statReader(loaded: LoadedProfile) {
  * `void_portal_multi` is exported with the grade and All Void Portal Multi in it even without the Void
  * Drone: "Guides/Working With ExportStats/example.json" rev 26131 has 142.2733375 at fuel grade 124,
  * (3 + 124) × its 1.1202625. Void Portal Chance is exported only with it equipped (0 otherwise, Drones
- * rev 32997), so it is worked out when it wasn't, and when the export's floor changes it.
+ * rev 32997), so it is worked out when it wasn't.
  */
 function farmInputs(
   loaded: LoadedProfile,
@@ -324,11 +329,10 @@ function farmInputs(
     return read.isExported(id) ? withoutGains(id, value, atExport) : value;
   };
   const portal = () => {
-    const shown =
-      read.flag('is_drone_void_equipped') &&
-      !read.isChanged('void_portal_chance');
+    const chanceKnown =
+      read.isTyped('void_portal_chance') || read.flag('is_drone_void_equipped');
     return read.numbers(farmPortalStats, (id) =>
-      id === 'void_portal_chance' && !shown
+      id === 'void_portal_chance' && !chanceKnown
         ? voidPortalChance(suit('void'), exported)
         : without(id),
     );
