@@ -123,9 +123,10 @@ Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commi
 
 - `production` holds stable releases. It is the only branch CI deploys to prod (`.github/workflows/deploy.yml`: Hosting and Firestore rules to `aiom-544da`).
 - PR previews (`.github/workflows/preview.yml`): every PR from this repo deploys its Firestore rules and a Hosting channel `pr-<n>` (7 days) to the separate `aiom-preview` project and comments the URL. The `preview` environment holds that project's key and web config. Runs queue one at a time across PRs, and a run whose commit is no longer the PR head skips its deploy. Open PRs share its Firestore, so the last push sets the rules.
-- A release is a PR from `main` to `production`, merged with a merge commit. The overseer opens it; the owner merges it and checks that it comes from `main`, because the rulesets don't check the source branch.
+- A release is a PR from `main` to `production`, merged with a merge commit. The overseer opens it and requests the owner's review; the owner reviews it and decides whether to merge.
+- Releases are bundled (owner decision W12, 2026-12-03): no release PR per small fix. Changes collect in `main`; the overseer opens a release when several are lined up or the owner asks. An urgent fix is proposed as its own release, not opened unasked.
 - Nobody pushes to `production` directly, and it is never force-pushed.
-- Once the owner has set them up (guide in PR #43), two rulesets on `production` enforce: no deletion and no force push; changes only through a PR with merge method Merge whose `ci` and `emulators` checks from GitHub Actions passed, with no bypass; and only Repository admin (the owner) may update it, only by merging such a PR.
+- Rulesets on `production` let only the owner merge to it.
 - The deploy key is a secret of the `production` environment, which only the `production` branch can deploy to.
 - A re-run of a deploy whose commit is no longer the `production` tip deploys nothing and ends with a `::notice::`, yet GitHub's Deployments page still lists it as a successful `production` deployment. The run's notice is the source of truth.
 - Local Firebase commands stay on `demo-aiom` (the `.firebaserc` default); `--project prod` is CI's.
