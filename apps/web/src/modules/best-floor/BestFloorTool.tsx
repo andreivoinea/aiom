@@ -243,9 +243,11 @@ export function BestFloorTool() {
                 // A newer version's data takes no changes here (D21).
                 disabled={hasNewerData(user.doc)}
                 onChange={(event) => {
-                  const target = event.currentTarget.value;
+                  const id = event.currentTarget.value;
+                  const kind =
+                    current().targets.find((t) => t.id === id)?.kind ?? 'ore';
                   // Refused: show the target the floors are for again.
-                  if (!setSettings({ target }))
+                  if (!setSettings({ ...settings(), kind, [kind]: id }))
                     event.currentTarget.value = current().target;
                 }}
               >
