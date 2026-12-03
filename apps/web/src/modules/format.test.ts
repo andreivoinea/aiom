@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatEffectLine, formatShare } from './format';
+import { formatDelta, formatDuration, formatEffectLine } from './format';
 
 describe('formatDuration', () => {
   it('shows days and hours, or hours and minutes', () => {
@@ -24,10 +24,18 @@ describe('formatDuration', () => {
   });
 });
 
-describe('formatShare', () => {
-  it('shows a share as a percentage', () => {
-    expect(formatShare(0.243)).toBe('24.3%');
-    expect(formatShare(1)).toBe('100%');
+describe('formatDelta', () => {
+  it('shows how far a share is from the best, to a tenth of a percent', () => {
+    expect(formatDelta(0.822)).toBe('-17.8%');
+    expect(formatDelta(0.49)).toBe('-51%');
+    expect(formatDelta(0.999)).toBe('-0.1%');
+    expect(formatDelta(0.0123)).toBe('-98.8%');
+  });
+
+  it('calls the best and what rounds to it the best', () => {
+    expect(formatDelta(1)).toBe('Best');
+    expect(formatDelta(0.9996)).toBe('Best');
+    expect(formatDelta(0.9994)).toBe('-0.1%');
   });
 });
 

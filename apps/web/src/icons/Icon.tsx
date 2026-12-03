@@ -26,6 +26,7 @@ const icons = {
     },
     { d: 'm22 2-1.5 1.5' },
   ],
+  'chevron-down': [{ d: 'm6 9 6 6 6-6' }],
   'chevrons-up': [{ d: 'm17 11-5-5-5 5' }, { d: 'm17 18-5-5-5 5' }],
   'circle-alert': [
     { cx: 12, cy: 12, r: 10 },

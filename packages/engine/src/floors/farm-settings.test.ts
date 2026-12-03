@@ -190,8 +190,8 @@ describe('bestFloor', () => {
       droneCount: 3,
       otherSets: [],
       floors: [
-        { floor: 1, drones: [], portals: false, relative: 1 },
-        { floor: 2, drones: [], portals: false, relative: 0.625 },
+        { floor: 1, drones: [], relative: 1 },
+        { floor: 2, drones: [], relative: 0.625 },
       ],
     });
     // The owner has every suit but Prism and Minotaur, at level 13: portals 10% + 2% × 13 = 36%, and
@@ -223,7 +223,6 @@ describe('bestFloor', () => {
     expect(cranium.floors[0]).toMatchObject({
       floor: 42,
       drones: ['chain_bomber', 'elixir'],
-      portals: false,
     });
     expect(cranium.otherSets[0]).toEqual({
       drones: ['chain_bomber', 'elixir', 'void'],
@@ -240,6 +239,8 @@ describe('bestFloor', () => {
     expect(resultOf(one, kept).floors[0]?.drones).toEqual(['elixir']);
     const unowned = resultOf({ ...one, ...noDrones }, kept);
     expect(unowned.floors[0]?.drones).toEqual([]);
+    expect(resultOf(one, ore('mithril')).ownsElixir).toBe(true);
+    expect(unowned.ownsElixir).toBe(false);
   });
 
   /** Expects the same floors, sets and incomes from an export with `changes` as from one without. */

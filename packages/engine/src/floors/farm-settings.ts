@@ -118,6 +118,8 @@ export interface BestFloorResult extends BestFloorChoice {
   readonly otherSets: readonly FarmDroneSet[];
   /** Drones the player can equip at once; a floor's best set can leave some free. */
   readonly droneCount: number;
+  /** Without the Elixir Drone, `keepElixir` changes nothing. */
+  readonly ownsElixir: boolean;
   /** On the best floor. Undefined for a vein, without Bomb of Plenty or without a needed stat. */
   readonly bomb: BombAdvice | undefined;
 }
@@ -414,6 +416,7 @@ export function bestFloor(
     floors,
     otherSets: otherDroneSets(target.id, best.floor, inputs),
     droneCount: inputs.slots,
+    ownsElixir: inputs.elixir !== undefined,
     bomb:
       advised && inputs.ore !== undefined
         ? bombAdvice(target.id, best.floor, { ...inputs.ore, ...bombs })

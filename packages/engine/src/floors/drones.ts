@@ -39,6 +39,9 @@ export const suitOf = (id: FarmDrone): DroneSuit =>
     id,
   );
 
+/** The suit's name in the game. */
+export const droneName = (id: FarmDrone): string => suitOf(id).sourceId;
+
 /** What a drone does to one export stat: `(value + add) × factor`. */
 export interface DroneGain {
   readonly stat: string;

@@ -98,6 +98,7 @@ export interface FarmInputs {
 
 /** An ore of a floor and what it does to the floor or to itself. */
 export interface FarmOre {
+  readonly id: string;
   readonly name: string;
   /** Percent of the floor's rocks. */
   readonly share: number;
@@ -113,8 +114,6 @@ export interface FarmFloor {
    * Elixir Drone may add nothing.
    */
   readonly drones: readonly FarmDrone[];
-  /** The Void Drone is one of them. */
-  readonly portals: boolean;
   /** The target's income there as a share of the best floor's, 0 to 1. */
   readonly relative: number;
 }
@@ -471,9 +470,9 @@ export function farmFloors(
   return rated.map(({ floor, best }) => ({
     floor,
     drones: best.drones,
-    portals: best.drones.includes('void'),
     relative: best.rate / top,
     ores: oresOn(floor).map(({ ore, share }) => ({
+      id: ore.id,
       name: ore.sourceId,
       share,
       modifier: ore.modifier,
