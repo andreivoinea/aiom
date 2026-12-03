@@ -106,7 +106,7 @@ export function TargetPicker(props: {
   const moveTo = (event: KeyboardEvent, at: number) => {
     const move = moves[event.key];
     if (move) return move(at, props.targets.length);
-    // Not Space: it picks the option, and no ore has one in its name.
+    // Not Space: it picks the option, and every name's first word is enough to find it.
     if (!/^\S$/u.test(event.key)) return undefined;
     if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
     const going = event.timeStamp - typedAt < TYPING_MS;

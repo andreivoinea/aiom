@@ -343,9 +343,9 @@ test('the best floor picker works from the keyboard and loads its icons only whe
   // It opens with focus already in it, so the next key can't go to the page.
   const focused = await button.evaluate((element: HTMLElement) => {
     element.click();
-    return document.activeElement?.textContent;
+    return document.activeElement?.getAttribute('aria-selected');
   });
-  expect(focused).toContain('Ransomite');
+  expect(focused).toBe('true');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   await expect(button).toHaveAccessibleName('Ore: Palmite Floors 97 to 100');
