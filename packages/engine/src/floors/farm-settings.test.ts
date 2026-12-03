@@ -33,6 +33,16 @@ const withStats = (changes: Record<string, unknown>) =>
       now,
     ),
   );
+const ore = (id: string): BestFloorSettings => ({
+  ...bestFloorDefaults,
+  kind: 'ore',
+  ore: id,
+});
+const vein = (id: string): BestFloorSettings => ({
+  ...bestFloorDefaults,
+  kind: 'vein',
+  vein: id,
+});
 const resultOf = (
   changes: Record<string, unknown>,
   settings: BestFloorSettings,
@@ -61,7 +71,7 @@ describe('bestFloor', () => {
     const ratio = (changes: Record<string, unknown>) => {
       const output = resultOf(
         { golden_floor_multi: 5, ...changes },
-        { target: 'blood_onyx' },
+        ore('blood_onyx'),
       );
       return (
         (floor(output, 70)?.relative ?? 0) / (floor(output, 68)?.relative ?? 0)
@@ -79,7 +89,7 @@ describe('bestFloor', () => {
 
   it('refuses an ore when its value off the export floor is unknown', () => {
     const changed = (changes: Record<string, unknown>) =>
-      bestFloor(withStats(changes), { target: 'tin' });
+      bestFloor(withStats(changes), ore('tin'));
     expect(changed({ relics_array: undefined })).toMatchObject({
       exportFloor: 69,
       changed: ['golden_floor_chance'],
@@ -91,7 +101,7 @@ describe('bestFloor', () => {
     });
     // Veins don't read them.
     expect(
-      resultOf({ relics_array: undefined }, { target: 'space_vein' }).floors[0]
+      resultOf({ relics_array: undefined }, vein('space_vein')).floors[0]
         ?.floor,
     ).toBe(25);
   });
@@ -105,30 +115,25 @@ describe('bestFloor', () => {
       now,
     );
     expect(
-      bestFloor(loadProfile(Effect.runSync(typed)), { target: 'tin' }),
+      bestFloor(loadProfile(Effect.runSync(typed)), ore('tin')),
     ).toHaveProperty('floors');
     // The floors end at 132 (Floors rev 31647); others change nothing.
     for (const current_floor of [0, 200]) {
-      expect(
-        resultOf({ current_floor }, { target: 'tin' }).floors[0]?.floor,
-      ).toBe(1);
+      expect(resultOf({ current_floor }, ore('tin')).floors[0]?.floor).toBe(1);
     }
   });
 
   it("stops at the last unlocked world's floor", () => {
     // The owner has 3 worlds; World 3 ends at floor 102 (Floors rev 31647).
-    const all = resultOf(neutral, { target: 'mvpd_1988' });
+    const all = resultOf(neutral, ore('mvpd_1988'));
     expect(all.targets.at(-1)?.id).toBe('neon_vein');
     expect(all.floors.map((f) => f.floor)).toEqual([102, 101]);
-    const low = resultOf(
-      { ...neutral, worlds_unlocked: 1 },
-      { target: 'mvpd_1988' },
-    );
+    const low = resultOf({ ...neutral, worlds_unlocked: 1 }, ore('mvpd_1988'));
     // Not reachable: the first ore, Tin, instead. World 1 ends at floor 42.
     expect(low.target).toBe('tin');
     expect(low.targets.at(-1)?.id).toBe('atomic_vein');
     expect(
-      resultOf({ ...neutral, worlds_unlocked: 1 }, { target: 'cranium' })
+      resultOf({ ...neutral, worlds_unlocked: 1 }, ore('cranium'))
         .floors.map((f) => f.floor)
         .sort((a, b) => a - b),
     ).toEqual([41, 42]);
@@ -139,7 +144,7 @@ describe('bestFloor', () => {
     const ratio = (notices: number[]) => {
       const output = resultOf(
         { ...fueledVoid, fishing_notices_array: notices },
-        { target: 'stone_vein' },
+        vein('stone_vein'),
       );
       return (
         (floor(output, 73)?.relative ?? 0) / (floor(output, 70)?.relative ?? 0)
@@ -155,7 +160,7 @@ describe('bestFloor', () => {
     const ratio = (quests: number) => {
       const output = resultOf(
         { ...fueledVoid, worlds_unlocked: 4, world_4_quest_progress: quests },
-        { target: 'stone_vein' },
+        vein('stone_vein'),
       );
       return (
         (floor(output, 107)?.relative ?? 0) / (floor(output, 70)?.relative ?? 0)
@@ -166,7 +171,7 @@ describe('bestFloor', () => {
 
   it('uses portals only as the Void Drone was at export', () => {
     // Grade 18 exports Void Portal Multiplier 21 whether fueled or not (3 + 18, Drones rev 32997).
-    expect(resultOf(neutral, { target: 'tin' })).toMatchObject({
+    expect(resultOf(neutral, ore('tin'))).toMatchObject({
       voidDrone: 'off',
       floors: [
         { floor: 1, portals: false, relative: 1 },
@@ -174,12 +179,12 @@ describe('bestFloor', () => {
       ],
     });
     // Mithril on floor 5: portals win from 4x on (Drones rev 32997), so only fueled ones do.
-    const fueled = resultOf(fueledVoid, { target: 'mithril' });
+    const fueled = resultOf(fueledVoid, ore('mithril'));
     expect(fueled.voidDrone).toBe('fueled');
     expect(floor(fueled, 5)?.portals).toBe(true);
     const unfueled = resultOf(
       { ...fueledVoid, is_drone_void_equipped_and_fueled: false },
-      { target: 'mithril' },
+      ore('mithril'),
     );
     expect(unfueled.voidDrone).toBe('unfueled');
     expect(floor(unfueled, 5)?.portals).toBe(false);
@@ -194,7 +199,7 @@ describe('bestFloor', () => {
         is_drone_void_equipped_and_fueled: false,
         void_portal_base_multi: 10,
       },
-      { target: 'mithril' },
+      ore('mithril'),
     );
     expect(floor(output, 5)?.portals).toBe(false);
   });
@@ -218,8 +223,8 @@ describe('bestFloor', () => {
       void_portal_base_multi: 1,
       golden_void_portal_chance: 0,
     };
-    const { floors } = resultOf(unfueled, { target: 'mithril' });
-    expect(floors).toEqual(resultOf(plain, { target: 'mithril' }).floors);
+    const { floors } = resultOf(unfueled, ore('mithril'));
+    expect(floors).toEqual(resultOf(plain, ore('mithril')).floors);
     // The other portal stats aren't asked for.
     const without = {
       ...unfueled,
@@ -232,17 +237,17 @@ describe('bestFloor', () => {
       galactic_void_portal_chance: undefined,
       galactic_void_portal_multi: undefined,
     };
-    expect(resultOf(without, { target: 'mithril' }).floors).toEqual(floors);
+    expect(resultOf(without, ore('mithril')).floors).toEqual(floors);
   });
 
   it('compares the bombs for an ore only, with Bomb of Plenty and every stat', () => {
-    const bombOf = (changes: Record<string, unknown>, target = 'tin') =>
-      resultOf({ ...neutral, ...changes }, { target }).bomb;
+    const bombOf = (changes: Record<string, unknown>, settings = ore('tin')) =>
+      resultOf({ ...neutral, ...changes }, settings).bomb;
     // Bombs rev 32863: Bomb of Plenty for easy to craft bars, the Transmuter for hard ones. The
     // owner's bars: one crossover in the ores up to World 3.
-    const bombs = resultOf(neutral, { target: 'tin' })
+    const bombs = resultOf(neutral, ore('tin'))
       .targets.filter((t) => t.kind === 'ore')
-      .map((t) => bombOf({}, t.id)?.bomb);
+      .map((t) => bombOf({}, ore(t.id))?.bomb);
     const crossover = bombs.indexOf('transmuter_bomb');
     expect(crossover).toBeGreaterThan(0);
     expect(bombs).toEqual(
@@ -250,7 +255,7 @@ describe('bestFloor', () => {
         i < crossover ? 'bomb_of_plenty' : 'transmuter_bomb',
       ),
     );
-    expect(bombOf({}, 'space_vein')).toBeUndefined();
+    expect(bombOf({}, vein('space_vein'))).toBeUndefined();
     expect(bombOf({ craft_5x_chance: undefined })).toBeUndefined();
     expect(bombOf({ workshop_array: undefined })).toBeUndefined();
     const locked = ownerExport.stats.workshop_array.map(() => 0);
@@ -273,10 +278,10 @@ describe('bestFloor', () => {
       bomb_trans_apply_bop_chance: 0,
       bomb_transmuter_multi: 1e-9,
     };
-    expect(resultOf(goldChance, { target: 'carpetite' })).toMatchObject({
+    expect(resultOf(goldChance, ore('carpetite'))).toMatchObject({
       bomb: { bomb: 'bomb_of_plenty', times: expect.closeTo(2 * 3) as number },
     });
-    expect(resultOf(goldChance, { target: 'tin' })).toMatchObject({
+    expect(resultOf(goldChance, ore('tin'))).toMatchObject({
       bomb: { bomb: 'bomb_of_plenty', times: expect.closeTo(2 * 6) as number },
     });
   });
@@ -287,7 +292,7 @@ describe('bestFloor', () => {
       golden_floor_multi: undefined,
       worlds_unlocked: undefined,
     };
-    expect(bestFloor(withStats(without), { target: 'tin' })).toMatchObject({
+    expect(bestFloor(withStats(without), ore('tin'))).toMatchObject({
       missing: ['worlds_unlocked', 'golden_floor_multi'],
     });
     const manual = loadProfile(
@@ -295,7 +300,7 @@ describe('bestFloor', () => {
         setManualStat(withStats(without).stored, 'worlds_unlocked', 1, now),
       ),
     );
-    expect(bestFloor(manual, { target: 'stone_vein' })).toMatchObject({
+    expect(bestFloor(manual, vein('stone_vein'))).toMatchObject({
       target: 'stone_vein',
       voidDrone: 'off',
     });
@@ -320,7 +325,7 @@ describe('bestFloorRefusal', () => {
             setManualStat(stored, 'golden_floor_multi', value, now),
           ),
         ),
-        { target: 'tin' },
+        ore('tin'),
       );
     expect(typed(0)).toMatchObject({ missing: ['golden_floor_multi'] });
     expect(typed(5)).toHaveProperty('floors');
@@ -328,9 +333,30 @@ describe('bestFloorRefusal', () => {
 });
 
 describe('the choice of targets', () => {
+  it('has the floors each is on, and the first of its kind for one not reachable', () => {
+    const world1 = { ...neutral, worlds_unlocked: 1 };
+    const { targets } = resultOf(world1, ore('tin'));
+    // Floors and Veins: Runite is on floors 7-10, the Magma Vein's zone is 9-18.
+    expect(targets).toContainEqual({
+      id: 'runite',
+      name: 'Runite',
+      kind: 'ore',
+      minFloor: 7,
+      maxFloor: 10,
+    });
+    expect(targets).toContainEqual({
+      id: 'magma_vein',
+      name: 'Magma Vein',
+      kind: 'vein',
+      minFloor: 9,
+      maxFloor: 18,
+    });
+    expect(resultOf(world1, vein('neon_vein')).target).toBe('stone_vein');
+  });
+
   it('stays while the chosen ore is refused or lacks a stat', () => {
-    const { targets } = resultOf(neutral, { target: 'tin' });
-    const blocked = { target: 'mithril' };
+    const { targets } = resultOf(neutral, ore('tin'));
+    const blocked = ore('mithril');
     expect(bestFloor(withStats({ current_floor: 65 }), blocked)).toEqual({
       targets,
       target: 'mithril',
@@ -348,10 +374,10 @@ describe('the choice of targets', () => {
   it("lists World 1's while the worlds unlocked are missing", () => {
     const world1 = resultOf(
       { ...neutral, worlds_unlocked: 1 },
-      { target: 'tin' },
+      ore('tin'),
     ).targets;
     const without = withStats({ ...neutral, worlds_unlocked: undefined });
-    expect(bestFloor(without, { target: 'stone_vein' })).toEqual({
+    expect(bestFloor(without, vein('stone_vein'))).toEqual({
       targets: world1,
       target: 'stone_vein',
       missing: ['worlds_unlocked'],
@@ -363,7 +389,11 @@ describe('BestFloorSettings', () => {
   it('accepts ores and veins', () => {
     const ok = Schema.is(BestFloorSettings);
     expect(ok(bestFloorDefaults)).toBe(true);
-    expect(ok({ target: 'neon_vein' })).toBe(true);
-    expect(ok({ target: 'cheese' })).toBe(false);
+    expect(ok(vein('neon_vein'))).toBe(true);
+    expect(ok(ore('cheese'))).toBe(false);
+    expect(ok(ore('neon_vein'))).toBe(false);
+    expect(ok(vein('tin'))).toBe(false);
+    // Release 11's choice: the tool starts from the defaults once.
+    expect(ok({ target: 'tin' })).toBe(false);
   });
 });
