@@ -78,10 +78,11 @@ const allPortalMultis = [
  *   1.085. Prism's chances add up, as Stats/Ore rev 32127 marks them. Assumption
  *   `minotaur-own-factor`: the coal upgrade to the same stat, which the export doesn't show, doesn't
  *   add up with it.
- * - Veinseeker: a pair of real exports with and without it, fueled, proves both factors exactly. The
- *   suit's 10% and its levels' 2% each add up in one factor, 1.4 at level 15, although Stats/Veins rev
- *   29813 marks both × (a factor each would be 1.43). The fuel bonus is 1 + 50% + 10% per grade, like
- *   Chain's: 3.3 at grade 18.
+ * - Veinseeker: a pair of real exports, one with it equipped and fueled (level 15, grade 18), has Vein
+ *   Spawn Rate at 1.4 times and Golden Vein Multiplier at 3.3 times. So the suit's 10% and its levels'
+ *   2% each add up in one factor, although Stats/Veins rev 29813 marks both × (1.43), and the fuel
+ *   bonus is 1 + 50% + 10% per grade, like Chain's. The split per level and grade is the wiki's. The
+ *   same line gives Minotaur's damage bonuses, which no tool reads and no pair proves.
  * Minotaur's line names the Void Portal Multiplier, but it raises All Void Portal Multi (Stats/Drones
  * rev 31215). The same example export has that factored into the plain, rainbow (13.05 × it) and
  * galactic (5.1 × it) portal multipliers. Assumption `all-portal-multi`: into the golden one too, and
