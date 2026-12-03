@@ -108,7 +108,10 @@ export interface FarmOre {
 export interface FarmFloor {
   readonly floor: number;
   readonly ores: readonly FarmOre[];
-  /** The best set of drones there, equipped and fueled; every one of them adds to the income. */
+  /**
+   * The best set of drones there, equipped and fueled; every one of them adds to the income, but a kept
+   * Elixir Drone may add nothing.
+   */
   readonly drones: readonly FarmDrone[];
   /** The Void Drone is one of them. */
   readonly portals: boolean;
@@ -282,7 +285,12 @@ function veinsPerRock(
   );
 }
 
-/** Average resources from a portal against the ore it replaced. */
+/**
+ * Average resources from a portal against the ore it replaced.
+ * Assumption `portal-multi-per-tier`: All Void Portal Multi, and so Minotaur's bonus, counts in the
+ * multiplier of each tier a portal reaches, like All Floor Multi in each tier of a floor. Stats/Drones
+ * rev 31215 gives it for every Void Portal, and no source contradicts it.
+ */
 function portalMultiplier(stats: PortalStats): number {
   const tiers = chainedMultiplier([
     {
@@ -433,7 +441,10 @@ function setRater(
   };
 }
 
-/** The set with the highest rate, the smaller one on a tie: no drone of it adds nothing. */
+/**
+ * The set with the highest rate, the smaller one on a tie: only a kept Elixir Drone in it may add
+ * nothing.
+ */
 function bestSet(sets: readonly RatedSet[]): RatedSet {
   const top = Math.max(...sets.map((set) => set.rate));
   const best = sets.find((set) => set.rate === top);
