@@ -1206,3 +1206,67 @@ test("a tool turned read-only by a newer version's doc drops its drafts and show
   await expect(goal).toHaveValue('5000');
   await expect(goal).toHaveAttribute('aria-invalid', 'false');
 });
+
+test('an open best floor list closes when a sync replaces its options or locks the tool', async ({
+  device,
+  request,
+}) => {
+  const a = await device();
+  const b = await device();
+  for (const page of [a, b]) {
+    await page.goto('/');
+    await signIn(page, ALICE);
+  }
+  await importText(a, exportOf('v2.2.20', 46000));
+  await goTo(a, 'Modules');
+  await a
+    .getByRole('main')
+    .getByRole('button', { name: 'Add Best floor to farm' })
+    .click();
+  for (const page of [a, b]) {
+    await goTo(page, 'AIOM');
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Open Best floor to farm' })
+      .click();
+  }
+  const picker = (page: Page) =>
+    page.getByRole('main').getByRole('button', { name: /^(Ore|Vein): / });
+  const list = a.getByRole('main').getByRole('listbox');
+  const tin = a.getByRole('option', { name: /^Tin / });
+
+  // B picks another ore: the same options, so A's list and its focus stay.
+  await picker(a).click();
+  await expect(tin).toBeFocused();
+  await picker(b).click();
+  await b.getByRole('option', { name: 'Copper' }).click();
+  await expect(a.getByRole('option', { selected: true })).toContainText(
+    'Copper',
+  );
+  await expect(tin).toBeFocused();
+
+  await b.getByRole('radio', { name: 'Vein' }).check();
+  await expect(picker(a)).toHaveAccessibleName(/^Vein: /);
+  await expect(list).toHaveCount(0);
+  await expect(picker(a)).toBeFocused();
+
+  // A newer AIOM on another device saves the doc, dated a minute on.
+  await picker(a).click();
+  await expect(list).toBeVisible();
+  const url = await docUrl(request, ALICE);
+  const { fields } = Schema.decodeUnknownSync(RawDoc)(
+    await (await request.get(url, { headers: ADMIN })).json(),
+  );
+  const { stringValue } = Schema.decodeUnknownSync(RawString)(fields.updatedAt);
+  const later = new Date(Date.parse(stringValue) + 60_000).toISOString();
+  const data = {
+    fields: {
+      ...fields,
+      schemaVersion: { integerValue: '2' },
+      updatedAt: { stringValue: later },
+    },
+  };
+  expect((await request.patch(url, { headers: ADMIN, data })).ok()).toBe(true);
+  await expect(picker(a)).toBeDisabled();
+  await expect(list).toHaveCount(0);
+});

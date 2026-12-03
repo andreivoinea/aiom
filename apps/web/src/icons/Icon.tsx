@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js';
-import { gameArt, type GameArtName } from './gameArt';
+import { gameArt, type GameArtName, isGameArt } from './gameArt';
 
 type Shape =
   | { readonly d: string }
@@ -26,6 +26,7 @@ const icons = {
     },
     { d: 'm22 2-1.5 1.5' },
   ],
+  'chevron-down': [{ d: 'm6 9 6 6 6-6' }],
   'chevrons-up': [{ d: 'm17 11-5-5-5 5' }, { d: 'm17 18-5-5-5 5' }],
   'circle-alert': [
     { cx: 12, cy: 12, r: 10 },
@@ -151,8 +152,6 @@ const icons = {
 type LucideName = keyof typeof icons;
 export type IconName = LucideName | GameArtName;
 const shapes: Readonly<Record<LucideName, readonly Shape[]>> = icons;
-
-const isGameArt = (name: IconName): name is GameArtName => name in gameArt;
 
 /**
  * Decorative: hidden from assistive tech, so the control around it needs its own label. Size comes
