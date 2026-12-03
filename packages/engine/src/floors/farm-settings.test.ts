@@ -707,7 +707,11 @@ describe('the choice of targets', () => {
       ).targets.flatMap((t) => (t.kind === 'vein' ? [t.id] : []));
     // In-game, 2026-12-03: at 13 the Roman Vein is the last one and Industrial the next.
     expect(veinsAt(13).slice(-2)).toEqual(['jurassic_vein', 'roman_vein']);
-    expect(veinsAt(0)).toEqual(['stone_vein']);
+    // None: the chosen ore instead of a vein.
+    expect(veinsAt(0)).toEqual([]);
+    const none = { ...neutral, vein_researched_array: 0 };
+    const chosen = { ...vein('stone_vein'), ore: 'mithril' };
+    expect(resultOf(none, chosen)).toEqual(resultOf(none, ore('mithril')));
     // Unknown: every vein of the unlocked worlds.
     expect(veinsAt(undefined).at(-1)).toBe('neon_vein');
   });

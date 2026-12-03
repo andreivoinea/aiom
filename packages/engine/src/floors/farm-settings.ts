@@ -66,9 +66,6 @@ const targets: readonly FarmTarget[] = [
   }),
 ];
 
-const veinIndex = (id: string) =>
-  veins.find((vein) => vein.id === id)?.jsonIndex ?? Infinity;
-
 const targetId = (kind: FarmTarget['kind']) => {
   const ids = new Set(targets.filter((t) => t.kind === kind).map((t) => t.id));
   return Schema.String.check(
@@ -106,11 +103,15 @@ export interface BombAdvice {
 /** Every output has it, so the player can choose another target whatever this one lacks. */
 export interface BestFloorChoice {
   /**
-   * What can be farmed in the unlocked worlds, in game order, without the veins the player has not
-   * researched; in World 1 while `worlds_unlocked` is missing.
+   * What can be farmed in the unlocked worlds, in game order; in World 1 while `worlds_unlocked` is
+   * missing. Veins the player hasn't researched are left out; none is while
+   * `vein_researched_array` is missing.
    */
   readonly targets: readonly FarmTarget[];
-  /** The target the output is for: the chosen one, or its kind's first when it isn't in `targets`. */
+  /**
+   * The target the output is for: the chosen one, or its kind's first when it isn't in `targets`, or the
+   * chosen ore when no vein is.
+   */
   readonly target: string;
 }
 
@@ -392,22 +393,21 @@ export function bestFloor(
       .filter((z) => z.world <= Math.max(world, 1))
       .map((z) => z.maxFloor),
   );
-  // Without any vein researched the first one stays, so that there is one to choose.
-  const researched = Math.max(
-    read.usable('vein_researched_array') ?? Infinity,
-    1,
+  const researched = read.usable('vein_researched_array') ?? Infinity;
+  const locked = new Set(
+    veins.filter((v) => v.jsonIndex >= researched).map((v) => v.id),
   );
   const reachable = targets.filter(
-    (t) =>
-      t.minFloor <= lastFloor &&
-      (t.kind === 'ore' || veinIndex(t.id) < researched),
+    (t) => t.minFloor <= lastFloor && !locked.has(t.id),
   );
-  const ofKind = reachable.filter((t) => t.kind === settings.kind);
-  const target =
-    ofKind.find((t) => t.id === settings[settings.kind]) ?? ofKind[0];
-  if (target === undefined) throw new Error(`no ${settings.kind} on floor 1`);
+  const kind = reachable.some((t) => t.kind === settings.kind)
+    ? settings.kind
+    : 'ore';
+  const ofKind = reachable.filter((t) => t.kind === kind);
+  const target = ofKind.find((t) => t.id === settings[kind]) ?? ofKind[0];
+  if (target === undefined) throw new Error(`no ${kind} on floor 1`);
   const choice: BestFloorChoice = { targets: reachable, target: target.id };
-  const inputs = farmInputs(loaded, settings, read);
+  const inputs = farmInputs(loaded, { ...settings, kind }, read);
   if (missing.size > 0) return { ...choice, missing: [...missing] };
   if (isFloor(exportFloor) && changed.size > 0) {
     return { ...choice, exportFloor, changed: [...changed] };

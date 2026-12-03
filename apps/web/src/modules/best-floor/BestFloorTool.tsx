@@ -27,6 +27,9 @@ const labels = new Map(statDefinitions.map((d) => [d.id, d.label]));
 const kinds = ['ore', 'vein'] as const satisfies readonly FarmTarget['kind'][];
 const kindLabel = { ore: 'Ore', vein: 'Vein' } as const;
 
+const hasVeins = (targets: readonly FarmTarget[]) =>
+  targets.some(({ kind }) => kind === 'vein');
+
 /** The tool's reason it can't use a value of stat `id`, shown at its field. */
 const checkFor = (id: string) => (value: StatValue) => {
   const range = bestFloorRefusal(id, value);
@@ -67,6 +70,9 @@ export function BestFloorTool() {
     const result = ready();
     return result?.ownsElixir === true && result.droneCount >= 1;
   };
+  /** Without a researched vein only ores can be chosen, whatever kind is saved. */
+  const kindOf = (targets: readonly FarmTarget[]) =>
+    hasVeins(targets) ? settings().kind : 'ore';
   const update = (change: Partial<BestFloorSettings>) =>
     setSettings({ ...settings(), ...change });
   return (
@@ -78,23 +84,25 @@ export function BestFloorTool() {
             disabled={hasNewerData(user.doc)}
             class="min-w-0 space-y-2"
           >
-            <Segmented
-              icon="target"
-              label="Farm"
-              values={kinds}
-              labels={kindLabel}
-              value={settings().kind}
-              onSelect={(kind) => update({ kind })}
-            />
+            <Show when={hasVeins(current().targets)}>
+              <Segmented
+                icon="target"
+                label="Farm"
+                values={kinds}
+                labels={kindLabel}
+                value={settings().kind}
+                onSelect={(kind) => update({ kind })}
+              />
+            </Show>
             <TargetPicker
-              label={kindLabel[settings().kind]}
+              label={kindLabel[kindOf(current().targets)]}
               targets={current().targets.filter(
-                ({ kind }) => kind === settings().kind,
+                ({ kind }) => kind === kindOf(current().targets),
               )}
               chosen={current().target}
               locked={hasNewerData(user.doc)}
               onSelect={(id) => {
-                update({ [settings().kind]: id });
+                update({ [kindOf(current().targets)]: id });
               }}
             />
             <Show when={canKeepElixir()}>

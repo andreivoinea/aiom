@@ -411,3 +411,21 @@ test('the best floor picker works from the keyboard and loads its icons only whe
   await expect(list).toHaveCount(0);
   await expect(button).toBeFocused();
 });
+
+test('the best floor tool offers only ores while no vein is researched', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await importExport(page, { current_floor: 60 });
+  await openTool(page);
+  await switchTo(main, 'Vein');
+  await expect(picker(main)).toHaveText(/^Vein: /);
+
+  await importExport(page, { current_floor: 60, vein_researched_array: 0 });
+  await openTool(page);
+  await expect(picker(main)).toHaveText(/^Ore: /);
+  await expect(main.getByRole('radio')).toHaveCount(0);
+  await expect(main.getByRole('status', { name: 'Best floor' })).toContainText(
+    'Floor',
+  );
+});
