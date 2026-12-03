@@ -311,6 +311,19 @@ test('the best floor picker works from the keyboard and loads its icons only whe
   await page.keyboard.press('Enter');
   await expect(button).toHaveAccessibleName('Ore: Palmite Floors 97 to 100');
 
+  // Typing goes to the next name that starts so: a letter again to the one after, more letters on.
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('c');
+  await expect(option('Copper')).toBeFocused();
+  await page.keyboard.type('c');
+  await expect(option('Citrine')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('VR-D');
+  await expect(option('VR-Demonite')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button).toContainText('Palmite');
+
   // It opens at the choice, scrolls inside itself and stays on the screen. Reloaded first: a list
   // opened again keeps where it was scrolled to.
   await page.reload();

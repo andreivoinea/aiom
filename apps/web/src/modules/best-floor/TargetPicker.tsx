@@ -57,6 +57,23 @@ const moves: Readonly<
   End: (_, count) => count - 1,
 };
 
+/** Letters typed further apart than this start a new name. */
+const TYPING_MS = 1000;
+
+/**
+ * The next of `names` that starts with `typed`, from `at` on, or the first one. As in a native select,
+ * one letter typed again and again goes through all its names. -1 without one.
+ */
+const typeAhead = (names: readonly string[], at: number, typed: string) => {
+  const letter = typed.slice(0, 1);
+  const same = typed === letter.repeat(typed.length);
+  const start = same ? letter : typed;
+  const from = same ? at + 1 : at;
+  const fits = (name: string) => name.toLowerCase().startsWith(start);
+  const next = names.findIndex((name, i) => i >= from && fits(name));
+  return next < 0 ? names.findIndex(fits) : next;
+};
+
 /**
  * The chosen target, and a list to choose another from: a native select can't show icons. The popover
  * closes on Escape and on a press outside; Escape gives focus back to the button, a press outside
@@ -72,8 +89,27 @@ export function TargetPicker(props: {
   const listId = createUniqueId();
   const [open, setOpen] = createSignal(false);
   let list: HTMLElement | undefined;
+  let typed = '';
+  let typedAt = 0;
+  /** Where a key moves focus to from option `at`; undefined for a key that isn't the list's. */
+  const moveTo = (event: KeyboardEvent, at: number) => {
+    const move = moves[event.key];
+    if (move) return move(at, props.targets.length);
+    // Not Space: it picks the option, and no ore has one in its name.
+    if (!/^\S$/u.test(event.key)) return undefined;
+    if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
+    const going = event.timeStamp - typedAt < TYPING_MS;
+    typed = (going ? typed : '') + event.key.toLowerCase();
+    typedAt = event.timeStamp;
+    return typeAhead(
+      props.targets.map(({ name }) => name),
+      at,
+      typed,
+    );
+  };
   /** Focuses the chosen option at once, so the next key is already the list's. */
   const show = (button: HTMLElement) => {
+    typed = '';
     setOpen(true);
     flush();
     list?.showPopover({ source: button });
@@ -123,14 +159,14 @@ export function TargetPicker(props: {
           const list = event.currentTarget;
           // As from a select: on to the control next to the button.
           if (event.key === 'Tab') list.hidePopover();
-          const move = moves[event.key];
-          if (move === undefined) return;
-          event.preventDefault();
           const options = [
             ...list.querySelectorAll<HTMLElement>('[role="option"]'),
           ];
           const at = options.findIndex((o) => o === document.activeElement);
-          const next = options[move(at, options.length)];
+          const to = moveTo(event, at);
+          if (to === undefined) return;
+          event.preventDefault();
+          const next = options[to];
           next?.scrollIntoView({ block: 'nearest' });
           next?.focus({ preventScroll: true });
         }}
