@@ -4,6 +4,7 @@ import {
   droneSets,
   elixirBuffs,
   voidPortalChance,
+  voidPortalMulti,
   withGains,
   withoutGains,
 } from './drones';
@@ -122,6 +123,13 @@ describe('voidPortalChance (Stats/Drones rev 31215)', () => {
     expect(
       voidPortalChance(suit, { regular_upgrades_array: at(88, 50) }),
     ).toBeCloseTo(15);
+  });
+});
+
+describe('voidPortalMulti', () => {
+  it('is 3 and 1 per grade, times All Void Portal Multi', () => {
+    // "Guides/Working With ExportStats/example.json" rev 26131, Void grade 124.
+    expect(voidPortalMulti(124, 1.1202625)).toBeCloseTo(142.2733375, 9);
   });
 });
 
