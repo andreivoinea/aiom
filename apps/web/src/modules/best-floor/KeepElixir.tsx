@@ -20,7 +20,7 @@ export function KeepElixir(props: {
       <input
         type="checkbox"
         role="switch"
-        class="relative ml-auto h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-neutral-400 transition-colors duration-150 ease-ui before:absolute before:top-1 before:left-1 before:size-4 before:rounded-full before:bg-white before:transition-[translate] before:duration-150 before:ease-ui checked:bg-fuchsia-700 checked:before:translate-x-4 focus-visible:rounded-full disabled:cursor-default disabled:opacity-60 motion-reduce:before:transition-none dark:bg-neutral-600 dark:checked:bg-fuchsia-700"
+        class="relative ml-auto h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-neutral-500 transition-colors duration-150 ease-ui before:absolute before:top-1 before:left-1 before:size-4 before:rounded-full before:bg-white before:transition-[translate] before:duration-150 before:ease-ui checked:bg-fuchsia-700 checked:before:translate-x-4 focus-visible:rounded-full disabled:cursor-default disabled:opacity-60 motion-reduce:before:transition-none forced-colors:appearance-auto forced-colors:before:hidden dark:bg-neutral-600 dark:checked:bg-fuchsia-700"
         checked={props.on}
         onChange={(event) => {
           // Refused: show the saved choice again.
