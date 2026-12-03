@@ -156,16 +156,17 @@ const slipperite = found(
 );
 
 /**
- * Void Portal Chance with the Void Drone equipped at suit `level`, from its sources (Stats/Drones rev
- * 31215): the suit, and the skill, black hole bonus, idol and bar upgrade, whose levels the export
- * has. It doesn't show the passive effect of the Rainbow Rift spell, so that is left out. A real export
- * with the drone equipped and none of the other sources proves the suit's part.
+ * Void Portal Chance with the Void Drone equipped at its suit level and fuel grade, from its sources
+ * (Stats/Drones rev 31215): the suit, and the skill, black hole bonus, idol and bar upgrade, whose
+ * levels the export has. The idol's bonus needs a Void fuel grade, its `quest`. The export doesn't show
+ * the passive effect of the Rainbow Rift spell, so that is left out. A real export with the drone
+ * equipped and none of the other sources proves the suit's part.
  */
 export function voidPortalChance(
-  level: number,
+  { level, grade }: Pick<SuitState, 'level' | 'grade'>,
   stats: ExportStats | undefined,
 ): number {
-  const state = { level, grade: 0, equipped: true, fueled: false };
+  const state = { level, grade, equipped: true, fueled: true };
   const suit = withGains({ void_portal_chance: 0 }, droneGains('void', state));
   const points = (effects: readonly WikiEffect[] = [], count = 0) =>
     effects
@@ -173,6 +174,12 @@ export function voidPortalChance(
       .reduce((sum, effect) => sum + wikiLineAt(effect, count).value, 0);
   const holes = stats?.black_hole_level ?? 0;
   const idols = stats?.idols_array?.[themis.jsonIndex] ?? 0;
+  const idolActive =
+    idols >= 1 &&
+    requirementMet(themis.quest, (id) => {
+      if (id === 'Void DroneFuelGrade') return grade;
+      throw new RangeError(`unknown Themis requirement ${id}`);
+    });
   return (
     suit.void_portal_chance +
     points(
@@ -180,7 +187,7 @@ export function voidPortalChance(
       stats?.skill_tree_nodes_array?.[schmortal.jsonIndex],
     ) +
     points(blackHole.effects, holes >= blackHole.level ? 1 : 0) +
-    points(themis.firstEffects, idols >= 1 ? 1 : 0) +
+    points(themis.firstEffects, idolActive ? 1 : 0) +
     points(slipperite.effects, stats?.regular_upgrades_array?.[slipperiteIndex])
   );
 }
