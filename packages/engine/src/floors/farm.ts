@@ -82,17 +82,6 @@ export interface FarmFloor {
   readonly relative: number;
 }
 
-const oreById = new Map(ores.map((ore) => [ore.id, ore]));
-
-const oresOn = (floor: number) =>
-  floorOreShares(floor, floorPairs, floorOreShareTable).map(
-    ({ ore: id, share }) => {
-      const ore = oreById.get(id);
-      if (ore === undefined) throw new RangeError(`unknown ore ${id}`);
-      return { ore, share };
-    },
-  );
-
 /** What an ore's modifier does to one stat while the player is on the ore's floors. */
 const modifierOf = ({ modifier }: Ore) => {
   if (modifier?.kind !== 'effect') return undefined;
@@ -100,9 +89,34 @@ const modifierOf = ({ modifier }: Ore) => {
   return stat === undefined ? undefined : { ...modifier.effect, ...stat };
 };
 
+const oreById = new Map(
+  ores.map((ore) => [ore.id, { ore, modifier: modifierOf(ore) }]),
+);
+
+const floors = floorPairs.flatMap((pair) => [pair.minFloor, pair.maxFloor]);
+
+const rocksByFloor = new Map(
+  floors.map((floor) => [
+    floor,
+    floorOreShares(floor, floorPairs, floorOreShareTable).map(
+      ({ ore: id, share }) => {
+        const rock = oreById.get(id);
+        if (rock === undefined) throw new RangeError(`unknown ore ${id}`);
+        return { ...rock, share };
+      },
+    ),
+  ]),
+);
+
+const oresOn = (floor: number) => {
+  const rocks = rocksByFloor.get(floor);
+  if (rocks === undefined) throw new RangeError(`no floor ${String(floor)}`);
+  return rocks;
+};
+
 /** Stats the modifiers of `floor`'s ores change. Portaled-in ores change none (Drones). */
 export const statsChangedOn = (floor: number): ReadonlySet<string> =>
-  new Set(oresOn(floor).flatMap(({ ore }) => modifierOf(ore)?.key ?? []));
+  new Set(oresOn(floor).flatMap(({ modifier }) => modifier?.key ?? []));
 
 /**
  * `value` of `stat` on `floor`, with the modifiers of its two ores (Ores "Modifiers"): `=` locks
@@ -116,8 +130,7 @@ export function statOnFloor(
   floor: number,
 ): number {
   let result = value;
-  for (const { ore } of oresOn(floor)) {
-    const modifier = modifierOf(ore);
+  for (const { modifier } of oresOn(floor)) {
     if (modifier?.key !== stat) continue;
     if (modifier.operator === '=') result = modifier.value;
     else if (modifier.unit === 'x') result *= modifier.value;
@@ -278,8 +291,7 @@ export function farmFloors(
   if (isOre && oreStats === undefined) {
     throw new RangeError('an ore needs the ore stats');
   }
-  const rated = floorPairs
-    .flatMap((pair) => [pair.minFloor, pair.maxFloor])
+  const rated = floors
     .filter((floor) => floor <= lastFloor)
     .map((floor) => {
       const rock = perRock(sources, floor, inputs.portal);
