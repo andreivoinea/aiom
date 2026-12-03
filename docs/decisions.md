@@ -617,8 +617,8 @@ Why: owner request; the limits are what the export doesn't show.
 - **Drones:** every floor is rated with the best set of owned drones that fits `drone_count`. Ties
   go to the smaller set, so only a kept Elixir Drone in the best set may add nothing. The best floor
   also lists up to three next best sets, skipping any that earns no more than a smaller part of it,
-  and the best one with the Void Drone flipped when there is one, even if the Void Drone adds nothing
-  in it.
+  and the best one with the Void Drone flipped when there is one, even if the Void Drone adds
+  nothing in it.
 - A drone is owned when the export's suit array says so or it is equipped.
 - Candidates are the owned drones that change income. Ores: Chain, Elixir, Void, Prism, Minotaur.
   Veins: Veinseeker, Elixir, Void, Minotaur. Chain gives nothing for veins, because floor
