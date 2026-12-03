@@ -119,3 +119,5 @@ export const gameArt = {
 } satisfies Record<`game:${string}`, string>;
 
 export type GameArtName = keyof typeof gameArt;
+
+export const isGameArt = (name: string): name is GameArtName => name in gameArt;
