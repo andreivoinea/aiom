@@ -6,14 +6,27 @@ import {
   type Ore,
   type OreModifier,
   ores,
+  veinLayers,
+  type Vein,
   veins,
   worldQuests,
   worlds,
   zones,
 } from '@aiom/data';
 import { resolveStat } from '../core/stat-key';
+import {
+  averageBuff,
+  type DroneGain,
+  droneSets,
+  type ElixirBuffs,
+  type FarmDrone,
+  farmDrones,
+  noElixir,
+  withGains,
+} from './drones';
 import { floorOreShares, worldOfFloor } from './floors';
 import { chainedMultiplier, expectedLayeredMultiplier } from './layers';
+import { veinChancePerOre, veinSpawnTarget } from './veins';
 
 /** Export stats that set an ore's gain on a floor, veins' excluded (Floors: none affects veins). */
 export const farmOreStats = [
@@ -31,6 +44,19 @@ export const farmOreStats = [
   'rainbow_ore_multi',
 ] as const;
 
+/** Export stats that set how many veins a zone's rock gives. */
+export const farmVeinStats = [
+  'vein_spawn_rate_multi',
+  'vein_2x_spawn_array',
+  'ores_per_screen',
+  'golden_vein_chance',
+  'golden_vein_multi',
+  'rainbow_vein_chance',
+  'rainbow_vein_multi',
+  'gleaming_vein_chance',
+  'gleaming_vein_multi',
+] as const;
+
 /** Export stats that set what a Void Drone's portals give. */
 export const farmPortalStats = [
   'void_portal_chance',
@@ -45,19 +71,25 @@ export const farmPortalStats = [
 ] as const;
 
 type OreStats = Readonly<Record<(typeof farmOreStats)[number], number>>;
+type VeinStats = Readonly<Record<(typeof farmVeinStats)[number], number>>;
 type PortalStats = Readonly<Record<(typeof farmPortalStats)[number], number>>;
-/** A portal of an unfueled Void Drone has a chance and nothing else. */
-type UnfueledPortalStats = Pick<PortalStats, 'void_portal_chance'>;
 
+/** The player's stats without any drone, and what each owned drone adds. */
 export interface FarmInputs {
-  /** Needed for an ore; veins don't read them. */
+  /** Needed for an ore. */
   readonly ore?: OreStats | undefined;
-  /**
-   * With the Void Drone equipped. While it isn't fueled, only the portal chance: a portal then gives
-   * exactly 1x in total. The plain portal is confirmed in-game (2026-12-02); that golden, rainbow
-   * and galactic ones give 1x too is our reading of it.
-   */
-  readonly portal?: PortalStats | UnfueledPortalStats | undefined;
+  /** Needed for a vein. */
+  readonly vein?: VeinStats | undefined;
+  /** With the Void Drone, when the player owns it. */
+  readonly portal?: PortalStats | undefined;
+  /** The Elixir Drone's, when the player owns it. */
+  readonly elixir?: ElixirBuffs | undefined;
+  /** What the other owned drones do to the stats above. */
+  readonly gains?: Readonly<Partial<Record<FarmDrone, readonly DroneGain[]>>>;
+  /** Drones the player can equip at once (`drone_count`). */
+  readonly slots: number;
+  /** The Elixir Drone, when owned, always takes a slot. */
+  readonly keepElixir: boolean;
   /** World 3's speed penalty is removed (Fishing notice 14). */
   readonly world3SpeedFixed: boolean;
   /** `world_4_quest_progress`: the quests completed, in order. */
@@ -76,9 +108,18 @@ export interface FarmOre {
 export interface FarmFloor {
   readonly floor: number;
   readonly ores: readonly FarmOre[];
-  /** The floor gives more of the target with the Void Drone than without. */
+  /** The best set of drones there, equipped and fueled; every one of them adds to the income. */
+  readonly drones: readonly FarmDrone[];
+  /** The Void Drone is one of them. */
   readonly portals: boolean;
   /** The target's income there as a share of the best floor's, 0 to 1. */
+  readonly relative: number;
+}
+
+/** A set of drones on one floor. */
+export interface FarmDroneSet {
+  readonly drones: readonly FarmDrone[];
+  /** The target's income with it as a share of the best set's, 0 to 1. */
   readonly relative: number;
 }
 
@@ -202,9 +243,47 @@ function oreMultiplier(floor: number, stats: OreStats): number {
   return expectedLayeredMultiplier(floorLayers, layers) * special;
 }
 
+/**
+ * Average veins from a rock of `vein`'s zone, over the time 3x Vein Spawn Rate runs and the time it
+ * doesn't. At most every rock becomes a vein, so past that a higher spawn rate adds nothing (Veins
+ * "Vein Spawn Rate").
+ */
+function veinsPerRock(
+  vein: Vein,
+  stats: VeinStats,
+  { factor, uptime }: ElixirBuffs['vein'],
+): number {
+  const doubled = stats.vein_2x_spawn_array >= vein.jsonIndex;
+  const chance = (buffed: number) =>
+    veinChancePerOre(
+      veinSpawnTarget(
+        stats.vein_spawn_rate_multi * buffed,
+        vein.spawnRarity,
+        doubled,
+      ),
+      stats.ores_per_screen,
+    );
+  return (
+    ((1 - uptime) * chance(1) + uptime * chance(factor)) *
+    expectedLayeredMultiplier(veinLayers, {
+      golden: {
+        chance: stats.golden_vein_chance,
+        multiplier: stats.golden_vein_multi,
+      },
+      rainbow: {
+        chance: stats.rainbow_vein_chance,
+        multiplier: stats.rainbow_vein_multi,
+      },
+      gleaming: {
+        chance: stats.gleaming_vein_chance,
+        multiplier: stats.gleaming_vein_multi,
+      },
+    })
+  );
+}
+
 /** Average resources from a portal against the ore it replaced. */
-function portalMultiplier(stats: PortalStats | UnfueledPortalStats): number {
-  if (!('void_portal_multi' in stats)) return 1;
+function portalMultiplier(stats: PortalStats): number {
   const tiers = chainedMultiplier([
     {
       chance: stats.golden_void_portal_chance,
@@ -228,8 +307,7 @@ interface Sources {
   readonly portaled: (ore: Ore) => boolean;
 }
 
-function sourcesOf(target: string): Sources {
-  const vein = veins.find((v) => v.id === target);
+function sourcesOf(target: string, vein: Vein | undefined): Sources {
   if (vein === undefined) {
     if (!oreById.has(target)) throw new RangeError(`unknown target ${target}`);
     const isTarget = (ore: Ore) => ore.id === target;
@@ -245,78 +323,186 @@ function sourcesOf(target: string): Sources {
 }
 
 /**
- * Average of the target per rock on `floor`, against one rock that is it: `own` without the Void
- * Drone, `portals` with it. A portal replaces a rock with an ore picked evenly from Tin up to the
- * rock's own ore (Drones "Void Drone Mechanics").
+ * The share of `floor`'s rocks that give the target: `own` without a portal, `brought` when each is
+ * one. A portal replaces a rock with an ore picked evenly from Tin up to the rock's own ore (Drones
+ * "Void Drone Mechanics").
  */
-function perRock(
-  { own, portaled }: Sources,
-  floor: number,
-  portal: FarmInputs['portal'],
-): { readonly own: number; readonly portals: number } {
-  const rocks = oresOn(floor);
+function targetShares({ own, portaled }: Sources, floor: number) {
   const sum = (of: (ore: Ore) => number) =>
-    rocks.reduce((total, { ore, share }) => total + (share / 100) * of(ore), 0);
-  const natural = sum((ore) => (own(ore, floor) ? 1 : 0));
-  if (portal === undefined) return { own: natural, portals: 0 };
-  const chance = Math.min(
-    statOnFloor('void_portal_chance', portal.void_portal_chance, floor) / 100,
-    1,
-  );
-  const brought = sum((ore) => {
-    const pool = ores.slice(0, ore.jsonIndex + 1);
-    return pool.filter(portaled).length / pool.length;
-  });
+    oresOn(floor).reduce(
+      (total, { ore, share }) => total + (share / 100) * of(ore),
+      0,
+    );
   return {
-    own: natural,
-    portals:
-      (1 - chance) * natural + chance * portalMultiplier(portal) * brought,
+    own: sum((ore) => (own(ore, floor) ? 1 : 0)),
+    brought: sum((ore) => {
+      const pool = ores.slice(0, ore.jsonIndex + 1);
+      return pool.filter(portaled).length / pool.length;
+    }),
+  };
+}
+
+/** A set of drones and the target's income with it, in units that only compare with each other. */
+interface RatedSet {
+  readonly drones: readonly FarmDrone[];
+  readonly rate: number;
+}
+
+/**
+ * What a rock that gives the target gives with drones that add `added` and `buffs`: `average` on every
+ * floor, times the special floors and ores of `ore` for an ore.
+ */
+function rockYield(
+  vein: Vein | undefined,
+  inputs: FarmInputs,
+  added: readonly DroneGain[],
+  buffs: ElixirBuffs,
+): { readonly average: number; readonly ore?: OreStats } {
+  if (vein !== undefined) {
+    if (inputs.vein === undefined) {
+      throw new RangeError('a vein needs the vein stats');
+    }
+    const stats = withGains(inputs.vein, added);
+    return { average: veinsPerRock(vein, stats, buffs.vein) };
+  }
+  if (inputs.ore === undefined) {
+    throw new RangeError('an ore needs the ore stats');
+  }
+  return {
+    average: averageBuff(buffs.ore),
+    ore: withGains(inputs.ore, added),
   };
 }
 
 /**
- * The floors up to `lastFloor` that give `target` (an ore's or a vein's id), best first, the lower
- * floor first on a tie. Every floor counts as cleared at the same pace at 1x speed: whether the
- * player can one-shot it isn't checked. The same target is compared with itself, so what doesn't
- * depend on the floor (cards, vein rarity and types, ore income) cancels out.
+ * The sets of drones the player can equip, smaller ones first, rated on a floor. The rate is for floors
+ * cleared at the same pace at 1x speed, whether or not the player can one-shot them, and leaves out
+ * what no floor and no drone changes (cards, Ore and Vein Income Multiplier).
+ */
+function setRater(
+  target: string,
+  inputs: FarmInputs,
+): (floor: number) => readonly RatedSet[] {
+  const vein = veins.find((v) => v.id === target);
+  const sources = sourcesOf(target, vein);
+  const { portal, elixir, gains = {}, slots } = inputs;
+  const owned = farmDrones.filter(
+    (drone) =>
+      gains[drone] !== undefined ||
+      (drone === 'void' && portal !== undefined) ||
+      (drone === 'elixir' && elixir !== undefined),
+  );
+  const kept = owned.filter(
+    (drone) => drone === 'elixir' && inputs.keepElixir && slots >= 1,
+  );
+  const sets = droneSets(owned, slots, kept).map((drones) => {
+    const added = drones.flatMap((drone) => gains[drone] ?? []);
+    const buffs =
+      elixir !== undefined && drones.includes('elixir') ? elixir : noElixir;
+    return {
+      drones,
+      rock: rockYield(vein, inputs, added, buffs),
+      speed: averageBuff(buffs.speed),
+      portalMulti:
+        portal !== undefined && drones.includes('void')
+          ? portalMultiplier(withGains(portal, added))
+          : undefined,
+    };
+  });
+  return (floor) => {
+    const { own, brought } = targetShares(sources, floor);
+    const floorsCleared = floorSpeed(floor, inputs);
+    const chance = Math.min(
+      statOnFloor(
+        'void_portal_chance',
+        portal?.void_portal_chance ?? 0,
+        floor,
+      ) / 100,
+      1,
+    );
+    return sets.map(({ drones, rock, speed, portalMulti }) => {
+      const share =
+        portalMulti === undefined
+          ? own
+          : (1 - chance) * own + chance * portalMulti * brought;
+      const special =
+        rock.ore === undefined ? 1 : oreMultiplier(floor, rock.ore);
+      const rate = share * special * rock.average * speed * floorsCleared;
+      return { drones, rate };
+    });
+  };
+}
+
+/** The set with the highest rate, the smaller one on a tie: no drone of it adds nothing. */
+function bestSet(sets: readonly RatedSet[]): RatedSet {
+  const top = Math.max(...sets.map((set) => set.rate));
+  const best = sets.find((set) => set.rate === top);
+  if (best === undefined) throw new Error('no set of drones');
+  return best;
+}
+
+/**
+ * The floors up to `lastFloor` that give `target` (an ore's or a vein's id), each with its best set of
+ * drones, best first, the lower floor first on a tie.
  */
 export function farmFloors(
   target: string,
   lastFloor: number,
   inputs: FarmInputs,
 ): readonly FarmFloor[] {
-  const sources = sourcesOf(target);
-  const isOre = oreById.has(target);
-  const oreStats = isOre ? inputs.ore : undefined;
-  if (isOre && oreStats === undefined) {
-    throw new RangeError('an ore needs the ore stats');
-  }
+  const rate = setRater(target, inputs);
   const rated = floors
     .filter((floor) => floor <= lastFloor)
-    .map((floor) => {
-      const rock = perRock(sources, floor, inputs.portal);
-      const multiplier =
-        oreStats === undefined ? 1 : oreMultiplier(floor, oreStats);
-      return {
-        floor,
-        portals: rock.portals > rock.own,
-        rate:
-          Math.max(rock.own, rock.portals) *
-          multiplier *
-          floorSpeed(floor, inputs),
-      };
-    })
-    .filter(({ rate }) => rate > 0)
-    .sort((a, b) => b.rate - a.rate || a.floor - b.floor);
-  const best = rated[0]?.rate ?? 1;
-  return rated.map(({ floor, portals, rate }) => ({
+    .map((floor) => ({ floor, best: bestSet(rate(floor)) }))
+    .filter(({ best }) => best.rate > 0)
+    .sort((a, b) => b.best.rate - a.best.rate || a.floor - b.floor);
+  const top = rated[0]?.best.rate ?? 1;
+  return rated.map(({ floor, best }) => ({
     floor,
-    portals,
-    relative: rate / best,
+    drones: best.drones,
+    portals: best.drones.includes('void'),
+    relative: best.rate / top,
     ores: oresOn(floor).map(({ ore, share }) => ({
       name: ore.sourceId,
       share,
       modifier: ore.modifier,
     })),
   }));
+}
+
+/** How many sets `otherDroneSets` lists, before the one it may add. */
+const OTHER_SETS = 3;
+
+/**
+ * The next best sets of drones on `floor` after its best one, best first: three, and the best one
+ * without the Void Drone when the best set has it, or with it when that doesn't. But for that one, a set
+ * in which a drone adds nothing isn't listed, unless it is a kept Elixir Drone.
+ */
+export function otherDroneSets(
+  target: string,
+  floor: number,
+  inputs: FarmInputs,
+): readonly FarmDroneSet[] {
+  const sets = setRater(target, inputs)(floor);
+  const best = bestSet(sets);
+  const listed = sets
+    .filter(
+      (set) =>
+        set !== best &&
+        !sets.some(
+          (smaller) =>
+            smaller.drones.length < set.drones.length &&
+            smaller.drones.every((drone) => set.drones.includes(drone)) &&
+            smaller.rate >= set.rate,
+        ),
+    )
+    .sort((a, b) => b.rate - a.rate)
+    .slice(0, OTHER_SETS);
+  const opposite = sets.filter(
+    (set) => set.drones.includes('void') !== best.drones.includes('void'),
+  );
+  const added = opposite.length === 0 ? [] : [bestSet(opposite)];
+  return [...new Set([...listed, ...added])]
+    .sort((a, b) => b.rate - a.rate)
+    .map(({ drones, rate }) => ({ drones, relative: rate / best.rate }));
 }

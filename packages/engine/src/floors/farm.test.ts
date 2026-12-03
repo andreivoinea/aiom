@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { farmFloors, floorSpeed } from './farm';
+import {
+  farmFloors,
+  type FarmInputs,
+  floorSpeed,
+  otherDroneSets,
+} from './farm';
 
 /** No special floors or ores: every multiplier rolls never. */
 const plainOre = {
@@ -28,7 +33,26 @@ const portals = (multi: number) => ({
   galactic_void_portal_chance: 0,
   galactic_void_portal_multi: 5,
 });
-const base = { ore: plainOre, world3SpeedFixed: false, world4Quests: 0 };
+/** Every rock of a World 1 or 2 zone is a vein, none of them golden, rainbow or gleaming. */
+const plainVein = {
+  vein_spawn_rate_multi: 500,
+  vein_2x_spawn_array: -1,
+  ores_per_screen: 10,
+  golden_vein_chance: 0,
+  golden_vein_multi: 5,
+  rainbow_vein_chance: 0,
+  rainbow_vein_multi: 20,
+  gleaming_vein_chance: 0,
+  gleaming_vein_multi: 5,
+};
+const base = {
+  ore: plainOre,
+  vein: plainVein,
+  slots: 5,
+  keepElixir: false,
+  world3SpeedFixed: false,
+  world4Quests: 0,
+};
 /** Each floor's share of the best, by floor. */
 const shares = (floors: ReturnType<typeof farmFloors>) =>
   new Map(floors.map((f) => [f.floor, f.relative]));
@@ -220,5 +244,233 @@ describe('farmFloors with the Void Drone', () => {
     };
     // At 250% raw, 0.4x still makes every rock a portal; at 100% raw only 40% are.
     expect(against102(250) / against102(100)).toBeCloseTo(2.5);
+  });
+});
+
+/** The best set on `floor` and the next ones, each as `drones: relative`. */
+const setsOn = (target: string, floor: number, inputs: FarmInputs) => ({
+  best: farmFloors(target, floor, inputs).find((f) => f.floor === floor)
+    ?.drones,
+  others: otherDroneSets(target, floor, inputs).map(
+    ({ drones, relative }) => [drones, relative] as const,
+  ),
+});
+const never = { factor: 1, uptime: 0 };
+const factor = (stat: string, by: number) => [{ stat, add: 0, factor: by }];
+
+describe('the best set of drones', () => {
+  it('has every drone that fits and adds something, the best ones when not all fit', () => {
+    // Every floor golden, 5x: Chain's 3x triples it. Half the time 2x Ore: 1.5x.
+    const inputs: FarmInputs = {
+      ...base,
+      ore: { ...plainOre, golden_floor_chance: 100 },
+      gains: { chain_bomber: factor('golden_floor_multi', 3) },
+      elixir: { ore: { factor: 2, uptime: 0.5 }, vein: never, speed: never },
+    };
+    expect(setsOn('tin', 1, inputs)).toEqual({
+      best: ['chain_bomber', 'elixir'],
+      others: [
+        [['chain_bomber'], expect.closeTo(1 / 1.5)],
+        [['elixir'], expect.closeTo(1 / 3)],
+        [[], expect.closeTo(1 / 4.5)],
+      ],
+    });
+    expect(setsOn('tin', 1, { ...inputs, slots: 1 })).toEqual({
+      best: ['chain_bomber'],
+      others: [
+        [['elixir'], expect.closeTo(0.5)],
+        [[], expect.closeTo(1 / 3)],
+      ],
+    });
+    expect(setsOn('tin', 1, { ...inputs, slots: 0 }).best).toEqual([]);
+  });
+
+  it('leaves out a drone that adds nothing, but keeps Elixir when asked to', () => {
+    // No floor is golden, and the three buffs run anyway.
+    const inputs: FarmInputs = {
+      ...base,
+      gains: { chain_bomber: factor('golden_floor_multi', 3) },
+      elixir: { ore: never, vein: never, speed: never },
+      portal: portals(10),
+    };
+    expect(setsOn('mithril', 5, inputs).best).toEqual(['void']);
+    const kept = { ...inputs, keepElixir: true };
+    expect(setsOn('mithril', 5, kept).best).toEqual(['elixir', 'void']);
+    // With one slot it is Elixir's, whatever the portals would give.
+    expect(setsOn('mithril', 5, { ...kept, slots: 1 })).toEqual({
+      best: ['elixir'],
+      others: [],
+    });
+    expect(setsOn('mithril', 5, { ...kept, slots: 0 }).best).toEqual([]);
+  });
+
+  it('has the Void Drone only where its portals win, and lists the best set of the other kind', () => {
+    // Drones rev 32997: the portal pool runs from Tin up to the rock's ore. On floor 41 a Radion-73
+    // (80%) keeps its kind 1/25 of the time and a Cranium (20%) becomes one 1/26: 0.8 ÷ 0.0397 = 20.2x.
+    const brought = 0.8 / 25 + 0.2 / 26;
+    const at41 = (multi: number) =>
+      setsOn('radion_73', 41, { ...base, portal: portals(multi) });
+    expect(at41(21)).toEqual({
+      best: ['void'],
+      others: [[[], expect.closeTo(0.8 / (21 * brought))]],
+    });
+    // It loses, so a set with it is listed although a smaller one is better.
+    expect(at41(19)).toEqual({
+      best: [],
+      others: [[['void'], expect.closeTo((19 * brought) / 0.8)]],
+    });
+    // Without a drone to bring it there, floor 7 gives no Mithril.
+    expect(
+      setsOn('mithril', 7, { ...base, portal: portals(1) }).others,
+    ).toEqual([[[], 0]]);
+  });
+
+  it('lists three other sets, and adds the best one without the Void Drone', () => {
+    const inputs: FarmInputs = {
+      ...base,
+      ore: {
+        ...plainOre,
+        golden_floor_chance: 100,
+        rainbow_floor_chance: 100,
+      },
+      portal: portals(1000),
+      gains: {
+        chain_bomber: factor('golden_floor_multi', 1.2),
+        prism: factor('rainbow_floor_multi', 1.3),
+        minotaur: factor('void_portal_multi', 1.1),
+      },
+    };
+    const { best, others } = setsOn('tin', 1, inputs);
+    expect(best).toEqual(['chain_bomber', 'void', 'prism', 'minotaur']);
+    expect(others.map(([drones]) => drones)).toEqual([
+      ['chain_bomber', 'void', 'prism'],
+      ['void', 'prism', 'minotaur'],
+      ['chain_bomber', 'void', 'minotaur'],
+      // Minotaur adds nothing without portals.
+      ['chain_bomber', 'prism'],
+    ]);
+  });
+
+  it("applies a drone's gains to the portals and to the floor's own stats", () => {
+    // Mithril on floor 5 against no drone: 4x portals of 2x golden ones, Minotaur 1.5x on both.
+    const golden = { ...portals(4), golden_void_portal_chance: 100 };
+    const inputs: FarmInputs = {
+      ...base,
+      portal: { ...golden, golden_void_portal_multi: 2 },
+      gains: {
+        minotaur: [
+          ...factor('void_portal_multi', 1.5),
+          ...factor('golden_void_portal_multi', 1.5),
+        ],
+      },
+    };
+    expect(setsOn('mithril', 5, inputs)).toEqual({
+      best: ['void', 'minotaur'],
+      others: [
+        [['void'], expect.closeTo(1 / 2.25)],
+        [[], expect.closeTo(0.8 / (4 * 2 * 2.25 * (0.8 / 3 + 0.2 / 4)))],
+      ],
+    });
+  });
+
+  it('multiplies every income by the 2x Game Speed share', () => {
+    const speed = { factor: 2, uptime: 0.25 };
+    const elixir = { ore: never, vein: never, speed };
+    for (const target of ['tin', 'stone_vein']) {
+      expect(setsOn(target, 1, { ...base, elixir })).toEqual({
+        best: ['elixir'],
+        others: [[[], expect.closeTo(1 / 1.25)]],
+      });
+    }
+  });
+});
+
+describe('veins and drones', () => {
+  /** A rock of the Atomic zone becomes a vein with `chance`: rarity 40, 10 ores on screen. */
+  const atomic = (chance: number): FarmInputs => ({
+    ...base,
+    vein: { ...plainVein, vein_spawn_rate_multi: chance * 40 * 10 },
+  });
+  const only = (target: string, floor: number, inputs: FarmInputs) => {
+    const { best, others } = setsOn(target, floor, inputs);
+    return {
+      best,
+      without: others.find(([drones]) => drones.length === 0)?.[1],
+    };
+  };
+
+  it('gives a spawn bonus only up to a vein from every rock', () => {
+    const seeker = {
+      gains: { veinseeker: factor('vein_spawn_rate_multi', 1.5) },
+    };
+    expect(only('atomic_vein', 37, { ...atomic(0.5), ...seeker })).toEqual({
+      best: ['veinseeker'],
+      without: expect.closeTo(1 / 1.5) as number,
+    });
+    expect(only('atomic_vein', 37, { ...atomic(0.8), ...seeker })).toEqual({
+      best: ['veinseeker'],
+      without: expect.closeTo(0.8) as number,
+    });
+    expect(only('atomic_vein', 37, { ...atomic(1), ...seeker })).toEqual({
+      best: [],
+      without: undefined,
+    });
+  });
+
+  it('caps the spawn chance while 3x Vein Spawn Rate runs and while it does not', () => {
+    const vein = { factor: 3, uptime: 0.5 };
+    const elixir = { ore: never, vein, speed: never };
+    // Half the time 0.5, half the time min(1.5, 1): 0.75, not min(0.5 × 2, 1).
+    expect(only('atomic_vein', 37, { ...atomic(0.5), elixir })).toEqual({
+      best: ['elixir'],
+      without: expect.closeTo(0.5 / 0.75) as number,
+    });
+    expect(only('atomic_vein', 37, { ...atomic(1), elixir }).best).toEqual([]);
+  });
+
+  it('doubles the spawn rate up to the vein the 2x research has reached', () => {
+    // Working With ExportStats rev 32685: vein_2x_spawn_array >= the vein's index, the Atomic's is 5.
+    const seeker = {
+      gains: { veinseeker: factor('vein_spawn_rate_multi', 2) },
+    };
+    const at = (reached: number) =>
+      only('atomic_vein', 37, {
+        ...base,
+        ...seeker,
+        vein: {
+          ...plainVein,
+          vein_spawn_rate_multi: 0.5 * 40 * 10,
+          vein_2x_spawn_array: reached,
+        },
+      }).best;
+    expect(at(4)).toEqual(['veinseeker']);
+    expect(at(5)).toEqual([]);
+  });
+
+  it('averages golden, rainbow and gleaming veins', () => {
+    // Veins rev 31648: rainbow rolls on golden veins only, gleaming on its own. A Veinseeker of 2x
+    // golden: 0.5 + 0.5 × 5 × (0.9 + 0.1 × 20) = 7.75 without it, 15 with it.
+    const vein = {
+      ...plainVein,
+      golden_vein_chance: 50,
+      rainbow_vein_chance: 10,
+      gleaming_vein_chance: 20,
+    };
+    const inputs = { ...base, vein };
+    const gains = { veinseeker: factor('golden_vein_multi', 2) };
+    expect(only('stone_vein', 1, { ...inputs, gains }).without).toBeCloseTo(
+      7.75 / 15,
+    );
+    // Gleaming, 1 + 0.2 × 4 = 1.8, with 3x: 1 + 0.2 × 14 = 3.8.
+    const gleam = { veinseeker: factor('gleaming_vein_multi', 3) };
+    expect(
+      only('stone_vein', 1, { ...inputs, gains: gleam }).without,
+    ).toBeCloseTo(1.8 / 3.8);
+  });
+
+  it('needs the vein stats', () => {
+    expect(() =>
+      farmFloors('stone_vein', 1, { ...base, vein: undefined }),
+    ).toThrow(RangeError);
   });
 });

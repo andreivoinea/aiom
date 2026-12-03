@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 
-/** The owner's v2.2.52 export, the engine's fixture: made on floor 69, Void Drone off. */
+/**
+ * The owner's v2.2.52 export, the engine's fixture: made on floor 69, Void Drone owned but not
+ * equipped.
+ */
 const ownerExport = readFileSync(
   fileURLToPath(
     new URL(
@@ -109,7 +112,7 @@ test('the best floor tool keeps the choice of targets while an ore is refused', 
   // Veins don't read the stat floor 65 changes.
   await main.getByLabel('Ore or vein').selectOption('Space Vein');
   await expect(main.getByRole('status', { name: 'Best floor' })).toHaveText(
-    'Floor 25',
+    'Floor 30 Void Drone on',
   );
   await expect(main.getByRole('alert')).toHaveCount(0);
 });
@@ -134,7 +137,7 @@ test('the best floor tool refuses a value it cannot use, at its field', async ({
   await field.fill('5');
   await field.press('Enter');
   await expect(main.getByRole('status', { name: 'Best floor' })).toHaveText(
-    'Floor 1',
+    'Floor 1 Void Drone on',
   );
 });
 

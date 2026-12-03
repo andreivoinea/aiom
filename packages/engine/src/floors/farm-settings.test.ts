@@ -17,8 +17,14 @@ import {
 } from './farm-settings';
 
 const now = new Date('2026-11-29T12:00:00.000Z');
-/** The owner's export with `changes` to its stats; an `undefined` one is removed. */
-const withStats = (changes: Record<string, unknown>) =>
+/**
+ * The owner's export with `changes` to its stats; an `undefined` one is removed. `running` are the ids
+ * of the timed buffs ticked at its import.
+ */
+const withStats = (
+  changes: Record<string, unknown>,
+  running?: readonly string[],
+) =>
   loadProfile(
     applyImport(
       emptyProfile(now),
@@ -31,6 +37,7 @@ const withStats = (changes: Record<string, unknown>) =>
         ),
       ),
       now,
+      running,
     ),
   );
 const ore = (id: string): BestFloorSettings => ({
@@ -56,6 +63,11 @@ const floor = (output: BestFloorResult, n: number) =>
 
 /** An export from floor 60, whose ores change no stat the tool reads. */
 const neutral = { current_floor: 60, golden_floor_chance: 100 };
+const noDrones = {
+  drones_suit_owned_array: ownerExport.stats.drones_suit_owned_array.map(
+    () => 0,
+  ),
+};
 const fueledVoid = {
   ...neutral,
   is_drone_void_equipped: true,
@@ -70,7 +82,7 @@ describe('bestFloor', () => {
     const { relics_array: relics } = ownerExport.stats;
     const ratio = (changes: Record<string, unknown>) => {
       const output = resultOf(
-        { golden_floor_multi: 5, ...changes },
+        { golden_floor_multi: 5, ...noDrones, ...changes },
         ore('blood_onyx'),
       );
       return (
@@ -101,8 +113,8 @@ describe('bestFloor', () => {
     });
     // Veins don't read them.
     expect(
-      resultOf({ relics_array: undefined }, vein('space_vein')).floors[0]
-        ?.floor,
+      resultOf({ ...noDrones, relics_array: undefined }, vein('space_vein'))
+        .floors[0]?.floor,
     ).toBe(25);
   });
 
@@ -169,75 +181,218 @@ describe('bestFloor', () => {
     expect(ratio(4) / ratio(0)).toBeCloseTo(2);
   });
 
-  it('uses portals only as the Void Drone was at export', () => {
-    // Grade 18 exports Void Portal Multiplier 21 whether fueled or not (3 + 18, Drones rev 32997).
-    expect(resultOf(neutral, ore('tin'))).toMatchObject({
-      voidDrone: 'off',
+  it('rates every floor for the drones the player owns', () => {
+    expect(resultOf({ ...neutral, ...noDrones }, ore('tin'))).toMatchObject({
+      droneCount: 3,
+      otherSets: [],
       floors: [
-        { floor: 1, portals: false, relative: 1 },
-        { floor: 2, portals: false, relative: 0.625 },
+        { floor: 1, drones: [], portals: false, relative: 1 },
+        { floor: 2, drones: [], portals: false, relative: 0.625 },
       ],
     });
-    // Mithril on floor 5: portals win from 4x on (Drones rev 32997), so only fueled ones do.
-    const fueled = resultOf(fueledVoid, ore('mithril'));
-    expect(fueled.voidDrone).toBe('fueled');
-    expect(floor(fueled, 5)?.portals).toBe(true);
-    const unfueled = resultOf(
-      { ...fueledVoid, is_drone_void_equipped_and_fueled: false },
-      ore('mithril'),
-    );
-    expect(unfueled.voidDrone).toBe('unfueled');
-    expect(floor(unfueled, 5)?.portals).toBe(false);
-  });
-
-  it('gives exactly 1x from an unfueled portal, whatever the base multiplier', () => {
-    // In-game check, 2026-12-02. 1x portals only swap rocks for lower ores: floor 5's Mithril share
-    // falls, so the drone stays off; a base multiplier of 10 would win there.
-    const output = resultOf(
+    // The owner has every suit but Prism and Minotaur, at level 13: portals 10% + 2% × 13 = 36%, and
+    // at Void grade 18 they give (3 + 18) × 1.1 = 23.1x. Elixir, grade 25, gives one of 10 buffs every
+    // 165 s for 3.1 times as long. Chain, grade 26: 4.1x on every floor (all are golden).
+    const share = 0.8 * 0.64 + 0.36 * 23.1 * (0.8 / 3 + 0.2 / 4);
+    const mithril = resultOf(neutral, ore('mithril'));
+    expect(mithril.floors[0]).toMatchObject({
+      floor: 5,
+      drones: ['chain_bomber', 'elixir', 'void'],
+    });
+    const r = (seconds: number) => (seconds * 3.1) / (165 * 10);
+    expect(mithril.otherSets).toEqual([
       {
-        ...fueledVoid,
-        is_drone_void_equipped_and_fueled: false,
-        void_portal_base_multi: 10,
+        drones: ['chain_bomber', 'void'],
+        relative: expect.closeTo((1 - r(120)) / (1 + r(180)), 9) as number,
       },
-      ore('mithril'),
-    );
-    expect(floor(output, 5)?.portals).toBe(false);
+      {
+        drones: ['chain_bomber', 'elixir'],
+        relative: expect.closeTo(0.8 / share, 9) as number,
+      },
+      {
+        drones: ['elixir', 'void'],
+        relative: expect.closeTo(1 / 4.1, 9) as number,
+      },
+    ]);
+    // Cranium is the 26th ore: on floor 42 a portal brings it 1/26 of the time, from its own half.
+    const cranium = resultOf(neutral, ore('cranium'));
+    expect(cranium.floors[0]).toMatchObject({
+      floor: 42,
+      drones: ['chain_bomber', 'elixir'],
+      portals: false,
+    });
+    expect(cranium.otherSets[0]).toEqual({
+      drones: ['chain_bomber', 'elixir', 'void'],
+      relative: expect.closeTo(0.64 + (0.36 * 23.1) / 26, 9) as number,
+    });
   });
 
-  it('reads only the portal chance while the Void Drone is unfueled', () => {
-    // 1x in total: the same floors as from fueled portals that multiply nothing. With the golden,
-    // rainbow and galactic ones counted, portals would win for Mithril on floor 5.
-    const tiers = {
-      golden_void_portal_chance: 100,
-      rainbow_void_portal_chance: 50,
-      galactic_void_portal_chance: 50,
+  it('gives the Elixir Drone a slot when asked to', () => {
+    const one = { ...neutral, drone_count: 1 };
+    const kept = { ...ore('mithril'), keepElixir: true };
+    expect(resultOf(one, ore('mithril')).floors[0]?.drones).toEqual([
+      'chain_bomber',
+    ]);
+    expect(resultOf(one, kept).floors[0]?.drones).toEqual(['elixir']);
+    const unowned = resultOf({ ...one, ...noDrones }, kept);
+    expect(unowned.floors[0]?.drones).toEqual([]);
+  });
+
+  /** Expects the same floors, sets and incomes from an export with `changes` as from one without. */
+  const expectSame = (
+    settings: BestFloorSettings,
+    changes: Record<string, unknown>,
+    before: Record<string, unknown> = neutral,
+  ) => {
+    const incomes = (result: BestFloorResult) => ({
+      floors: result.floors.map((f) => [f.floor, ...f.drones]),
+      sets: result.otherSets.map((set) => set.drones),
+      relative: [...result.floors, ...result.otherSets].map((f) =>
+        Number(f.relative.toFixed(9)),
+      ),
+    });
+    expect(incomes(resultOf({ ...before, ...changes }, settings))).toEqual(
+      incomes(resultOf(before, settings)),
+    );
+  };
+
+  it('takes the drones equipped at export out of the exported stats', () => {
+    const { stats } = ownerExport;
+    expectSame(ore('mithril'), {
+      is_drone_chain_equipped: true,
+      is_drone_chain_equipped_and_fueled: true,
+      golden_floor_multi: stats.golden_floor_multi * 4.1,
+    });
+    // Equipped, not fueled: the Golden Floor Multiplier has no Chain in it.
+    expectSame(ore('mithril'), { is_drone_chain_equipped: true });
+    expectSame(vein('atomic_vein'), {
+      is_drone_veinseeker_equipped: true,
+      is_drone_veinseeker_equipped_and_fueled: true,
+      vein_spawn_rate_multi: stats.vein_spawn_rate_multi * 1.1 * 1.26,
+      golden_vein_multi: stats.golden_vein_multi * 3,
+    });
+    // Level 13: 36% while the Void Drone is equipped, 0% otherwise.
+    expectSame(ore('mithril'), {
+      is_drone_void_equipped: true,
+      void_portal_chance: 36,
+    });
+    const all = {
+      ...neutral,
+      drones_suit_owned_array: stats.drones_suit_owned_array.map(() => 1),
+      drones_suit_level_array: stats.drones_suit_level_array.map(() => 10),
+      prism_fuel_grade: 9,
+      minotaur_fuel_grade: 19,
+      drone_count: 5,
+      rainbow_floor_chance: 100,
     };
-    const unfueled = {
-      ...fueledVoid,
-      ...tiers,
-      is_drone_void_equipped_and_fueled: false,
+    // Prism: 0.25% × 11 and, fueled, 0.35% × 10 and +5% × 10. Minotaur: +0.25% × 20.
+    expectSame(
+      ore('mithril'),
+      {
+        is_drone_prism_equipped: true,
+        is_drone_prism_equipped_and_fueled: true,
+        galactic_floor_chance: stats.galactic_floor_chance + 2.75,
+        prismatic_floor_chance: stats.prismatic_floor_chance + 3.5,
+        prismatic_floor_multi: stats.prismatic_floor_multi * 1.5,
+        is_drone_minotaur_equipped: true,
+        is_drone_minotaur_equipped_and_fueled: true,
+        void_portal_multi: stats.void_portal_multi * 1.05,
+        golden_void_portal_multi: stats.golden_void_portal_multi * 1.05,
+        rainbow_void_portal_multi: stats.rainbow_void_portal_multi * 1.05,
+        galactic_void_portal_multi: stats.galactic_void_portal_multi * 1.05,
+      },
+      all,
+    );
+    expect(resultOf(all, ore('mithril')).floors[0]?.drones).toEqual([
+      'chain_bomber',
+      'elixir',
+      'void',
+      'prism',
+      'minotaur',
+    ]);
+    expect(resultOf(all, vein('atomic_vein')).floors[0]?.drones).toEqual([
+      'veinseeker',
+      'elixir',
+      'void',
+      'minotaur',
+    ]);
+  });
+
+  it('counts a typed value as entered, without the drones at export', () => {
+    const { stored } = withStats({
+      ...neutral,
+      golden_floor_chance: 50,
+      golden_floor_multi: undefined,
+      is_drone_chain_equipped: true,
+      is_drone_chain_equipped_and_fueled: true,
+      drone_count: 1,
+    });
+    const typed = setManualStat(stored, 'golden_floor_multi', 5, now);
+    const output = bestFloor(
+      loadProfile(Effect.runSync(typed)),
+      ore('cranium'),
+    );
+    if (!('floors' in output)) throw new Error(JSON.stringify(output));
+    // Half the floors golden, 5x without Chain and 4.1 times that with it.
+    expect(output.floors[0]?.drones).toEqual(['chain_bomber']);
+    expect(
+      output.otherSets.find((set) => set.drones.length === 0)?.relative,
+    ).toBeCloseTo((0.5 + 0.5 * 5) / (0.5 + 0.5 * 20.5), 9);
+  });
+
+  it('uses the exported portal chance, but not from a floor that changes it', () => {
+    const chanceOf = (changes: Record<string, unknown>) => {
+      const result = resultOf({ ...neutral, ...changes }, ore('cranium'));
+      const set = result.otherSets.find((s) => s.drones.includes('void'));
+      // Cranium on floor 42: 1 − chance × (1 − 23.1/26), see above.
+      return (1 - (set?.relative ?? 0)) / (1 - 23.1 / 26);
     };
-    const plain = {
-      ...fueledVoid,
-      void_portal_multi: 1,
-      void_portal_base_multi: 1,
-      golden_void_portal_chance: 0,
+    const equipped = { is_drone_void_equipped: true, void_portal_chance: 50 };
+    expect(chanceOf(equipped)).toBeCloseTo(0.5);
+    // Ores rev 32641: Hattium makes it 0.40x on floors 103-106; worked out instead, 36%.
+    expect(chanceOf({ ...equipped, current_floor: 103 })).toBeCloseTo(0.36);
+    // Archaeology rev 32882: the first Themis, idol 31, adds 10%.
+    const themis = ownerExport.stats.idols_array.map((n, i) =>
+      i === 31 ? 1 : n,
+    );
+    expect(chanceOf({ idols_array: themis })).toBeCloseTo(0.46);
+    // Whatever the export says without the drone.
+    expect(
+      chanceOf({ ...equipped, is_drone_void_equipped: false }),
+    ).toBeCloseTo(0.36);
+  });
+
+  it('takes the buffs that only ran at export out, and adds no permanent one', () => {
+    const spawn = '3x_vein_spawn_rate';
+    /** What the Atomic Vein's income keeps without the Elixir Drone. */
+    const withoutElixir = (
+      changes: Record<string, unknown>,
+      running: readonly string[],
+      permanent: boolean,
+    ) => {
+      const { stored } = withStats({ ...neutral, ...changes }, running);
+      const profile = Effect.runSync(
+        setManualStat(stored, `permanent_${spawn}`, permanent, now),
+      );
+      const output = bestFloor(loadProfile(profile), vein('atomic_vein'));
+      if (!('floors' in output)) throw new Error(JSON.stringify(output));
+      return output.otherSets.find((s) => !s.drones.includes('elixir'))
+        ?.relative;
     };
-    const { floors } = resultOf(unfueled, ore('mithril'));
-    expect(floors).toEqual(resultOf(plain, ore('mithril')).floors);
-    // The other portal stats aren't asked for.
-    const without = {
-      ...unfueled,
-      void_portal_multi: undefined,
-      void_portal_base_multi: undefined,
-      golden_void_portal_chance: undefined,
-      golden_void_portal_multi: undefined,
-      rainbow_void_portal_chance: undefined,
-      rainbow_void_portal_multi: undefined,
-      galactic_void_portal_chance: undefined,
-      galactic_void_portal_multi: undefined,
+    const speed = 1 - (120 * 3.1) / (165 * 10);
+    const timed = speed / (1 + (2 * (180 * 3.1)) / (165 * 10));
+    const tripled = {
+      vein_spawn_rate_multi: ownerExport.stats.vein_spawn_rate_multi * 3,
     };
-    expect(resultOf(without, ore('mithril')).floors).toEqual(floors);
+    expect(withoutElixir({}, [], false)).toBeCloseTo(timed, 9);
+    expect(withoutElixir(tripled, [spawn], false)).toBeCloseTo(timed, 9);
+    expect(withoutElixir({}, [], true)).toBeCloseTo(speed, 9);
+    // Half the buffs crit for twice as long: 1.5 times the duration.
+    const crits = { elixir_crit_chance: 50, elixir_crit_multi: 2 };
+    expect(withoutElixir(crits, [], true)).toBeCloseTo(
+      1 - 1.5 * (1 - speed),
+      9,
+    );
   });
 
   it('compares the bombs for an ore only, with Bomb of Plenty and every stat', () => {
@@ -302,8 +457,40 @@ describe('bestFloor', () => {
     );
     expect(bestFloor(manual, vein('stone_vein'))).toMatchObject({
       target: 'stone_vein',
-      voidDrone: 'off',
+      droneCount: 3,
     });
+  });
+});
+
+describe('the drone stats', () => {
+  it('are asked for only with a drone that needs them for the target', () => {
+    const missingFor = (
+      settings: BestFloorSettings,
+      changes: Record<string, unknown>,
+    ) => {
+      const output = bestFloor(withStats({ ...neutral, ...changes }), settings);
+      return 'missing' in output ? output.missing : [];
+    };
+    const without = {
+      chain_fuel_grade: undefined,
+      veinseeker_fuel_grade: undefined,
+      prism_fuel_grade: undefined,
+      elixir_crit_multi: undefined,
+      void_fuel_grade: undefined,
+      void_portal_chance: undefined,
+    };
+    expect(missingFor(ore('tin'), without)).toEqual([
+      'chain_fuel_grade',
+      'elixir_crit_multi',
+    ]);
+    expect(missingFor(vein('stone_vein'), without)).toEqual([
+      'veinseeker_fuel_grade',
+      'elixir_crit_multi',
+    ]);
+    expect(missingFor(ore('tin'), { ...without, ...noDrones })).toEqual([]);
+    expect(missingFor(ore('tin'), { drone_count: undefined })).toEqual([
+      'drone_count',
+    ]);
   });
 });
 
@@ -314,6 +501,10 @@ describe('bestFloorRefusal', () => {
     expect(bestFloorRefusal('golden_floor_chance', -1)).toBe('at least 0');
     expect(bestFloorRefusal('golden_floor_chance', 0)).toBeUndefined();
     expect(bestFloorRefusal('is_drone_void_equipped', true)).toBeUndefined();
+    expect(bestFloorRefusal('ores_per_screen', 0)).toBe('at least 1');
+    expect(bestFloorRefusal('ores_per_screen', 1)).toBeUndefined();
+    // Before the first vein's 2x research: index 0 counts as done from 0 on.
+    expect(bestFloorRefusal('vein_2x_spawn_array', -1)).toBeUndefined();
   });
 
   it('refuses the typed values the tool reads as missing', () => {

@@ -42,13 +42,6 @@ const modifierText = ({ modifier }: FarmOre) =>
       ? `${critLabel[modifier.crit]} crit+ only`
       : formatEffectLine(modifier.effect);
 
-/** The Void Drone's state at export, when its portals aren't at full strength. */
-const droneNote: Record<BestFloorResult['voidDrone'], string | undefined> = {
-  fueled: undefined,
-  unfueled: 'Void Drone not fueled at export.',
-  off: 'Void Drone not equipped at export.',
-};
-
 /** Each bomb's name and the other one's. */
 const bombNames: Record<BombAdvice['bomb'], readonly [string, string]> = {
   bomb_of_plenty: ['Bomb of Plenty', 'Transmuter Bomb'],
@@ -62,6 +55,10 @@ const checkFor = (id: string) => (value: StatValue) => {
 };
 
 const droneText = (floor: FarmFloor) => (floor.portals ? 'On' : 'Off');
+
+/** Whether the Void Drone is worth showing: some floor uses it. */
+const usesDrone = (result: BestFloorResult) =>
+  result.floors.some((floor) => floor.portals);
 
 function FloorRow(props: { floor: FarmFloor; drone: boolean }) {
   return (
@@ -119,7 +116,7 @@ function BestFloors(props: { result: BestFloorResult }) {
           {(best) => (
             <>
               Floor {best().floor}{' '}
-              <Show when={props.result.voidDrone !== 'off'}>
+              <Show when={usesDrone(props.result)}>
                 <span class="text-sm font-normal text-neutral-600 dark:text-neutral-400">
                   Void Drone {droneText(best()).toLowerCase()}
                 </span>
@@ -128,9 +125,6 @@ function BestFloors(props: { result: BestFloorResult }) {
           )}
         </Show>
       </p>
-      <Show when={droneNote[props.result.voidDrone]}>
-        {(note) => <p class={muted}>{note()}</p>}
-      </Show>
       <Show when={props.result.bomb}>
         {(advice) => (
           <p class="flex items-baseline gap-1.5 text-sm">
@@ -166,7 +160,7 @@ function BestFloors(props: { result: BestFloorResult }) {
             <th scope="col" class={head}>
               Ores
             </th>
-            <Show when={props.result.voidDrone !== 'off'}>
+            <Show when={usesDrone(props.result)}>
               <th scope="col" class={`${head} pl-2`}>
                 Void Drone
               </th>
@@ -179,10 +173,7 @@ function BestFloors(props: { result: BestFloorResult }) {
         <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
           <For each={props.result.floors.slice(0, SHOWN)}>
             {(floor) => (
-              <FloorRow
-                floor={floor}
-                drone={props.result.voidDrone !== 'off'}
-              />
+              <FloorRow floor={floor} drone={usesDrone(props.result)} />
             )}
           </For>
         </tbody>
