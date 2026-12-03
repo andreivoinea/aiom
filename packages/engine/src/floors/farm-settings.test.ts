@@ -606,7 +606,7 @@ describe('the drone stats', () => {
     ]);
   });
 
-  it('come from the equipped flags and the fuel grades too, with 0 for a missing level or grade', () => {
+  it('come from the equipped flags too, with 0 for a missing level or grade', () => {
     // The sets on Cranium's floor 42, where every floor is golden.
     const setsOf = (changes: Record<string, unknown>) => {
       const result = resultOf({ ...neutral, ...changes }, ore('cranium'));
@@ -616,21 +616,10 @@ describe('the drone stats', () => {
       ];
     };
     const noArray = { ...noDrones, drones_suit_owned_array: undefined };
-    // A fuel grade proves a suit was owned: the unequipped Chain Drone still wins a slot.
-    expect(setsOf(noArray)).toEqual(
-      setsOf({ is_drone_elixir_equipped: false }),
-    );
-    expect(setsOf(noArray)[0]?.drones).toContain('chain_bomber');
-    const noGrades = {
-      ...noArray,
-      chain_fuel_grade: 0,
-      elixir_fuel_grade: 0,
-      void_fuel_grade: 0,
-    };
-    expect(setsOf(noGrades)).toEqual([{ drones: [], relative: 1 }]);
+    // Chain's fuel grade of 26 doesn't make it owned.
+    expect(setsOf(noArray)).toEqual([{ drones: [], relative: 1 }]);
     const chain = {
-      ...noGrades,
-      chain_fuel_grade: 26,
+      ...noArray,
       is_drone_chain_equipped: true,
       is_drone_chain_equipped_and_fueled: true,
       golden_floor_multi: 4.1 * 5,
