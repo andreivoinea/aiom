@@ -93,9 +93,10 @@ describe('droneGains (Drones rev 32997)', () => {
 });
 
 describe('voidPortalChance (Stats/Drones rev 31215)', () => {
+  const suit = { level: 0, grade: 100 };
   it('is 10% and 2% per level, 40% at level 15', () => {
-    expect(voidPortalChance(0, undefined)).toBe(10);
-    expect(voidPortalChance(15, {})).toBe(40);
+    expect(voidPortalChance(suit, undefined)).toBe(10);
+    expect(voidPortalChance({ ...suit, level: 15 }, {})).toBe(40);
   });
 
   it('adds the skill, the 25th black hole, the idol and the bar upgrade', () => {
@@ -103,16 +104,23 @@ describe('voidPortalChance (Stats/Drones rev 31215)', () => {
     const at = (index: number, value: number) =>
       Array.from({ length: index + 1 }, (_, i) => (i === index ? value : 0));
     // Skill-Tree: Portal Schmortal +5%, node 64 (SkillTreeMap).
-    expect(voidPortalChance(0, { skill_tree_nodes_array: at(64, 1) })).toBe(15);
+    expect(voidPortalChance(suit, { skill_tree_nodes_array: at(64, 1) })).toBe(
+      15,
+    );
     // Stargazing rev 32700: Black Hole 25 gives +7.5%.
-    expect(voidPortalChance(0, { black_hole_level: 24 })).toBe(10);
-    expect(voidPortalChance(0, { black_hole_level: 26 })).toBe(17.5);
-    // Archaeology rev 32882: the first Themis, idol 31, gives +10%; more add nothing here.
-    expect(voidPortalChance(0, { idols_array: at(31, 1) })).toBe(20);
-    expect(voidPortalChance(0, { idols_array: at(31, 400) })).toBe(20);
+    expect(voidPortalChance(suit, { black_hole_level: 24 })).toBe(10);
+    expect(voidPortalChance(suit, { black_hole_level: 25 })).toBe(17.5);
+    expect(voidPortalChance(suit, { black_hole_level: 26 })).toBe(17.5);
+    // Archaeology rev 32882: the first Themis, idol 31, gives +10% from Void fuel grade 100 on; more
+    // add nothing here.
+    expect(voidPortalChance(suit, { idols_array: at(31, 1) })).toBe(20);
+    expect(voidPortalChance(suit, { idols_array: at(31, 400) })).toBe(20);
+    expect(
+      voidPortalChance({ ...suit, grade: 99 }, { idols_array: at(31, 400) }),
+    ).toBe(10);
     // Upgrades rev 30772: the Slipperite Bar upgrade gives +0.1% per level, 50 at most.
     expect(
-      voidPortalChance(0, { regular_upgrades_array: at(88, 50) }),
+      voidPortalChance(suit, { regular_upgrades_array: at(88, 50) }),
     ).toBeCloseTo(15);
   });
 });
@@ -166,6 +174,14 @@ describe('elixirBuffs (Drones rev 32997)', () => {
     expect(elixirBuffs({ ...low, critChance: 200 }).ore.uptime).toBeCloseTo(
       0.16,
     );
+  });
+
+  it('always runs its buffs at a suit level that leaves no interval', () => {
+    // 360 s − 15 s per level: 0 at level 24. The game ends at 15.
+    for (const level of [24, 25]) {
+      const { ore: all, vein, speed: fast } = elixirBuffs({ ...inputs, level });
+      expect([all.uptime, vein.uptime, fast.uptime]).toEqual([1, 1, 1]);
+    }
   });
 
   it('adds nothing to a permanent buff, and only to that one', () => {
