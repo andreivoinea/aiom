@@ -36,7 +36,7 @@ const portals = (multi: number) => ({
 /** Every rock of a World 1 or 2 zone is a vein, none of them golden, rainbow or gleaming. */
 const plainVein = {
   vein_spawn_rate_multi: 500,
-  vein_2x_spawn_array: -1,
+  vein_2x_spawn_array: 0,
   ores_per_screen: 10,
   golden_vein_chance: 0,
   golden_vein_multi: 5,
@@ -429,7 +429,7 @@ describe('veins and drones', () => {
   });
 
   it('doubles the spawn rate up to the vein the 2x research has reached', () => {
-    // Working With ExportStats rev 32685: vein_2x_spawn_array >= the vein's index, the Atomic's is 5.
+    // In-game, 2026-12-03: at 12 the last one done is Jurassic, index 11. The Atomic's index is 5.
     const seeker = {
       gains: { veinseeker: factor('vein_spawn_rate_multi', 2) },
     };
@@ -443,8 +443,8 @@ describe('veins and drones', () => {
           vein_2x_spawn_array: reached,
         },
       }).best;
-    expect(at(4)).toEqual(['veinseeker']);
-    expect(at(5)).toEqual([]);
+    expect(at(5)).toEqual(['veinseeker']);
+    expect(at(6)).toEqual([]);
   });
 
   it('averages golden, rainbow and gleaming veins', () => {
