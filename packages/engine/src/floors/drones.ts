@@ -67,8 +67,8 @@ const allPortalMultis = [
 ];
 
 /**
- * What suit `id` does to the export stats in its state. Its ability, its upgrade levels and its fuel
- * bonus are a line each: a line's own values add up, the lines multiply or add.
+ * What suit `id` does to the export stats in its state. Its suit (ability and upgrade levels) and its
+ * fuel bonus are a line each: a line's own values add up, the lines multiply or add.
  * - Chain is one factor, 1 + 50% + 10% per grade, on the whole Golden Floor Multiplier. A pair of real
  *   exports, one with Chain fueled, proves it exactly once the sources that changed in between (All
  *   Floor Multi, the Iris idol and the Impactium Bar upgrade) are taken out.
@@ -78,8 +78,10 @@ const allPortalMultis = [
  *   1.085. Prism's chances add up, as Stats/Ore rev 32127 marks them. Assumption
  *   `minotaur-own-factor`: the coal upgrade to the same stat, which the export doesn't show, doesn't
  *   add up with it.
- * - No export has Veinseeker equipped. Assumption `veinseeker-factors`: its suit and its levels are a
- *   factor each, as Stats/Veins rev 29813 marks both ×, and its fuel bonus works like Chain's.
+ * - Veinseeker: a pair of real exports with and without it, fueled, proves both factors exactly. The
+ *   suit's 10% and its levels' 2% each add up in one factor, 1.4 at level 15, although Stats/Veins rev
+ *   29813 marks both × (a factor each would be 1.43). The fuel bonus is 1 + 50% + 10% per grade, like
+ *   Chain's: 3.3 at grade 18.
  * Minotaur's line names the Void Portal Multiplier, but it raises All Void Portal Multi (Stats/Drones
  * rev 31215). The same example export has that factored into the plain, rainbow (13.05 × it) and
  * galactic (5.1 × it) portal multipliers. Assumption `all-portal-multi`: into the golden one too, and
@@ -93,8 +95,9 @@ export function droneGains(
   const at = (effects: readonly StatEffect[], count: number) =>
     effects.flatMap((effect) => keyedSource(effect, count, 'drones') ?? []);
   const lines: readonly (readonly StatSource[])[] = [
-    equipped ? at(suit.equipped, 1) : [],
-    equipped ? at(suit.perUpgradeLevel, level) : [],
+    equipped
+      ? [...at(suit.equipped, 1), ...at(suit.perUpgradeLevel, level)]
+      : [],
     fueled ? [...at(suit.fuelled, 1), ...at(suit.perFuelGrade, grade)] : [],
   ];
   const of = (operation: StatSource['operation']) =>
