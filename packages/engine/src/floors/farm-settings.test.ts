@@ -472,6 +472,16 @@ describe('bestFloor', () => {
     expect(withoutElixir({}, [], false)).toBeCloseTo(timed, 9);
     expect(withoutElixir(tripled, [spawn], false)).toBeCloseTo(timed, 9);
     expect(withoutElixir({}, [], true)).toBeCloseTo(speed, 9);
+    // Drones rev 32997: the fishing buff, the tenth, comes with Obelisk 37.
+    const ofNine = 1 - (120 * 3.1) / (165 * 9);
+    expect(withoutElixir({ obelisk_level: 36 }, [], true)).toBeCloseTo(
+      ofNine,
+      9,
+    );
+    expect(withoutElixir({ obelisk_level: 37 }, [], true)).toBeCloseTo(
+      speed,
+      9,
+    );
     // Half the buffs crit for twice as long: 1.5 times the duration.
     const crits = { elixir_crit_chance: 50, elixir_crit_multi: 2 };
     expect(withoutElixir(crits, [], true)).toBeCloseTo(
