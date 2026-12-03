@@ -3,4 +3,4 @@ export * from './layers';
 export * from './veins';
 export * from './farm';
 export * from './farm-settings';
-export { type FarmDrone, farmDrones } from './drones';
+export { droneName, type FarmDrone, farmDrones } from './drones';

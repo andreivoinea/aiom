@@ -98,6 +98,7 @@ export interface FarmInputs {
 
 /** An ore of a floor and what it does to the floor or to itself. */
 export interface FarmOre {
+  readonly id: string;
   readonly name: string;
   /** Percent of the floor's rocks. */
   readonly share: number;
@@ -463,6 +464,7 @@ export function farmFloors(
     portals: best.drones.includes('void'),
     relative: best.rate / top,
     ores: oresOn(floor).map(({ ore, share }) => ({
+      id: ore.id,
       name: ore.sourceId,
       share,
       modifier: ore.modifier,

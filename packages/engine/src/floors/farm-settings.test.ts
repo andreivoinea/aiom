@@ -236,6 +236,8 @@ describe('bestFloor', () => {
     expect(resultOf(one, kept).floors[0]?.drones).toEqual(['elixir']);
     const unowned = resultOf({ ...one, ...noDrones }, kept);
     expect(unowned.floors[0]?.drones).toEqual([]);
+    expect(resultOf(one, ore('mithril')).ownsElixir).toBe(true);
+    expect(unowned.ownsElixir).toBe(false);
   });
 
   /** Expects the same floors, sets and incomes from an export with `changes` as from one without. */
