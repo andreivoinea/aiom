@@ -277,7 +277,7 @@ describe('bestFloor', () => {
       {
         is_drone_veinseeker_equipped: true,
         is_drone_veinseeker_equipped_and_fueled: true,
-        vein_spawn_rate_multi: stats.vein_spawn_rate_multi * 1.1 * 1.26,
+        vein_spawn_rate_multi: stats.vein_spawn_rate_multi * 1.36,
         golden_vein_multi: stats.golden_vein_multi * 3,
       },
       { ...neutral, drone_count: 1, ores_per_screen: 3 },
