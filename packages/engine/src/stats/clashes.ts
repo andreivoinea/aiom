@@ -15,7 +15,8 @@ const TOLERANCE = 1e-9;
 /**
  * The stats of an export that `evaluateStat` gives another value for: a gap in our data or formulas, or a
  * source it doesn't know, e.g. a buff that ran at export. Stats it leaves unresolved aren't compared.
- * Nothing reports the clashes yet (issue #161).
+ * `stats` are the parsed export's, without the player's edits (D56): an edited level would clash with
+ * the stats the game exported. Nothing reports the clashes yet (issue #161).
  */
 export function statClashes(stats: ExportStats): readonly StatClash[] {
   return Object.entries(stats).flatMap(([key, exported]) => {
@@ -24,7 +25,8 @@ export function statClashes(stats: ExportStats): readonly StatClash[] {
     if (!('value' in result)) return [];
     const evaluated = result.value;
     const size = Math.max(Math.abs(exported), Math.abs(evaluated));
-    return Math.abs(exported - evaluated) <= size * TOLERANCE
+    return Number.isFinite(evaluated) &&
+      Math.abs(exported - evaluated) <= size * TOLERANCE
       ? []
       : [{ key, exported, evaluated }];
   });
