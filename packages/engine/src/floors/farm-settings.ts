@@ -23,6 +23,7 @@ import {
   type FarmDrone,
   suitOf,
   voidPortalChance,
+  voidPortalMulti,
   withoutGains,
 } from './drones';
 import {
@@ -293,10 +294,10 @@ function statReader(loaded: LoadedProfile) {
  * its exported suit level and fuel grade. The drones equipped at export are in the exported stats, so
  * they come out first; a typed value counts as entered. An export from before 2.2.16 has no suit arrays:
  * an equipped suit is owned whatever they say, and a missing level or grade counts as 0.
- * `void_portal_multi` is exported with the grade and All Void Portal Multi in it even without the Void
- * Drone: "Guides/Working With ExportStats/example.json" rev 26131 has 142.2733375 at fuel grade 124,
- * (3 + 124) × its 1.1202625. Void Portal Chance is exported only with it equipped (0 otherwise, Drones
- * rev 32997), so it is worked out when it wasn't.
+ * `void_portal_multi` is exported with the fuel bonus in it, also while the Void Drone is off
+ * (`voidPortalMulti`). No export has the drone equipped without fuel, when a portal gives 1x, so it is
+ * worked out then. Void Portal Chance is exported only with the drone equipped (0 otherwise, Drones rev
+ * 32997), so it is worked out when it wasn't.
  */
 function farmInputs(
   loaded: LoadedProfile,
@@ -328,14 +329,22 @@ function farmInputs(
     const value = read.number(id);
     return read.isExported(id) ? withoutGains(id, value, atExport) : value;
   };
-  const portal = () => {
-    const chanceKnown =
-      read.isTyped('void_portal_chance') || read.flag('is_drone_void_equipped');
-    return read.numbers(farmPortalStats, (id) =>
-      id === 'void_portal_chance' && !chanceKnown
-        ? voidPortalChance(suit('void'), exported)
-        : without(id),
-    );
+  const portalStat = (id: (typeof farmPortalStats)[number]) => {
+    if (read.isTyped(id)) return read.number(id);
+    if (id === 'void_portal_chance') {
+      return read.flag('is_drone_void_equipped')
+        ? without(id)
+        : voidPortalChance(suit('void'), exported);
+    }
+    if (
+      id === 'void_portal_multi' &&
+      read.flag('is_drone_void_equipped') &&
+      !read.flag('is_drone_void_equipped_and_fueled')
+    ) {
+      const all = without('all_void_portal_multi');
+      return voidPortalMulti(suit('void').grade, all);
+    }
+    return without(id);
   };
   const elixir = () =>
     elixirBuffs({
@@ -348,7 +357,9 @@ function farmInputs(
   return {
     ore: kind === 'ore' ? read.numbers(farmOreStats, without) : undefined,
     vein: kind === 'vein' ? read.numbers(farmVeinStats, without) : undefined,
-    portal: owned.includes('void') ? portal() : undefined,
+    portal: owned.includes('void')
+      ? read.numbers(farmPortalStats, portalStat)
+      : undefined,
     elixir: owned.includes('elixir') ? elixir() : undefined,
     gains,
     slots:

@@ -280,6 +280,17 @@ describe('bestFloor', () => {
       is_drone_void_equipped: true,
       void_portal_chance: 36,
     });
+    // Without fuel the portal multiplier is worked out, (3 + 18) × 1.2, whatever the export has.
+    const unfueled = {
+      is_drone_void_equipped: true,
+      void_portal_chance: 36,
+      void_portal_multi: 1,
+    };
+    expectSame(ore('mithril'), unfueled, {
+      ...neutral,
+      all_void_portal_multi: 1.2,
+      void_portal_multi: 25.2,
+    });
     const all = {
       ...neutral,
       drones_suit_owned_array: stats.drones_suit_owned_array.map(() => 1),
@@ -344,24 +355,33 @@ describe('bestFloor', () => {
     ).toBeCloseTo((0.5 + 0.5 * 5) / (0.5 + 0.5 * 20.5), 9);
   });
 
+  /**
+   * Cranium's income on floor 42 with the Void Drone as a share of the best set's, 1 − chance ×
+   * (1 − multiplier ÷ 26), see above. `typed` is a stat id and its typed value.
+   */
+  const withVoid = (
+    changes: Record<string, unknown>,
+    typed?: readonly [string, number],
+  ) => {
+    const { stored } = withStats({ ...neutral, ...changes });
+    const profile =
+      typed === undefined
+        ? stored
+        : Effect.runSync(setManualStat(stored, ...typed, now));
+    const result = bestFloor(loadProfile(profile), ore('cranium'));
+    if (!('floors' in result)) throw new Error(JSON.stringify(result));
+    const set = result.otherSets.find((s) => s.drones.includes('void'));
+    return set?.relative ?? 0;
+  };
+
   it('uses the exported or typed portal chance, and works it out with the drone off', () => {
-    const chanceOf = (changes: Record<string, unknown>, typed?: number) => {
-      const { stored } = withStats({ ...neutral, ...changes });
-      const result = bestFloor(
-        loadProfile(
-          typed === undefined
-            ? stored
-            : Effect.runSync(
-                setManualStat(stored, 'void_portal_chance', typed, now),
-              ),
-        ),
-        ore('cranium'),
-      );
-      if (!('floors' in result)) throw new Error(JSON.stringify(result));
-      const set = result.otherSets.find((s) => s.drones.includes('void'));
-      // Cranium on floor 42: 1 − chance × (1 − 23.1/26), see above.
-      return (1 - (set?.relative ?? 0)) / (1 - 23.1 / 26);
-    };
+    const chanceOf = (changes: Record<string, unknown>, typed?: number) =>
+      (1 -
+        withVoid(
+          changes,
+          typed === undefined ? undefined : ['void_portal_chance', typed],
+        )) /
+      (1 - 23.1 / 26);
     const equipped = { is_drone_void_equipped: true, void_portal_chance: 50 };
     expect(chanceOf(equipped)).toBeCloseTo(0.5);
     // Ores rev 32641: Hattium makes it 0.40x on floors 103-106, Mintium on 129-132. 20% there is 50%.
@@ -391,6 +411,31 @@ describe('bestFloor', () => {
     expect(
       chanceOf({ ...equipped, is_drone_void_equipped: false }),
     ).toBeCloseTo(0.36);
+  });
+
+  it('works the portal multiplier out only for an unfueled drone at export', () => {
+    /** Without the base multiplier, 1.1. */
+    const multiOf = (...of: Parameters<typeof withVoid>) =>
+      ((withVoid(...of) - 0.64) * 26) / 0.36 / 1.1;
+    const exported = { void_portal_multi: 10, all_void_portal_multi: 0.5 };
+    const equipped = { is_drone_void_equipped: true, void_portal_chance: 36 };
+    const fueled = { ...equipped, is_drone_void_equipped_and_fueled: true };
+    expect(multiOf(exported)).toBeCloseTo(10);
+    expect(multiOf({ ...exported, ...fueled })).toBeCloseTo(10);
+    // Void grade 18.
+    expect(multiOf({ ...exported, ...equipped })).toBeCloseTo(21 * 0.5);
+    // Minotaur's +0.25% × 20 is in the exported All Void Portal Multi.
+    const minotaur = {
+      is_drone_minotaur_equipped: true,
+      is_drone_minotaur_equipped_and_fueled: true,
+      minotaur_fuel_grade: 19,
+      all_void_portal_multi: 0.5 * 1.05,
+    };
+    expect(multiOf({ ...exported, ...equipped, ...minotaur })).toBeCloseTo(
+      21 * 0.5,
+    );
+    const none = { ...exported, ...equipped, void_portal_multi: undefined };
+    expect(multiOf(none, ['void_portal_multi', 4])).toBeCloseTo(4);
   });
 
   it('takes the buffs that only ran at export out, and adds no permanent one', () => {

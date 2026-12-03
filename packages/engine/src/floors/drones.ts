@@ -54,8 +54,9 @@ export interface SuitState {
   readonly fueled: boolean;
 }
 
-/** The portal multipliers exported with All Void Portal Multi factored in (`droneGains`). */
+/** All Void Portal Multi and the portal multipliers exported with it factored in (`droneGains`). */
 const allPortalMultis = [
+  'all_void_portal_multi',
   'void_portal_multi',
   'golden_void_portal_multi',
   'rainbow_void_portal_multi',
@@ -189,6 +190,21 @@ export function voidPortalChance(
     points(blackHole.effects, holes >= blackHole.level ? 1 : 0) +
     points(themis.firstEffects, idolActive ? 1 : 0) +
     points(slipperite.effects, stats?.regular_upgrades_array?.[slipperiteIndex])
+  );
+}
+
+/**
+ * Void Portal Multiplier with the Void Drone fueled at `grade`: the suit's fuel bonus, 3 + 1 per grade,
+ * × All Void Portal Multi. The suit's data line names the Void Portal Base Multiplier, but the export
+ * has the bonus in this one: "Guides/Working With ExportStats/example.json" rev 26131 has 142.2733375
+ * at grade 124, (3 + 124) × its 1.1202625, and real exports fit too, with the drone off and fueled.
+ */
+export function voidPortalMulti(grade: number, allPortalMulti: number): number {
+  const state = { level: 0, grade, equipped: true, fueled: true };
+  const gains = droneGains('void', state);
+  return (
+    withGains({ void_portal_base_multi: 0 }, gains).void_portal_base_multi *
+    allPortalMulti
   );
 }
 
