@@ -64,7 +64,7 @@ test('the explorer search filters modules by title, ignoring case', async ({
   await expect(main).toContainText('No modules match.');
 
   await search.fill('');
-  await expect(main.getByRole('button', { name: /^Add / })).toHaveCount(2);
+  await expect(main.getByRole('button', { name: /^Add / })).toHaveCount(3);
 });
 
 test('dashboard cards keep the enabled order and a fixed size; their body scrolls', async ({
@@ -494,6 +494,6 @@ test('the explorer search announces how many modules match', async ({
   await search.fill('no such module');
   await expect(status).toHaveText('No modules match.');
   await search.fill('');
-  await expect(status).toHaveText('2 modules match.');
+  await expect(status).toHaveText('3 modules match.');
   await expect(status).toHaveAttribute('data-probe', 'kept');
 });

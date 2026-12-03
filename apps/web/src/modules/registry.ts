@@ -1,9 +1,14 @@
+import { bestFloor } from './best-floor';
 import { lootbugAdvisor } from './lootbug-advisor';
 import { starGain } from './star-gain';
 import type { ToolModule } from './types';
 
 /** Every tool the app ships. Add a tool by listing it here. */
-export const tools: readonly ToolModule[] = [starGain, lootbugAdvisor];
+export const tools: readonly ToolModule[] = [
+  starGain,
+  lootbugAdvisor,
+  bestFloor,
+];
 
 export const findTool = (id: string): ToolModule | undefined =>
   tools.find((tool) => tool.id === id);

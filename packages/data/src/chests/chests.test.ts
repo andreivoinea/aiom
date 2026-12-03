@@ -12,7 +12,11 @@ const decodes = (schema: Schema.ConstraintDecoder<unknown>, value: unknown) => {
 
 describe('relic data decodes', () => {
   it('sources', () => {
-    for (const s of [relicData.source, chestStats.source]) {
+    for (const s of [
+      relicData.source,
+      relicData.relicIndexSource,
+      chestStats.source,
+    ]) {
       expect(Schema.decodeUnknownSync(WikiSource)(s)).toEqual(s);
     }
   });
