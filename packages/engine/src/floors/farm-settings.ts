@@ -66,6 +66,9 @@ const targets: readonly FarmTarget[] = [
   }),
 ];
 
+const veinIndex = (id: string) =>
+  veins.find((vein) => vein.id === id)?.jsonIndex ?? Infinity;
+
 const targetId = (kind: FarmTarget['kind']) => {
   const ids = new Set(targets.filter((t) => t.kind === kind).map((t) => t.id));
   return Schema.String.check(
@@ -103,8 +106,8 @@ export interface BombAdvice {
 /** Every output has it, so the player can choose another target whatever this one lacks. */
 export interface BestFloorChoice {
   /**
-   * What can be farmed in the unlocked worlds, in game order; in World 1 while `worlds_unlocked` is
-   * missing.
+   * What can be farmed in the unlocked worlds, in game order, without the veins the player has not
+   * researched; in World 1 while `worlds_unlocked` is missing.
    */
   readonly targets: readonly FarmTarget[];
   /** The target the output is for: the chosen one, or its kind's first when it isn't in `targets`. */
@@ -147,8 +150,6 @@ export function bestFloorRefusal(
   value: StatValue,
 ): string | undefined {
   if (typeof value !== 'number') return undefined;
-  // The index of the last vein done: below 0 before the first one.
-  if (id === 'vein_2x_spawn_array') return undefined;
   if (id === 'ores_per_screen') return value >= 1 ? undefined : 'at least 1';
   if (id.endsWith('_multi')) return value > 0 ? undefined : 'above 0';
   return value >= 0 ? undefined : 'at least 0';
@@ -391,7 +392,16 @@ export function bestFloor(
       .filter((z) => z.world <= Math.max(world, 1))
       .map((z) => z.maxFloor),
   );
-  const reachable = targets.filter((t) => t.minFloor <= lastFloor);
+  // Without any vein researched the first one stays, so that there is one to choose.
+  const researched = Math.max(
+    read.usable('vein_researched_array') ?? Infinity,
+    1,
+  );
+  const reachable = targets.filter(
+    (t) =>
+      t.minFloor <= lastFloor &&
+      (t.kind === 'ore' || veinIndex(t.id) < researched),
+  );
   const ofKind = reachable.filter((t) => t.kind === settings.kind);
   const target =
     ofKind.find((t) => t.id === settings[settings.kind]) ?? ofKind[0];

@@ -141,7 +141,10 @@ describe('bestFloor', () => {
 
   it("stops at the last unlocked world's floor", () => {
     // The owner has 3 worlds; World 3 ends at floor 102 (Floors rev 31647).
-    const all = resultOf(neutral, ore('mvpd_1988'));
+    const all = resultOf(
+      { ...neutral, vein_researched_array: 21 },
+      ore('mvpd_1988'),
+    );
     expect(all.targets.at(-1)?.id).toBe('neon_vein');
     expect(all.floors.map((f) => f.floor)).toEqual([102, 101]);
     const low = resultOf({ ...neutral, worlds_unlocked: 1 }, ore('mvpd_1988'));
@@ -653,8 +656,9 @@ describe('bestFloorRefusal', () => {
     expect(bestFloorRefusal('is_drone_void_equipped', true)).toBeUndefined();
     expect(bestFloorRefusal('ores_per_screen', 0)).toBe('at least 1');
     expect(bestFloorRefusal('ores_per_screen', 1)).toBeUndefined();
-    // Before the first vein's 2x research: index 0 counts as done from 0 on.
-    expect(bestFloorRefusal('vein_2x_spawn_array', -1)).toBeUndefined();
+    // A count of veins: 0 before the first one.
+    expect(bestFloorRefusal('vein_2x_spawn_array', 0)).toBeUndefined();
+    expect(bestFloorRefusal('vein_2x_spawn_array', -1)).toBe('at least 0');
   });
 
   it('refuses the typed values the tool reads as missing', () => {
@@ -693,6 +697,19 @@ describe('the choice of targets', () => {
       maxFloor: 18,
     });
     expect(resultOf(world1, vein('neon_vein')).target).toBe('stone_vein');
+  });
+
+  it('has only the researched veins', () => {
+    const veinsAt = (researched: number | undefined) =>
+      resultOf(
+        { ...neutral, vein_researched_array: researched },
+        ore('tin'),
+      ).targets.flatMap((t) => (t.kind === 'vein' ? [t.id] : []));
+    // In-game, 2026-12-03: at 13 the Roman Vein is the last one and Industrial the next.
+    expect(veinsAt(13).slice(-2)).toEqual(['jurassic_vein', 'roman_vein']);
+    expect(veinsAt(0)).toEqual(['stone_vein']);
+    // Unknown: every vein of the unlocked worlds.
+    expect(veinsAt(undefined).at(-1)).toBe('neon_vein');
   });
 
   it('stays while the chosen ore is refused or lacks a stat', () => {

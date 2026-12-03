@@ -255,7 +255,7 @@ function veinsPerRock(
   stats: VeinStats,
   { factor, uptime }: ElixirBuffs['vein'],
 ): number {
-  const doubled = stats.vein_2x_spawn_array >= vein.jsonIndex;
+  const doubled = stats.vein_2x_spawn_array > vein.jsonIndex;
   const chance = (buffed: number) =>
     veinChancePerOre(
       veinSpawnTarget(
