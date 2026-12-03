@@ -161,8 +161,9 @@ it had. D21's write guard stays. Implemented in PR #128:
   then read-only as above. Local edits dated after a newer cloud doc stay in this browser until an
   updated build syncs them.
 - Firestore rules refuse lowering or dropping the profile's `schemaVersion` (missing = 0). The
-  client mirrors that: a local doc whose profile version is lower than the account's pulls the
-  account's doc (local backed up, D24) instead of attempting a refused upload.
+  client mirrors that: where it would upload and doesn't hold, a local doc whose profile version is
+  lower than the account's pulls the account's doc (backups as in D24) instead of attempting a
+  refused upload.
 - Newer local data is backed up before another account's doc replaces it.
 - Unreadable data is never taken in. A stored doc this build can't read is copied to
   `aiom.user.unreadable` at startup, which is never written over, and the app starts empty: later
@@ -255,7 +256,9 @@ Why: players adjust values without re-exporting, and a newer export is the newer
 ### D62 The export is right
 
 Tools assume that an export shows correct stats at all times. Where AIOM also works a stat out
-itself, the exported value wins. Comparing the two and reporting differences: issue #154.
+itself, the exported value wins. It is right for the state at export (floor, drones, buffs); tools
+still convert it to another state (D50, D59, D60). Comparing the two and reporting differences:
+issue #154.
 Why: owner rule (2026-12-03).
 
 ### D63 Oldest supported export
@@ -603,7 +606,8 @@ Void Drone on/off.
   For Rainbow Multi, Golden Ore Multi or Prismatic Chance, or Golden Floor Chance without
   `relics_array`, an ore asks for an export from another floor.
 - For an ore, one line says how many times better one of Bomb of Plenty and the Transmuter Bomb is
-  than the other, in bars per marked rock.
+  than the other, in bars per marked rock (`≈` when they round to equal). It shows only with Bomb of
+  Plenty unlocked.
 - Assumption `speed-penalties-multiply`: an ore's game speed penalty and the world's multiply.
 - Assumption `turned-rainbow`: an ore Bomb of Plenty turns golden rolls rainbow like any golden one.
 - One-shot mechanics and a gold target are left out: issue #137.
@@ -612,9 +616,11 @@ Why: owner request; the limits are what the export doesn't show.
 
 ### D60 Best floor tool: drone sets, ore/vein toggle, icons
 
-- **Drones:** every floor is rated with the best set of owned drones that fits `drone_count`. The
-  best floor also lists the next three sets, and always the best one with the Void Drone flipped.
-  Ties go to the smaller set, so only a kept Elixir Drone in it may add nothing.
+- **Drones:** every floor is rated with the best set of owned drones that fits `drone_count`. Ties
+  go to the smaller set, so only a kept Elixir Drone in the best set may add nothing. The best floor
+  also lists up to three next best sets, and the best one with the Void Drone flipped when there is
+  one, even if the Void Drone adds nothing in it.
+- A drone is owned when the export's suit array says so or it is equipped.
 - Candidates are the owned drones that change income. Ores: Chain, Elixir, Void, Prism, Minotaur.
   Veins: Veinseeker, Elixir, Void, Minotaur. Chain gives nothing for veins, because floor
   multipliers don't affect them. Clearing speed isn't modelled (issue #137).
@@ -626,6 +632,8 @@ Why: owner request; the limits are what the export doesn't show.
   Multiplier (e.g. 1.1x), and fuel raises the multiplier (in-game, 2026-12-03).
 - Void Portal Chance is worked out when the Void Drone was off at export: 10% + 2% per suit level +
   the sources the export shows. Rainbow Rift's passive effect isn't in the export and is left out.
+  Void Portal Multi is worked out when the drone was equipped without fuel, because no export shows
+  that state.
 - Elixir counts by the average uptime of 2x Ore, 3x Vein Spawn Rate and 2x Game Speed; a buff marked
   permanent adds nothing. Working out which buffs it keeps running: issue #155.
 - Assumption `portal-multi-per-tier`: All Void Portal Multi, and so Minotaur's bonus, multiplies
