@@ -1,5 +1,5 @@
 import type { FarmTarget } from '@aiom/engine';
-import { createSignal, createUniqueId, For, Show } from 'solid-js';
+import { createSignal, createUniqueId, flush, For, Show } from 'solid-js';
 import { barArt, oreArt, veinArt } from '../../icons/farmArt';
 import { Icon } from '../../icons/Icon';
 
@@ -59,8 +59,8 @@ const moves: Readonly<
 
 /**
  * The chosen target, and a list to choose another from: a native select can't show icons. The popover
- * closes on Escape and on a press outside, and gives focus back to the button. Its options are only
- * there while it is open, so their icons load only then.
+ * closes on Escape and on a press outside; Escape gives focus back to the button, a press outside
+ * doesn't. Its options are only there while it is open, so their icons load only then.
  */
 export function TargetPicker(props: {
   label: string;
@@ -71,6 +71,19 @@ export function TargetPicker(props: {
 }) {
   const listId = createUniqueId();
   const [open, setOpen] = createSignal(false);
+  let list: HTMLElement | undefined;
+  /** Focuses the chosen option at once, so the next key is already the list's. */
+  const show = (button: HTMLElement) => {
+    setOpen(true);
+    flush();
+    list?.showPopover({ source: button });
+    const chosen = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !chosen) return;
+    // Not `scrollIntoView` or `autofocus`: both can scroll the page too.
+    list.scrollTop =
+      chosen.offsetTop - (list.clientHeight - chosen.offsetHeight) / 2;
+    chosen.focus({ preventScroll: true });
+  };
   return (
     <>
       <button
@@ -79,8 +92,12 @@ export function TargetPicker(props: {
         aria-haspopup="listbox"
         class={`${row} rounded-md border border-neutral-300 bg-white px-2 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-950`}
         onClick={(event) => {
+          // Open: `popovertarget` closes it.
+          if (list?.matches(':popover-open')) return;
+          event.preventDefault();
           // Safari doesn't focus a pressed button, and the popover gives focus back to what had it.
-          event.currentTarget.focus();
+          event.currentTarget.focus({ preventScroll: true });
+          show(event.currentTarget);
         }}
       >
         <span class="sr-only">{props.label}:</span>
@@ -90,29 +107,17 @@ export function TargetPicker(props: {
         <Icon name="chevron-down" class="size-4 text-neutral-500" />
       </button>
       <div
+        ref={(element) => {
+          list = element;
+        }}
         id={listId}
         popover="auto"
         role="listbox"
         aria-label={props.label}
         class={`${placed} overflow-y-auto overscroll-contain rounded-md border border-neutral-300 bg-white p-1 text-neutral-900 shadow-lg dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100`}
-        onBeforeToggle={(event) => {
-          if (event.newState === 'open') setOpen(true);
-        }}
         onToggle={(event) => {
           // Emptied only once closed: closing gives focus back only from inside the list.
-          if (event.newState === 'closed') {
-            setOpen(false);
-            return;
-          }
-          const list = event.currentTarget;
-          const chosen = list.querySelector<HTMLElement>(
-            '[aria-selected="true"]',
-          );
-          if (chosen === null) return;
-          // Not `scrollIntoView`: centering the option would scroll the page too.
-          list.scrollTop =
-            chosen.offsetTop - (list.clientHeight - chosen.offsetHeight) / 2;
-          chosen.focus({ preventScroll: true });
+          if (event.newState === 'closed') setOpen(false);
         }}
         onKeyDown={(event) => {
           const list = event.currentTarget;
