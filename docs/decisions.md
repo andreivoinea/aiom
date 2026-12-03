@@ -256,7 +256,12 @@ Why: players adjust values without re-exporting, and a newer export is the newer
 ### D62 The export is right
 
 Tools assume that an export shows correct stats at all times. Where AIOM also works a stat out
-itself, the exported value wins. Comparing the two and reporting differences: issue #154.
+itself, the exported value wins. `statClashes` lists the differences for the stats `evaluateStat`
+resolves; reporting them: issue #161.
+
+Exports are snapshots in time: floors, drones and buffs can affect the numbers. Infer information
+from other exported data that stays unaffected wherever possible, so that a correct export has as
+few requirements as possible.
 Why: owner rule (2026-12-03).
 
 ### D63 Oldest supported export
@@ -456,6 +461,19 @@ Why: turns the confirmed in-game answers into data and engine rules.
 
 Why: these readings are the ones that reproduce real export values.
 
+### D64 A `1.05x` can mean +5%
+
+In many places a number like 1.05x just means a 5% increase, which adds up with the other bonuses of
+the same source. So a wiki `×` doesn't prove that a line is its own factor. D26 and D32 stay the
+default for stat listings. Where a tool's result depends on such a line, check it against a pair of
+exports, and until then name it as an assumption in the tool's code.
+
+- Veinseeker's suit and level bonuses to Vein Spawn Rate add up in one factor: 1 + 10% + 30% = 1.4
+  at level 15, not 1.10 × 1.30 = 1.43, although the wiki marks both `×`. A pair of the owner's
+  exports shows it (#148).
+
+Why: owner rule (2026-12-03), after #148.
+
 ## Tools and UI
 
 ### D45 First real tool: star gain estimator
@@ -603,6 +621,10 @@ Void Drone on/off.
   Mythic relic (`relics_array`), and the floor's multiplier on Void Portal Chance is divided out.
   For Rainbow Multi, Golden Ore Multi or Prismatic Chance, or Golden Floor Chance without
   `relics_array`, an ore asks for an export from another floor.
+- Only researched veins are listed. `vein_researched_array` and `vein_2x_spawn_array` count finished
+  veins: vein i is done when the number is above i (in-game, 2026-12-03; the wiki guide says at
+  least i). With none researched, only ores can be chosen. Without `vein_researched_array`, every
+  vein of the unlocked worlds is listed.
 - For an ore, one line says how many times better one of Bomb of Plenty and the Transmuter Bomb is
   than the other, in bars per marked rock (`≈` when they round to equal). It shows only with Bomb of
   Plenty unlocked.
@@ -635,6 +657,8 @@ Why: owner request; the limits are what the export doesn't show.
   is typed: the project has no export made that way, so what the stat holds then is unknown.
 - Elixir counts by the average uptime of 2x Ore, 3x Vein Spawn Rate and 2x Game Speed; a buff marked
   permanent adds nothing. Working out which buffs it keeps running: issue #155.
+- A rock is a vein at most 100% of the time, so once the vein spawn chance reaches 100%, more Vein
+  Spawn Rate (Veinseeker, Elixir's 3x buff) adds nothing.
 - Assumption `portal-multi-per-tier`: All Void Portal Multi, and so Minotaur's bonus, multiplies
   every portal tier. Not checked in-game.
 - Assumption `all-portal-multi`: All Void Portal Multi is in the exported golden portal multiplier
