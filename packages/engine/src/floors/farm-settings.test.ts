@@ -6,8 +6,10 @@ import {
   applyImport,
   emptyProfile,
   loadProfile,
+  type Profile,
   setManualStat,
 } from '../profile/profile';
+import { farmOreStats } from './farm';
 import {
   bestFloor,
   bestFloorDefaults,
@@ -63,10 +65,12 @@ const floor = (output: BestFloorResult, n: number) =>
 
 /** An export from floor 60, whose ores change no stat the tool reads. */
 const neutral = { current_floor: 60, golden_floor_chance: 100 };
+/** The owner had the Elixir Drone equipped. */
 const noDrones = {
   drones_suit_owned_array: ownerExport.stats.drones_suit_owned_array.map(
     () => 0,
   ),
+  is_drone_elixir_equipped: false,
 };
 const fueledVoid = {
   ...neutral,
@@ -472,25 +476,78 @@ describe('the drone stats', () => {
       return 'missing' in output ? output.missing : [];
     };
     const without = {
-      chain_fuel_grade: undefined,
-      veinseeker_fuel_grade: undefined,
-      prism_fuel_grade: undefined,
+      is_drone_chain_equipped: undefined,
+      is_drone_veinseeker_equipped: undefined,
+      is_drone_prism_equipped: undefined,
       elixir_crit_multi: undefined,
       void_fuel_grade: undefined,
       void_portal_chance: undefined,
     };
     expect(missingFor(ore('tin'), without)).toEqual([
-      'chain_fuel_grade',
+      'is_drone_chain_equipped',
       'elixir_crit_multi',
     ]);
     expect(missingFor(vein('stone_vein'), without)).toEqual([
-      'veinseeker_fuel_grade',
+      'is_drone_veinseeker_equipped',
       'elixir_crit_multi',
     ]);
     expect(missingFor(ore('tin'), { ...without, ...noDrones })).toEqual([]);
-    expect(missingFor(ore('tin'), { drone_count: undefined })).toEqual([
+    const noCount = { drone_count: undefined };
+    expect(missingFor(ore('tin'), noCount)).toEqual(['drone_count']);
+    expect(missingFor(ore('tin'), { ...noCount, ...noDrones })).toEqual([]);
+  });
+
+  it('asks without an export for no drone, until one is typed as equipped', () => {
+    const missingIn = (stored: Profile) => {
+      const output = bestFloor(loadProfile(stored), ore('tin'));
+      return 'missing' in output ? output.missing : [];
+    };
+    const none = emptyProfile(now);
+    const asked = ['worlds_unlocked', ...farmOreStats];
+    expect(missingIn(none)).toEqual(asked);
+    const typed = setManualStat(none, 'is_drone_chain_equipped', true, now);
+    expect(missingIn(Effect.runSync(typed))).toEqual([
+      'worlds_unlocked',
+      'is_drone_chain_equipped_and_fueled',
+      ...farmOreStats,
       'drone_count',
     ]);
+  });
+
+  it('come from the equipped flags too, with 0 for a missing level or grade', () => {
+    // The sets on Cranium's floor 42, where every floor is golden.
+    const setsOf = (changes: Record<string, unknown>) => {
+      const result = resultOf({ ...neutral, ...changes }, ore('cranium'));
+      return [
+        { drones: result.floors[0]?.drones, relative: 1 },
+        ...result.otherSets,
+      ];
+    };
+    const noArray = { ...noDrones, drones_suit_owned_array: undefined };
+    expect(setsOf(noArray)).toEqual([{ drones: [], relative: 1 }]);
+    const chain = {
+      ...noArray,
+      is_drone_chain_equipped: true,
+      is_drone_chain_equipped_and_fueled: true,
+      golden_floor_multi: 4.1 * 5,
+    };
+    const without = (relative: number) => ({
+      drones: [],
+      relative: expect.closeTo(relative, 9) as number,
+    });
+    const both = [{ drones: ['chain_bomber'], relative: 1 }];
+    expect(setsOf(chain)).toEqual([...both, without(1 / 4.1)]);
+    // Grade 0: Chain's +50% alone.
+    expect(setsOf({ ...chain, chain_fuel_grade: undefined })).toEqual([
+      ...both,
+      without(1 / 1.5),
+    ]);
+    // Suit level 0: portals 10%, at 23.1x from one of 26 ores.
+    expect(
+      setsOf({ drones_suit_level_array: undefined, drone_count: 1 }).find(
+        (set) => set.drones?.includes('void') === true,
+      )?.relative,
+    ).toBeCloseTo((0.9 + (0.1 * 23.1) / 26) / 4.1, 9);
   });
 });
 
