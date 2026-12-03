@@ -166,10 +166,10 @@ describe('farmFloors with the Void Drone', () => {
     const at5 = (multi: number) =>
       farmFloors('mithril', 5, { ...base, portal: portals(multi) }).find(
         (f) => f.floor === 5,
-      )?.portals;
-    expect(at5(4)).toBe(true);
-    expect(at5(2.6)).toBe(true);
-    expect(at5(2.5)).toBe(false);
+      )?.drones;
+    expect(at5(4)).toEqual(['void']);
+    expect(at5(2.6)).toEqual(['void']);
+    expect(at5(2.5)).toEqual([]);
     // Void Portal Base Multiplier multiplies the drone's multiplier (Stats/Drones): 2 × 1.3 = 2.6.
     const doubled = { ...portals(1.3), void_portal_base_multi: 2 };
     expect(farmFloors('mithril', 5, { ...base, portal: doubled })[0]).toEqual(
@@ -212,8 +212,8 @@ describe('farmFloors with the Void Drone', () => {
     // Cranium 4/26, so 8x portals increase the gain.
     const atomic = (multi: number) =>
       farmFloors('atomic_vein', 42, { ...base, portal: portals(multi) });
-    expect(atomic(8)[0]).toMatchObject({ floor: 42, portals: true });
-    expect(atomic(7).every((f) => !f.portals)).toBe(true);
+    expect(atomic(8)[0]).toMatchObject({ floor: 42, drones: ['void'] });
+    expect(atomic(7).every((f) => f.drones.length === 0)).toBe(true);
   });
 
   it('counts a portaled Runite for the Stone Vein only', () => {

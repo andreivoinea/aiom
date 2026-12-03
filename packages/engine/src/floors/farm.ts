@@ -111,8 +111,6 @@ export interface FarmFloor {
   readonly ores: readonly FarmOre[];
   /** The best set of drones there, equipped and fueled; every one of them adds to the income. */
   readonly drones: readonly FarmDrone[];
-  /** The Void Drone is one of them. */
-  readonly portals: boolean;
   /** The target's income there as a share of the best floor's, 0 to 1. */
   readonly relative: number;
 }
@@ -461,7 +459,6 @@ export function farmFloors(
   return rated.map(({ floor, best }) => ({
     floor,
     drones: best.drones,
-    portals: best.drones.includes('void'),
     relative: best.rate / top,
     ores: oresOn(floor).map(({ ore, share }) => ({
       id: ore.id,
