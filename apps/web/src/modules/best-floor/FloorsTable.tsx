@@ -70,7 +70,7 @@ export function FloorsTable(props: { floors: readonly FarmFloor[] }) {
     <table aria-label="Floors" class="w-full text-sm">
       <thead class={headRow}>
         <tr>
-          <th scope="col" class={head}>
+          <th scope="col" class={`${head} pr-3`}>
             Floor
           </th>
           <th scope="col" class={head}>
