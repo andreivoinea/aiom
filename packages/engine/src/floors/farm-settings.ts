@@ -292,8 +292,9 @@ function statReader(loaded: LoadedProfile) {
 /**
  * The player's stats without any drone and what each owned drone adds to them, equipped and fueled at
  * its exported suit level and fuel grade. The drones equipped at export are in the exported stats, so
- * they come out first; a typed value counts as entered. An export from before 2.2.16 has no suit arrays:
- * an equipped suit is owned whatever they say, and a missing level or grade counts as 0.
+ * they come out first; a typed value counts as entered. An export from before 2.2.16 has no suit arrays
+ * (Guides/Working With ExportStats): there a suit with a fuel grade, which it only earns while
+ * equipped, is owned. An equipped suit always is, and a missing level or grade counts as 0.
  * `void_portal_multi` is exported with the fuel bonus in it, also while the Void Drone is off
  * (`voidPortalMulti`). No export has the drone equipped without fuel, when a portal gives 1x, so it is
  * worked out then. Void Portal Chance is exported only with the drone equipped (0 otherwise, Drones rev
@@ -305,14 +306,15 @@ function farmInputs(
   read: ReturnType<typeof statReader>,
 ): FarmInputs {
   const exported = loaded.export?.stats;
-  const owned = candidates[kind].filter(
-    (id) =>
-      (exported?.drones_suit_owned_array?.[suitOf(id).jsonIndex] ?? 0) >= 1 ||
-      read.value(equippedFlag(id)) === true,
-  );
   const suit = (id: FarmDrone) => ({
     level: exported?.drones_suit_level_array?.[suitOf(id).jsonIndex] ?? 0,
     grade: read.usable(`${exportName(id)}_fuel_grade`) ?? 0,
+  });
+  const owned = candidates[kind].filter((id) => {
+    const listed = exported?.drones_suit_owned_array?.[suitOf(id).jsonIndex];
+    return (
+      (listed ?? suit(id).grade) >= 1 || read.value(equippedFlag(id)) === true
+    );
   });
   const gains: Partial<Record<FarmDrone, readonly DroneGain[]>> = {};
   const atExport: DroneGain[] = [];
