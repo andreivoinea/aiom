@@ -232,6 +232,19 @@ test('the best floor tool compares the best drones with the next best sets', asy
   await openTool(page);
   await expect(keepElixir).toBeChecked();
 
+  // Without a slot the switch has nothing to do, but the choice stays for when there is one.
+  for (const slots of [0, 1]) {
+    await importExport(page, {
+      current_floor: 60,
+      golden_floor_chance: 100,
+      drone_count: slots,
+    });
+    await openTool(page);
+    await expect(best).toHaveText(slots === 0 ? 'Floor 42' : 'Floor 42 Elixir');
+    await expect(keepElixir).toHaveCount(slots);
+  }
+  await expect(keepElixir).toBeChecked();
+
   await importExport(page, {
     current_floor: 60,
     golden_floor_chance: 100,

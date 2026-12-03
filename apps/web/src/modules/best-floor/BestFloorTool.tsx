@@ -62,6 +62,11 @@ export function BestFloorTool() {
     const current = output();
     return current !== undefined && 'floors' in current ? current : undefined;
   };
+  /** Without a slot there is nothing to keep it in. */
+  const canKeepElixir = () => {
+    const result = ready();
+    return result?.ownsElixir === true && result.droneCount >= 1;
+  };
   const update = (change: Partial<BestFloorSettings>) =>
     setSettings({ ...settings(), ...change });
   return (
@@ -92,7 +97,7 @@ export function BestFloorTool() {
                 update({ [settings().kind]: id });
               }}
             />
-            <Show when={ready()?.ownsElixir}>
+            <Show when={canKeepElixir()}>
               <KeepElixir
                 on={settings().keepElixir}
                 onSwitch={(keepElixir) => update({ keepElixir })}
