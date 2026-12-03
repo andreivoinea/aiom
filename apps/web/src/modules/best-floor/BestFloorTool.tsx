@@ -87,6 +87,7 @@ export function BestFloorTool() {
                 ({ kind }) => kind === settings().kind,
               )}
               chosen={current().target}
+              locked={hasNewerData(user.doc)}
               onSelect={(id) => {
                 update({ [settings().kind]: id });
               }}

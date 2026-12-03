@@ -1,6 +1,7 @@
 import type { FarmTarget } from '@aiom/engine';
 import {
   createEffect,
+  createMemo,
   createSignal,
   createUniqueId,
   flush,
@@ -91,6 +92,8 @@ export function TargetPicker(props: {
   targets: readonly FarmTarget[];
   /** Id of one of `targets`. */
   chosen: string;
+  /** Nothing can be picked: a newer version's data. */
+  locked: boolean;
   onSelect: (id: string) => void;
 }) {
   const listId = createUniqueId();
@@ -147,6 +150,15 @@ export function TargetPicker(props: {
       window.removeEventListener('scroll', close, { capture: true });
       window.removeEventListener('resize', close);
     };
+  });
+  // Other options, or none to pick, come from elsewhere (a sync): the focused one may be gone.
+  const options = createMemo(() =>
+    [props.locked, ...props.targets.map(({ id }) => id)].join(),
+  );
+  createEffect(options, () => {
+    if (!list?.matches(':popover-open')) return;
+    list.hidePopover();
+    button?.focus({ preventScroll: true });
   });
   return (
     <>
