@@ -24,6 +24,7 @@
     "solid-js": "2.0.4"
   },
   "devDependencies": {
+    "@aiom/data": "workspace:*",
     "@firebase/rules-unit-testing": "6.0.0",
     "@playwright/test": "1.65.1",
     "@solidjs/vite-plugin": "3.0.1",
