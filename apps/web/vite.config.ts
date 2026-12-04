@@ -17,12 +17,13 @@ const checkEmulatorEnv = (mode: string) => {
 
 /**
  * A service worker that opens the app offline. It precaches the app's code, styles, fonts and
- * the icons a page load fetches; game art is cached as pages show it. A new deploy takes over at
- * once (skipWaiting) and the next page load runs it.
+ * the icons a page load fetches; game art is cached as pages show it. A new deploy's worker waits
+ * until every tab of the app has closed: taking over an open page would drop the old precache that
+ * page still loads module chunks from, and Hosting no longer serves them.
  */
 const serviceWorker = () =>
   VitePWA({
-    registerType: 'autoUpdate',
+    registerType: 'prompt',
     // public/manifest.webmanifest is ours; index.html links it.
     manifest: false,
     workbox: {
