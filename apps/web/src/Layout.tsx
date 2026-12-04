@@ -26,8 +26,15 @@ export function Layout(props: ParentProps) {
         <nav aria-label="Primary" class={`${column} flex items-center gap-2`}>
           <a
             href="/"
-            class="mr-auto flex h-14 items-center text-lg font-semibold tracking-tight text-fuchsia-700 drop-shadow-glow dark:text-fuchsia-400"
+            class="mr-auto flex h-14 items-center gap-2 text-lg font-semibold tracking-tight text-fuchsia-700 drop-shadow-glow dark:text-fuchsia-400"
           >
+            <img
+              src="/pwa-64x64.png"
+              alt=""
+              width="32"
+              height="32"
+              class="size-8 rounded-md"
+            />
             AIOM
           </a>
           <a href="/tools" class={modulesLink}>
