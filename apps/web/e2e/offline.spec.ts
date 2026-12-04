@@ -2,23 +2,27 @@ import { expect, test } from '@playwright/test';
 
 test.use({ serviceWorkers: 'allow' });
 
-test('once the service worker is installed, the app opens offline on any route', async ({
+test('once the service worker is installed, the app and a module never opened online work offline', async ({
   page,
   context,
 }) => {
-  await page.goto('/');
+  await page.goto('/tools');
   // Resolves when the worker is active, which it becomes only after it precached the app.
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
+  // A module's code loads only when its card first shows; adding it here does not show it.
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Add Star gain estimator' })
+    .click();
 
   await context.setOffline(true);
-  const response = await page.goto('/tools');
+  const response = await page.goto('/');
   expect(response?.fromServiceWorker()).toBe(true);
   await expect(
-    page.getByRole('main').getByRole('heading', { level: 1, name: 'Modules' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('banner').getByRole('link', { name: 'AIOM' }),
-  ).toBeVisible();
+    page
+      .getByRole('main')
+      .getByRole('article', { name: 'Star gain estimator' }),
+  ).toContainText('Import your stats export');
 });
