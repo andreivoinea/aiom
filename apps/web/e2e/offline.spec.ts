@@ -8,15 +8,15 @@ test('once the service worker is installed, the app and a module never opened on
 }) => {
   // A first visit: the worker installs, precaches the app and takes this page.
   await page.goto('/tools');
-  await page.evaluate(async () => {
-    const { serviceWorker } = navigator;
-    if (serviceWorker.controller) return;
-    await new Promise((resolve) => {
-      serviceWorker.addEventListener('controllerchange', resolve, {
-        once: true,
-      });
-    });
-  });
+  await expect
+    .poll(
+      () => page.evaluate(() => navigator.serviceWorker.controller !== null),
+      {
+        message: 'the first worker takes the page (clientsClaim)',
+        timeout: 10_000,
+      },
+    )
+    .toBe(true);
   // A module's code loads only when its card first shows; adding it here does not show it.
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
