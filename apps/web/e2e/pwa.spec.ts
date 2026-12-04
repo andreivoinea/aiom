@@ -32,7 +32,9 @@ test('the head icons, the manifest and its icons are served as images', async ({
   };
   // Chromium installs a standalone app only with regular 192px and 512px icons.
   expect(display).toBe('standalone');
-  const regular = icons.filter((icon) => icon.purpose === undefined);
+  const regular = icons.filter((icon) =>
+    (icon.purpose ?? 'any').split(' ').includes('any'),
+  );
   expect(regular.map((icon) => icon.sizes)).toEqual(
     expect.arrayContaining(['192x192', '512x512']),
   );
@@ -40,6 +42,7 @@ test('the head icons, the manifest and its icons are served as images', async ({
 
   for (const icon of icons) {
     const response = await request.get(icon.src);
+    expect(response.ok(), icon.src).toBe(true);
     expect(response.headers()['content-type'], icon.src).toBe('image/png');
     expect(pngSize(await response.body()), icon.src).toBe(icon.sizes);
   }
