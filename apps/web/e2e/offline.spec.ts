@@ -18,7 +18,8 @@ test('once the service worker is installed, the app and a module never opened on
     .click();
 
   await context.setOffline(true);
-  const response = await page.goto('/');
+  // A query that looks like a file name is still an app route.
+  const response = await page.goto('/?from=/a.txt');
   expect(response?.fromServiceWorker()).toBe(true);
   await expect(
     page
@@ -34,6 +35,6 @@ test('with the service worker active, a link to a file opens the file, not the a
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
-  await page.goto('/game/NOTICE.txt');
+  await page.goto('/game/NOTICE.txt?from=/tools');
   await expect(page.locator('body')).toContainText('Game art notice');
 });

@@ -34,8 +34,9 @@ const serviceWorker = () =>
         'manifest.webmanifest',
       ],
       // Never the app shell: Firebase Hosting's reserved URLs (sign-in handler, SDK config) and
-      // links to files, such as the footer's /game/NOTICE.txt.
-      navigateFallbackDenylist: [/^\/__\//, /\/[^/]+\.[^/]+$/],
+      // links to files, such as the footer's /game/NOTICE.txt. Workbox tests path and query
+      // together, so the file name must end the path, before any `?`.
+      navigateFallbackDenylist: [/^\/__\//, /^[^?]*\/[^/?]+\.[^/?]+(?:\?|$)/],
       runtimeCaching: [
         {
           urlPattern: ({ url, sameOrigin }) =>
