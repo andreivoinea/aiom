@@ -11,9 +11,11 @@ export default defineConfig({
   headLinkOptions: { preset: '2023' },
   preset: {
     ...minimal2023Preset,
+    // The default (quality 60) reduces icons to a palette: the glow bands and the background shifts.
+    png: { compressionLevel: 9, palette: false },
     // The logo is transparent and fills its square: no extra margin.
     transparent: { ...minimal2023Preset.transparent, padding: 0 },
-    // Android crops maskable icons to a circle of 40% radius; the logo reaches 43%.
+    // Android crops maskable icons to a circle of 40% radius; the logo's artwork reaches 44%.
     maskable: {
       ...minimal2023Preset.maskable,
       padding: 0.1,
