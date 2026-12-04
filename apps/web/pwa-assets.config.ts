@@ -1,0 +1,25 @@
+import {
+  defineConfig,
+  minimal2023Preset,
+} from '@vite-pwa/assets-generator/config';
+
+/** The logo's own background: icons padded with it show no seam. */
+const background = '#010101';
+
+// `pnpm --filter @aiom/web icons` writes the icons next to the source image; commit them.
+export default defineConfig({
+  headLinkOptions: { preset: '2023' },
+  preset: {
+    ...minimal2023Preset,
+    // The logo is a full-bleed square: no transparent margin around it.
+    transparent: { ...minimal2023Preset.transparent, padding: 0 },
+    // Android crops maskable icons to a circle of 40% radius; the logo reaches 43%.
+    maskable: {
+      ...minimal2023Preset.maskable,
+      padding: 0.1,
+      resizeOptions: { background },
+    },
+    apple: { ...minimal2023Preset.apple, padding: 0 },
+  },
+  images: ['public/logo.png'],
+});
