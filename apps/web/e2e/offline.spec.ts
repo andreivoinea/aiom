@@ -6,26 +6,31 @@ test('once the service worker is installed, the app and a module never opened on
   page,
   context,
 }) => {
+  // A first visit: the worker installs, precaches the app and takes this page.
   await page.goto('/tools');
-  // Resolves when the worker is active, which it becomes only after it precached the app.
   await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
+    const { serviceWorker } = navigator;
+    if (serviceWorker.controller) return;
+    await new Promise((resolve) => {
+      serviceWorker.addEventListener('controllerchange', resolve, {
+        once: true,
+      });
+    });
   });
   // A module's code loads only when its card first shows; adding it here does not show it.
-  await page
-    .getByRole('main')
-    .getByRole('button', { name: 'Add Star gain estimator' })
-    .click();
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add Star gain estimator' }).click();
+  const card = main.getByRole('article', { name: 'Star gain estimator' });
 
   await context.setOffline(true);
-  // A query that looks like a file name is still an app route.
+  // Same page, no reload: the module's code comes from the worker.
+  await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
+  await expect(card).toContainText('Import your stats export');
+
+  // A new page load, with a query that looks like a file name: still the app.
   const response = await page.goto('/?from=/a.txt');
   expect(response?.fromServiceWorker()).toBe(true);
-  await expect(
-    page
-      .getByRole('main')
-      .getByRole('article', { name: 'Star gain estimator' }),
-  ).toContainText('Import your stats export');
+  await expect(card).toContainText('Import your stats export');
 });
 
 test('with the service worker active, a link to a file opens the file, not the app', async ({

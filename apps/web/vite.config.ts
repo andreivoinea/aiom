@@ -27,6 +27,9 @@ const serviceWorker = () =>
     // public/manifest.webmanifest is ours; index.html links it.
     manifest: false,
     workbox: {
+      // A first visit's page has no worker yet: the first one takes it at once. A later worker
+      // still waits for every tab to close, so this never hands a page a newer version.
+      clientsClaim: true,
       globPatterns: [
         '**/*.{js,css,html,woff2}',
         'favicon.ico',
