@@ -26,3 +26,14 @@ test('once the service worker is installed, the app and a module never opened on
       .getByRole('article', { name: 'Star gain estimator' }),
   ).toContainText('Import your stats export');
 });
+
+test('with the service worker active, a link to a file opens the file, not the app', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.goto('/game/NOTICE.txt');
+  await expect(page.locator('body')).toContainText('Game art notice');
+});

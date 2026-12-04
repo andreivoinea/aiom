@@ -33,8 +33,9 @@ const serviceWorker = () =>
         'pwa-64x64.png',
         'manifest.webmanifest',
       ],
-      // Firebase Hosting's reserved URLs (sign-in handler, SDK config) are never the app shell.
-      navigateFallbackDenylist: [/^\/__\//],
+      // Never the app shell: Firebase Hosting's reserved URLs (sign-in handler, SDK config) and
+      // links to files, such as the footer's /game/NOTICE.txt.
+      navigateFallbackDenylist: [/^\/__\//, /\/[^/]+\.[^/]+$/],
       runtimeCaching: [
         {
           urlPattern: ({ url, sameOrigin }) =>
