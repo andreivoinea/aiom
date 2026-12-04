@@ -1,6 +1,7 @@
 import solid from '@solidjs/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 /** An emulators build must never reach a real project, whatever the shell sets. */
 const checkEmulatorEnv = (mode: string) => {
@@ -14,7 +15,37 @@ const checkEmulatorEnv = (mode: string) => {
     );
 };
 
+/**
+ * A service worker that opens the app offline. It precaches the app's code, styles, fonts and
+ * the icons a page load fetches; game art is cached as pages show it. A new deploy takes over at
+ * once (skipWaiting) and the next page load runs it.
+ */
+const serviceWorker = () =>
+  VitePWA({
+    registerType: 'autoUpdate',
+    // public/manifest.webmanifest is ours; index.html links it.
+    manifest: false,
+    workbox: {
+      globPatterns: [
+        '**/*.{js,css,html,woff2}',
+        'favicon.ico',
+        'pwa-64x64.png',
+        'manifest.webmanifest',
+      ],
+      // Firebase Hosting's reserved URLs (sign-in handler, SDK config) are never the app shell.
+      navigateFallbackDenylist: [/^\/__\//],
+      runtimeCaching: [
+        {
+          urlPattern: ({ url, sameOrigin }) =>
+            sameOrigin && url.pathname.startsWith('/game/'),
+          handler: 'StaleWhileRevalidate',
+          options: { cacheName: 'game-art' },
+        },
+      ],
+    },
+  });
+
 export default defineConfig(({ mode }) => {
   if (mode === 'emulators') checkEmulatorEnv(mode);
-  return { plugins: [solid(), tailwindcss()] };
+  return { plugins: [solid(), tailwindcss(), serviceWorker()] };
 });
