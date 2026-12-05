@@ -94,7 +94,7 @@ jobs:
           fi
           # For the deploy step, which must not hold this token: whose preview channels to keep.
           open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number \
-            -q '[.[].number] | join(" ")')
+            -q '[.[].number] | join(" ")') || open=''
           echo "open_prs=$open" >> "$GITHUB_OUTPUT"
 
       - name: Deploy rules and preview channel
@@ -114,11 +114,11 @@ jobs:
           # loses its channel until its reopen run deploys it again.
           if [[ " $OPEN_PRS " != *" $PR "* ]]; then
             echo "::warning::The open PR list lacks #$PR; no preview channel deleted."
-          elif ! channels=$("$firebase" hosting:channel:list --project preview --json); then
+          elif ! channels=$("$firebase" hosting:channel:list --project preview --json |
+            jq -r '.result.channels[].name | capture("/channels/pr-(?<n>[0-9]+)$").n'); then
             echo "::warning::Could not list the preview channels; none deleted."
           else
-            for n in $(jq -r '.result.channels[].name | capture("/channels/pr-(?<n>[0-9]+)$").n' \
-              <<<"$channels"); do
+            for n in $channels; do
               [[ " $OPEN_PRS " == *" $n "* ]] && continue
               "$firebase" hosting:channel:delete "pr-$n" --project preview --force \
                 --non-interactive || echo "::warning::Could not delete preview channel pr-$n."
