@@ -91,11 +91,12 @@ jobs:
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=true" >> "$GITHUB_OUTPUT"
+            # For the deploy step, which must not hold this token: whose preview channels to keep.
+            open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number \
+              -q '[.[].number] | join(" ")') ||
+              { open=''; echo "::warning::Could not list open PRs; no preview channel deleted."; }
+            echo "open_prs=$open" >> "$GITHUB_OUTPUT"
           fi
-          # For the deploy step, which must not hold this token: whose preview channels to keep.
-          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number \
-            -q '[.[].number] | join(" ")') || open=''
-          echo "open_prs=$open" >> "$GITHUB_OUTPUT"
 
       - name: Deploy rules and preview channel
         if: steps.current.outputs.deploy == 'true'
