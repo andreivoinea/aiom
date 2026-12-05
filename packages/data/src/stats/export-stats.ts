@@ -25,8 +25,9 @@ const statue = {
 } as const;
 const veinProgress = {
   kind: 'integer',
+  // In-game check, 2026-12-03: 13 researched means Roman (12) is the last one. The wiki guide says >= i.
   description:
-    'Vein index i (0-20, World 1 = 0-5, 2 = 6-10, 3 = 11-15, 4 = 16-20) is done when this is >= i.',
+    'How many veins are done, in index order (0-20, World 1 = 0-5, 2 = 6-10, 3 = 11-15, 4 = 16-20): vein i is done when this is > i.',
 } as const;
 
 /** Scalar export fields. `number` unless the options say otherwise. */

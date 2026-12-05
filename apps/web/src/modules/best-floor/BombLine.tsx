@@ -26,7 +26,7 @@ export function BombLine(props: { advice: BombAdvice }) {
         >
           <span class="font-medium">{bombNames[props.advice.bomb][0]}</span>{' '}
           <span class="text-neutral-600 tabular-nums dark:text-neutral-400">
-            {formatAmount(props.advice.times)}x{' '}
+            {formatAmount(props.advice.times)}x better than{' '}
             {bombNames[props.advice.bomb][1]}
           </span>
         </Show>

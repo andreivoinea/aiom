@@ -161,8 +161,9 @@ it had. D21's write guard stays. Implemented in PR #128:
   then read-only as above. Local edits dated after a newer cloud doc stay in this browser until an
   updated build syncs them.
 - Firestore rules refuse lowering or dropping the profile's `schemaVersion` (missing = 0). The
-  client mirrors that: a local doc whose profile version is lower than the account's pulls the
-  account's doc (local backed up, D24) instead of attempting a refused upload.
+  client mirrors that: where it would upload and doesn't hold, a local doc whose profile version is
+  lower than the account's pulls the account's doc (backups as in D24) instead of attempting a
+  refused upload.
 - Newer local data is backed up before another account's doc replaces it.
 - Unreadable data is never taken in. A stored doc this build can't read is copied to
   `aiom.user.unreadable` at startup, which is never written over, and the app starts empty: later
@@ -251,6 +252,23 @@ export is imported.
 - D58 sets the skill tree's look; it no longer groups skills by Obelisk Level band.
 
 Why: players adjust values without re-exporting, and a newer export is the newer truth.
+
+### D62 The export is right
+
+Tools assume that an export shows correct stats at all times. Where AIOM also works a stat out
+itself, the exported value wins. `statClashes` lists the differences for the stats `evaluateStat`
+resolves; reporting them: issue #161.
+
+Exports are snapshots in time: floors, drones and buffs can affect the numbers. Infer information
+from other exported data that stays unaffected wherever possible, so that a correct export has as
+few requirements as possible.
+Why: owner rule (2026-12-03).
+
+### D63 Oldest supported export
+
+Code handles exports from the oldest version the project has one of, v2.2.20 (the wiki's example),
+upwards. No backwards compatibility for older ones.
+Why: owner rule (2026-12-03); an export nobody has can't be tested.
 
 ## Game data
 
@@ -443,6 +461,19 @@ Why: turns the confirmed in-game answers into data and engine rules.
 
 Why: these readings are the ones that reproduce real export values.
 
+### D64 A `1.05x` can mean +5%
+
+In many places a number like 1.05x just means a 5% increase, which adds up with the other bonuses of
+the same source. So a wiki `×` doesn't prove that a line is its own factor. D26 and D32 stay the
+default for stat listings. Where a tool's result depends on such a line, check it against a pair of
+exports, and until then name it as an assumption in the tool's code.
+
+- Veinseeker's suit and level bonuses to Vein Spawn Rate add up in one factor: 1 + 10% + 30% = 1.4
+  at level 15, not 1.10 × 1.30 = 1.43, although the wiki marks both `×`. A pair of the owner's
+  exports shows it (#148).
+
+Why: owner rule (2026-12-03), after #148.
+
 ## Tools and UI
 
 ### D45 First real tool: star gain estimator
@@ -573,6 +604,81 @@ The tree is one Tab stop with arrow keys. Selecting a node opens a panel with it
 requirements, caps, online-only marks and the D56 −/+ controls: beside the tree on desktop, pinned
 to the bottom on tall phones. Reference screenshots stay out of the repo. Follow-ups: #133, #134.
 Why: owner request.
+
+### D59 Tool 3: best floor to farm
+
+Pick an ore (its bar is farmed on the same floor) or a vein; the tool ranks floors with their ores,
+modifiers and income against the best floor. Own implementation from the wiki (L3). D60 replaced its
+Void Drone on/off.
+
+- No "Highest floor" input. Floors go up to the last floor of the highest unlocked world, because
+  the export has no highest floor reached; a player partway through that world can see floors above
+  their own. D61 is the general rule.
+- "Golden floor = X%" locks the chance at X, whatever the player has (in-game).
+- Income is relative only: ore cards aren't in the export, and they cancel when the same target is
+  compared with itself. Cards in User Stats: issue #153.
+- Exports made on a floor that changes a stat the tool reads: Golden Floor Chance comes from the
+  Mythic relic (`relics_array`), and the floor's multiplier on Void Portal Chance is divided out.
+  For Rainbow Multi, Golden Ore Multi or Prismatic Chance, or Golden Floor Chance without
+  `relics_array`, an ore asks for an export from another floor.
+- Only researched veins are listed. `vein_researched_array` and `vein_2x_spawn_array` count finished
+  veins: vein i is done when the number is above i (in-game, 2026-12-03; the wiki guide says at
+  least i). With none researched, only ores can be chosen. Without `vein_researched_array`, every
+  vein of the unlocked worlds is listed.
+- For an ore, one line says how many times better one of Bomb of Plenty and the Transmuter Bomb is
+  than the other, in bars per marked rock (`≈` when they round to equal). It shows only with Bomb of
+  Plenty unlocked.
+- Assumption `speed-penalties-multiply`: an ore's game speed penalty and the world's multiply.
+- Assumption `turned-rainbow`: an ore Bomb of Plenty turns golden rolls rainbow like any golden one.
+- One-shot mechanics and a gold target are left out: issue #137.
+
+Why: owner request; the limits are what the export doesn't show.
+
+### D60 Best floor tool: drone sets, ore/vein toggle, icons
+
+- **Drones:** every floor is rated with the best set of owned drones that fits `drone_count`. Ties
+  go to the smaller set, so only a kept Elixir Drone in the best set may add nothing. The best floor
+  also lists up to three next best sets, skipping any that earns no more than a smaller part of it,
+  and the best one with the Void Drone flipped when there is one, even if the Void Drone adds
+  nothing in it.
+- A drone is owned when the export's suit array says so or it is equipped.
+- Candidates are the owned drones that change income. Ores: Chain, Elixir, Void, Prism, Minotaur.
+  Veins: Veinseeker, Elixir, Void, Minotaur. Chain gives nothing for veins, because floor
+  multipliers don't affect them. Clearing speed isn't modelled (issue #137).
+- Every drone in a set counts as equipped and fueled, at the export's suit level and fuel grade: a
+  "best" calculation assumes fuel wherever it is better. Showing that assumption: issue #151. The
+  effects of the drones equipped at export are taken out of the exported stats first. A missing
+  suit level or fuel grade counts as 0.
+- An unfueled Void Drone still opens portals by its chance; they give the Void Portal Base
+  Multiplier (e.g. 1.1x), and fuel raises the multiplier (in-game, 2026-12-03).
+- Void Portal Chance is worked out when the Void Drone was off at export: 10% + 2% per suit level +
+  the sources the export shows. Rainbow Rift's passive effect isn't in the export and is left out.
+  Void Portal Multi is worked out, with fuel, when the drone was equipped without fuel and no value
+  is typed: the project has no export made that way, so what the stat holds then is unknown.
+- Elixir counts by the average uptime of 2x Ore, 3x Vein Spawn Rate and 2x Game Speed; a buff marked
+  permanent adds nothing. Working out which buffs it keeps running: issue #155.
+- A rock is a vein at most 100% of the time, so once the vein spawn chance reaches 100%, more Vein
+  Spawn Rate (Veinseeker, Elixir's 3x buff) adds nothing.
+- Assumption `portal-multi-per-tier`: All Void Portal Multi, and so Minotaur's bonus, multiplies
+  every portal tier. Not checked in-game.
+- Assumption `all-portal-multi`: All Void Portal Multi is in the exported golden portal multiplier
+  too, and the base multiplier needs none.
+- Assumption `minotaur-own-factor`: Minotaur's bonus to All Void Portal Multi doesn't add up with
+  the coal upgrade's. Not checked in-game.
+- **UI:** an ore/vein toggle, then a picker with icons and each entry's floors ("Floors 79-82").
+  "Keep Elixir" always reserves a slot for an owned Elixir Drone.
+- "Delta" columns show income minus the best (82.2% reads "-17.8%"); 0% reads "Best" in green.
+- **Settings** are `kind`, `ore`, `vein` and `keepElixir`. The choice saved by release 11 falls back
+  to the default once.
+
+Why: owner request; the best drones depend on the floor, and the player shouldn't have to export
+again with other drones equipped.
+
+### D61 Show only what is unlocked
+
+Tools show only what the player has unlocked, as far as the export shows it. Not yet applied
+everywhere: issue #152.
+Why: owner rule (2026-12-03). If an early unlock is missed, the bug report tells us what to add.
 
 ## Hosting, CI and process
 

@@ -104,10 +104,14 @@ export interface BombAdvice {
 export interface BestFloorChoice {
   /**
    * What can be farmed in the unlocked worlds, in game order; in World 1 while `worlds_unlocked` is
-   * missing.
+   * missing. Veins the player hasn't researched are left out; none is while
+   * `vein_researched_array` is missing.
    */
   readonly targets: readonly FarmTarget[];
-  /** The target the output is for: the chosen one, or its kind's first when it isn't in `targets`. */
+  /**
+   * The target the output is for: the chosen one, or its kind's first when it isn't in `targets`, or the
+   * chosen ore when no vein is.
+   */
   readonly target: string;
 }
 
@@ -147,8 +151,6 @@ export function bestFloorRefusal(
   value: StatValue,
 ): string | undefined {
   if (typeof value !== 'number') return undefined;
-  // The index of the last vein done: below 0 before the first one.
-  if (id === 'vein_2x_spawn_array') return undefined;
   if (id === 'ores_per_screen') return value >= 1 ? undefined : 'at least 1';
   if (id.endsWith('_multi')) return value > 0 ? undefined : 'above 0';
   return value >= 0 ? undefined : 'at least 0';
@@ -294,13 +296,13 @@ function statReader(loaded: LoadedProfile) {
 /**
  * The player's stats without any drone and what each owned drone adds to them, equipped and fueled at
  * its exported suit level and fuel grade. The drones equipped at export are in the exported stats, so
- * they come out first; a typed value counts as entered. An export from before 2.2.16 has no suit arrays
- * (Guides/Working With ExportStats): there a suit with a fuel grade, which it only earns while
- * equipped, is owned. An equipped suit always is, and a missing level or grade counts as 0.
+ * they come out first; a typed value counts as entered. An equipped suit is always owned, and a missing
+ * level or grade counts as 0.
  * `void_portal_multi` is exported with the fuel bonus in it, also while the Void Drone is off
- * (`voidPortalMulti`). No export has the drone equipped without fuel, when a portal gives 1x, so it is
- * worked out then. Void Portal Chance is exported only with the drone equipped (0 otherwise, Drones rev
- * 32997), so it is worked out when it wasn't.
+ * (`voidPortalMulti`). Without fuel a portal gives only the Void Portal Base Multiplier (in-game check,
+ * 2026-12-03). No export has the drone equipped without fuel, so the multiplier with fuel is worked out
+ * then. Void Portal Chance is exported only with the drone equipped (0 otherwise, Drones rev 32997), so
+ * it is worked out when it wasn't.
  */
 function farmInputs(
   loaded: LoadedProfile,
@@ -314,9 +316,7 @@ function farmInputs(
   });
   const owned = candidates[kind].filter((id) => {
     const listed = exported?.drones_suit_owned_array?.[suitOf(id).jsonIndex];
-    return (
-      (listed ?? suit(id).grade) >= 1 || read.value(equippedFlag(id)) === true
-    );
+    return (listed ?? 0) >= 1 || read.value(equippedFlag(id)) === true;
   });
   const gains: Partial<Record<FarmDrone, readonly DroneGain[]>> = {};
   const atExport: DroneGain[] = [];
@@ -393,13 +393,21 @@ export function bestFloor(
       .filter((z) => z.world <= Math.max(world, 1))
       .map((z) => z.maxFloor),
   );
-  const reachable = targets.filter((t) => t.minFloor <= lastFloor);
-  const ofKind = reachable.filter((t) => t.kind === settings.kind);
-  const target =
-    ofKind.find((t) => t.id === settings[settings.kind]) ?? ofKind[0];
-  if (target === undefined) throw new Error(`no ${settings.kind} on floor 1`);
+  const researched = read.usable('vein_researched_array') ?? Infinity;
+  const locked = new Set(
+    veins.filter((v) => v.jsonIndex >= researched).map((v) => v.id),
+  );
+  const reachable = targets.filter(
+    (t) => t.minFloor <= lastFloor && !locked.has(t.id),
+  );
+  const kind = reachable.some((t) => t.kind === settings.kind)
+    ? settings.kind
+    : 'ore';
+  const ofKind = reachable.filter((t) => t.kind === kind);
+  const target = ofKind.find((t) => t.id === settings[kind]) ?? ofKind[0];
+  if (target === undefined) throw new Error(`no ${kind} on floor 1`);
   const choice: BestFloorChoice = { targets: reachable, target: target.id };
-  const inputs = farmInputs(loaded, settings, read);
+  const inputs = farmInputs(loaded, { ...settings, kind }, read);
   if (missing.size > 0) return { ...choice, missing: [...missing] };
   if (isFloor(exportFloor) && changed.size > 0) {
     return { ...choice, exportFloor, changed: [...changed] };

@@ -15,7 +15,8 @@ export const e2eConfig = (
   defineConfig({
     testDir,
     forbidOnly: Boolean(process.env.CI),
-    use: { baseURL },
+    // Specs test the app as it runs without a service worker; e2e/offline.spec.ts allows one.
+    use: { baseURL, serviceWorkers: 'block' },
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
     webServer: {
       command: `${build} && pnpm preview --host 127.0.0.1 --port ${String(port)} --strictPort`,
