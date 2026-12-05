@@ -24,21 +24,28 @@ describe('droneGains (Drones rev 32997)', () => {
     expect(at(257, false)).toBe(5);
   });
 
-  it('Veinseeker: spawn rate +10% and +30% at level 15, each a factor; Golden Vein +1710% at 166', () => {
+  it('Veinseeker: spawn rate +10% and +30% at level 15, added up; Golden Vein +1710% at 166', () => {
     const stats = { vein_spawn_rate_multi: 100, golden_vein_multi: 5 };
     const seeker = { level: 15, grade: 166 };
     const both = withGains(
       stats,
       droneGains('veinseeker', { ...on, ...seeker }),
     );
-    expect(both.vein_spawn_rate_multi).toBeCloseTo(100 * 1.1 * 1.3);
+    expect(both.vein_spawn_rate_multi).toBeCloseTo(140);
     expect(both.golden_vein_multi).toBeCloseTo(5 * 18.1);
     const unfueled = withGains(
       stats,
       droneGains('veinseeker', { ...seeker, equipped: true, fueled: false }),
     );
-    expect(unfueled.vein_spawn_rate_multi).toBeCloseTo(143);
+    expect(unfueled.vein_spawn_rate_multi).toBeCloseTo(140);
     expect(unfueled.golden_vein_multi).toBe(5);
+    // Two exports with and without it, level 15 and grade 18 (in-game check, 2026-12-03): ×1.4, ×3.3.
+    const seen = withGains(
+      { vein_spawn_rate_multi: 1, golden_vein_multi: 1 },
+      droneGains('veinseeker', { ...on, level: 15, grade: 18 }),
+    );
+    expect(seen.vein_spawn_rate_multi).toBeCloseTo(1.4, 9);
+    expect(seen.golden_vein_multi).toBeCloseTo(3.3, 9);
   });
 
   it('Prism: Galactic Chance +0.25% and +3.75% at 15; Prismatic +17.85% and +255% at 50', () => {

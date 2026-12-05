@@ -91,18 +91,40 @@ jobs:
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=true" >> "$GITHUB_OUTPUT"
+            # For the deploy step, which must not hold this token: whose preview channels to keep.
+            open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number \
+              -q '[.[].number] | join(" ")') ||
+              { open=''; echo "::warning::Could not list open PRs; no preview channel deleted."; }
+            echo "open_prs=$open" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Deploy rules and preview channel
         if: steps.current.outputs.deploy == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          OPEN_PRS: ${{ steps.current.outputs.open_prs }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -o pipefail
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
           (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
           firebase=tools/firebase/node_modules/.bin/firebase
+          # The site holds a limited number of channels and they only expire after 7 days: drop the
+          # pr-<n> channels of PRs no longer open first, or a busy week leaves no room for this one.
+          # Best effort: a cleanup problem warns and never blocks the deploy. A PR reopened meanwhile
+          # loses its channel until its reopen run deploys it again.
+          if [[ " $OPEN_PRS " != *" $PR "* ]]; then
+            echo "::warning::The open PR list lacks #$PR; no preview channel deleted."
+          elif ! channels=$("$firebase" hosting:channel:list --project preview --json |
+            jq -r '.result.channels[].name | capture("/channels/pr-(?<n>[0-9]+)$").n'); then
+            echo "::warning::Could not list the preview channels; none deleted."
+          else
+            for n in $channels; do
+              [[ " $OPEN_PRS " == *" $n "* ]] && continue
+              "$firebase" hosting:channel:delete "pr-$n" --project preview --force \
+                --non-interactive || echo "::warning::Could not delete preview channel pr-$n."
+            done
+          fi
           "$firebase" deploy --only firestore:rules --project preview --non-interactive
           # Also adds the channel's domain to Auth's authorized domains, so sign-in works there. Plain
           # output, not --json: errors and the auth-domain warning then show in the log.

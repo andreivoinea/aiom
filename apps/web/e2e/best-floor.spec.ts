@@ -92,11 +92,11 @@ test('the best floor tool ranks floors for the chosen ore or vein', async ({
   const best = main.getByRole('status', { name: 'Best floor' });
   await expect(best).toHaveText('Floor 1 Chain Elixir Void');
   await expect(
-    main.getByText('Bars: Bomb of Plenty 3.34x Transmuter Bomb'),
+    main.getByText('Bars: Bomb of Plenty 3.34x better than Transmuter Bomb'),
   ).toBeVisible();
   await pick(main, 'MVPD-1988');
   await expect(
-    main.getByText('Bars: Transmuter Bomb 4.32x Bomb of Plenty'),
+    main.getByText('Bars: Transmuter Bomb 4.32x better than Bomb of Plenty'),
   ).toBeVisible();
 
   await switchTo(main, 'Vein');
@@ -410,4 +410,32 @@ test('the best floor picker works from the keyboard and loads its icons only whe
   await page.mouse.wheel(0, 30);
   await expect(list).toHaveCount(0);
   await expect(button).toBeFocused();
+});
+
+test('the best floor tool offers only ores while no vein is researched', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  await page.goto('/tools');
+  await main.getByRole('button', { name: 'Add Best floor to farm' }).click();
+  await importExport(page, { current_floor: 60 });
+  await openTool(page);
+  await switchTo(main, 'Vein');
+  await expect(picker(main)).toHaveText(/^Vein:/);
+
+  await importExport(page, { current_floor: 60, vein_researched_array: 0 });
+  await openTool(page);
+  await expect(picker(main)).toHaveText(/^Ore:/);
+  await expect(main.getByRole('radio')).toHaveCount(0);
+  await expect(main.getByRole('status', { name: 'Best floor' })).toContainText(
+    'Floor',
+  );
+  await pick(main, 'Copper');
+
+  // Both choices are kept for when a vein is researched.
+  await importExport(page, { current_floor: 60 });
+  await openTool(page);
+  await expect(picker(main)).toHaveText(/^Vein:/);
+  await switchTo(main, 'Ore');
+  await expect(picker(main)).toContainText('Copper');
 });

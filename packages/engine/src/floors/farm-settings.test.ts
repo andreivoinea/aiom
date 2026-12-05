@@ -141,7 +141,10 @@ describe('bestFloor', () => {
 
   it("stops at the last unlocked world's floor", () => {
     // The owner has 3 worlds; World 3 ends at floor 102 (Floors rev 31647).
-    const all = resultOf(neutral, ore('mvpd_1988'));
+    const all = resultOf(
+      { ...neutral, vein_researched_array: 21 },
+      ore('mvpd_1988'),
+    );
     expect(all.targets.at(-1)?.id).toBe('neon_vein');
     expect(all.floors.map((f) => f.floor)).toEqual([102, 101]);
     const low = resultOf({ ...neutral, worlds_unlocked: 1 }, ore('mvpd_1988'));
@@ -277,7 +280,7 @@ describe('bestFloor', () => {
       {
         is_drone_veinseeker_equipped: true,
         is_drone_veinseeker_equipped_and_fueled: true,
-        vein_spawn_rate_multi: stats.vein_spawn_rate_multi * 1.1 * 1.26,
+        vein_spawn_rate_multi: stats.vein_spawn_rate_multi * 1.36,
         golden_vein_multi: stats.golden_vein_multi * 3,
       },
       { ...neutral, drone_count: 1, ores_per_screen: 3 },
@@ -606,7 +609,7 @@ describe('the drone stats', () => {
     ]);
   });
 
-  it('come from the equipped flags and the fuel grades too, with 0 for a missing level or grade', () => {
+  it('come from the equipped flags too, with 0 for a missing level or grade', () => {
     // The sets on Cranium's floor 42, where every floor is golden.
     const setsOf = (changes: Record<string, unknown>) => {
       const result = resultOf({ ...neutral, ...changes }, ore('cranium'));
@@ -616,21 +619,10 @@ describe('the drone stats', () => {
       ];
     };
     const noArray = { ...noDrones, drones_suit_owned_array: undefined };
-    // A fuel grade proves a suit was owned: the unequipped Chain Drone still wins a slot.
-    expect(setsOf(noArray)).toEqual(
-      setsOf({ is_drone_elixir_equipped: false }),
-    );
-    expect(setsOf(noArray)[0]?.drones).toContain('chain_bomber');
-    const noGrades = {
-      ...noArray,
-      chain_fuel_grade: 0,
-      elixir_fuel_grade: 0,
-      void_fuel_grade: 0,
-    };
-    expect(setsOf(noGrades)).toEqual([{ drones: [], relative: 1 }]);
+    // Chain's fuel grade of 26 doesn't make it owned.
+    expect(setsOf(noArray)).toEqual([{ drones: [], relative: 1 }]);
     const chain = {
-      ...noGrades,
-      chain_fuel_grade: 26,
+      ...noArray,
       is_drone_chain_equipped: true,
       is_drone_chain_equipped_and_fueled: true,
       golden_floor_multi: 4.1 * 5,
@@ -664,8 +656,9 @@ describe('bestFloorRefusal', () => {
     expect(bestFloorRefusal('is_drone_void_equipped', true)).toBeUndefined();
     expect(bestFloorRefusal('ores_per_screen', 0)).toBe('at least 1');
     expect(bestFloorRefusal('ores_per_screen', 1)).toBeUndefined();
-    // Before the first vein's 2x research: index 0 counts as done from 0 on.
-    expect(bestFloorRefusal('vein_2x_spawn_array', -1)).toBeUndefined();
+    // A count of veins: 0 before the first one.
+    expect(bestFloorRefusal('vein_2x_spawn_array', 0)).toBeUndefined();
+    expect(bestFloorRefusal('vein_2x_spawn_array', -1)).toBe('at least 0');
   });
 
   it('refuses the typed values the tool reads as missing', () => {
@@ -704,6 +697,23 @@ describe('the choice of targets', () => {
       maxFloor: 18,
     });
     expect(resultOf(world1, vein('neon_vein')).target).toBe('stone_vein');
+  });
+
+  it('has only the researched veins', () => {
+    const veinsAt = (researched: number | undefined) =>
+      resultOf(
+        { ...neutral, vein_researched_array: researched },
+        ore('tin'),
+      ).targets.flatMap((t) => (t.kind === 'vein' ? [t.id] : []));
+    // In-game, 2026-12-03: at 13 the Roman Vein is the last one and Industrial the next.
+    expect(veinsAt(13).slice(-2)).toEqual(['jurassic_vein', 'roman_vein']);
+    // None: the chosen ore instead of a vein.
+    expect(veinsAt(0)).toEqual([]);
+    const none = { ...neutral, vein_researched_array: 0 };
+    const chosen = { ...vein('stone_vein'), ore: 'mithril' };
+    expect(resultOf(none, chosen)).toEqual(resultOf(none, ore('mithril')));
+    // Unknown: every vein of the unlocked worlds.
+    expect(veinsAt(undefined).at(-1)).toBe('neon_vein');
   });
 
   it('stays while the chosen ore is refused or lacks a stat', () => {
