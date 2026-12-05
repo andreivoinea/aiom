@@ -97,12 +97,23 @@ jobs:
         if: steps.current.outputs.deploy == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -o pipefail
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
           (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
           firebase=tools/firebase/node_modules/.bin/firebase
+          # The site holds a limited number of channels and they only expire after 7 days: drop the
+          # channels of closed PRs first, or a busy week leaves no room for this one.
+          "$firebase" hosting:channel:list --project preview --json |
+            jq -r '.result.channels[].name | capture("/channels/pr-(?<n>[0-9]+)$").n' |
+            while read -r n; do
+              state=$(gh pr view "$n" -R "$GITHUB_REPOSITORY" --json state -q .state)
+              if [ "$state" != OPEN ]; then
+                "$firebase" hosting:channel:delete "pr-$n" --project preview --force --non-interactive
+              fi
+            done
           "$firebase" deploy --only firestore:rules --project preview --non-interactive
           # Also adds the channel's domain to Auth's authorized domains, so sign-in works there. Plain
           # output, not --json: errors and the auth-domain warning then show in the log.
