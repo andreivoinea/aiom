@@ -6,7 +6,7 @@ Read this file fully before starting. The global rules in `~/CLAUDE.md` (autonom
 
 ## Layout
 
-```
+```plaintext
 apps/web/          Vite + SolidJS 2 + Solid Router + Tailwind. UI only.
 packages/engine/   Framework-independent: user profile schema, JSON importer, formulas.
 packages/data/     Game data extracted from the wiki + Effect schemas for it.
@@ -24,7 +24,7 @@ TypeScript strict · Vite · SolidJS 2 · @solidjs/router 2 · Effect 4 (`effect
 
 Run from the repo root. All of these must pass before you push.
 
-```
+```bash
 corepack enable  # once (or a standalone pnpm 12, see below); version from "packageManager"
 pnpm install
 pnpm --filter @aiom/web exec playwright install chromium   # once, for e2e
@@ -47,7 +47,7 @@ pnpm e2e         # playwright smoke; builds and serves apps/web itself
 
 Sign-in, sync and `firestore.rules` are tested against the Firebase Local Emulator Suite with the `demo-aiom` project: no Firebase account, no real project. Needs Java 21+. firebase-tools is not a dependency: `pnpm firebase <args>` runs the version pinned in `package.json` through `pnpm dlx`.
 
-```
+```bash
 pnpm test:rules  # apps/web/rules: Firestore rules tests (Vitest) in the Firestore emulator
 pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2E_PORT as for e2e
 ```
@@ -88,9 +88,9 @@ pnpm e2e:sync    # apps/web/e2e-sync: sign-in + two-device sync (Playwright); E2
 
 ## Commits: Conventional Commits 1.0.0
 
-Spec: https://www.conventionalcommits.org/en/v1.0.0/ . CI enforces it with commitlint.
+Spec: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) . CI enforces it with commitlint.
 
-```
+```plaintext
 <type>(<scope>): <imperative summary, lower case, no period>
 
 <body: what and why, wrapped at 100>
