@@ -108,8 +108,8 @@ test('explorer, dashboard and module page show the game art', async ({
       .locator('img'),
     'Lootbug_Default.png',
   );
-  // Two section headings, two modules.
-  await expectAllArtLoads(main, 4);
+  // Three section headings, three modules.
+  await expectAllArtLoads(main, 6);
   await main.getByRole('button', { name: 'Add Lootbug advisor' }).click();
 
   await page.getByRole('banner').getByRole('link', { name: 'AIOM' }).click();
