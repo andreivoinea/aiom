@@ -26,10 +26,12 @@ export function petLevelUpOdds(levelUpOdds: number, newLevel: number): number {
 
 /**
  * Quest XP to go from rank `rank` to `rank + 1`: the article's row `rank + 1` (row r is the XP to
- * reach rank r), xpBase × xpScaling^rank × `requirementMultiplier`, rounded down to a whole number
- * and then to the nearest multiple of 5 (Module:PetLevelChance). `requirementMultiplier` is the
- * Pet Quest Req reduction (Buns Misc card, −4% → 0.96); it applies before both roundings (owner
- * in-game, D38: Crab rank 8 needs 6,145 and Dwarf rank 4 needs 3,525 at 0.96). The article's rows
+ * reach rank r), xpBase × xpScaling^rank × `requirementMultiplier`, rounded to the nearest multiple
+ * of 5, a tie to the even multiple. `requirementMultiplier` is the Pet Quest Req reduction (Buns
+ * Misc card, −4% → 0.96); it applies before the rounding (owner in-game, D38: Crab rank 8 needs
+ * 6,145 and Dwarf rank 4 needs 3,525 at 0.96). There is no floor first, unlike
+ * Module:PetLevelChance: Dino rank 6 needs 30,205 at 0.96 (owner in-game), from 30,202.85, which
+ * the floor would round to 30,200. The article's rows
  * stop at `maxRank`, which has no rank-up, so `rank` runs from 0 to `maxRank` − 1: a quest starts
  * at rank 0, which already gives its bonus (owner in-game, D40), and needs row 1 to rank up.
  * Anything else throws a RangeError.
@@ -50,7 +52,15 @@ export function petQuestRankXp(
     );
   }
   checkPositive('requirementMultiplier', requirementMultiplier);
-  const whole = Math.floor(xpBase * xpScaling ** rank * requirementMultiplier);
-  const remainder = whole % 5;
-  return remainder < 2.5 ? whole - remainder : whole + 5 - remainder;
+  return (
+    5 * roundHalfEven((xpBase * xpScaling ** rank * requirementMultiplier) / 5)
+  );
+}
+
+/** `value` rounded to the nearest integer, a tie to the even one. */
+function roundHalfEven(value: number): number {
+  const down = Math.floor(value);
+  const rest = value - down;
+  if (rest !== 0.5) return Math.round(value);
+  return down % 2 === 0 ? down : down + 1;
 }
