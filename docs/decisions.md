@@ -419,7 +419,8 @@ Numbers like #14 are the owner's in-game question numbers, not GitHub issues.
 
 - Offline star auto-catch caps at 100%.
 - A pet quest at rank r needs XP row r + 1; the requirement multiplier applies before the
-  round-to-5, which has no floor first (Dino rank 6 needs 30,205 at −4%, owner in-game 2026-12-27).
+  round-to-5, which has no floor first (Dino rank 6 needs 30,205 at −4%, owner in-game 2026-12-27);
+  a tie rounds down, as the module's floor gives (not checked in-game).
 - The Aphrodite idol upgrade is a factor 1 + 0.002·n on the Rainbow Lollipop effect (data cap 3.72;
   the engine computes the max).
 - Minotaur suit level 15 is 127.5sp (D29: suits follow base × 55/96/143/196/255 at levels 11–15).

@@ -77,15 +77,18 @@ describe('petQuestRankXp', () => {
     );
   });
 
-  it('rounds to the nearest 5 without a floor, a tie to the even multiple', () => {
+  it('rounds to the nearest 5 without a floor, a tie down', () => {
     // Owner in-game, 2026-12-27: Dino rank 6 needs 30,205 at 0.96. Row 7 is 925 × 1.8^6 =
     // 31,461.31; × 0.96 = 30,202.85 → 30,205, where Module:PetLevelChance's floor first gives
     // 30,202 → 30,200. So Axolotl row 3, 250 × 1.8^2 × 0.96 = 777.6, gives 780 (the module: 775).
-    // Butterfly row 2 is 15 × 1.5 = 22.5, a tie: 4.5 fives → 4 → 20, as the module gives.
+    // Ties go down, as the module's floor gives: Butterfly row 2 (15 × 1.5 = 22.5) → 20,
+    // Happy-Bot row 3 (337.5) → 335 and Mr Nibbles row 4 (1,687.5) → 1,685.
     // Dwarf row 7 × 0.96 = 11,428.11 → 11,430.
     expect(petQuestRankXp(quest('dino'), 6, 0.96)).toBe(30_205);
     expect(petQuestRankXp(quest('axolotl'), 2, 0.96)).toBe(780);
     expect(petQuestRankXp(quest('butterfly'), 1)).toBe(20);
+    expect(petQuestRankXp(quest('happy_bot'), 2)).toBe(335);
+    expect(petQuestRankXp(quest('mr_nibbles'), 3)).toBe(1685);
     expect(petQuestRankXp(quest('dwarf'), 6, 0.96)).toBe(11_430);
   });
 });
