@@ -149,9 +149,9 @@ interface Problem {
 }
 
 /**
- * Rank, XP and build as read in-game, saved with the time of saving (after `lastAt`, so two
- * readings never share a time). A field's problem shows once that field was typed in; drafts drop
- * when the tool locks (D42).
+ * Rank, XP and build as read in-game, saved with the time of saving. A time not after `lastAt`
+ * (a clock set back) is refused, since rates divide by the time between readings. A field's
+ * problem shows once that field was typed in; drafts drop when the tool locks (D42).
  */
 function ReadingForm(props: {
   rank: number;
@@ -170,12 +170,13 @@ function ReadingForm(props: {
   const [rank, setRank] = createSignal<string>();
   const [xp, setXp] = createSignal('');
   const [build, setBuild] = createSignal<string>();
-  const [refused, setRefused] = createSignal(false);
+  /** Why the last Log was refused, until the next change. */
+  const [refusal, setRefusal] = createSignal<string>();
   const reset = () => {
     setXp('');
     setRank(undefined);
     setBuild(undefined);
-    setRefused(false);
+    setRefusal(undefined);
   };
   createEffect(
     () => props.locked,
@@ -192,6 +193,13 @@ function ReadingForm(props: {
           problem: {
             field: 'full',
             message: `${String(maxDinoQuestReadings)} readings saved: delete old ones to log more.`,
+          },
+        };
+      if (buildText().length > 40)
+        return {
+          problem: {
+            field: 'build',
+            message: 'Build name: at most 40 characters.',
           },
         };
       const r = /^\d+$/.test(rankText().trim()) ? Number(rankText()) : NaN;
@@ -221,13 +229,6 @@ function ReadingForm(props: {
             },
           };
       }
-      if (buildText().length > 40)
-        return {
-          problem: {
-            field: 'build',
-            message: 'Build name: at most 40 characters.',
-          },
-        };
       return { ok: { rank: r, xp: x === 0 ? 0 : x, build: buildText() } };
     },
   );
@@ -238,8 +239,8 @@ function ReadingForm(props: {
     full: () => true,
   };
   const problem = (): Problem | undefined => {
-    if (refused())
-      return { field: 'xp', message: "This reading can't be saved." };
+    const refused = refusal();
+    if (refused !== undefined) return { field: 'xp', message: refused };
     const current = reading();
     return 'problem' in current && touched[current.problem.field]()
       ? current.problem
@@ -257,9 +258,13 @@ function ReadingForm(props: {
         event.preventDefault();
         const current = reading();
         if ('problem' in current) return;
-        const at = Math.max(Date.now(), props.lastAt + 1);
+        const at = Date.now();
+        if (at <= props.lastAt) {
+          setRefusal('Your clock is before your latest reading.');
+          return;
+        }
         if (!props.onLog({ ...current.ok, at })) {
-          setRefused(true);
+          setRefusal("This reading can't be saved.");
           return;
         }
         reset();
@@ -276,7 +281,7 @@ function ReadingForm(props: {
             value={rankText()}
             onInput={(event) => {
               setRank(event.currentTarget.value);
-              setRefused(false);
+              setRefusal(undefined);
             }}
           />
         </Field>
@@ -290,7 +295,7 @@ function ReadingForm(props: {
             value={xp()}
             onInput={(event) => {
               setXp(event.currentTarget.value);
-              setRefused(false);
+              setRefusal(undefined);
             }}
           />
         </Field>
@@ -306,7 +311,7 @@ function ReadingForm(props: {
           value={build() ?? props.build}
           onInput={(event) => {
             setBuild(event.currentTarget.value);
-            setRefused(false);
+            setRefusal(undefined);
           }}
         />
         <datalist id={listId}>
