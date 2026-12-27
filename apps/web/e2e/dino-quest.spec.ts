@@ -35,4 +35,21 @@ test('two readings on one build give its XP per day and the time to each rank', 
 
   await page.reload();
   await expect(build.getByRole('cell').last()).toHaveText('140d 16h');
+
+  // A blank rank is refused, not read as rank 0.
+  await main.getByLabel('Rank', { exact: true }).fill('');
+  await expect(main.getByRole('alert')).toHaveText(
+    'Rank is a whole number from 0 to 11.',
+  );
+  await expect(
+    main.getByRole('button', { name: 'Log reading' }),
+  ).toBeDisabled();
+
+  await main.getByText('Readings (2)').click();
+  await main
+    .getByRole('button', { name: /^Delete reading/ })
+    .first()
+    .click();
+  await expect(main).toContainText('Readings (1)');
+  await expect(main).toContainText('Log a second reading');
 });

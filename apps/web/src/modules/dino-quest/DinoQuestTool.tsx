@@ -14,6 +14,7 @@ import {
   type QuestTarget,
 } from '@aiom/engine';
 import {
+  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -96,16 +97,13 @@ export function DinoQuestTool() {
           build={plan()?.latest.build ?? ''}
           builds={builds()}
           full={settings().readings.length >= maxDinoQuestReadings}
+          lastAt={plan()?.latest.at ?? 0}
+          locked={locked()}
           buns={settings().buns}
           onLog={(reading) =>
             update({ readings: [...settings().readings, reading] })
           }
         />
-        <p class={muted}>
-          1 quest XP per stage cleared from stage 110. Log a reading, then
-          another after a few hours on the same build. A new build name starts a
-          new rate.
-        </p>
       </fieldset>
       <div class="min-w-0 space-y-4">
         <Show when={plan()} fallback={<p class={muted}>No readings yet.</p>}>
@@ -144,64 +142,127 @@ export function DinoQuestTool() {
   );
 }
 
-/** Rank, XP and build as read in-game, saved with the time of saving. */
+/** The field a reading's problem is about; `full` is the reading cap. */
+interface Problem {
+  readonly field: 'rank' | 'xp' | 'build' | 'full';
+  readonly message: string;
+}
+
+/**
+ * Rank, XP and build as read in-game, saved with the time of saving (after `lastAt`, so two
+ * readings never share a time). A field's problem shows once that field was typed in; drafts drop
+ * when the tool locks (D42).
+ */
 function ReadingForm(props: {
   rank: number;
   build: string;
   builds: readonly string[];
   buns: BunsTier;
+  lastAt: number;
+  locked: boolean;
   /** At the reading cap: nothing more is saved. */
   full: boolean;
   /** False when the reading wasn't saved. */
   onLog: (reading: QuestReading) => boolean;
 }) {
   const listId = createUniqueId();
+  const hintId = createUniqueId();
   const [rank, setRank] = createSignal<string>();
   const [xp, setXp] = createSignal('');
   const [build, setBuild] = createSignal<string>();
   const [refused, setRefused] = createSignal(false);
+  const reset = () => {
+    setXp('');
+    setRank(undefined);
+    setBuild(undefined);
+    setRefused(false);
+  };
+  createEffect(
+    () => props.locked,
+    (locked) => {
+      if (locked) reset();
+    },
+  );
   const rankText = () => rank() ?? String(props.rank);
-  const buildText = () => build() ?? props.build;
-  const reading = createMemo(() => {
-    const r = Number(rankText());
-    const x = parseNumber(xp());
-    if (!Number.isInteger(r) || r < 0 || r > dinoQuest.maxRank)
-      return `Rank is a whole number from 0 to ${String(dinoQuest.maxRank)}.`;
-    if (x === undefined || x < 0) return 'XP is a number, e.g. 19900.';
-    if (r < dinoQuest.maxRank) {
-      const need = petQuestRankXp(
-        dinoQuest,
-        r,
-        bunsQuestRequirementMultiplier(props.buns),
-      );
-      if (x >= need) return `Rank ${String(r)} needs ${formatAmount(need)}.`;
-    }
-    if (buildText().length > 40) return 'Build name: at most 40 characters.';
-    if (props.full)
-      return `${String(maxDinoQuestReadings)} readings saved: delete old ones to log more.`;
-    return { rank: r, xp: x === 0 ? 0 : x, build: buildText().trim() };
-  });
-  const hint = () => {
+  const buildText = () => (build() ?? props.build).trim();
+  const reading = createMemo(
+    (): { problem: Problem } | { ok: Omit<QuestReading, 'at'> } => {
+      if (props.full)
+        return {
+          problem: {
+            field: 'full',
+            message: `${String(maxDinoQuestReadings)} readings saved: delete old ones to log more.`,
+          },
+        };
+      const r = /^\d+$/.test(rankText().trim()) ? Number(rankText()) : NaN;
+      if (!(r <= dinoQuest.maxRank))
+        return {
+          problem: {
+            field: 'rank',
+            message: `Rank is a whole number from 0 to ${String(dinoQuest.maxRank)}.`,
+          },
+        };
+      const x = parseNumber(xp());
+      if (x === undefined || x < 0)
+        return {
+          problem: { field: 'xp', message: 'XP is a number, e.g. 19900.' },
+        };
+      if (r < dinoQuest.maxRank) {
+        const need = petQuestRankXp(
+          dinoQuest,
+          r,
+          bunsQuestRequirementMultiplier(props.buns),
+        );
+        if (x >= need)
+          return {
+            problem: {
+              field: 'xp',
+              message: `Rank ${String(r)} needs ${formatAmount(need)}.`,
+            },
+          };
+      }
+      if (buildText().length > 40)
+        return {
+          problem: {
+            field: 'build',
+            message: 'Build name: at most 40 characters.',
+          },
+        };
+      return { ok: { rank: r, xp: x === 0 ? 0 : x, build: buildText() } };
+    },
+  );
+  const touched = {
+    rank: () => rank() !== undefined,
+    xp: () => xp().trim() !== '',
+    build: () => build() !== undefined,
+    full: () => true,
+  };
+  const problem = (): Problem | undefined => {
+    if (refused())
+      return { field: 'xp', message: "This reading can't be saved." };
     const current = reading();
-    if (refused()) return "This reading can't be saved.";
-    return typeof current === 'string' && (props.full || xp().trim() !== '')
-      ? current
+    return 'problem' in current && touched[current.problem.field]()
+      ? current.problem
       : undefined;
   };
+  const invalid = (name: Problem['field']) => ({
+    'aria-invalid':
+      problem()?.field === name ? ('true' as const) : ('false' as const),
+    'aria-describedby': problem()?.field === name ? hintId : undefined,
+  });
   return (
     <form
       class="space-y-2"
       onSubmit={(event) => {
         event.preventDefault();
         const current = reading();
-        if (typeof current === 'string') return;
-        if (!props.onLog({ ...current, at: Date.now() })) {
+        if ('problem' in current) return;
+        const at = Math.max(Date.now(), props.lastAt + 1);
+        if (!props.onLog({ ...current.ok, at })) {
           setRefused(true);
           return;
         }
-        setXp('');
-        setRank(undefined);
-        setBuild(undefined);
+        reset();
       }}
     >
       <div class="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
@@ -211,6 +272,7 @@ function ReadingForm(props: {
             inputmode="numeric"
             autocomplete="off"
             class={field}
+            {...invalid('rank')}
             value={rankText()}
             onInput={(event) => {
               setRank(event.currentTarget.value);
@@ -223,8 +285,8 @@ function ReadingForm(props: {
             type="text"
             autocomplete="off"
             placeholder="e.g. 19900"
-            aria-invalid={hint() === undefined ? 'false' : 'true'}
             class={field}
+            {...invalid('xp')}
             value={xp()}
             onInput={(event) => {
               setXp(event.currentTarget.value);
@@ -240,7 +302,8 @@ function ReadingForm(props: {
           placeholder="e.g. 30 Luck 55 Str 10 Agi"
           list={listId}
           class={field}
-          value={buildText()}
+          {...invalid('build')}
+          value={build() ?? props.build}
           onInput={(event) => {
             setBuild(event.currentTarget.value);
             setRefused(false);
@@ -250,18 +313,14 @@ function ReadingForm(props: {
           <For each={props.builds}>{(name) => <option value={name} />}</For>
         </datalist>
       </Field>
-      <Show when={hint()}>
-        {(text) => (
-          <p role="alert" class={alert}>
-            {text()}
+      <Show when={problem()}>
+        {(current) => (
+          <p id={hintId} role="alert" class={alert}>
+            {current().message}
           </p>
         )}
       </Show>
-      <button
-        type="submit"
-        class={button}
-        disabled={typeof reading() === 'string'}
-      >
+      <button type="submit" class={button} disabled={'problem' in reading()}>
         <Icon name="plus" class="size-4" />
         Log reading
       </button>
@@ -349,50 +408,52 @@ function Readings(props: {
       <summary class="cursor-pointer text-sm font-medium">
         Readings ({props.readings.length})
       </summary>
-      <table aria-label="Readings" class="mt-2 w-full text-sm">
-        <thead class={head}>
-          <tr>
-            <th scope="col" class={`${th} text-left`}>
-              When
-            </th>
-            <th scope="col" class={`${num} font-medium`}>
-              Rank
-            </th>
-            <th scope="col" class={`${num} font-medium`}>
-              XP
-            </th>
-            <th scope="col" class={`${th} pl-2 text-left`}>
-              Build
-            </th>
-            <th scope="col">
-              <span class="sr-only">Delete</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody class={rows}>
-          <For each={newest()} keyed={(reading) => reading.at}>
-            {(reading) => (
-              <tr>
-                <td class="py-1.5 tabular-nums">{when(reading().at)}</td>
-                <td class={num}>{reading().rank}</td>
-                <td class={num}>{formatAmount(reading().xp)}</td>
-                <td class="py-1.5 pl-2">{buildName(reading().build)}</td>
-                <td class="py-1.5 pl-2 text-right">
-                  <button
-                    type="button"
-                    disabled={props.locked}
-                    aria-label={`Delete reading of ${when(reading().at)}`}
-                    class="inline-flex size-6 items-center justify-center rounded text-neutral-500 hover:text-red-700 disabled:opacity-60 dark:hover:text-red-400"
-                    onClick={() => props.onDelete(reading().at)}
-                  >
-                    <Icon name="minus" class="size-4" />
-                  </button>
-                </td>
-              </tr>
-            )}
-          </For>
-        </tbody>
-      </table>
+      <div class="mt-2 overflow-x-auto">
+        <table aria-label="Readings" class="w-full text-sm">
+          <thead class={head}>
+            <tr>
+              <th scope="col" class={`${th} text-left`}>
+                When
+              </th>
+              <th scope="col" class={`${num} font-medium`}>
+                Rank
+              </th>
+              <th scope="col" class={`${num} font-medium`}>
+                XP
+              </th>
+              <th scope="col" class={`${th} pl-2 text-left`}>
+                Build
+              </th>
+              <th scope="col">
+                <span class="sr-only">Delete</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody class={rows}>
+            <For each={newest()} keyed={(reading) => reading.at}>
+              {(reading) => (
+                <tr>
+                  <td class="py-1.5 tabular-nums">{when(reading().at)}</td>
+                  <td class={num}>{reading().rank}</td>
+                  <td class={num}>{formatAmount(reading().xp)}</td>
+                  <td class="py-1.5 pl-2">{buildName(reading().build)}</td>
+                  <td class="py-1.5 pl-2 text-right">
+                    <button
+                      type="button"
+                      disabled={props.locked}
+                      aria-label={`Delete reading of ${when(reading().at)}`}
+                      class="inline-flex size-6 items-center justify-center rounded text-neutral-500 hover:text-red-700 disabled:opacity-60 dark:hover:text-red-400"
+                      onClick={() => props.onDelete(reading().at)}
+                    >
+                      <Icon name="minus" class="size-4" />
+                    </button>
+                  </td>
+                </tr>
+              )}
+            </For>
+          </tbody>
+        </table>
+      </div>
     </details>
   );
 }
