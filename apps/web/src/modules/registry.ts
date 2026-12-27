@@ -1,4 +1,5 @@
 import { bestFloor } from './best-floor';
+import { dinoQuest } from './dino-quest';
 import { lootbugAdvisor } from './lootbug-advisor';
 import { starGain } from './star-gain';
 import type { ToolModule } from './types';
@@ -8,6 +9,7 @@ export const tools: readonly ToolModule[] = [
   starGain,
   lootbugAdvisor,
   bestFloor,
+  dinoQuest,
 ];
 
 export const findTool = (id: string): ToolModule | undefined =>
