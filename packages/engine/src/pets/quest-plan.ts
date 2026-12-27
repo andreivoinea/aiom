@@ -72,9 +72,9 @@ const HOUR_MS = 3_600_000;
 
 /**
  * Quest XP per hour of each build. The time between two readings counts for the later reading's
- * build: the one run since the earlier reading. A gap with no time or no XP gained is left out (a
- * duplicate, a typo or a stalled quest has no rate to give). Builds come newest first, by their
- * latest gap.
+ * build: the one run since the earlier reading. A gap with no time (a duplicate) or lost XP (a
+ * typo) is left out; one with no XP gained counts, as time spent short of the quest's stages.
+ * Builds come newest first, by their latest gap.
  */
 export function questRates(
   quest: Quest,
@@ -90,7 +90,7 @@ export function questRates(
     const xp =
       questTotalXp(quest, after.rank, after.xp, requirementMultiplier) -
       questTotalXp(quest, before.rank, before.xp, requirementMultiplier);
-    if (hours <= 0 || xp <= 0) continue;
+    if (hours <= 0 || xp < 0) continue;
     const total = totals.get(after.build) ?? { hours: 0, xp: 0 };
     totals.set(after.build, { hours: total.hours + hours, xp: total.xp + xp });
   }
@@ -123,17 +123,19 @@ const dinoIndex = found(
 export const dinoQuestRank = (stats: ExportStats): number | undefined =>
   stats.pet_quest_array?.[dinoIndex];
 
+export const maxDinoQuestReadings = 40;
+
 /** The Dino quest tool's choices, stored per user. */
 export const DinoQuestSettings = Schema.Struct({
   buns: BunsTier,
-  /** At most 200, so the settings stay within the stored-settings budget. */
+  /** At most `maxDinoQuestReadings`: each takes 5 of the 500 nodes all tools' settings share. */
   readings: Schema.Array(
     QuestReading.check(
       Schema.makeFilter((r) =>
         r.rank <= dinoQuest.maxRank ? undefined : 'rank above the top rank',
       ),
     ),
-  ).check(Schema.isMaxLength(200)),
+  ).check(Schema.isMaxLength(maxDinoQuestReadings)),
 });
 export type DinoQuestSettings = typeof DinoQuestSettings.Type;
 

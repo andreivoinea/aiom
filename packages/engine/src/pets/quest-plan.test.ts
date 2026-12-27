@@ -58,14 +58,18 @@ describe('questRates', () => {
     ]);
   });
 
-  it('leaves out a gap with no time or no XP gained', () => {
+  it('leaves out a gap with no time or lost XP, and counts one with no gain', () => {
     const rates = questRates(dinoQuest, [
       reading(0, 6, 1000),
       reading(0, 6, 1200),
       reading(5, 6, 1100),
       reading(10, 6, 1600),
+      reading(20, 6, 1600),
     ]);
-    expect(rates).toEqual([{ build: 'A', hours: 5, xp: 500, xpPerHour: 100 }]);
+    // 1,200 → 1,100 is lost XP; 1,100 → 1,600 in 5 h, then nothing in 10 h.
+    expect(rates).toEqual([
+      { build: 'A', hours: 15, xp: 500, xpPerHour: 500 / 15 },
+    ]);
   });
 });
 
@@ -102,8 +106,12 @@ describe('dinoQuestPlan', () => {
 });
 
 describe('DinoQuestSettings', () => {
-  it('refuses a rank above the top rank and an overlong build name', () => {
+  it('refuses a rank above the top rank, an overlong build name and a 41st reading', () => {
     const ok = Schema.is(DinoQuestSettings);
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) => reading(i, 1, 0));
+    expect(ok({ buns: 'none', readings: many(40) })).toBe(true);
+    expect(ok({ buns: 'none', readings: many(41) })).toBe(false);
     expect(ok({ buns: 'none', readings: [reading(0, 11, 0)] })).toBe(true);
     expect(ok({ buns: 'none', readings: [reading(0, 12, 0)] })).toBe(false);
     expect(

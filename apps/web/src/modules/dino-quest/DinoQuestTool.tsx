@@ -5,6 +5,7 @@ import {
   dinoQuestDefaults,
   dinoQuestPlan,
   dinoQuestRank,
+  maxDinoQuestReadings,
   DinoQuestSettings,
   parseNumber,
   petQuestRankXp,
@@ -53,8 +54,10 @@ const when = (at: number) =>
 const buildName = (build: string) => (build === '' ? 'No name' : build);
 
 /** Time to earn `xp` at `rate`. */
-const eta = (xp: number, rate: BuildRate) =>
-  xp === 0 ? 'Done' : formatDuration(xp / rate.xpPerHour);
+const eta = (xp: number, rate: BuildRate) => {
+  if (xp === 0) return 'Done';
+  return rate.xpPerHour === 0 ? 'No gain' : formatDuration(xp / rate.xpPerHour);
+};
 
 /** Dino quest XP per arch build, and the time each build takes to the next ranks. */
 export function DinoQuestTool() {
@@ -92,6 +95,7 @@ export function DinoQuestTool() {
           rank={plan()?.latest.rank ?? exportRank() ?? 0}
           build={plan()?.latest.build ?? ''}
           builds={builds()}
+          full={settings().readings.length >= maxDinoQuestReadings}
           buns={settings().buns}
           onLog={(reading) =>
             update({ readings: [...settings().readings, reading] })
@@ -146,6 +150,8 @@ function ReadingForm(props: {
   build: string;
   builds: readonly string[];
   buns: BunsTier;
+  /** At the reading cap: nothing more is saved. */
+  full: boolean;
   /** False when the reading wasn't saved. */
   onLog: (reading: QuestReading) => boolean;
 }) {
@@ -171,12 +177,14 @@ function ReadingForm(props: {
       if (x >= need) return `Rank ${String(r)} needs ${formatAmount(need)}.`;
     }
     if (buildText().length > 40) return 'Build name: at most 40 characters.';
+    if (props.full)
+      return `${String(maxDinoQuestReadings)} readings saved: delete old ones to log more.`;
     return { rank: r, xp: x === 0 ? 0 : x, build: buildText().trim() };
   });
   const hint = () => {
     const current = reading();
     if (refused()) return "This reading can't be saved.";
-    return typeof current === 'string' && xp().trim() !== ''
+    return typeof current === 'string' && (props.full || xp().trim() !== '')
       ? current
       : undefined;
   };
