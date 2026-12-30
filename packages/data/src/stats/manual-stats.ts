@@ -17,12 +17,16 @@ import type { StatTable } from './definitions';
  * the wiki lists for a newer game version, so an export that adds them can take over the id.
  * Buffs: one flag per timed buff the engine derives (`timedBuffs`), `permanent_<id>` with the id of
  * its Elixir buff ("Drones" rev 32997); the Lootbug buffs ("Lootbugs" rev 31651) are the same buffs.
+ * Store: one flag per value pack with bonuses, by its `valuePacks` id, and per perk ("Store"
+ * rev 31921; a perk bundle buys its perks), the Founders Bundle, the Founder tier (13 VIP Lounge
+ * tiers, "Founder" rev 32612) and the miner skins owned (33 count toward skin rewards, "Skins"
+ * rev 32935).
  *
  * Permalinks (https://shminer.miraheze.org/w/index.php?oldid=<rev>): 32012, 26131, 29989, 8823,
- * 8826, 32882, 31647, 32089, 32997, 31651.
+ * 8826, 32882, 31647, 32089, 32997, 31651, 31921, 32612, 32935.
  *
- * Not covered yet (need entity lists from @aiom/data first): per-card levels, archaeology
- * skills/upgrades, arcanist upgrades/altars/spells.
+ * Card tiers are in `manual-cards.ts`, built from the card list. Not covered yet (need entity
+ * lists from @aiom/data first): archaeology skills/upgrades, arcanist upgrades/altars/spells.
  */
 
 const num = { min: 0 } as const;
@@ -37,6 +41,10 @@ const t4Artifact = {
   ...artifact,
   description:
     'Artifact level. Cap = base cap + Artifact Cap Increase + Tier 4 Artifact Cap Increase.',
+} as const;
+const owned = {
+  kind: 'boolean',
+  description: 'Yes if you bought it: its bonuses count from then on.',
 } as const;
 const permanent = {
   kind: 'boolean',
@@ -206,6 +214,66 @@ export const manualStatTable = {
     permanent_3x_super_star_spawn_rate: [
       'Permanent 3x Super Star Spawn Rate',
       permanent,
+    ],
+  },
+  Store: {
+    founder_tier: [
+      'Founder Tier',
+      {
+        ...int,
+        max: 13,
+        description:
+          'Your VIP Lounge tier, 0 to 13: 0 if you have none. Each tier unlocks a Founder perk, and every later tier raises it.',
+      },
+    ],
+    founders_bundle: ['Founders Bundle', owned],
+    spellslinger_bundle: ['Spellslinger Bundle', owned],
+    stargazing_radiant_bundle: ['Stargazing Radiant Bundle', owned],
+    arcanist_bundle: ['Arcanist Bundle', owned],
+    omniportal_bundle: ['Omniportal Bundle', owned],
+    three_quarter_bundle: ['Three Quarter Bundle', owned],
+    ascension_bundle: ['Ascension Bundle', owned],
+    half_way_bundle: ['Half Way Bundle', owned],
+    skill_surge_bundle: ['Skill Surge Bundle', owned],
+    investment_bundle: ['Investment Package', owned],
+    progression_booster_bundle: ['Progression Booster Bundle', owned],
+    gotta_go_fast_bundle: ['Gotta Go Fast Bundle', owned],
+    bomber_extraordinaire_bundle: ['Bomber Extraordinaire Bundle', owned],
+    stargazing_supernova_bundle: ['Stargazing Supernova Bundle', owned],
+    archaeology_bundle: ['Archaeology Bundle', owned],
+    baller_skin_bundle: ['Baller Skin Bundle', owned],
+    golden_lootbug_bundle: ['Golden Lootbug Bundle', owned],
+    capitalist_bundle: ['Capitalist Bundle', owned],
+    vein_extractor_bundle: ['Vein Extractor Bundle', owned],
+    bankers_bundle: ["Banker's Bundle", owned],
+    pet_trainer_bundle: ['Pet Trainer Bundle', owned],
+    bigger_bankers_bundle: ["Bigger Banker's Bundle", owned],
+    singularity_bundle: ['Singularity Bundle', owned],
+    void_overdrive_bundle: ['Void Overdrive Bundle', owned],
+    frog_frenzy_bundle: ['Frog Frenzy Bundle', owned],
+    legendary_hauler_bundle: ['Legendary Hauler Bundle', owned],
+    chief_executive_bundle: ['Chief Executive Bundle', owned],
+    polychrome_potency_bundle: ['Polychrome Potency Bundle', owned],
+    lootbug_bonanza_bundle: ['Lootbug Bonanza Bundle', owned],
+    fishers_bundle: ["Fisher's Bundle", owned],
+    golden_ore_bundle: ['Golden Ore Bundle', owned],
+    stargazing_supergiant_bundle: ['Stargazing Supergiant Bundle', owned],
+    craftmaster_bundle: ['Craftmaster Bundle', owned],
+    insider_trading_bundle: ['Insider Trading Bundle', owned],
+    anglers_bundle: ["Angler's Bundle", owned],
+    drone_catalyst_bundle: ['Drone Catalyst Bundle', owned],
+    perk_2x_ore_income: ['Perk: 2x Ore Income', owned],
+    perk_2x_prestige_point_income: ['Perk: 2x Prestige Point Income', owned],
+    perk_2x_bar_income: ['Perk: 2x Bar Income', owned],
+    perk_3x_bomb_damage: ['Perk: 3x Bomb Damage', owned],
+    miner_skins_owned: [
+      'Miner Skins Owned',
+      {
+        ...int,
+        max: 33,
+        description:
+          'Miner skins in the Stats menu’s Skins screen, without the default skin and Easter Egg skins: up to 33. Skin rewards count them.',
+      },
     ],
   },
   Misc: {

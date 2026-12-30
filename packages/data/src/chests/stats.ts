@@ -14,6 +14,15 @@ export const source = {
   gameVersion: null,
 } as const satisfies WikiSource;
 
+/** Items Contained In Chests' base: "1 item per chest (Up to 18 with Gem Upgrades)". */
+export const itemsBaseSource = {
+  page: 'Chests',
+  revid: 39209,
+  permalink: 'https://shminer.miraheze.org/w/index.php?oldid=39209',
+  fetched: '2026-12-30',
+  gameVersion: '2.2.64',
+} as const satisfies WikiSource;
+
 export const chestStatMenus = [
   {
     stat: 'Chance For 2x Chests',
@@ -47,6 +56,8 @@ export const chestStatMenus = [
   },
   {
     stat: 'Items Contained In Chests',
+    // Stats/Chests lists no base; Chests (`itemsBaseSource`) gives 1.
+    base: { value: 1, unit: '' },
     menus: [
       {
         menu: 'Store',

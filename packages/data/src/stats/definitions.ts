@@ -1,4 +1,5 @@
 import { exportStatTable } from './export-stats';
+import { manualCardStatTable } from './manual-cards';
 import { manualStatTable } from './manual-stats';
 import { type StatMenu, statSummaryKeys, statTabKeys, statTabs } from './menus';
 
@@ -26,6 +27,7 @@ export const statCategories = [
   'Archaeology',
   'Arcanist',
   'Buffs',
+  'Store',
   'Misc',
 ] as const;
 
@@ -98,10 +100,10 @@ export const exportStatDefinitions: readonly StatDefinition[] = toDefinitions(
   exportStatTable,
   'export',
 );
-export const manualStatDefinitions: readonly StatDefinition[] = toDefinitions(
-  manualStatTable,
-  'manual',
-);
+export const manualStatDefinitions: readonly StatDefinition[] = [
+  ...toDefinitions(manualStatTable, 'manual'),
+  ...toDefinitions(manualCardStatTable, 'manual'),
+];
 export const statDefinitions: readonly StatDefinition[] = [
   ...exportStatDefinitions,
   ...manualStatDefinitions,

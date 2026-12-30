@@ -2,7 +2,14 @@ import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
-import { explainStat, explainStats, menuOf, openMenus } from './explain';
+import {
+  explainStat,
+  explainStats,
+  menuOf,
+  openMenus,
+  type StatExplanation,
+  staleInputs,
+} from './explain';
 import { evaluateStat } from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
@@ -255,6 +262,16 @@ describe('explainStat', () => {
     });
   });
 
+  it('blocks a stat on a source whose menu the listing lacks, level known or not', () => {
+    // Store rev 31921: the Omniportal Bundle gives Galactic Portal Chance +2%; Stats/Drones
+    // rev 31215 lists Galactic Void Portal Chance without a Store menu.
+    const node = explainStat('galactic_void_portal_chance', owner);
+    expect(node.blocked).toContain(
+      "omniportal_bundle: the player's state has no level for it",
+    );
+    expect(node.check).toEqual({ status: 'unknown' });
+  });
+
   it('lists every source of a menu with its level, those at level 0 too', () => {
     expect(menu('lootbug_bank_cap', 'Skill-Tree')?.sources).toEqual([
       { id: 'saving_for_a_rainy_day', level: 1 },
@@ -317,6 +334,120 @@ describe('explainStats and openMenus', () => {
     expect(open.find((m) => m.menu === 'Store')?.keys).toContain(
       'lootbug_bank_cap',
     );
+  });
+});
+
+describe('staleInputs', () => {
+  const node = (
+    key: string,
+    status: 'mismatch' | 'verified',
+    manual: readonly (string | undefined)[],
+  ): StatExplanation => ({
+    key,
+    menus: [
+      {
+        menu: 'Cards',
+        joins: 'multiply',
+        sources: manual.map((m, i) => ({
+          id: `card_${String(i)}`,
+          level: 1,
+          ...(m === undefined ? {} : { manual: m }),
+        })),
+      },
+    ],
+    links: [],
+    blocked: [],
+    check: status === 'mismatch' ? { status, ratio: 1.2 } : { status },
+  });
+
+  it('flags the manual inputs of mismatched stats, once per input', () => {
+    expect(
+      staleInputs(
+        [
+          node('a', 'mismatch', ['card_x', 'card_x', undefined]),
+          node('b', 'mismatch', ['card_x', 'card_y']),
+          node('c', 'verified', ['card_z']),
+        ],
+        new Set(['card_x', 'card_y', 'card_z']),
+      ),
+    ).toEqual([
+      { manual: 'card_x', keys: ['a', 'b'] },
+      { manual: 'card_y', keys: ['b'] },
+    ]);
+  });
+
+  it('flags nothing for a mismatch without manual sources: that gap is ours', () => {
+    expect(
+      staleInputs([node('a', 'mismatch', [undefined])], new Set()),
+    ).toEqual([]);
+  });
+
+  it('carries the completion counts a per-completion reward reads, built from player stats', () => {
+    // Pickaxe Damage Per Challenge Complete (Challenges rev 32089) and +1% per contract completed
+    // read the manual counts (D47); a mismatch on the stat must be able to flag them.
+    const stats = withStats({
+      challenges_completed: 40,
+      contracts_completed: 12,
+    });
+    const manual = explainStat('pickaxe_damage', stats).menus.flatMap((m) =>
+      m.sources.flatMap((s) => (s.manual === undefined ? [] : [s.manual])),
+    );
+    expect(new Set(manual)).toEqual(
+      new Set(['challenges_completed', 'contracts_completed']),
+    );
+  });
+
+  it('flags only inputs the player entered, not ones the export supplies', () => {
+    // D15: an exported value wins over an entry; it is the game's, not a stale input.
+    const nodes = [node('a', 'mismatch', ['card_x', 'card_y'])];
+    expect(staleInputs(nodes, new Set(['card_y']))).toEqual([
+      { manual: 'card_y', keys: ['a'] },
+    ]);
+  });
+
+  it('passes on the inputs of a factored-in stat we evaluated', () => {
+    const entered = new Set(['challenges_completed']);
+    const linked: StatExplanation = {
+      ...node('all_stonks_multi', 'verified', ['challenges_completed']),
+    };
+    const top: StatExplanation = {
+      ...node('ultra_stonks_multi', 'mismatch', []),
+      links: [{ key: 'all_stonks_multi', value: 1, from: 'evaluated' }],
+    };
+    expect(staleInputs([top, linked], entered)).toEqual([
+      { manual: 'challenges_completed', keys: ['ultra_stonks_multi'] },
+    ]);
+    // An exported link is the game's value: its inputs aren't ours to blame.
+    expect(
+      staleInputs(
+        [
+          {
+            ...top,
+            links: [{ key: 'all_stonks_multi', value: 1, from: 'export' }],
+          },
+          linked,
+        ],
+        entered,
+      ),
+    ).toEqual([]);
+  });
+
+  it('passes on inputs through a chain of evaluated links, and stops at a cycle', () => {
+    const grandchild = node('c', 'verified', ['contracts_completed']);
+    const child: StatExplanation = {
+      ...node('b', 'verified', []),
+      links: [
+        { key: 'c', value: 1, from: 'evaluated' },
+        { key: 'a', value: 1, from: 'evaluated' },
+      ],
+    };
+    const top: StatExplanation = {
+      ...node('a', 'mismatch', []),
+      links: [{ key: 'b', value: 1, from: 'evaluated' }],
+    };
+    expect(
+      staleInputs([top, child, grandchild], new Set(['contracts_completed'])),
+    ).toEqual([{ manual: 'contracts_completed', keys: ['a'] }]);
   });
 });
 
