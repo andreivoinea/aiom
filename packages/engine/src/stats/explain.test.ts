@@ -206,6 +206,15 @@ describe('explainStat', () => {
     });
   });
 
+  it('gives no factor residual the doubles overflow', () => {
+    // Bar Craft Cost: ours is below 1, so 1e308 over it is past the largest double.
+    const node = explainStat(
+      'bar_craft_cost_multi',
+      withStats({ bar_craft_cost_multi: 1e308 }),
+    );
+    expect(node.check).toEqual({ status: 'partial' });
+  });
+
   it('reports a mismatch without a ratio the doubles overflow', () => {
     // Ours is 0.425; 1e308 / 0.425 is past the largest double.
     const node = explainStat(
