@@ -494,7 +494,7 @@ test('a yes/no stat is set from its select, kept after a reload and unset', asyn
   await expect(row).toContainText('— (missing)');
 });
 
-test('the buff ticks start from the permanent buffs, stay through a saved change and reset for another export', async ({
+test('the buff ticks start from the permanent buffs and reset for another export', async ({
   page,
 }) => {
   await page.clock.install();
