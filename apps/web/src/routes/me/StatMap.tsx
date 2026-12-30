@@ -6,9 +6,11 @@ import type {
 } from '@aiom/engine';
 import { For, type ParentProps, Show } from 'solid-js';
 import {
+  baseText,
   checkSentence,
   isIdle,
   joinSign,
+  knownRow,
   mapNumber,
   residualText,
   sourceName,
@@ -167,17 +169,13 @@ function Centre(props: { readonly explained: StatExplanation }) {
             ? '—'
             : mapNumber(props.explained.exported)}
         </dd>
-        <dt class={muted}>Ours</dt>
-        <dd>
-          {props.explained.known === undefined
-            ? '?'
-            : mapNumber(props.explained.known)}
-        </dd>
-        <Show when={props.explained.base}>
+        <dt class={muted}>{knownRow(props.explained).label}</dt>
+        <dd>{knownRow(props.explained).text}</dd>
+        <Show when={baseText(props.explained)}>
           {(base) => (
             <>
               <dt class={muted}>Base</dt>
-              <dd>{mapNumber(base())}</dd>
+              <dd>{base()}</dd>
             </>
           )}
         </Show>

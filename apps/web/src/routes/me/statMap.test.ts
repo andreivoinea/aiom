@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  backLink,
+  baseText,
   checkSentence,
   isIdle,
   joinSign,
+  knownRow,
   residualText,
   sourceName,
   statLabel,
@@ -40,5 +43,27 @@ describe('statMap', () => {
     expect(checkSentence({ status: 'mismatch' })).toBe(
       'Mismatch: the sources give 0, not the exported value.',
     );
+  });
+
+  it('shows a base of 0, and known factors as a factor, not a stat value', () => {
+    expect(baseText({ base: 0 })).toBe('0');
+    expect(baseText({})).toBeUndefined();
+    expect(knownRow({ known: 1.3, knownAs: 'factors' })).toEqual({
+      label: 'Known factors',
+      text: '×1.3',
+    });
+    expect(knownRow({ known: 0.425 })).toEqual({
+      label: 'Ours',
+      text: '0.425',
+    });
+    expect(knownRow({})).toEqual({ label: 'Ours', text: '?' });
+  });
+
+  it("goes back to the map's menu, or to the user page for a menu that doesn't exist", () => {
+    expect(backLink('chests')).toEqual({
+      href: '/me/stats/chests',
+      title: 'Chests',
+    });
+    expect(backLink('bogus')).toEqual({ href: '/me', title: 'your page' });
   });
 });

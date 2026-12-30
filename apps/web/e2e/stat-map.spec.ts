@@ -47,3 +47,21 @@ test("a stat's map shows its menus, and a factored-in stat links to its own map"
   await page.goBack();
   await expect(page).toHaveURL(/\/me\/stats\/chests\/stonks_multi$/u);
 });
+
+test('the centre node shows a base of 0 and known factors as a factor; an unknown menu goes back to /me', async ({
+  page,
+}) => {
+  await importOwnerExport(page);
+  const map = page
+    .getByRole('main')
+    .getByRole('region', { name: 'How it is built' });
+  // Transmuter Bomb Multi: base 0 (Stats/Bombs-Unlisted rev 31416).
+  await page.goto('/me/stats/other/bomb_transmuter_multi');
+  await expect(map).toContainText(/Base\s*0/u);
+  // Pickaxe Damage: no base or add term known, so only its factors are.
+  await page.goto('/me/stats/pickaxe/pickaxe_damage');
+  await expect(map).toContainText(/Known factors\s*×/u);
+  await page.goto('/me/stats/bogus/pickaxe_damage');
+  await page.getByRole('link', { name: 'Back to your page' }).click();
+  await expect(page).toHaveURL(/\/me$/u);
+});

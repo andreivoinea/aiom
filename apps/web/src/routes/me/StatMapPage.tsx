@@ -7,8 +7,7 @@ import { UserContext } from '../../user/store';
 import { iconButton } from '../iconButton';
 import { Section } from './Section';
 import { StatMap } from './StatMap';
-import { statLabel } from './statMap';
-import { findStatMenu } from './statMenus';
+import { backLink, statLabel } from './statMap';
 
 /** How one stat is built; a factored-in stat links to its own map under the same menu. */
 export function StatMapPage(props: RouteProps<'/me/stats/:menu/:stat'>) {
@@ -16,13 +15,13 @@ export function StatMapPage(props: RouteProps<'/me/stats/:menu/:stat'>) {
   const explained = createMemo(() =>
     explainStat(props.params.stat, statsInUse(readProfile(user.doc.profile))),
   );
-  const menuTitle = () => findStatMenu(props.params.menu)?.title ?? 'Stats';
+  const back = createMemo(() => backLink(props.params.menu));
   return (
     <div class="mx-auto max-w-5xl space-y-4">
       <header class="flex items-center gap-3">
         <a
-          href={`/me/stats/${props.params.menu}`}
-          aria-label={`Back to ${menuTitle()}`}
+          href={back().href}
+          aria-label={`Back to ${back().title}`}
           class={`-ml-2 ${iconButton}`}
         >
           <Icon name="arrow-left" class="size-5" />

@@ -3,8 +3,10 @@ import {
   type MenuNode,
   type StatCheck,
   statDefinitions,
+  type StatExplanation,
   statKeys,
 } from '@aiom/engine';
+import { findStatMenu } from './statMenus';
 
 const labels = new Map([
   ...statKeys.map(({ key, label }): [string, string] => [key, label]),
@@ -54,4 +56,33 @@ export const checkSentence = (check: StatCheck): string => {
     case 'unknown':
       return 'Unknown: nothing to check yet.';
   }
+};
+
+/**
+ * The centre node's row for what the known parts give: our value, or, when no base or add term is
+ * known (`knownAs: 'factors'`), the product of the known factors, which is no value of the stat.
+ */
+export const knownRow = (
+  explained: Pick<StatExplanation, 'known' | 'knownAs'>,
+): { readonly label: string; readonly text: string } => {
+  if (explained.known === undefined) return { label: 'Ours', text: '?' };
+  return explained.knownAs === 'factors'
+    ? { label: 'Known factors', text: `×${mapNumber(explained.known)}` }
+    : { label: 'Ours', text: mapNumber(explained.known) };
+};
+
+/** The stat's base as shown, a base of 0 included; undefined when it has none. */
+export const baseText = (
+  explained: Pick<StatExplanation, 'base'>,
+): string | undefined =>
+  explained.base === undefined ? undefined : mapNumber(explained.base);
+
+/** Where a map's back link goes: its menu's page, or the user page for a menu that doesn't exist. */
+export const backLink = (
+  slug: string,
+): { readonly href: string; readonly title: string } => {
+  const menu = findStatMenu(slug);
+  return menu === undefined
+    ? { href: '/me', title: 'your page' }
+    : { href: `/me/stats/${menu.slug}`, title: menu.title };
 };
