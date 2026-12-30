@@ -39,6 +39,11 @@ export interface SourceLine {
    * counts per something the state doesn't hold).
    */
   readonly level: number | undefined;
+  /**
+   * The manual stat its level comes from, where the player enters it by hand (card levels, Store
+   * purchases): a mismatch on a stat it feeds flags it as possibly out of date (`staleInputs`).
+   */
+  readonly manual?: string;
 }
 
 const at = (array: readonly number[] | undefined, index: number) =>

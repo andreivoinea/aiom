@@ -2,7 +2,13 @@ import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
-import { explainStat, explainStats, openMenus } from './explain';
+import {
+  explainStat,
+  explainStats,
+  openMenus,
+  type StatExplanation,
+  staleInputs,
+} from './explain';
 import { evaluateStat } from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
@@ -138,5 +144,46 @@ describe('explainStats and openMenus', () => {
     expect(open.find((m) => m.menu === 'Relics')?.keys).toContain(
       'bomb_crit_chance',
     );
+  });
+});
+
+describe('staleInputs', () => {
+  const node = (
+    key: string,
+    status: 'mismatch' | 'verified',
+    manual: readonly (string | undefined)[],
+  ): StatExplanation => ({
+    key,
+    menus: [
+      {
+        menu: 'Cards',
+        joins: 'multiply',
+        sources: manual.map((m, i) => ({
+          id: `card_${String(i)}`,
+          level: 1,
+          ...(m === undefined ? {} : { manual: m }),
+        })),
+      },
+    ],
+    links: [],
+    blocked: [],
+    check: status === 'mismatch' ? { status, ratio: 1.2 } : { status },
+  });
+
+  it('flags the manual inputs of mismatched stats, once per input', () => {
+    expect(
+      staleInputs([
+        node('a', 'mismatch', ['card_x', 'card_x', undefined]),
+        node('b', 'mismatch', ['card_x', 'card_y']),
+        node('c', 'verified', ['card_z']),
+      ]),
+    ).toEqual([
+      { manual: 'card_x', keys: ['a', 'b'] },
+      { manual: 'card_y', keys: ['b'] },
+    ]);
+  });
+
+  it('flags nothing for a mismatch without manual sources: that gap is ours', () => {
+    expect(staleInputs([node('a', 'mismatch', [undefined])])).toEqual([]);
   });
 });

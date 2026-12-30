@@ -310,6 +310,8 @@ function needsLines(sources: readonly StatListingTerm[]): boolean {
 export interface MenuSource {
   readonly id: string;
   readonly level: number | undefined;
+  /** The manual stat its level comes from (`SourceLine.manual`). */
+  readonly manual?: string;
 }
 
 /** What `collectStat` found for a listed stat, before factored-in stats and the final fold. */
@@ -341,15 +343,24 @@ export function collectStat(
   const menus = new Map<string, Map<string, readonly string[]>>();
   const sources = new Map<string, MenuSource[]>();
   const byMenu = new Map<string, ListingLine[]>();
-  for (const { scope, menu, source, names, effect, level } of sourceLines(
-    stats,
-  )) {
+  for (const {
+    scope,
+    menu,
+    source,
+    names,
+    effect,
+    level,
+    manual,
+  } of sourceLines(stats)) {
     const stat = resolveStat(effect.stat, scope);
     if (stat === undefined || !countsToward(stat.key).includes(key)) continue;
     claimed.set(scope, (claimed.get(scope) ?? 0) + 1);
     const things = menus.get(menu) ?? new Map<string, readonly string[]>();
     if (!things.has(source)) {
-      sources.set(menu, [...(sources.get(menu) ?? []), { id: source, level }]);
+      sources.set(menu, [
+        ...(sources.get(menu) ?? []),
+        { id: source, level, ...(manual === undefined ? {} : { manual }) },
+      ]);
     }
     things.set(source, names);
     menus.set(menu, things);

@@ -303,3 +303,34 @@ export const openMenus = (
       (a, b) => b.keys.length - a.keys.length || a.menu.localeCompare(b.menu),
     );
 };
+
+/** A manual stat that may be out of date, with the exported stats it feeds that don't match. */
+export interface StaleInput {
+  readonly manual: string;
+  readonly keys: readonly string[];
+}
+
+/**
+ * The manual stats that feed a `mismatch`: the export is right (D62), so a player's input that
+ * gives another value is the likeliest cause once the rest is verified elsewhere. A mismatch with
+ * no manual source is a gap in our data or rules, not the player's.
+ */
+export const staleInputs = (
+  explained: readonly StatExplanation[],
+): readonly StaleInput[] => {
+  const byInput = new Map<string, string[]>();
+  for (const { key, menus, check } of explained) {
+    if (check.status !== 'mismatch') continue;
+    const inputs = new Set(
+      menus.flatMap((menu) =>
+        menu.sources.flatMap((source) =>
+          source.manual === undefined ? [] : [source.manual],
+        ),
+      ),
+    );
+    for (const manual of inputs) {
+      byInput.set(manual, [...(byInput.get(manual) ?? []), key]);
+    }
+  }
+  return [...byInput].map(([manual, keys]) => ({ manual, keys }));
+};
