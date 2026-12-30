@@ -10,6 +10,7 @@ import { evaluateListing, type MenuPart } from './listing';
 import {
   collectStat,
   evaluateStat,
+  lineKindsOf,
   listedKey,
   listedKeys,
   type MenuSource,
@@ -91,6 +92,7 @@ const pageScopes: Readonly<Record<string, StatScope>> = {
   Founder: 'store',
   Skins: 'store',
   Offline: 'items',
+  Stickers: 'items',
 };
 const isScope = (name: string): name is StatScope =>
   (statScopes as readonly string[]).includes(name);
@@ -231,6 +233,17 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
   }
   const linked = links.reduce((v, link) => v * (link.value ?? 1), 1);
   const known = 'value' in result ? result.value * linked : undefined;
+  // An unknown menu whose package has lines of the other kind (a base add in a factor, a factor in
+  // an added amount) has no single factor or amount: no residual then.
+  const kinds = lineKindsOf(key);
+  const openWith = (scopes: ReadonlySet<StatScope>) =>
+    [...scopes].some((s) =>
+      menusOfScope(s, listing.menus).some((menu) => unknown.has(menu)),
+    );
+  const mixed = {
+    factor: format === 'multiplier' && openWith(kinds.toBase),
+    amount: openWith(kinds.factor),
+  };
   const node = {
     key,
     format,
@@ -244,7 +257,12 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
   };
   return {
     ...node,
-    check: checkOf(node, unknownLinks, 'value' in result ? result : undefined),
+    check: checkOf(
+      node,
+      unknownLinks,
+      mixed,
+      'value' in result ? result : undefined,
+    ),
   };
 }
 
@@ -253,7 +271,10 @@ function menuOf(
   reason: Reason,
   menus: readonly { menu: string; sources: readonly Term[] }[],
 ): string[] {
-  if (reason.menu !== undefined) return [reason.menu];
+  // A menu the listing lacks can't take it: it stays with the whole stat.
+  if (reason.menu !== undefined) {
+    return menus.some((m) => m.menu === reason.menu) ? [reason.menu] : [];
+  }
   if (reason.scope !== undefined) return menusOfScope(reason.scope, menus);
   return [];
 }
@@ -261,6 +282,7 @@ function menuOf(
 function checkOf(
   node: Omit<StatExplanation, 'check'>,
   unknownLinks: number,
+  mixed: { readonly factor: boolean; readonly amount: boolean },
   result:
     | {
         readonly menus: readonly MenuPart[];
@@ -269,7 +291,10 @@ function checkOf(
     | undefined,
 ): StatCheck {
   const { blocked, known, exported, menus } = node;
-  if (blocked.length > 0 || known === undefined) return { status: 'unknown' };
+  // An overflow is no value: Infinity would pass the relative comparison.
+  if (blocked.length > 0 || known === undefined || !Number.isFinite(known)) {
+    return { status: 'unknown' };
+  }
   const open = menus.filter((menu) => menu.unknown !== undefined);
   if (open.length === 0 && unknownLinks === 0) {
     if (exported === undefined) return { status: 'derived' };
@@ -283,7 +308,7 @@ function checkOf(
     unknownLinks > 0 ||
     open.every((menu) => menu.joins === 'multiply')
   ) {
-    return known === 0
+    return known === 0 || mixed.factor
       ? { status: 'partial' }
       : { status: 'partial', residual: { factor: exported / known } };
   }
@@ -292,7 +317,9 @@ function checkOf(
     result.everything.length > 0 ||
     result.menus.some((part) => part.as === 'multiply') ||
     node.links.length > 0;
-  return open.every((menu) => menu.joins === 'add') && !multiplies
+  return open.every((menu) => menu.joins === 'add') &&
+    !multiplies &&
+    !mixed.amount
     ? { status: 'partial', residual: { amount: exported - known } }
     : { status: 'partial' };
 }
