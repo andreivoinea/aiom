@@ -175,7 +175,7 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
   const taint = (menu: string, text: string) =>
     unknown.set(menu, [...(unknown.get(menu) ?? []), text]);
   for (const reason of collected.reasons) {
-    const menus = menuOf(reason, listing.menus);
+    const menus = menuOf(reason, listing.menus, collected.sources);
     if (menus.length === 0) blocked.push(reason.text);
     for (const menu of menus) taint(menu, reason.text);
   }
@@ -298,13 +298,19 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
 function menuOf(
   reason: Reason,
   menus: readonly { menu: string; sources: readonly Term[] }[],
+  read: ReadonlyMap<string, readonly MenuSource[]>,
 ): string[] {
   // A menu the listing lacks can't take it: it stays with the whole stat.
   if (reason.menu !== undefined) {
     return menus.some((m) => m.menu === reason.menu) ? [reason.menu] : [];
   }
-  if (reason.scope !== undefined) return menusOfScope(reason.scope, menus);
-  return [];
+  if (reason.scope === undefined) return [];
+  // A package's unread lines are in its menus that got no line read; a menu a reader already
+  // fills (Stickers, from Items data) isn't where Items' unread lines are. If every one got lines,
+  // the lines could be in any of them.
+  const of = menusOfScope(reason.scope, menus);
+  const unread = of.filter((menu) => (read.get(menu) ?? []).length === 0);
+  return unread.length > 0 ? unread : of;
 }
 
 function checkOf(
