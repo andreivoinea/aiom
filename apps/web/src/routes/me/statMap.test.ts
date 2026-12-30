@@ -36,5 +36,9 @@ describe('statMap', () => {
     expect(isIdle({ ...menu, unknown: ['no line'] })).toBe(false);
     expect(joinSign(menu)).toBe('×');
     expect(checkSentence({ status: 'mismatch', ratio: 2 })).toContain('×2');
+    // The sources give 0: no ratio.
+    expect(checkSentence({ status: 'mismatch' })).toBe(
+      'Mismatch: the sources give 0, not the exported value.',
+    );
   });
 });

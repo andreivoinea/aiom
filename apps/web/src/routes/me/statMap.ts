@@ -44,7 +44,9 @@ export const checkSentence = (check: StatCheck): string => {
     case 'verified':
       return 'Verified: the sources give the exported value.';
     case 'mismatch':
-      return `Mismatch: the export is ×${mapNumber(check.ratio)} what the sources give.`;
+      return check.ratio === undefined
+        ? 'Mismatch: the sources give 0, not the exported value.'
+        : `Mismatch: the export is ×${mapNumber(check.ratio)} what the sources give.`;
     case 'partial':
       return 'Partial: some menus are unknown.';
     case 'derived':
