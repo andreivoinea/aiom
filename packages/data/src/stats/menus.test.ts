@@ -50,6 +50,11 @@ describe('stat menus', () => {
     expect(menuOf('candy_eaten')).toBe('Stars');
     expect(menuOf('blind_wizard_chance')).toBe('Arcanist');
     expect(statTabKeys.Pickaxe).toHaveLength(11);
+    // Stats/Misc rev 30553: Pet Quest Requirement Reduction, after Pet Level Cap.
+    expect(statTabKeys.Misc.slice(4, 6)).toEqual([
+      'pet_level_cap',
+      'pet_quest_requirement_multi',
+    ]);
   });
 
   it('puts progress and inputs in the summary and leaves unlisted stats unplaced', () => {
