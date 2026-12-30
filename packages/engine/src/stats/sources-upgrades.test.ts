@@ -1,0 +1,76 @@
+import { worldUpgrades } from '@aiom/data';
+import { Effect, Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { ExportStats, parseExport } from '../profile/export';
+import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
+import { explainStat } from './explain';
+import { obeliskLines, upgradeLines } from './sources-upgrades';
+
+const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
+const without = (key: keyof ExportStats): ExportStats =>
+  Schema.decodeUnknownSync(ExportStats)(
+    Object.fromEntries(Object.entries(owner).filter(([k]) => k !== key)),
+  );
+const menu = (key: string, name: string, stats: ExportStats) =>
+  explainStat(key, stats).menus.find((m) => m.menu === name);
+
+describe('upgradeLines', () => {
+  it('reads each upgrade at its place, within its cap', () => {
+    // Upgrades rev 30772 caps: the 11- and 3-level upgrades sit between 16-level ones, so a shifted
+    // read puts 16 where 11 or 3 belongs. The owner holds all five at their caps.
+    const level = new Map(
+      upgradeLines(owner).map((line) => [line.source, line.level]),
+    );
+    for (const u of worldUpgrades.filter((u) => u.effects !== undefined)) {
+      expect(level.get(u.id)).toBeLessThanOrEqual(u.maxLevel);
+    }
+    expect(
+      [
+        'w1_pickaxe_crit_damage_1',
+        'w1_pickaxe_crit_damage_2',
+        'w1_increase_upgrade_caps',
+        'w1_pickaxe_super_crit_damage',
+        'w2_increase_upgrade_caps',
+      ].map((id) => level.get(id)),
+    ).toEqual([11, 11, 3, 11, 3]);
+  });
+
+  it('verifies Double Craft Chance 78 = 5 + 9 + 32 + 32 with the Upgrades menu read', () => {
+    // Upgrades rev 30772: World 1 Double Craft Chance +2% per level, 16 in the fixture.
+    const node = explainStat('double_craft_chance', owner);
+    expect(node.check).toEqual({ status: 'verified' });
+    expect(menu('double_craft_chance', 'Upgrades', owner)?.part?.value).toBe(
+      32,
+    );
+  });
+
+  it('leaves the Upgrades menu unknown, not the stat broken, without the array', () => {
+    const stats = without('regular_upgrades_array');
+    expect(menu('double_craft_chance', 'Upgrades', stats)?.unknown).toEqual([
+      "w1_double_craft_chance: the player's state has no level for it",
+    ]);
+    expect(explainStat('double_craft_chance', stats).check).toEqual({
+      status: 'partial',
+      residual: { amount: 32 },
+    });
+  });
+});
+
+describe('obeliskLines', () => {
+  it('counts a reward from its Obelisk level on: the 26th gives Lootbug Loot ×1.1', () => {
+    // Obelisk rev 32644: the 26th Obelisk reward is Lootbug Loot Multiplier ×1.1; the owner is at
+    // Obelisk 50.
+    expect(menu('lootbug_loot_multi', 'Obelisk', owner)?.part?.value).toBe(1.1);
+    const at = (obelisk_level: number) =>
+      obeliskLines({ ...owner, obelisk_level }).find(
+        (line) => line.source === 'obelisk_reward_26',
+      )?.level;
+    expect([at(25), at(26)]).toEqual([0, 1]);
+  });
+
+  it('leaves the Obelisk menu unknown without obelisk_level', () => {
+    expect(
+      menu('lootbug_loot_multi', 'Obelisk', without('obelisk_level'))?.unknown,
+    ).toEqual(["obelisk_reward_26: the player's state has no level for it"]);
+  });
+});
