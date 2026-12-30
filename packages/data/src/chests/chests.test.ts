@@ -43,6 +43,7 @@ describe('relic values match the wiki', () => {
     const indices = relicData.relics.flatMap((r) =>
       r.jsonIndex === undefined ? [] : [r.jsonIndex],
     );
+    expect(indices).toHaveLength(29);
     expect(new Set(indices).size).toBe(29);
     expect(Math.max(...indices)).toBe(28);
     const golden = relicData.relics.find(
