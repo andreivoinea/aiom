@@ -364,13 +364,36 @@ test('a key held on Replace saved export does not replace the same export import
 const SEEN_AFTER_MS = 2000;
 const PROMPT_PAUSE_MS = 500;
 
-/** The manual-stats row whose label is exactly `label`, after filtering for it. */
+const statsRegion = (page: Page) =>
+  page.getByRole('main').getByRole('region', { name: 'Stats' });
+
+/** Opens `menu`'s tile from the stats grid, going to the user page first, without a reload. */
+const openMenu = async (page: Page, menu: string) => {
+  if (new URL(page.url()).pathname !== '/me') await goTo(page, 'User page');
+  await statsRegion(page)
+    .getByRole('link', { name: new RegExp(`^${menu}\\b`, 'u') })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(menu);
+};
+
+/**
+ * Waits on the user page until this device's saves have synced, then opens `menu` again: the
+ * status is on the user page, the menu's levels on their own page.
+ */
+const syncedFrom = async (page: Page, menu: string) => {
+  await goTo(page, 'User page');
+  await expect(syncStatus(page)).toHaveText(SYNCED);
+  await openMenu(page, menu);
+};
+
+/**
+ * The stat row whose label is exactly `label`, on the Summary menu page (every stat these tests
+ * enter is there), opened unless shown.
+ */
 const statRow = async (page: Page, label: string) => {
-  const stats = page
-    .getByRole('main')
-    .getByRole('region', { name: 'Manual stats' });
-  await stats.getByLabel('Filter stats').fill(label);
-  return stats
+  if (new URL(page.url()).pathname !== '/me/stats/summary')
+    await openMenu(page, 'Summary');
+  return statsRegion(page)
     .getByRole('listitem')
     .filter({ has: page.getByText(label, { exact: true }) });
 };
@@ -511,6 +534,7 @@ test('a key held on Apply import does not import buff ticks that changed meanwhi
 
   // A new press imports what it shows.
   await summaryOf(b).getByRole('button', { name: 'Apply import' }).click();
+  await goTo(a, 'User page');
   await expect(importer(a)).toContainText(
     'Buffs running at export: 3x Experience.',
   );
@@ -835,6 +859,7 @@ const withPets = async (page: Page) => {
     }),
   );
   await expect(syncStatus(page)).toHaveText(SYNCED);
+  await openMenu(page, 'Pets');
   return page.getByRole('main').getByRole('region', { name: 'Pets' });
 };
 
@@ -845,7 +870,7 @@ test('a key held on reset-all does not reset an edit synced in meanwhile', async
   const a = await device();
   const pets = await withPets(a);
   await pets.getByRole('button', { name: 'Raise Crab' }).click();
-  await expect(syncStatus(a)).toHaveText(SYNCED);
+  await syncedFrom(a, 'Pets');
 
   // A holds Space on reset-all; another device replaces the Crab edit with one for Dwarf.
   const reset = pets.getByRole('button', { name: 'Reset 1 Pets edit' });
@@ -882,7 +907,7 @@ test('a typed level keeps its draft through a synced edit of another entry, and 
   await crab.press('0');
   await crab.press('Enter');
   await expect(crab).toHaveValue('20');
-  await expect(syncStatus(a)).toHaveText(SYNCED);
+  await syncedFrom(a, 'Pets');
 
   // A starts typing 5; another device sets Crab to 7 (and Dwarf to 4) meanwhile.
   await crab.fill('5');
