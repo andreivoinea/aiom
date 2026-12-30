@@ -172,7 +172,9 @@ function relicGoldenFloorChance({
   export: imported,
 }: LoadedProfile): number | undefined {
   const level =
-    imported?.stats.relics_array?.[relicData.GOLDEN_FLOOR_CHANCE_RELIC_INDEX];
+    goldenFloorRelic.jsonIndex === undefined
+      ? undefined
+      : imported?.stats.relics_array?.[goldenFloorRelic.jsonIndex];
   return level === undefined || level < 0
     ? undefined
     : relicLevel(goldenFloorRelic, level) * goldenFloorRelic.effect.gain;
