@@ -37,13 +37,19 @@ function profileOf(
   for (const [id, value] of Object.entries(entered)) {
     profile = Effect.runSync(setManualStat(profile, id, value, now));
   }
-  const manual = Object.entries(effectiveStats(loadProfile(profile))).flatMap(
-    ([id, stat]) =>
-      stat.source === 'manual' ? [[id, stat.value] as const] : [],
+  // The graph reads what survived the import and the load, not the input it was given.
+  const loaded = loadProfile(profile);
+  const effective = effectiveStats(loaded);
+  const manual = Object.entries(effective).flatMap(([id, stat]) =>
+    stat.source === 'manual' ? [[id, stat.value] as const] : [],
   );
   return {
-    stats: withStats({ ...imported, ...Object.fromEntries(manual) }),
+    stats: Schema.decodeUnknownSync(ExportStats)({
+      ...loaded.export?.stats,
+      ...Object.fromEntries(manual),
+    }),
     entered: new Set(manual.map(([id]) => id)),
+    effective,
   };
 }
 const lineOf = (source: string, stats: ExportStats) =>
@@ -100,7 +106,11 @@ describe('purchases the export lacks', () => {
 
   it('flags no purchase the export supplies, even where a stat it feeds mismatches', () => {
     // A newer export with the field: the game's value, not the player's input (D15).
-    const { stats, entered } = profileOf({ bigger_bankers_bundle: false }, {});
+    const { stats, entered, effective } = profileOf(
+      { bigger_bankers_bundle: false },
+      {},
+    );
+    expect(effective.bigger_bankers_bundle?.source).toBe('export');
     expect(entered.has('bigger_bankers_bundle')).toBe(false);
     expect(explainStat('freebie_refresh_chance', stats).check).toMatchObject({
       status: 'mismatch',
