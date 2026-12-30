@@ -413,6 +413,7 @@ export function collectStat(
     names,
     effect,
     level,
+    unknown,
     manual,
   } of sourceLines(stats)) {
     const stat = resolveStat(effect.stat, scope);
@@ -449,7 +450,7 @@ export function collectStat(
     if (level === undefined) {
       reasons.push({
         menu,
-        text: `${source}: the player's state has no level for it`,
+        text: `${source}: ${unknown ?? "the player's state has no level for it"}`,
       });
       continue;
     }

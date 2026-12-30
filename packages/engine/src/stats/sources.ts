@@ -19,6 +19,7 @@ import {
 } from '@aiom/data';
 import { statueState } from '../construct/statues';
 import type { ExportStats } from '../profile/export';
+import { cardLines } from './card-sources';
 import { artifactLines } from './artifact-lines';
 import { skinLines } from './skin-lines';
 import { storeLines } from './store-lines';
@@ -43,6 +44,12 @@ export interface SourceLine {
    * counts per something the state doesn't hold).
    */
   readonly level: number | undefined;
+  /**
+   * Why a line the state has a level for still has no value here, where the level is undefined for
+   * that reason (a card tier whose scaling or stacking is not known yet). Absent: the state lacks
+   * the level.
+   */
+  readonly unknown?: string;
   /**
    * The manual stat its level comes from, where the player enters it by hand (card levels, Store
    * purchases): a mismatch on a stat it feeds flags it as possibly out of date (`staleInputs`).
@@ -290,9 +297,10 @@ function tributeLines(stats: ExportStats): SourceLine[] {
 /**
  * Every data line of the systems whose levels the export holds and the evaluator reads: skills,
  * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars, tributes, relics,
- * stickers and gem upgrades, and of those whose levels are manual stats: artifacts, Store purchases
- * and skin rewards. A challenge reward or contract upgrade with a `per` counts its level times that
- * count (`perLevel`).
+ * stickers and gem upgrades, and of those whose levels are manual stats: artifacts, Store purchases,
+ * skin rewards and the cards that name whole stats (`cardLines`, tiers from the export or manual
+ * stats). A challenge reward or contract upgrade with a `per` counts its level times that count
+ * (`perLevel`).
  */
 export function sourceLines(stats: ExportStats): SourceLine[] {
   return [
@@ -360,6 +368,7 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
       ),
     ),
     ...tributeLines(stats),
+    ...cardLines(stats),
     ...artifactLines(stats),
     ...storeLines(stats),
     ...skinLines(stats),

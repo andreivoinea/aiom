@@ -22,6 +22,7 @@ export {
 export { exportArrayLengths, exportStatTable } from './stats/export-stats';
 export * from './stats/keys';
 export * from './stats/labels';
+export { cardTierStat, manualCardCategories } from './stats/manual-cards';
 export { manualStatTable } from './stats/manual-stats';
 export * from './ores';
 export * from './floors';

@@ -25,8 +25,8 @@ import type { StatTable } from './definitions';
  * Permalinks (https://shminer.miraheze.org/w/index.php?oldid=<rev>): 32012, 26131, 29989, 8823,
  * 8826, 32882, 31647, 32089, 32997, 31651, 31921, 32612, 32935.
  *
- * Not covered yet (need entity lists from @aiom/data first): per-card levels, archaeology
- * skills/upgrades, arcanist upgrades/altars/spells.
+ * Card tiers are in `manual-cards.ts`, built from the card list. Not covered yet (need entity
+ * lists from @aiom/data first): archaeology skills/upgrades, arcanist upgrades/altars/spells.
  */
 
 const num = { min: 0 } as const;
