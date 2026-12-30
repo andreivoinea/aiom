@@ -1,6 +1,6 @@
 import {
   inferredBases,
-  type StatEffect,
+  StatEffect,
   type StatFormat,
   statKeyGroups,
   statLabels,
@@ -9,7 +9,7 @@ import {
   type StatScope,
   statScopes,
   type StatTransform,
-  type WikiEffect,
+  WikiEffect,
 } from '@aiom/data';
 import * as arcanist from '@aiom/data/arcanist';
 import * as archaeology from '@aiom/data/archaeology';
@@ -107,6 +107,36 @@ interface DataIndex {
   readonly listings: ReadonlyMap<string, Listed>;
   /** How many lines of each package name a key (or a group of it), listings left out. */
   readonly lineCounts: ReadonlyMap<string, ReadonlyMap<StatScope, number>>;
+  /** Per key, the packages with a line of each kind it can have (`LineKinds`). */
+  readonly lineKinds: ReadonlyMap<string, LineKinds>;
+}
+
+/**
+ * The packages with lines for a key that, at level 1, add to its base (`toBase`, a multiplier
+ * stat's `+Nx` or `+N`) or are factors of their own (`factor`, `1.10x`). A residual is one factor
+ * or one amount only while no unknown menu can hold the other kind (`explainStat`).
+ */
+export interface LineKinds {
+  readonly toBase: ReadonlySet<StatScope>;
+  readonly factor: ReadonlySet<StatScope>;
+}
+
+const isStatEffect = Schema.is(StatEffect);
+const isWikiEffect = Schema.is(WikiEffect);
+
+/** The effect lines in `value`, through its objects and arrays. */
+function effectsIn(
+  value: unknown,
+  found: (StatEffect | WikiEffect)[],
+  seen: WeakSet<object>,
+): void {
+  if (typeof value !== 'object' || value === null || seen.has(value)) return;
+  seen.add(value);
+  if ('stat' in value && (isStatEffect(value) || isWikiEffect(value))) {
+    found.push(value);
+    return;
+  }
+  for (const child of Object.values(value)) effectsIn(child, found, seen);
 }
 
 /** The listing with the base exports prove (`inferredBases`, D75) where the wiki states none. */
@@ -154,7 +184,32 @@ function dataIndex(): DataIndex {
       counted(stat.key, -1);
     }
   }
-  built = { listings, lineCounts };
+  const lineKinds = new Map<
+    string,
+    { toBase: Set<StatScope>; factor: Set<StatScope> }
+  >();
+  for (const scope of statScopes) {
+    const effects: (StatEffect | WikiEffect)[] = [];
+    effectsIn(packages[scope], effects, new WeakSet());
+    for (const effect of effects) {
+      const stat = resolveStat(effect.stat, scope);
+      if (stat === undefined) continue;
+      const value = lineValue(effect, 1, stat.format, stat.transform);
+      if (value === undefined || typeof value === 'string') continue;
+      const kind =
+        'toBase' in value ? 'toBase' : 'factor' in value ? 'factor' : undefined;
+      if (kind === undefined) continue;
+      for (const toward of countsToward(stat.key)) {
+        const kinds = lineKinds.get(toward) ?? {
+          toBase: new Set(),
+          factor: new Set(),
+        };
+        kinds[kind].add(scope);
+        lineKinds.set(toward, kinds);
+      }
+    }
+  }
+  built = { listings, lineCounts, lineKinds };
   return built;
 }
 
@@ -310,7 +365,7 @@ export const uncovered = (
 ): string[] => uncoveredBy(counted, read).map((reason) => reason.text);
 
 /** Whether a menu holds a term the evaluator must place its sources in by line. */
-function needsLines(sources: readonly StatListingTerm[]): boolean {
+export function needsLines(sources: readonly StatListingTerm[]): boolean {
   return sources.some(
     (term) =>
       'group' in term ||
@@ -362,6 +417,15 @@ export function collectStat(
     if (stat === undefined || !countsToward(stat.key).includes(key)) continue;
     claimed.set(scope, (claimed.get(scope) ?? 0) + 1);
     const things = menus.get(menu) ?? new Map<string, readonly string[]>();
+    // One source with lines of several tiers (a statue's states) shows its active tier's level.
+    const listedSources = sources.get(menu) ?? [];
+    const shown = listedSources.findIndex((s) => s.id === source);
+    if (shown >= 0 && listedSources[shown]?.level === 0 && level !== 0) {
+      sources.set(
+        menu,
+        listedSources.map((s, i) => (i === shown ? { ...s, level } : s)),
+      );
+    }
     if (!things.has(source)) {
       sources.set(menu, [...(sources.get(menu) ?? []), { id: source, level }]);
     }
@@ -448,6 +512,10 @@ export function collectStat(
 /** The listed key a `factoredIn` name of a listing in `scope` resolves to, if any. */
 export const listedKey = (name: string, scope: StatScope): string | undefined =>
   resolveStat(name, scope)?.key;
+
+/** The kinds of line the data has for `key`, by package (`LineKinds`). */
+export const lineKindsOf = (key: string): LineKinds =>
+  dataIndex().lineKinds.get(key) ?? { toBase: new Set(), factor: new Set() };
 
 /** Every listed key, in data order. */
 export const listedKeys = (): readonly string[] => [
