@@ -60,6 +60,8 @@ export {
   type StatCategory,
   type StatDefinition,
   type StatKind,
+  type StatMenu,
+  statMenus,
   type StatOrigin,
 } from '@aiom/data';
 
