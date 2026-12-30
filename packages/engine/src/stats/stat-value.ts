@@ -44,6 +44,7 @@ import {
   type ListingLine,
   type LineValue,
   type TermPart,
+  type ValuedListing,
 } from './listing';
 import { sourceLines } from './sources';
 
@@ -252,26 +253,47 @@ export function unlisted(
   return left.length > free ? left.map(([id]) => id) : [];
 }
 
+/** One reason a stat (or a part of it) has no value: tagged with what it is about. */
+export interface Reason {
+  readonly text: string;
+  /** The listing menu it is about, where it names one. */
+  readonly menu?: string;
+  /** The package whose lines it is about, where it names one (`uncovered`). */
+  readonly scope?: StatScope;
+}
+
+/** `uncovered`, tagged with each reason's package. */
+function uncoveredBy(
+  counted: ReadonlyMap<StatScope, number>,
+  read: ReadonlyMap<StatScope, number>,
+): Reason[] {
+  const reasons: Reason[] = [];
+  for (const scope of new Set([...counted.keys(), ...read.keys()])) {
+    const missing = (counted.get(scope) ?? 0) - (read.get(scope) ?? 0);
+    if (missing > 0) {
+      reasons.push({
+        scope,
+        text: `${scope}: ${String(missing)} line(s) have no source yet`,
+      });
+    } else if (missing < 0) {
+      reasons.push({
+        scope,
+        text: `${scope}: ${String(-missing)} line(s) read more than once`,
+      });
+    }
+  }
+  return reasons;
+}
+
 /**
  * Per package, the lines naming a key (`counted`, from the data) that the sources didn't read
  * (`read`): fewer read means a system no source reads yet (Store purchases, cards, items); more
  * means a source read a line twice.
  */
-export function uncovered(
+export const uncovered = (
   counted: ReadonlyMap<StatScope, number>,
   read: ReadonlyMap<StatScope, number>,
-): string[] {
-  const reasons: string[] = [];
-  for (const scope of new Set([...counted.keys(), ...read.keys()])) {
-    const missing = (counted.get(scope) ?? 0) - (read.get(scope) ?? 0);
-    if (missing > 0) {
-      reasons.push(`${scope}: ${String(missing)} line(s) have no source yet`);
-    } else if (missing < 0) {
-      reasons.push(`${scope}: ${String(-missing)} line(s) read more than once`);
-    }
-  }
-  return reasons;
-}
+): string[] => uncoveredBy(counted, read).map((reason) => reason.text);
 
 /** Whether a menu holds a term the evaluator must place its sources in by line. */
 function needsLines(sources: readonly StatListingTerm[]): boolean {
@@ -284,10 +306,161 @@ function needsLines(sources: readonly StatListingTerm[]): boolean {
   );
 }
 
+/** A source of a menu, at the player's state: its id and level (undefined: the state lacks it). */
+export interface MenuSource {
+  readonly id: string;
+  readonly level: number | undefined;
+}
+
+/** What `collectStat` found for a listed stat, before factored-in stats and the final fold. */
+export interface CollectedStat {
+  readonly listing: StatListing;
+  readonly format: StatFormat;
+  /** The package the listing is in: its `factoredIn` names resolve there. */
+  readonly scope: StatScope;
+  /** In the order `evaluateStat` reports them. */
+  readonly reasons: readonly Reason[];
+  /** Each menu's valued lines. */
+  readonly byMenu: ReadonlyMap<string, readonly ListingLine[]>;
+  /** Each menu's sources with a line for the key, valued or not, in data order. */
+  readonly sources: ReadonlyMap<string, readonly MenuSource[]>;
+}
+
+/** The listing of `key` with its sources' lines at the player's state; undefined: no listing. */
+export function collectStat(
+  key: string,
+  stats: ExportStats,
+): CollectedStat | undefined {
+  const { listings, lineCounts } = dataIndex();
+  const listed = listings.get(key);
+  if (listed === undefined) return undefined;
+  const { listing, format, scope: listedIn } = listed;
+  const reasons: Reason[] = [];
+  const claimed = new Map<StatScope, number>();
+  /** Each menu's things (id → names) with a line for the key. */
+  const menus = new Map<string, Map<string, readonly string[]>>();
+  const sources = new Map<string, MenuSource[]>();
+  const byMenu = new Map<string, ListingLine[]>();
+  for (const { scope, menu, source, names, effect, level } of sourceLines(
+    stats,
+  )) {
+    const stat = resolveStat(effect.stat, scope);
+    if (stat === undefined || !countsToward(stat.key).includes(key)) continue;
+    claimed.set(scope, (claimed.get(scope) ?? 0) + 1);
+    const things = menus.get(menu) ?? new Map<string, readonly string[]>();
+    if (!things.has(source)) {
+      sources.set(menu, [...(sources.get(menu) ?? []), { id: source, level }]);
+    }
+    things.set(source, names);
+    menus.set(menu, things);
+    // A family line is one entity's stat: filed under the family key, the entities would add up.
+    if (stat.entity !== undefined) {
+      reasons.push({
+        menu,
+        text: `${source}: "${effect.stat}" is a per-entity stat (${stat.entity}), not one total`,
+      });
+      continue;
+    }
+    if (level === undefined) {
+      reasons.push({
+        menu,
+        text: `${source}: the player's state has no level for it`,
+      });
+      continue;
+    }
+    const value = lineValue(effect, level, format, stat.transform);
+    if (value === undefined) continue;
+    if (typeof value === 'string') {
+      reasons.push({ menu, text: `${source}: "${effect.stat}" ${value}` });
+      continue;
+    }
+    const terms = byMenu.get(menu) ?? [];
+    terms.push({ label: source, values: [value] });
+    byMenu.set(menu, terms);
+  }
+  reasons.push(...uncoveredBy(lineCounts.get(key) ?? new Map(), claimed));
+  // The listing's lines by menu name (the same name can head two menus).
+  const listedLines = new Map<string, StatListingTerm[]>();
+  for (const { menu, sources: listedSources } of listing.menus) {
+    listedLines.set(menu, [...(listedLines.get(menu) ?? []), ...listedSources]);
+  }
+  for (const [menu, listedSources] of listedLines) {
+    const things = menus.get(menu);
+    // A listed source without a data line (a group key with no members yet, a system with no
+    // source here) would count as nothing.
+    if (things === undefined) {
+      if (listedSources.length > 0) {
+        reasons.push({
+          menu,
+          text: `${menu}: no data line of its sources names ${key}`,
+        });
+      }
+      continue;
+    }
+    const extra = unlisted(listedSources, things);
+    if (extra.length > 0) {
+      reasons.push({
+        menu,
+        text: `${menu}: ${extra.join(', ')} not among its listed lines`,
+      });
+    }
+    // Each menu of the name would get all its data lines (Stats/Bombs-Unlisted rev 31416,
+    // Transmuter Bomb Multi: the Golden Transmuter's own Construct menu).
+    const split = listing.menus.filter((m) => m.menu === menu).length;
+    if (split > 1) {
+      reasons.push({
+        menu,
+        text: `${menu}: the listing has ${String(split)} ${menu} menus, whose lines need line links`,
+      });
+    }
+  }
+  for (const [menu, terms] of byMenu) {
+    const listedSources = listedLines.get(menu);
+    if (listedSources === undefined) {
+      // A source the listing doesn't place: no menu of the stat can take it.
+      reasons.push({
+        text: `${terms[0]?.label ?? menu}: the listing has no ${menu} menu`,
+      });
+    } else if (needsLines(listedSources)) {
+      reasons.push({
+        menu,
+        text: `${menu}: its marked or grouped lines need line links`,
+      });
+    }
+  }
+  return { listing, format, scope: listedIn, reasons, byMenu, sources };
+}
+
+/** The listed key a `factoredIn` name of a listing in `scope` resolves to, if any. */
+export const listedKey = (name: string, scope: StatScope): string | undefined =>
+  resolveStat(name, scope)?.key;
+
+/** Every listed key, in data order. */
+export const listedKeys = (): readonly string[] => [
+  ...dataIndex().listings.keys(),
+];
+
 export type StatEvaluation = { readonly key: string } & (
   | Exclude<ListingEvaluation, { readonly unresolved: string }>
   | { readonly unresolved: readonly string[] }
 );
+
+/** A collected stat's menus with their valued lines, for `evaluateListing`. */
+export const valuedListing = (
+  collected: CollectedStat,
+  skip: ReadonlySet<string> = new Set(),
+): ValuedListing => ({
+  format: collected.format,
+  ...(collected.listing.base === undefined
+    ? {}
+    : { base: collected.listing.base.value }),
+  menus: collected.listing.menus.map(({ menu, stacking, marker }) => ({
+    menu,
+    stacking,
+    ...(marker === undefined ? {} : { marker }),
+    terms: skip.has(menu) ? [] : (collected.byMenu.get(menu) ?? []),
+  })),
+});
 
 /**
  * The value of stat `key` for a player (export stats, manual stats merged in), with its breakdown,
@@ -303,93 +476,21 @@ export type StatEvaluation = { readonly key: string } & (
  * a group, a marked line or an `everything` line, whose sources need line links that the data
  * doesn't have yet. A stat the page says is factored into the displayed amount (`factoredIn`)
  * multiplies it, as an `everything` part, and the stat is unresolved while that one is: Ultra
- * Stonks Multiplier is 25 × All Stonks Multi (Stats/Chests rev 30618).
+ * Stonks Multiplier is 25 × All Stonks Multi (Stats/Chests rev 30618). `explainStat` keeps the
+ * parts this refuses.
  */
 export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
-  const { listings, lineCounts } = dataIndex();
-  const listed = listings.get(key);
-  if (listed === undefined) {
+  const collected = collectStat(key, stats);
+  if (collected === undefined) {
     return { key, unresolved: [`no Stats listing names ${key}`] };
   }
-  const { listing, format, scope: listedIn } = listed;
-  const reasons: string[] = [];
-  const claimed = new Map<StatScope, number>();
-  /** Each menu's things (id → names) with a line for the key. */
-  const menus = new Map<string, Map<string, readonly string[]>>();
-  const byMenu = new Map<string, ListingLine[]>();
-  for (const { scope, menu, source, names, effect, level } of sourceLines(
-    stats,
-  )) {
-    const stat = resolveStat(effect.stat, scope);
-    if (stat === undefined || !countsToward(stat.key).includes(key)) continue;
-    claimed.set(scope, (claimed.get(scope) ?? 0) + 1);
-    const things = menus.get(menu) ?? new Map<string, readonly string[]>();
-    things.set(source, names);
-    menus.set(menu, things);
-    // A family line is one entity's stat: filed under the family key, the entities would add up.
-    if (stat.entity !== undefined) {
-      reasons.push(
-        `${source}: "${effect.stat}" is a per-entity stat (${stat.entity}), not one total`,
-      );
-      continue;
-    }
-    if (level === undefined) {
-      reasons.push(`${source}: the player's state has no level for it`);
-      continue;
-    }
-    const value = lineValue(effect, level, format, stat.transform);
-    if (value === undefined) continue;
-    if (typeof value === 'string') {
-      reasons.push(`${source}: "${effect.stat}" ${value}`);
-      continue;
-    }
-    const terms = byMenu.get(menu) ?? [];
-    terms.push({ label: source, values: [value] });
-    byMenu.set(menu, terms);
-  }
-  reasons.push(...uncovered(lineCounts.get(key) ?? new Map(), claimed));
-  // The listing's lines by menu name (the same name can head two menus).
-  const listedLines = new Map<string, StatListingTerm[]>();
-  for (const { menu, sources } of listing.menus) {
-    listedLines.set(menu, [...(listedLines.get(menu) ?? []), ...sources]);
-  }
-  for (const [menu, sources] of listedLines) {
-    const things = menus.get(menu);
-    // A listed source without a data line (a group key with no members yet, a system with no
-    // source here) would count as nothing.
-    if (things === undefined) {
-      if (sources.length > 0) {
-        reasons.push(`${menu}: no data line of its sources names ${key}`);
-      }
-      continue;
-    }
-    const extra = unlisted(sources, things);
-    if (extra.length > 0) {
-      reasons.push(`${menu}: ${extra.join(', ')} not among its listed lines`);
-    }
-    // Each menu of the name would get all its data lines (Stats/Bombs-Unlisted rev 31416,
-    // Transmuter Bomb Multi: the Golden Transmuter's own Construct menu).
-    const split = listing.menus.filter((m) => m.menu === menu).length;
-    if (split > 1) {
-      reasons.push(
-        `${menu}: the listing has ${String(split)} ${menu} menus, whose lines need line links`,
-      );
-    }
-  }
-  for (const [menu, terms] of byMenu) {
-    const sources = listedLines.get(menu);
-    if (sources === undefined) {
-      reasons.push(
-        `${terms[0]?.label ?? menu}: the listing has no ${menu} menu`,
-      );
-    } else if (needsLines(sources)) {
-      reasons.push(`${menu}: its marked or grouped lines need line links`);
-    }
-  }
+  const { listing, scope: listedIn } = collected;
+  const { listings } = dataIndex();
+  const reasons = collected.reasons.map((reason) => reason.text);
   // Stats the page factors into the displayed amount multiply it, once each resolves.
   const factoredIn: TermPart[] = [];
   for (const name of listing.factoredIn ?? []) {
-    const factor = resolveStat(name, listedIn)?.key;
+    const factor = listedKey(name, listedIn);
     const nested = factor === undefined ? undefined : listings.get(factor);
     if (factor === undefined || nested?.listing.factoredIn !== undefined) {
       reasons.push(
@@ -409,16 +510,7 @@ export function evaluateStat(key: string, stats: ExportStats): StatEvaluation {
     }
   }
   if (reasons.length > 0) return { key, unresolved: reasons };
-  const result = evaluateListing({
-    format,
-    ...(listing.base === undefined ? {} : { base: listing.base.value }),
-    menus: listing.menus.map(({ menu, stacking, marker }) => ({
-      menu,
-      stacking,
-      ...(marker === undefined ? {} : { marker }),
-      terms: byMenu.get(menu) ?? [],
-    })),
-  });
+  const result = evaluateListing(valuedListing(collected));
   if ('unresolved' in result) return { key, unresolved: [result.unresolved] };
   return {
     key,

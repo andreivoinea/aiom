@@ -1,0 +1,142 @@
+import { Effect, Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { ExportStats, parseExport } from '../profile/export';
+import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
+import { explainStat, explainStats, openMenus } from './explain';
+import { evaluateStat } from './stat-value';
+
+const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
+const withStats = (changes: Record<string, unknown>): ExportStats =>
+  Schema.decodeUnknownSync(ExportStats)({ ...owner, ...changes });
+const menu = (key: string, name: string, stats = owner) =>
+  explainStat(key, stats).menus.find((m) => m.menu === name);
+
+describe('explainStat', () => {
+  it('verifies a stat whose every menu is known: Challenges 0.85 × Contracts 0.50 = 0.425', () => {
+    const node = explainStat('bar_upgrade_cost_reduction', owner);
+    expect(node.check).toEqual({ status: 'verified' });
+    expect(node.known).toBeCloseTo(0.425, 12);
+    expect(node.menus.map((m) => [m.menu, m.part?.value])).toEqual([
+      ['Challenges', 0.85],
+      ['Contracts', 0.5],
+    ]);
+  });
+
+  it('reports a mismatch with the ratio the sources miss by', () => {
+    const node = explainStat(
+      'bar_upgrade_cost_reduction',
+      withStats({ bar_upgrade_cost_reduction: 0.85 }),
+    );
+    expect(node.check).toMatchObject({ status: 'mismatch' });
+    expect(node.check.status === 'mismatch' && node.check.ratio).toBeCloseTo(
+      2,
+      12,
+    );
+  });
+
+  it('keeps the known menus of a stat with an unknown one: Relics must add 100 to 5', () => {
+    // bomb_crit_chance 105 in the fixture; Skill-Tree's All-Round Bomber gives 5 at level 1
+    // (Skill-Tree rev 32714). The export has no relic reader yet.
+    const node = explainStat('bomb_crit_chance', owner);
+    expect(menu('bomb_crit_chance', 'Skill-Tree')?.part?.value).toBe(5);
+    expect(menu('bomb_crit_chance', 'Relics')?.unknown).toEqual(
+      expect.arrayContaining([
+        'Relics: no data line of its sources names bomb_crit_chance',
+      ]),
+    );
+    expect(node.check).toEqual({
+      status: 'partial',
+      residual: { amount: 100 },
+    });
+    // evaluateStat still refuses the whole stat.
+    expect('unresolved' in evaluateStat('bomb_crit_chance', owner)).toBe(true);
+  });
+
+  it('gives a factor residual when every unknown menu multiplies', () => {
+    // bomb_super_crit_damage 2 in the fixture, base 1, its one Fishing menu unread.
+    expect(explainStat('bomb_super_crit_damage', owner).check).toEqual({
+      status: 'partial',
+      residual: { factor: 2 },
+    });
+  });
+
+  it('gives no residual when unknown menus add and known ones multiply', () => {
+    // Banked Lootbug Cap: flat, its Skins menu multiplies and the Store menu adds.
+    expect(explainStat('lootbug_bank_cap', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it('counts a factored-in stat at its exported value, so a gap stays in its own node', () => {
+    // Stats/Ore rev 32127: Galactic Floor Multiplier is its listing × All Floor Multi, which the
+    // export has. Doubling the exported All Floor Multi halves the residual left for the rest.
+    const node = explainStat('galactic_floor_multi', owner);
+    expect(node.links).toEqual([
+      {
+        key: 'all_floor_multipliers',
+        value: owner.all_floor_multipliers,
+        from: 'export',
+      },
+    ]);
+    const doubled = explainStat(
+      'galactic_floor_multi',
+      withStats({
+        all_floor_multipliers: 2 * (owner.all_floor_multipliers ?? NaN),
+      }),
+    );
+    const factor = (check: typeof node.check) =>
+      check.status === 'partial' &&
+      check.residual !== undefined &&
+      'factor' in check.residual
+        ? check.residual.factor
+        : NaN;
+    expect(factor(doubled.check)).toBeCloseTo(factor(node.check) / 2, 12);
+  });
+
+  it('blocks a stat with no listing, keeping its exported value', () => {
+    expect(explainStat('current_floor', owner)).toEqual({
+      key: 'current_floor',
+      menus: [],
+      links: [],
+      blocked: ['no Stats listing names current_floor'],
+      exported: owner.current_floor,
+      check: { status: 'unknown' },
+    });
+  });
+
+  it('lists every source of a menu with its level, those at level 0 too', () => {
+    expect(menu('lootbug_bank_cap', 'Skill-Tree')?.sources).toEqual([
+      { id: 'saving_for_a_rainy_day', level: 1 },
+      { id: 'anyone_up_lootin_they_bugs', level: 0 },
+    ]);
+  });
+});
+
+describe('explainStats and openMenus', () => {
+  const all = explainStats(owner);
+
+  it('has a node for every numeric export stat', () => {
+    const keys = new Set(all.map((node) => node.key));
+    for (const [key, value] of Object.entries(owner)) {
+      if (typeof value === 'number') expect(keys).toContain(key);
+    }
+  });
+
+  it('verifies at least the stats evaluateStat reproduces', () => {
+    for (const { key, check } of all) {
+      const evaluated = evaluateStat(key, owner);
+      if ('value' in evaluated && key in owner) {
+        expect([key, check.status]).toEqual([key, 'verified']);
+      }
+    }
+  });
+
+  it('ranks the open menus by how many stats they leave open', () => {
+    const open = openMenus(all);
+    const sizes = open.map((m) => m.keys.length);
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    expect(open.find((m) => m.menu === 'Relics')?.keys).toContain(
+      'bomb_crit_chance',
+    );
+  });
+});
