@@ -18,6 +18,13 @@ export type RelicTier = typeof RelicTier.Type;
 /** A relic; its effect's level is the number owned, counted up to `cap`. */
 export const Relic = Schema.Struct({
   id: EntityId,
+  /**
+   * Its index in the export's `relics_array` (`relicIndexSource`). Absent: the source doesn't
+   * list it.
+   */
+  jsonIndex: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  ),
   tier: RelicTier,
   name: Schema.NonEmptyString,
   effect: StatEffect,
