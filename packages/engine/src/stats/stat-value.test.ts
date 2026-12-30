@@ -271,7 +271,8 @@ describe('unresolved stats', () => {
     const reasons = valueOf('lootbug_bank_cap', owner);
     expect(reasons).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^store: /),
+        // Store purchases are manual stats: without them a pack has no level.
+        "three_quarter_bundle: the player's state has no level for it",
         expect.stringMatching(/^items: /),
         expect.stringMatching(/^arcanist: /),
         'Stargazing: its marked or grouped lines need line links',
