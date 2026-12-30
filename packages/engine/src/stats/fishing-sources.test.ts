@@ -95,9 +95,16 @@ describe('fishingUpgradeLines', () => {
       (u) =>
         u.effects.length > 0 || ('perEffects' in u && u.perEffects.length > 0),
     );
-    expect(new Set(lines.map((line) => line.source))).toEqual(
-      new Set(withLines.map((u) => u.id)),
+    // Every effect of every upgrade is a line, once: a dropped effect of a multi-effect upgrade
+    // fails too.
+    const expected = withLines.flatMap((u) =>
+      [...u.effects, ...('perEffects' in u ? u.perEffects : [])].map(
+        (effect) => [u.id, effect],
+      ),
     );
+    const read = lines.map((line) => [line.source, line.effect]);
+    expect(read).toHaveLength(expected.length);
+    expect(read).toEqual(expect.arrayContaining(expected));
   });
 
   it("counts a notice upgrade's per-quantity lines only at level 0", () => {
