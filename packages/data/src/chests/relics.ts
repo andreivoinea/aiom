@@ -18,15 +18,14 @@ export const relicIndexSource = wikiSource(
 );
 
 /**
- * Where `mythic_relic_golden_floor_chance`'s level is in the export's `relics_array`
- * (`relicIndexSource`). The other relics' indices aren't recorded: nothing reads them.
+ * Relics; the effect's level is the number owned, up to `cap`. `jsonIndex` is from
+ * `relicIndexSource`, which lists 29 of the 31: Polychrome Vein Card Multi and Rainbow Portal
+ * Chance have none.
  */
-export const GOLDEN_FLOOR_CHANCE_RELIC_INDEX = 14;
-
-/** Relics; the effect's level is the number owned, up to `cap`. */
 export const relics = [
   {
     id: 'common_relic_pickaxe_damage',
+    jsonIndex: 0,
     tier: 'common',
     name: 'Pickaxe Damage',
     effect: {
@@ -39,6 +38,7 @@ export const relics = [
   },
   {
     id: 'common_relic_ore_sell_price',
+    jsonIndex: 2,
     tier: 'common',
     name: 'Ore Sell Price',
     effect: {
@@ -51,6 +51,7 @@ export const relics = [
   },
   {
     id: 'common_relic_bomb_crit_chance',
+    jsonIndex: 1,
     tier: 'common',
     name: 'Bomb Crit Chance',
     effect: { stat: 'Bomb Crit Chance', operation: 'add', gain: 1 },
@@ -58,6 +59,7 @@ export const relics = [
   },
   {
     id: 'common_relic_experience_gain',
+    jsonIndex: 16,
     tier: 'common',
     name: 'Experience Gain',
     effect: {
@@ -81,6 +83,7 @@ export const relics = [
   },
   {
     id: 'common_relic_bomb_crit_damage',
+    jsonIndex: 17,
     tier: 'common',
     name: 'Bomb Crit Damage',
     effect: {
@@ -104,6 +107,7 @@ export const relics = [
   },
   {
     id: 'rare_relic_bomb_damage',
+    jsonIndex: 7,
     tier: 'rare',
     name: 'Bomb Damage',
     effect: {
@@ -116,6 +120,7 @@ export const relics = [
   },
   {
     id: 'rare_relic_experience_gain',
+    jsonIndex: 5,
     tier: 'rare',
     name: 'Experience Gain',
     effect: {
@@ -128,6 +133,7 @@ export const relics = [
   },
   {
     id: 'rare_relic_triple_rock_chance',
+    jsonIndex: 4,
     tier: 'rare',
     name: 'Triple Rock Chance',
     effect: { stat: 'Triple Rock Chance', operation: 'add', gain: 1 },
@@ -135,6 +141,7 @@ export const relics = [
   },
   {
     id: 'rare_relic_contract_cost_reduction',
+    jsonIndex: 18,
     tier: 'rare',
     name: 'Contract Bar Reduction',
     effect: { stat: 'Contract Bar Reduction', operation: 'add', gain: 2 },
@@ -159,6 +166,7 @@ export const relics = [
   },
   {
     id: 'rare_relic_drone_fuel_duration',
+    jsonIndex: 19,
     tier: 'rare',
     name: 'Fuel Duration',
     effect: {
@@ -188,6 +196,7 @@ export const relics = [
   },
   {
     id: 'epic_relic_pickaxe_damage',
+    jsonIndex: 6,
     tier: 'epic',
     name: 'Pickaxe Damage',
     effect: {
@@ -200,6 +209,7 @@ export const relics = [
   },
   {
     id: 'epic_relic_bomb_recharge_speed',
+    jsonIndex: 10,
     tier: 'epic',
     name: 'Bomb Recharge Speed',
     effect: {
@@ -212,6 +222,7 @@ export const relics = [
   },
   {
     id: 'epic_relic_multi_chest_chance',
+    jsonIndex: 3,
     tier: 'epic',
     name: 'Multi Chest Chance',
     effect: { stat: 'Multi Chest Chance', operation: 'add', gain: 2 },
@@ -219,6 +230,7 @@ export const relics = [
   },
   {
     id: 'epic_relic_bomb_capacity',
+    jsonIndex: 20,
     tier: 'epic',
     name: 'Bomb Capacity',
     effect: { stat: 'Bomb Capacity', operation: 'add', gain: 1 },
@@ -237,6 +249,7 @@ export const relics = [
   },
   {
     id: 'epic_relic_golden_floor_multi',
+    jsonIndex: 21,
     tier: 'epic',
     name: 'Golden Floor Multi',
     effect: {
@@ -260,6 +273,7 @@ export const relics = [
   },
   {
     id: 'legendary_relic_5x_craft_chance',
+    jsonIndex: 8,
     tier: 'legendary',
     name: '5x Craft Chance',
     effect: { stat: 'Craft 5x Chance', operation: 'add', gain: 1 },
@@ -267,6 +281,7 @@ export const relics = [
   },
   {
     id: 'legendary_relic_prestige_point_gain',
+    jsonIndex: 9,
     tier: 'legendary',
     name: 'Prestige Point Gain',
     effect: {
@@ -279,6 +294,7 @@ export const relics = [
   },
   {
     id: 'legendary_relic_obelisk_fight_length',
+    jsonIndex: 11,
     tier: 'legendary',
     name: 'Obelisk Fight Length',
     effect: { stat: 'Obelisk Fight Length', operation: 'add', gain: 12 },
@@ -286,6 +302,7 @@ export const relics = [
   },
   {
     id: 'legendary_relic_vein_income_multiplier',
+    jsonIndex: 22,
     tier: 'legendary',
     name: 'Vein Income Multiplier',
     effect: {
@@ -315,6 +332,7 @@ export const relics = [
   },
   {
     id: 'legendary_relic_star_spawn_rate',
+    jsonIndex: 23,
     tier: 'legendary',
     name: 'Star Spawn Rate',
     effect: {
@@ -344,6 +362,7 @@ export const relics = [
   },
   {
     id: 'mythic_relic_20x_craft_chance',
+    jsonIndex: 12,
     tier: 'mythic',
     name: '20x Craft Chance',
     effect: { stat: 'Craft 20x Chance', operation: 'add', gain: 1 },
@@ -351,6 +370,7 @@ export const relics = [
   },
   {
     id: 'mythic_relic_all_bomb_multipliers',
+    jsonIndex: 13,
     tier: 'mythic',
     name: 'All Bomb Multipliers',
     effect: { stat: 'All Bomb Multipliers', operation: 'add', gain: 5 },
@@ -358,6 +378,7 @@ export const relics = [
   },
   {
     id: 'mythic_relic_golden_floor_chance',
+    jsonIndex: 14,
     tier: 'mythic',
     name: 'Golden Floor Chance',
     effect: { stat: 'Golden Floor Chance', operation: 'add', gain: 5 },
@@ -365,6 +386,7 @@ export const relics = [
   },
   {
     id: 'mythic_relic_pet_level_up_chance',
+    jsonIndex: 24,
     tier: 'mythic',
     name: 'Pet Level Up Chance',
     effect: { stat: 'Pet Level Up Chance', operation: 'add', gain: 0.5 },
@@ -389,6 +411,7 @@ export const relics = [
   },
   {
     id: 'mythic_relic_star_supernova_chance',
+    jsonIndex: 25,
     tier: 'mythic',
     name: 'Star Supernova Chance',
     effect: { stat: 'Star Supernova Chance', operation: 'add', gain: 0.1 },
@@ -441,6 +464,7 @@ export const relics = [
   },
   {
     id: 'divine_relic_rainbow_floor_chance',
+    jsonIndex: 15,
     tier: 'divine',
     name: 'Rainbow Floor Chance',
     effect: { stat: 'Rainbow Floor Chance', operation: 'add', gain: 1 },
@@ -448,6 +472,7 @@ export const relics = [
   },
   {
     id: 'divine_relic_supernova_multipliers',
+    jsonIndex: 26,
     tier: 'divine',
     name: 'Supernova Multipliers',
     effect: { stat: 'Supernova Multipliers', operation: 'add', gain: 2 },
@@ -472,6 +497,7 @@ export const relics = [
   },
   {
     id: 'divine_relic_rainbow_floor_multi',
+    jsonIndex: 27,
     tier: 'divine',
     name: 'Rainbow Floor Multi',
     effect: {
@@ -501,6 +527,7 @@ export const relics = [
   },
   {
     id: 'divine_relic_fishing_ticks5x_chance',
+    jsonIndex: 28,
     tier: 'divine',
     name: 'Fishing Ticks 5x Chance',
     effect: { stat: '5x Tick Chance', operation: 'add', gain: 2 },
