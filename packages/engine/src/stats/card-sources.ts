@@ -22,10 +22,14 @@ const isTier = (value: unknown): value is number =>
   value <= 4;
 
 /**
- * Categories whose polychrome value another stat raises: Polychrome Rune Card Multi
- * (Stats/Cards-Unlisted rev 28838, from the Arcanist menu). The read categories' others have none.
+ * Categories whose polychrome value another stat may raise: Polychrome Rune Card Multi raises rune
+ * cards' (Stats/Cards-Unlisted rev 28838, from the Arcanist menu). Polychrome Fish Card Multi
+ * (same page) may raise legendary fish cards' too: unproven either way, so theirs is unknown.
  */
-const raisedPolychrome: ReadonlySet<CardCategory> = new Set(['rune']);
+const raisedPolychrome: ReadonlySet<CardCategory> = new Set([
+  'rune',
+  'legendary_fish',
+]);
 
 /** The Cards page's anchors per category: `Cards#CardEffects_Pets_Axolotl`. */
 const anchors: Partial<Record<CardCategory, string>> = {
@@ -50,8 +54,10 @@ const cardNames = (card: Card): string[] => {
 /**
  * A card line at `tier`: the tier's own value, counted once (a gilded or polychrome card replaces
  * the standard line's value, Cards rev 32773). Unknown at the infernal tier, whose multiplier
- * counts every infernal card the player owns (`infernalCategoryMultiplier`), and at a polychrome
- * tier another stat raises.
+ * counts every infernal card the player owns (`infernalCategoryMultiplier`), at a polychrome
+ * tier another stat may raise, and for a line the data marks `multiply` (Lute's `Rainbow Floor
+ * Multi +3%`): whether it is a factor of its own or adds within the menu is unproven (D64), and
+ * the listing would fold it as added.
  */
 function tierLine(
   card: Card,
@@ -61,7 +67,10 @@ function tierLine(
   const { effect } = line;
   if (tier === undefined || tier === 4) return { effect, level: undefined };
   if (tier === 0) return { effect, level: 0 };
-  if (tier === 3 && raisedPolychrome.has(card.category)) {
+  if (
+    line.stacking === 'multiply' ||
+    (tier === 3 && raisedPolychrome.has(card.category))
+  ) {
     return { effect, level: undefined };
   }
   const value =
@@ -84,7 +93,8 @@ function tierOf(
   if (!manualCardCategories.includes(card.category)) return undefined;
   const manual = cardTierStat(card);
   const value = (stats as Readonly<Record<string, unknown>>)[manual];
-  return { tier: isTier(value) ? value : undefined, manual };
+  // A tier not entered is no input that can be out of date.
+  return isTier(value) ? { tier: value, manual } : { tier: undefined };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { cards, cardTierStat } from '@aiom/data';
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ExportStats, parseExport } from '../profile/export';
@@ -21,7 +22,7 @@ const linesOf = (card: string, stats: ExportStats) =>
 describe('cardLines', () => {
   it('reads a legendary fish card from the export, its tier’s own value', () => {
     // Cards/Card Effects/Legendary Fish rev 26717: Cthulhu Divine Relics Cap +1 / +2 / +4.
-    const tiers = [0, 1, 2, 3].map(
+    const tiers = [0, 1, 2].map(
       (tier) =>
         linesOf(
           'cthulhu_legendary_fish',
@@ -34,9 +35,79 @@ describe('cardLines', () => {
       [1, 0],
       [1, 1],
       [2, 1],
-      [4, 1],
     ]);
-    expect(tiers[0]?.manual).toBeUndefined();
+  });
+
+  it('tags no legendary fish line as a manual input: the export holds their tiers', () => {
+    const stats = withStats({
+      fishing_legendary_card_levels_array: Array.from({ length: 11 }, () => 2),
+      ...Object.fromEntries(
+        cards
+          .filter((card) => card.category === 'pet')
+          .map((card) => [cardTierStat(card), 2]),
+      ),
+    });
+    const fish = cardLines(stats).filter((line) =>
+      line.source.endsWith('_legendary_fish'),
+    );
+    expect(fish).toHaveLength(12);
+    expect(fish.filter((line) => line.manual !== undefined)).toEqual([]);
+    // Rainbow Floor Multi's Cards menu: the trout from the export, the Leprechaun pet card entered.
+    const sources = explainStat('rainbow_floor_multi', stats).menus.find(
+      (m) => m.menu === 'Cards',
+    )?.sources;
+    expect(sources).toContainEqual({
+      id: 'rainbow_trout_legendary_fish',
+      level: 1,
+    });
+    expect(sources).toContainEqual({
+      id: 'leprechaun_pet',
+      level: 1,
+      manual: 'card_leprechaun_pet',
+    });
+  });
+
+  it('leaves a legendary fish card’s polychrome unknown: Polychrome Fish Card Multi may raise it', () => {
+    // Stats/Cards-Unlisted rev 28838 lists Polychrome Fish Card Multi; whether it applies to
+    // legendary fish cards is unproven.
+    const line = linesOf(
+      'cthulhu_legendary_fish',
+      withStats({ fishing_legendary_card_levels_array: [0, 0, 0, 0, 0, 3] }),
+    )[0];
+    expect(line?.level).toBeUndefined();
+  });
+
+  it('leaves a line the data marks multiply unknown when owned (D64), not an added %', () => {
+    // Cards/Card Effects/Misc rev 30373: Lute Rainbow Floor Multi +3% / +6% / +10%, marked op=mul
+    // by User:Painezor/Cards/data rev 29771.
+    const lute = (tier: number) =>
+      linesOf('lute_misc', withStats({ card_lute_misc: tier })).map(
+        (line) => line.level,
+      );
+    expect([0, 1, 2, 3].map(lute)).toEqual([
+      [0],
+      [undefined],
+      [undefined],
+      [undefined],
+    ]);
+    const menu = explainStat(
+      'rainbow_floor_multi',
+      withStats({ card_lute_misc: 2 }),
+    ).menus.find((m) => m.menu === 'Cards');
+    expect(menu?.unknown).toContain(
+      "lute_misc: the player's state has no level for it",
+    );
+  });
+
+  it('keeps a card line whose stat has no Cards menu blocking the stat', () => {
+    // Cards/Card Effects/Pets rev 26714: Crab Bomb Capacity +5% / +10% / +15%. Bomb Capacity's
+    // listing (Stats/Bombs rev 30608) has no Cards menu: the line can't join it.
+    const node = explainStat('bomb_capacity', withStats({ card_crab_pet: 2 }));
+    expect(node.check).toEqual({ status: 'unknown' });
+    expect(node.blocked).toContain(
+      'crab_pet: "Bomb Capacity" is a % line on a flat stat',
+    );
+    expect(node.menus.map((m) => m.menu)).not.toContain('Cards');
   });
 
   it('reads a pet card from its manual stat; its infernal line counts nothing below infernal', () => {
