@@ -144,6 +144,15 @@ describe('explainStat', () => {
     expect(node.check.status).toBe('partial');
   });
 
+  it("keeps a package's unread lines off a menu its reader fills", () => {
+    // Items feeds Items and Stickers. Lootbug Bank Cap's unread Items lines stay on Items; the
+    // sticker reader reads the Lootbug Sticker (level 8), so Stickers is known.
+    const stickers = menu('lootbug_bank_cap', 'Stickers');
+    expect(stickers?.unknown).toBeUndefined();
+    expect(stickers?.part?.value).toBe(8);
+    expect(menu('lootbug_bank_cap', 'Items')?.unknown).toBeDefined();
+  });
+
   it('keeps a reason about a menu the listing lacks with the whole stat', () => {
     // The Crab pet's "Bomb Capacity +%" line is in Pets; Bomb Capacity's listing has no Pets menu.
     const node = explainStat('bomb_capacity', owner);
