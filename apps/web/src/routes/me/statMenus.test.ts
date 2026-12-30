@@ -77,6 +77,8 @@ describe('checkCounts', () => {
 describe('checkBadge', () => {
   it('shows the ratio of a mismatch and nothing for an unknown check', () => {
     expect(checkBadge({ status: 'mismatch', ratio: 1.1234 })).toBe('Off ×1.12');
+    // The sources give 0: no ratio.
+    expect(checkBadge({ status: 'mismatch' })).toBe('Mismatch');
     expect(checkBadge({ status: 'verified' })).toBe('Verified');
     expect(checkBadge({ status: 'unknown' })).toBeUndefined();
   });

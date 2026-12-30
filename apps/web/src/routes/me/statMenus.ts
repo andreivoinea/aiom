@@ -107,13 +107,18 @@ export const checkCounts = (
   };
 };
 
-/** A check as a short badge; nothing for `unknown`, which most stats are. */
+/**
+ * A check as a short badge; nothing for `unknown`, which most stats are. A mismatch has no ratio
+ * when the sources give 0.
+ */
 export const checkBadge = (check: StatCheck): string | undefined => {
   switch (check.status) {
     case 'verified':
       return 'Verified';
     case 'mismatch':
-      return `Off ×${formatNumber(check.ratio, 'suffix', 3)}`;
+      return check.ratio === undefined
+        ? 'Mismatch'
+        : `Off ×${formatNumber(check.ratio, 'suffix', 3)}`;
     case 'partial':
       return 'Partial';
     case 'derived':
