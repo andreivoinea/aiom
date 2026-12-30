@@ -76,6 +76,29 @@ describe('explainStat', () => {
     });
   });
 
+  it('keeps known factors of a flat stat whose base is still unknown', () => {
+    // Pickaxe Damage (Stats/Pickaxe rev 29802) has no Base entry and only × menus; its flat base
+    // comes from menus not read yet. World 1 Pickaxe Damage is ×(1 + 3% × level) (Workshop rev
+    // in packages/data/src/workshop): at level 10 its menu gives 1.3; the known parts are the
+    // product of the known menus, and the unknown parts (base included) must give the rest.
+    const workshop = [...(owner.workshop_array ?? [])];
+    workshop[7] = 10;
+    workshop[19] = 0;
+    const stats = withStats({ workshop_array: workshop });
+    const node = explainStat('pickaxe_damage', stats);
+    expect(node.blocked).toEqual([]);
+    expect(node.knownAs).toBe('factors');
+    expect(node.menus.find((m) => m.menu === 'Workshop')?.part?.value).toBe(
+      1.3,
+    );
+    const product = node.menus.reduce((v, m) => v * (m.part?.value ?? 1), 1);
+    expect(node.known).toBeCloseTo(product, 12);
+    expect(node.check).toEqual({
+      status: 'partial',
+      residual: { factor: (owner.pickaxe_damage ?? NaN) / (node.known ?? NaN) },
+    });
+  });
+
   it('counts a factored-in stat at its exported value, so a gap stays in its own node', () => {
     // Stats/Ore rev 32127: Galactic Floor Multiplier is its listing × All Floor Multi, which the
     // export has. Doubling the exported All Floor Multi halves the residual left for the rest.
@@ -100,6 +123,82 @@ describe('explainStat', () => {
         ? check.residual.factor
         : NaN;
     expect(factor(doubled.check)).toBeCloseTo(factor(node.check) / 2, 12);
+  });
+
+  it('gives no factor residual when an unknown menu can also add to the base', () => {
+    // Golden Ore Multiplier, base 5x (Stats/Ore rev 32127): its unread Stargazing menu has a
+    // +0.06x-per-level line that adds to the base, so the unknown menus are no single factor.
+    expect(explainStat('golden_ore_multi', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it('files an unread sticker under the Stickers menu, not the whole stat', () => {
+    // Banked Freebie Cap's Stickers menu names the Freebie Sticker, whose data is in Items.
+    const node = explainStat('freebie_bank_cap', owner);
+    expect(node.blocked).toEqual([]);
+    expect(
+      node.menus.find((m) => m.menu === 'Stickers')?.unknown,
+    ).toBeDefined();
+    expect(node.check.status).toBe('partial');
+  });
+
+  it('keeps a reason about a menu the listing lacks with the whole stat', () => {
+    // The Crab pet's "Bomb Capacity +%" line is in Pets; Bomb Capacity's listing has no Pets menu.
+    const node = explainStat('bomb_capacity', owner);
+    expect(node.blocked).toContain(
+      'crab: "Bomb Capacity" is a % line on a flat stat',
+    );
+    expect(node.check).toEqual({ status: 'unknown' });
+  });
+
+  it("shows a statue at its active state's level", () => {
+    // Statue of Appetite gives Banked Freebie Cap from one state; its other states are level 0.
+    const statue = menu('freebie_bank_cap', 'Construct')?.sources.find(
+      (s) => s.id === 'statue_of_appetite',
+    );
+    expect(statue?.level).toBe(1);
+  });
+
+  it('never verifies an overflow', () => {
+    const huge = (array: readonly number[] | undefined) =>
+      (array ?? []).map(() => 1e200);
+    const node = explainStat(
+      'bar_upgrade_cost_reduction',
+      withStats({
+        challenge_upgrades_array: huge(owner.challenge_upgrades_array),
+        contracts_array: huge(owner.contracts_array),
+      }),
+    );
+    expect(node.check).toEqual({ status: 'unknown' });
+  });
+
+  it('gives no residual while an unknown menu has marked lines', () => {
+    // Pickaxe Crit Chance › Upgrades: `Copper + Tin Upgrade × +2%` lines multiply by their marker
+    // (Stats/Pickaxe rev 29802), so the unknown menus are no single amount.
+    expect(explainStat('pickaxe_crit_chance', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it('reports a mismatch without a ratio when the known parts give 0', () => {
+    // Bomb Cherry 3x Chance 10.5 comes from the Workshop; with every Workshop level 0 ours is 0.
+    const node = explainStat(
+      'bomb_cherry3x_chance',
+      withStats({
+        workshop_array: (owner.workshop_array ?? []).map(() => 0),
+      }),
+    );
+    expect(node.known).toBe(0);
+    expect(node.check).toEqual({ status: 'mismatch' });
+  });
+
+  it('shows a menu whose lines add to the base as an added part', () => {
+    // World 1: Megabomb Damage gives +5 per level to a multiplier: 1 + 5 × 21 (fixture level).
+    expect(menu('megabomb_damage_multi', 'Workshop')?.part).toMatchObject({
+      as: 'add',
+      value: 105,
+    });
   });
 
   it('blocks a stat with no listing, keeping its exported value', () => {
@@ -131,11 +230,39 @@ describe('explainStats and openMenus', () => {
     }
   });
 
+  it('leaves out manual inputs that no listing names', () => {
+    // challenges_completed is a manual stat the player enters (manual-stats.ts).
+    const entered = withStats({ challenges_completed: 40 });
+    expect(entered.challenges_completed).toBe(40);
+    expect(explainStats(entered).map((node) => node.key)).not.toContain(
+      'challenges_completed',
+    );
+  });
+
   it('verifies at least the stats evaluateStat reproduces', () => {
     for (const { key, check } of all) {
       const evaluated = evaluateStat(key, owner);
       if ('value' in evaluated && key in owner) {
         expect([key, check.status]).toEqual([key, 'verified']);
+      }
+    }
+  });
+
+  it("files a package's reasons under the menu named for it, never the whole stat", () => {
+    // Relics hold Chests lines, Stickers Items lines, Lootfrogs Lootbugs lines.
+    const named: Readonly<Record<string, string>> = {
+      Relics: 'chests',
+      Stickers: 'items',
+      Lootfrogs: 'lootbugs',
+    };
+    for (const node of all) {
+      for (const { menu } of node.menus) {
+        const scope = named[menu];
+        if (scope === undefined) continue;
+        expect([
+          node.key,
+          node.blocked.filter((r) => r.startsWith(`${scope}:`)),
+        ]).toEqual([node.key, []]);
       }
     }
   });
