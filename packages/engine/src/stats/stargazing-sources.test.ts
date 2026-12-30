@@ -6,7 +6,7 @@ import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'j
 import { explainStat } from './explain';
 import { sourceLines } from './sources';
 import { stargazingLines } from './stargazing-sources';
-import { lineValue } from './stat-value';
+import { lineValue, unlisted } from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
 const withStats = (
@@ -111,5 +111,27 @@ describe('stargazingLines', () => {
     expect(node?.unknown).toContain(
       "black_hole_2: the player's state has no level for it",
     );
+  });
+
+  it('names a Black Hole bonus by its ordinal: 24th Black Hole Bonus', () => {
+    // Stats/Drones lists Coal Drone Exp Multi's Stargazing line as "24th Black Hole Bonus" only.
+    const names = (id: string) =>
+      stargazingLines(owner).find((line) => line.source === id)?.names ?? [];
+    const things = new Map([
+      ['black_hole_24', names('black_hole_24')],
+      ['black_hole_21', names('black_hole_21')],
+      ['black_hole_23', names('black_hole_23')],
+      ['decoy', ['Decoy']],
+    ]);
+    expect(
+      unlisted(
+        [
+          { name: '24th Black Hole Bonus' },
+          { name: '21st Black Hole Bonus' },
+          { name: '23rd Black Hole Bonus' },
+        ],
+        things,
+      ),
+    ).toEqual(['decoy']);
   });
 });
