@@ -39,6 +39,18 @@ describe('relic values match the wiki', () => {
     expect(new Set(ids).size).toBe(31);
   });
 
+  it('29 relics have unique relics_array indices (Guides/Working With ExportStats rev 32685)', () => {
+    const indices = relicData.relics.flatMap((r) =>
+      r.jsonIndex === undefined ? [] : [r.jsonIndex],
+    );
+    expect(new Set(indices).size).toBe(29);
+    expect(Math.max(...indices)).toBe(28);
+    const golden = relicData.relics.find(
+      (r) => r.id === 'mythic_relic_golden_floor_chance',
+    );
+    expect(golden?.jsonIndex).toBe(14);
+  });
+
   it('relic rows', () => {
     const fuel = relicData.relics.find(
       (r) => r.id === 'rare_relic_drone_fuel_duration',
