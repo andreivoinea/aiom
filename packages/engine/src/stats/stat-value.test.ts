@@ -595,3 +595,22 @@ describe('listed lines', () => {
     ).toHaveLength(4);
   });
 });
+
+describe('manual inputs of a source', () => {
+  it('reads at most one manual stat per source and menu', () => {
+    // collectStat shows a source once, with one `manual`: a source reading two would hide one.
+    const stats = Schema.decodeUnknownSync(ExportStats)({
+      ...owner,
+      challenges_completed: 40,
+      contracts_completed: 12,
+    });
+    const tags = new Map<string, Set<string>>();
+    for (const { menu, source, manual } of sourceLines(stats)) {
+      if (manual === undefined) continue;
+      const id = `${menu} › ${source}`;
+      tags.set(id, (tags.get(id) ?? new Set()).add(manual));
+    }
+    expect(tags.size).toBeGreaterThan(0);
+    expect([...tags].filter(([, of]) => of.size > 1)).toEqual([]);
+  });
+});

@@ -5,6 +5,7 @@ import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'j
 import {
   explainStat,
   explainStats,
+  menuOf,
   openMenus,
   type StatExplanation,
   staleInputs,
@@ -178,6 +179,15 @@ describe('explainStat', () => {
     });
   });
 
+  it('reports a mismatch without a ratio the doubles overflow', () => {
+    // Ours is 0.425; 1e308 / 0.425 is past the largest double.
+    const node = explainStat(
+      'bar_upgrade_cost_reduction',
+      withStats({ bar_upgrade_cost_reduction: 1e308 }),
+    );
+    expect(node.check).toEqual({ status: 'mismatch' });
+  });
+
   it('reports a mismatch without a ratio when the known parts give 0', () => {
     // Bomb Cherry 3x Chance 10.5 comes from the Workshop; with every Workshop level 0 ours is 0.
     const node = explainStat(
@@ -299,11 +309,14 @@ describe('staleInputs', () => {
 
   it('flags the manual inputs of mismatched stats, once per input', () => {
     expect(
-      staleInputs([
-        node('a', 'mismatch', ['card_x', 'card_x', undefined]),
-        node('b', 'mismatch', ['card_x', 'card_y']),
-        node('c', 'verified', ['card_z']),
-      ]),
+      staleInputs(
+        [
+          node('a', 'mismatch', ['card_x', 'card_x', undefined]),
+          node('b', 'mismatch', ['card_x', 'card_y']),
+          node('c', 'verified', ['card_z']),
+        ],
+        new Set(['card_x', 'card_y', 'card_z']),
+      ),
     ).toEqual([
       { manual: 'card_x', keys: ['a', 'b'] },
       { manual: 'card_y', keys: ['b'] },
@@ -311,7 +324,9 @@ describe('staleInputs', () => {
   });
 
   it('flags nothing for a mismatch without manual sources: that gap is ours', () => {
-    expect(staleInputs([node('a', 'mismatch', [undefined])])).toEqual([]);
+    expect(
+      staleInputs([node('a', 'mismatch', [undefined])], new Set()),
+    ).toEqual([]);
   });
 
   it('carries the completion counts a per-completion reward reads, built from player stats', () => {
@@ -329,7 +344,16 @@ describe('staleInputs', () => {
     );
   });
 
+  it('flags only inputs the player entered, not ones the export supplies', () => {
+    // D15: an exported value wins over an entry; it is the game's, not a stale input.
+    const nodes = [node('a', 'mismatch', ['card_x', 'card_y'])];
+    expect(staleInputs(nodes, new Set(['card_y']))).toEqual([
+      { manual: 'card_y', keys: ['a'] },
+    ]);
+  });
+
   it('passes on the inputs of a factored-in stat we evaluated', () => {
+    const entered = new Set(['challenges_completed']);
     const linked: StatExplanation = {
       ...node('all_stonks_multi', 'verified', ['challenges_completed']),
     };
@@ -337,18 +361,77 @@ describe('staleInputs', () => {
       ...node('ultra_stonks_multi', 'mismatch', []),
       links: [{ key: 'all_stonks_multi', value: 1, from: 'evaluated' }],
     };
-    expect(staleInputs([top, linked])).toEqual([
+    expect(staleInputs([top, linked], entered)).toEqual([
       { manual: 'challenges_completed', keys: ['ultra_stonks_multi'] },
     ]);
     // An exported link is the game's value: its inputs aren't ours to blame.
     expect(
-      staleInputs([
-        {
-          ...top,
-          links: [{ key: 'all_stonks_multi', value: 1, from: 'export' }],
-        },
-        linked,
-      ]),
+      staleInputs(
+        [
+          {
+            ...top,
+            links: [{ key: 'all_stonks_multi', value: 1, from: 'export' }],
+          },
+          linked,
+        ],
+        entered,
+      ),
     ).toEqual([]);
+  });
+
+  it('passes on inputs through a chain of evaluated links, and stops at a cycle', () => {
+    const grandchild = node('c', 'verified', ['contracts_completed']);
+    const child: StatExplanation = {
+      ...node('b', 'verified', []),
+      links: [
+        { key: 'c', value: 1, from: 'evaluated' },
+        { key: 'a', value: 1, from: 'evaluated' },
+      ],
+    };
+    const top: StatExplanation = {
+      ...node('a', 'mismatch', []),
+      links: [{ key: 'b', value: 1, from: 'evaluated' }],
+    };
+    expect(
+      staleInputs([top, child, grandchild], new Set(['contracts_completed'])),
+    ).toEqual([{ manual: 'contracts_completed', keys: ['a'] }]);
+  });
+});
+
+describe('menuOf', () => {
+  // Items data feeds the Items and Stickers menus (pageScopes).
+  const reason = {
+    scope: 'items',
+    text: 'items: 1 line(s) have no source yet',
+  } as const;
+  const menus = [
+    { menu: 'Items', sources: [{ name: 'Fuel Cell' }, { name: 'Battery' }] },
+    { menu: 'Stickers', sources: [{ name: 'Lootbug Sticker' }] },
+  ];
+  const read = (items: number, stickers: number) =>
+    new Map([
+      [
+        'Items',
+        Array.from({ length: items }, (_, i) => ({
+          id: `item${String(i)}`,
+          level: 1,
+        })),
+      ],
+      [
+        'Stickers',
+        Array.from({ length: stickers }, () => ({ id: 'lootbug', level: 1 })),
+      ],
+    ]);
+
+  it('keeps unread lines off a menu whose listed sources are all read', () => {
+    expect(menuOf(reason, menus, read(0, 1))).toEqual(['Items']);
+  });
+
+  it('keeps unread lines on a menu with only some listed sources read', () => {
+    expect(menuOf(reason, menus, read(1, 0))).toEqual(['Items', 'Stickers']);
+  });
+
+  it('files them under every menu of the package when each looks filled', () => {
+    expect(menuOf(reason, menus, read(2, 1))).toEqual(['Items', 'Stickers']);
   });
 });
