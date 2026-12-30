@@ -63,13 +63,20 @@ const flag = (value: boolean | undefined) =>
 const founderUnits: Readonly<Record<FounderTier['unit'], WikiEffect['unit']>> =
   { '%': '%', x: 'x', min: '', '': '' };
 
+/** The highest VIP tier (Founder rev 32612): a tier above it is no state the page knows. */
+const topTier = Math.max(...founderData.founderTiers.map((tier) => tier.tier));
+
 /**
  * A Founder perk at `reached` VIP tiers: `base` from its tier on, plus `perTier` for every later
  * tier (Founder rev 32612). Every perk adds, `x` to the stat's multiplier; the supply drop's
- * minutes set its interval. Unknown when a later tier is reached and the page has no `perTier`.
+ * minutes set its interval. Unknown when a later tier is reached and the page has no `perTier`,
+ * and for a tier above the top one.
  */
 function founderLine(tier: FounderTier, reached: number | undefined) {
-  const later = reached === undefined ? undefined : reached - tier.tier;
+  const later =
+    reached === undefined || reached > topTier
+      ? undefined
+      : reached - tier.tier;
   const value =
     later === undefined || later <= 0
       ? tier.base
@@ -87,19 +94,35 @@ function founderLine(tier: FounderTier, reached: number | undefined) {
   return { effect, level };
 }
 
+/** `manual` set to `id` only when the player entered it: a level the state lacks has no input. */
+const enteredAs = (id: string, value: unknown) =>
+  value === undefined ? {} : { manual: id };
+
 /**
  * The Store menu's lines: gem upgrades from `gem_upgrades_array` (`gemUpgradeIndices`), and the
- * purchases the export lacks from their manual stats, set as `manual`: value packs and perks by
- * id, the Founders Bundle and the Founder perks by `founder_tier`. Gift and supply drop buffs
- * are timed, so no state says whether they run: they stay unread.
+ * purchases the export lacks from their manual stats: value packs and perks by id, the Founders
+ * Bundle and the Founder perks by `founder_tier`. A purchase carries `manual` once entered. Gift
+ * and supply drop buffs are timed, so no state says whether they run: they stay unread.
  */
 export function storeLines(stats: ExportStats): SourceLine[] {
-  const manual = new Map<string, unknown>(Object.entries(stats));
-  const bought = (id: string) => {
-    const value = manual.get(id);
-    return flag(typeof value === 'boolean' ? value : undefined);
-  };
+  const entered = new Map<string, unknown>(Object.entries(stats));
   const menu = { scope: 'store', menu: 'Store' } as const;
+  const purchase = (
+    id: string,
+    source: string,
+    names: readonly string[],
+    effects: readonly StoreEffect[],
+  ) => {
+    const value = entered.get(id);
+    const bought = flag(typeof value === 'boolean' ? value : undefined);
+    return effects.map((effect) =>
+      storeLine(
+        { ...menu, source, names, ...enteredAs(id, bought) },
+        effect,
+        bought,
+      ),
+    );
+  };
   const gemUpgrades = storeData.gemUpgrades.flatMap((u) =>
     u.perLevel.map((effect) =>
       storeLine(
@@ -114,44 +137,21 @@ export function storeLines(stats: ExportStats): SourceLine[] {
     ),
   );
   const packs = storeData.valuePacks.flatMap((pack) =>
-    pack.effects.map((effect) =>
-      storeLine(
-        {
-          ...menu,
-          source: pack.id,
-          names: [pack.name.replace(/!$/, '')],
-          manual: pack.id,
-        },
-        effect,
-        bought(pack.id),
-      ),
-    ),
+    purchase(pack.id, pack.id, [pack.name.replace(/!$/, '')], pack.effects),
   );
   const perks = storeData.perks.flatMap((perk) =>
-    perk.effects.map((effect) =>
-      storeLine(
-        {
-          ...menu,
-          source: `perk_${perk.id}`,
-          names: [perk.name, 'Perks', 'Perk Bundles'],
-          manual: `perk_${perk.id}`,
-        },
-        effect,
-        bought(`perk_${perk.id}`),
-      ),
+    purchase(
+      `perk_${perk.id}`,
+      `perk_${perk.id}`,
+      [perk.name, 'Perks', 'Perk Bundles'],
+      perk.effects,
     ),
   );
-  const founders = storeData.foundersBundle.effects.map((effect) =>
-    storeLine(
-      {
-        ...menu,
-        source: 'founders_bundle',
-        names: ['Founders Bundle'],
-        manual: 'founders_bundle',
-      },
-      effect,
-      bought('founders_bundle'),
-    ),
+  const founders = purchase(
+    'founders_bundle',
+    'founders_bundle',
+    ['Founders Bundle'],
+    storeData.foundersBundle.effects,
   );
   const tiers = founderData.founderTiers.map((tier) => ({
     ...menu,
@@ -161,7 +161,7 @@ export function storeLines(stats: ExportStats): SourceLine[] {
       `FounderT${String(tier.tier)}`,
       tier.effect,
     ],
-    manual: 'founder_tier',
+    ...enteredAs('founder_tier', stats.founder_tier),
     ...founderLine(tier, stats.founder_tier),
   }));
   return [...gemUpgrades, ...packs, ...perks, ...founders, ...tiers];

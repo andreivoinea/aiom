@@ -55,8 +55,8 @@ function ownedStatues(exports: ReadonlyMap<string, unknown>) {
 }
 
 /**
- * The Prestige menu's lines: each artifact's lines at its level, a manual stat set as `manual`
- * (`artifactInputs`). A Tier 4 artifact `per` Statue Owned counts level × statues owned, as
+ * The Prestige menu's lines: each artifact's lines at its level, a manual stat (`artifactInputs`)
+ * set as `manual` once entered. A Tier 4 artifact `per` Statue Owned counts level × statues owned, as
  * `perLevel` counts a challenge reward's `per` (Prestige rev 29989).
  */
 export function artifactLines(stats: ExportStats): SourceLine[] {
@@ -79,7 +79,7 @@ export function artifactLines(stats: ExportStats): SourceLine[] {
       names: [`Artifacts_${artifact.id}`, artifact.name],
       effect,
       level,
-      ...(manual === undefined ? {} : { manual }),
+      ...(manual === undefined || own === undefined ? {} : { manual }),
     }));
   });
 }

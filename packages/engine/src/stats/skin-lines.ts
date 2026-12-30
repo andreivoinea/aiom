@@ -14,7 +14,7 @@ function ordinal(n: number): string {
 
 /**
  * The Skins menu's lines: each skin reward counts once while the miner skins owned (a manual
- * stat, set as `manual`) reach its count (Skins rev 32935).
+ * stat, set as `manual` once entered) reach its count (Skins rev 32935).
  */
 export function skinLines(stats: ExportStats): SourceLine[] {
   const owned = stats.miner_skins_owned;
@@ -29,7 +29,7 @@ export function skinLines(stats: ExportStats): SourceLine[] {
       ],
       effect,
       level: owned === undefined ? undefined : owned >= reward.skins ? 1 : 0,
-      manual: 'miner_skins_owned',
+      ...(owned === undefined ? {} : { manual: 'miner_skins_owned' }),
     })),
   );
 }

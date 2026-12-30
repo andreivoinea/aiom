@@ -86,8 +86,38 @@ describe('purchases the export lacks', () => {
         tier.atTier13,
       ]);
     }
+    // Tier 5 reached: tier 3's 10x Craft Chance is 2 + 1 × 2 later tiers; tier 6 isn't reached.
+    const fifth = withStats({ founder_tier: 5 });
+    const craft = lineOf('founder_tier_3', fifth);
+    expect([craft?.level, craft?.effect]).toMatchObject([1, { value: 4 }]);
+    expect(lineOf('founder_tier_6', fifth)?.level).toBe(0);
+    // No tier 14 exists: every perk is unknown, not tier 13's value or more.
+    const above = withStats({ founder_tier: 14 });
+    for (const tier of founderData.founderTiers) {
+      expect(
+        lineOf(`founder_tier_${String(tier.tier)}`, above)?.level,
+      ).toBeUndefined();
+    }
     const none = withStats({ founder_tier: 0 });
     expect(lineOf('founder_tier_1', none)?.level).toBe(0);
     expect(lineOf('founder_tier_1', owner)?.level).toBeUndefined();
+  });
+
+  it('reads a perk: 2x Bar Income doubles the Store menu of Bar Output', () => {
+    // Store rev 31921: Perks, 2x Bar Income.
+    const store = explainStat(
+      'bar_output_multi',
+      withStats({ perk_2x_bar_income: true }),
+    ).menus.find((m) => m.menu === 'Store');
+    expect(store?.part?.value).toBe(2);
+  });
+
+  it('reads the Founders Bundle: Freebie Pack Cooldown -1 minute is -60 seconds', () => {
+    // Store rev 31921: Founders Bundle, Freebie Pack Cooldown Minutes -1.
+    const store = explainStat(
+      'freebie_cooldown_seconds',
+      withStats({ founders_bundle: true }),
+    ).menus.find((m) => m.menu === 'Store');
+    expect(store?.part?.value).toBe(-60);
   });
 });

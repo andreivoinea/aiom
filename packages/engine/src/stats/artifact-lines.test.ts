@@ -1,4 +1,4 @@
-import { manualStatDefinitions, statues } from '@aiom/data';
+import { statues } from '@aiom/data';
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ExportStats, parseExport } from '../profile/export';
@@ -11,20 +11,6 @@ const withStats = (changes: Record<string, unknown>): ExportStats =>
   Schema.decodeUnknownSync(ExportStats)({ ...owner, ...changes });
 
 describe('artifactLines', () => {
-  it('reads every artifact from a Prestige manual stat', () => {
-    const prestige = new Set(
-      manualStatDefinitions
-        .filter((d) => d.category === 'Prestige')
-        .map((d) => d.id),
-    );
-    for (const line of artifactLines(owner)) {
-      expect([line.source, prestige.has(line.manual ?? '')]).toEqual([
-        line.source,
-        true,
-      ]);
-    }
-  });
-
   it('gets Free Craft Chance 32 from T1 Free Craft Chance at 16, its cap', () => {
     // Prestige rev 29989: +2% per level, base cap 10; the owner's artifact_cap_increase is 6.
     // Free Craft Chance has no other source, so the residual is the artifact's.
