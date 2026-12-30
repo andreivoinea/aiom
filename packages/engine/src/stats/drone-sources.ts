@@ -14,14 +14,6 @@ const counted = (on: boolean | undefined, count: number | undefined) =>
   on === undefined ? undefined : on ? count : 0;
 
 /**
- * Suits whose place in `drones_suit_level_array` the wiki disputes: User:Painezor/Drones/data rev
- * 29667 (the data's `jsonIndex`) has Veinseeker at 4 and Elixir at 6, "Guides/Working With
- * ExportStats" rev 32685 has them swapped, and no export at hand tells (both slots alike in the
- * owner's and in example.json rev 26131). Their upgrade level is not read.
- */
-const disputedSlots: ReadonlySet<string> = new Set(['veinseeker', 'elixir']);
-
-/**
  * Fuel lines the export doesn't hold where the data puts them. Void: the bonus is in Void Portal
  * Multiplier, exported also while the drone is off (`voidPortalMulti`), and Stats/Drones lists
  * only a Coal Upgrade under Void Portal Base Multiplier. Minotaur: the bonus raises All Void
@@ -35,11 +27,11 @@ const unreadFuel: Readonly<Record<string, readonly string[]>> = {
 
 /**
  * Drone suits, from the export's snapshot of each: `equipped` lines count once and
- * `perUpgradeLevel` lines at the suit's level (`drones_suit_level_array`, by `jsonIndex`) while it
+ * `perUpgradeLevel` lines at the suit's level (`drones_suit_level_array`, by `jsonIndex`, the order
+ * the owner confirmed in game, D38) while it
  * is equipped; `fuelled` lines count once and `perFuelGrade` lines at its fuel grade while it is
  * equipped and fueled. Drone and coal upgrades, Elixir buffs (timed, divided out of the export,
- * D50), suit enhancements, the upgrade levels of `disputedSlots` and the `unreadFuel` lines are not
- * read.
+ * D50), suit enhancements and the `unreadFuel` lines are not read.
  */
 export function droneLines(stats: ExportStats): SourceLine[] {
   const exported = new Map<string, unknown>(Object.entries(stats));
@@ -58,9 +50,7 @@ export function droneLines(stats: ExportStats): SourceLine[] {
     const unread = unreadFuel[suit.id] ?? [];
     const fuel = (effects: readonly StatEffect[]) =>
       effects.filter((effect) => !unread.includes(effect.stat));
-    const suitLevel = disputedSlots.has(suit.id)
-      ? undefined
-      : stats.drones_suit_level_array?.[suit.jsonIndex];
+    const suitLevel = stats.drones_suit_level_array?.[suit.jsonIndex];
     const at = (effects: readonly StatEffect[], level: number | undefined) =>
       effects.map((effect): SourceLine => ({
         scope: 'drones',

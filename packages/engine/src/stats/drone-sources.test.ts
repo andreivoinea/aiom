@@ -107,9 +107,8 @@ describe('droneLines', () => {
     );
 
   it("reads each suit's upgrade level at its own slot", () => {
-    // Synthetic levels 1 … 11. "Guides/Working With ExportStats" rev 32685 and
-    // User:Painezor/Drones/data rev 29667 agree on these slots; Veinseeker and Elixir (4 and 6)
-    // they swap, so neither is read.
+    // Synthetic levels 1 … 11, in the drone export order the owner confirmed in game (D38):
+    // Veinseeker at 4 and Elixir at 6, as User:Painezor/Drones/data rev 29667 has them.
     const levels = upgradeLevels(
       withStats({
         ...everySuit(true),
@@ -121,15 +120,21 @@ describe('droneLines', () => {
       chain_bomber: 2,
       midas: 3,
       frogger: 4,
-      veinseeker: undefined,
+      veinseeker: 5,
       starburst: 6,
-      elixir: undefined,
+      elixir: 7,
       void: 8,
       angler: 9,
       prism: 10,
       minotaur: 11,
     });
-    // Unequipped, a disputed slot still counts nothing.
+    const swapped = upgradeLevels(
+      withStats({
+        ...everySuit(true),
+        drones_suit_level_array: [0, 0, 0, 0, 5, 0, 9, 0, 0, 0, 0],
+      }),
+    );
+    expect([swapped.veinseeker, swapped.elixir]).toEqual([5, 9]);
     expect(upgradeLevels(withStats(everySuit(false))).veinseeker).toBe(0);
   });
 
