@@ -1,3 +1,4 @@
+import { droneData } from '@aiom/data';
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ExportStats, parseExport } from '../profile/export';
@@ -71,5 +72,104 @@ describe('droneLines', () => {
     expect(node?.unknown).toContain(
       "veinseeker: the player's state has no level for it",
     );
+  });
+
+  /** Every suit equipped and fueled, its export name to `on`. */
+  const everySuit = (on: boolean) =>
+    Object.fromEntries(
+      [
+        'bear',
+        'chain',
+        'midas',
+        'frogger',
+        'veinseeker',
+        'starburst',
+        'elixir',
+        'void',
+        'angler',
+        'prism',
+        'minotaur',
+      ].flatMap((name) => [
+        [`is_drone_${name}_equipped`, on],
+        [`is_drone_${name}_equipped_and_fueled`, on],
+      ]),
+    );
+  const perUpgradeLevel = new Set<object>(
+    droneData.droneSuits.flatMap(
+      (suit): readonly object[] => suit.perUpgradeLevel,
+    ),
+  );
+  const upgradeLevels = (stats: ExportStats) =>
+    Object.fromEntries(
+      droneLines(stats)
+        .filter((line) => perUpgradeLevel.has(line.effect))
+        .map((line) => [line.source, line.level]),
+    );
+
+  it("reads each suit's upgrade level at its own slot", () => {
+    // Synthetic levels 1 … 11. "Guides/Working With ExportStats" rev 32685 and
+    // User:Painezor/Drones/data rev 29667 agree on these slots; Veinseeker and Elixir (4 and 6)
+    // they swap, so neither is read.
+    const levels = upgradeLevels(
+      withStats({
+        ...everySuit(true),
+        drones_suit_level_array: Array.from({ length: 11 }, (_, i) => i + 1),
+      }),
+    );
+    expect(levels).toEqual({
+      bomb_bear: 1,
+      chain_bomber: 2,
+      midas: 3,
+      frogger: 4,
+      veinseeker: undefined,
+      starburst: 6,
+      elixir: undefined,
+      void: 8,
+      angler: 9,
+      prism: 10,
+      minotaur: 11,
+    });
+    // Unequipped, a disputed slot still counts nothing.
+    expect(upgradeLevels(withStats(everySuit(false))).veinseeker).toBe(0);
+  });
+
+  it('counts the upgrade levels of an equipped suit: Prism on Galactic Floor Chance', () => {
+    // Drones rev 32997: equipped Prism gives 0.25% + 0.25% per upgrade level (slot 9).
+    const levels = [...(owner.drones_suit_level_array ?? [])];
+    levels[9] = 4;
+    const prism = { is_drone_prism_equipped: true };
+    expect(
+      drones(
+        'galactic_floor_chance',
+        withStats({ ...prism, drones_suit_level_array: levels }),
+      )?.part?.value,
+    ).toBeCloseTo(1.25, 12);
+    const missing = drones(
+      'galactic_floor_chance',
+      withStats(prism, 'drones_suit_level_array'),
+    );
+    expect(missing?.part).toBeUndefined();
+    expect(missing?.unknown).toContain(
+      "prism: the player's state has no level for it",
+    );
+  });
+
+  it("leaves out the fuel lines the export holds elsewhere: Void's and Minotaur's portal bonus", () => {
+    // Void's fuel bonus is in Void Portal Multiplier (floors/drones.ts `voidPortalMulti`);
+    // Minotaur's raises All Void Portal Multi (example.json rev 26131: 1.0325 × 1.085).
+    const stats = withStats(everySuit(true));
+    const fuel = (source: string) =>
+      droneLines(stats)
+        .filter((line) => line.source === source && line.level === 1)
+        .map((line) => line.effect.stat);
+    expect(fuel('void')).toEqual(['Void Portal Chance']);
+    expect(fuel('minotaur')).toEqual([
+      'Pickaxe Damage',
+      'Bomb Damage',
+      'Bomb Recharge Speed',
+    ]);
+    expect(
+      drones('void_portal_base_multi', stats)?.sources.map((s) => s.id),
+    ).not.toContain('void');
   });
 });
