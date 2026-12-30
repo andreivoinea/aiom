@@ -7,7 +7,7 @@ import {
   checkCounts,
   type CheckCounts,
   type StatMenu,
-  statMenuGroups,
+  statMenuTiles,
 } from './statMenus';
 
 const muted = 'text-xs text-neutral-500 dark:text-neutral-400';
@@ -21,7 +21,9 @@ const plural = (count: number, word: string, many = `${word}s`) =>
 const countsText = (counts: CheckCounts) =>
   [
     counts.verified > 0 ? `${String(counts.verified)} verified` : '',
-    counts.mismatch > 0 ? plural(counts.mismatch, 'mismatch', 'mismatches') : '',
+    counts.mismatch > 0
+      ? plural(counts.mismatch, 'mismatch', 'mismatches')
+      : '',
     counts.partial > 0 ? `${String(counts.partial)} partial` : '',
   ]
     .filter((part) => part !== '')
@@ -51,7 +53,7 @@ function Tile(props: {
   );
 }
 
-/** Every stat menu as a tile that opens its stats (`/me/stats/:menu`). */
+/** Every stat menu as a tile that opens it (`/me/stats/:menu`), in the game's order. */
 export function StatsGrid() {
   const user = useContext(UserContext);
   const checks = createMemo(
@@ -64,25 +66,15 @@ export function StatsGrid() {
   );
   return (
     <Section title="Stats">
-      <For each={statMenuGroups}>
-        {(group) => (
-          <div class="space-y-2">
-            <h3 class="text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
-              {group.title}
-            </h3>
-            <ul
-              aria-label={group.title}
-              class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
-            >
-              <For each={group.menus}>
-                {(menu) => (
-                  <Tile menu={menu} counts={checkCounts(menu, checks())} />
-                )}
-              </For>
-            </ul>
-          </div>
-        )}
-      </For>
+      <p class="text-sm text-neutral-600 dark:text-neutral-400">
+        The game's Stats menu, tab by tab. Open one to see its stats and how
+        your export checks against their sources.
+      </p>
+      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <For each={statMenuTiles}>
+          {(menu) => <Tile menu={menu} counts={checkCounts(menu, checks())} />}
+        </For>
+      </ul>
     </Section>
   );
 }

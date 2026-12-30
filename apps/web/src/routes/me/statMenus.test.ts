@@ -1,51 +1,70 @@
-import { statCategories, type StatCheck, statDefinitions } from '@aiom/engine';
+import {
+  type StatCheck,
+  statDefinitions,
+  statMenus,
+  statTabKeys,
+} from '@aiom/engine';
 import { describe, expect, it } from 'vitest';
 import {
+  byCategory,
   checkBadge,
   checkCounts,
   findStatMenu,
-  skillTreeMenu,
-  statMenuGroups,
+  statMenuTiles,
 } from './statMenus';
 
-const tiles = statMenuGroups.flatMap((group) => group.menus);
-
-describe('statMenuGroups', () => {
-  it('has a tile for every category with stats, once, and the skill tree', () => {
-    const titles = tiles.map((menu) => menu.title);
-    const withStats = statCategories.filter((category) =>
-      statDefinitions.some((stat) => stat.category === category),
-    );
-    expect(titles.filter((title) => title !== 'Skill tree').sort()).toEqual(
-      [...new Set([...withStats, 'Pets'])].sort(),
-    );
-    expect(new Set(tiles.map((menu) => menu.slug)).size).toBe(tiles.length);
-    expect(tiles.flatMap((menu) => menu.stats)).toHaveLength(
-      statDefinitions.length,
+describe('statMenuTiles', () => {
+  it("has the game's menus in its order, then pets, skill tree and the unplaced stats", () => {
+    expect(statMenuTiles.map((menu) => menu.title)).toEqual([
+      ...statMenus,
+      'Pets',
+      'Skill tree',
+      'Other',
+    ]);
+    expect(new Set(statMenuTiles.map((menu) => menu.slug)).size).toBe(
+      statMenuTiles.length,
     );
   });
 
-  it('finds a tile by its slug', () => {
-    expect(findStatMenu('skill-tree')).toBe(skillTreeMenu);
-    expect(findStatMenu('progress')?.stats.map((stat) => stat.id)).toContain(
-      'player_level',
+  it('shows every stat once', () => {
+    const shown = statMenuTiles.flatMap((menu) =>
+      menu.stats.map((stat) => stat.id),
     );
-    expect(findStatMenu('Progress')).toBeUndefined();
+    expect(shown.toSorted()).toEqual(
+      statDefinitions.map((stat) => stat.id).toSorted(),
+    );
+  });
+
+  it("lists a tab's stats in its page's order", () => {
+    expect(findStatMenu('pickaxe')?.stats.map((stat) => stat.id)).toEqual(
+      statTabKeys.Pickaxe,
+    );
+    expect(findStatMenu('skill-tree')?.array).toBe('skill_tree_nodes_array');
+    expect(findStatMenu('Pickaxe')).toBeUndefined();
+  });
+});
+
+describe('byCategory', () => {
+  it('groups the summary under its categories, in data order', () => {
+    const summary = findStatMenu('summary')?.stats ?? [];
+    const groups = byCategory(summary);
+    expect(groups[0]?.category).toBe('Progress');
+    expect(groups.flatMap((group) => group.stats)).toHaveLength(summary.length);
   });
 });
 
 describe('checkCounts', () => {
   it("counts the menu's stats by check, ignoring other menus' stats", () => {
-    const menu = findStatMenu('progress');
-    if (menu === undefined) throw new Error('no Progress tile');
+    const menu = findStatMenu('pickaxe');
+    if (menu === undefined) throw new Error('no Pickaxe tile');
     const [a, b, c] = menu.stats;
     if (a === undefined || b === undefined || c === undefined)
-      throw new Error('Progress has fewer than 3 stats');
+      throw new Error('Pickaxe has fewer than 3 stats');
     const checks = new Map<string, StatCheck>([
       [a.id, { status: 'verified' }],
       [b.id, { status: 'mismatch', ratio: 2 }],
       [c.id, { status: 'partial' }],
-      ['not_a_progress_stat', { status: 'verified' }],
+      ['bomb_damage', { status: 'verified' }],
     ]);
     expect(checkCounts(menu, checks)).toEqual({
       verified: 1,

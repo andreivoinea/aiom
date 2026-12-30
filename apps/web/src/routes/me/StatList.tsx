@@ -46,7 +46,7 @@ import {
   type StatChange,
 } from './statSave';
 import { Section } from './Section';
-import { checkBadge, type StatMenu } from './statMenus';
+import { byCategory, checkBadge, type StatMenu } from './statMenus';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const fieldClass =
@@ -453,6 +453,14 @@ export function StatList(props: { readonly menu: StatMenu }) {
   const view = createMemo(() => readProfile(user.doc.profile));
   const stats = createMemo(() => statsOf(view()));
   const unused = createMemo(() => unusedManual(view()));
+  /** A grouped menu's stats under their categories; another's as one unlabelled list. */
+  const groups = (): readonly {
+    readonly category?: string;
+    readonly stats: readonly StatDefinition[];
+  }[] =>
+    props.menu.grouped
+      ? byCategory(props.menu.stats)
+      : [{ stats: props.menu.stats }];
   const badges = createMemo(() => {
     const inUse = statsInUse(view());
     return new Map(
@@ -495,23 +503,41 @@ export function StatList(props: { readonly menu: StatMenu }) {
               Enter stats the export does not have. A stat the export has comes
               from it; import a new export to change it.
             </p>
-            <ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
-              <For each={props.menu.stats}>
-                {(definition) => (
-                  <StatRow
-                    definition={definition}
-                    stat={effective()[definition.id] ?? { source: 'missing' }}
-                    unused={unused().get(definition.id) ?? []}
-                    badge={badges().get(definition.id)}
-                    onScreen={isOnScreen({
-                      shown: true,
-                      open: true,
-                      tabVisible: tabVisible(),
-                    })}
-                  />
-                )}
-              </For>
-            </ul>
+            <For each={groups()}>
+              {(group) => (
+                <div>
+                  <Show when={group.category}>
+                    {(category) => (
+                      <h3 class="pt-2 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
+                        {category()}
+                      </h3>
+                    )}
+                  </Show>
+                  <ul
+                    aria-label={group.category}
+                    class="divide-y divide-neutral-200 dark:divide-neutral-800"
+                  >
+                    <For each={group.stats}>
+                      {(definition) => (
+                        <StatRow
+                          definition={definition}
+                          stat={
+                            effective()[definition.id] ?? { source: 'missing' }
+                          }
+                          unused={unused().get(definition.id) ?? []}
+                          badge={badges().get(definition.id)}
+                          onScreen={isOnScreen({
+                            shown: true,
+                            open: true,
+                            tabVisible: tabVisible(),
+                          })}
+                        />
+                      )}
+                    </For>
+                  </ul>
+                </div>
+              )}
+            </For>
           </>
         )}
       </Show>

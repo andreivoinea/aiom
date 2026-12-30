@@ -142,9 +142,8 @@ test('the star gain estimator shows stars per hour from an imported export', asy
   await highest.press('Enter');
   await expect(highest).toHaveAttribute('aria-invalid', 'false');
   await expect(offline).toHaveText(/—.*—/);
-  await page.goto('/me');
-  const stats = main.getByRole('region', { name: 'Manual stats' });
-  await stats.getByLabel('Filter stats').fill('Floors Cleared per Minute');
+  await page.goto('/me/stats/other');
+  const stats = main.getByRole('region', { name: 'Stats' });
   await expect(
     stats
       .getByRole('listitem')
