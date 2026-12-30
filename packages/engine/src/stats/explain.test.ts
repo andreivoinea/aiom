@@ -328,4 +328,27 @@ describe('staleInputs', () => {
       new Set(['challenges_completed', 'contracts_completed']),
     );
   });
+
+  it('passes on the inputs of a factored-in stat we evaluated', () => {
+    const linked: StatExplanation = {
+      ...node('all_stonks_multi', 'verified', ['challenges_completed']),
+    };
+    const top: StatExplanation = {
+      ...node('ultra_stonks_multi', 'mismatch', []),
+      links: [{ key: 'all_stonks_multi', value: 1, from: 'evaluated' }],
+    };
+    expect(staleInputs([top, linked])).toEqual([
+      { manual: 'challenges_completed', keys: ['ultra_stonks_multi'] },
+    ]);
+    // An exported link is the game's value: its inputs aren't ours to blame.
+    expect(
+      staleInputs([
+        {
+          ...top,
+          links: [{ key: 'all_stonks_multi', value: 1, from: 'export' }],
+        },
+        linked,
+      ]),
+    ).toEqual([]);
+  });
 });

@@ -411,21 +411,23 @@ export function collectStat(
     if (stat === undefined || !countsToward(stat.key).includes(key)) continue;
     claimed.set(scope, (claimed.get(scope) ?? 0) + 1);
     const things = menus.get(menu) ?? new Map<string, readonly string[]>();
-    // One source with lines of several tiers (a statue's states) shows its active tier's level.
+    // One source shows once: at its active tier's level (a statue's states), with the manual stat
+    // any of its lines reads.
     const listedSources = sources.get(menu) ?? [];
-    const shown = listedSources.findIndex((s) => s.id === source);
-    if (shown >= 0 && listedSources[shown]?.level === 0 && level !== 0) {
-      sources.set(
-        menu,
-        listedSources.map((s, i) => (i === shown ? { ...s, level } : s)),
-      );
-    }
-    if (!things.has(source)) {
-      sources.set(menu, [
-        ...(sources.get(menu) ?? []),
-        { id: source, level, ...(manual === undefined ? {} : { manual }) },
-      ]);
-    }
+    const shown = listedSources.find((s) => s.id === source);
+    const merged: MenuSource = {
+      id: source,
+      level: shown === undefined || shown.level === 0 ? level : shown.level,
+      ...((shown?.manual ?? manual) === undefined
+        ? {}
+        : { manual: shown?.manual ?? manual }),
+    };
+    sources.set(
+      menu,
+      shown === undefined
+        ? [...listedSources, merged]
+        : listedSources.map((s) => (s === shown ? merged : s)),
+    );
     things.set(source, names);
     menus.set(menu, things);
     // A family line is one entity's stat: filed under the family key, the entities would add up.

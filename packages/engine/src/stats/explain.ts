@@ -408,18 +408,25 @@ export interface StaleInput {
 export const staleInputs = (
   explained: readonly StatExplanation[],
 ): readonly StaleInput[] => {
-  const byInput = new Map<string, string[]>();
-  for (const { key, menus, check } of explained) {
-    if (check.status !== 'mismatch') continue;
-    const inputs = new Set(
-      menus.flatMap((menu) =>
-        menu.sources.flatMap((source) =>
-          source.manual === undefined ? [] : [source.manual],
-        ),
+  const byKey = new Map(explained.map((node) => [node.key, node]));
+  const manualOf = (node: StatExplanation | undefined): string[] =>
+    (node?.menus ?? []).flatMap((menu) =>
+      menu.sources.flatMap((source) =>
+        source.manual === undefined ? [] : [source.manual],
       ),
     );
+  const byInput = new Map<string, string[]>();
+  for (const node of explained) {
+    if (node.check.status !== 'mismatch') continue;
+    // A link we evaluated (not exported) passes its own inputs on.
+    const inputs = new Set([
+      ...manualOf(node),
+      ...node.links
+        .filter((link) => link.from === 'evaluated')
+        .flatMap((link) => manualOf(byKey.get(link.key))),
+    ]);
     for (const manual of inputs) {
-      byInput.set(manual, [...(byInput.get(manual) ?? []), key]);
+      byInput.set(manual, [...(byInput.get(manual) ?? []), node.key]);
     }
   }
   return [...byInput].map(([manual, keys]) => ({ manual, keys }));
