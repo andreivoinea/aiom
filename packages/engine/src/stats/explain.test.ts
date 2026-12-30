@@ -122,6 +122,82 @@ describe('explainStat', () => {
     expect(factor(doubled.check)).toBeCloseTo(factor(node.check) / 2, 12);
   });
 
+  it('gives no factor residual when an unknown menu can also add to the base', () => {
+    // Golden Ore Multiplier, base 5x (Stats/Ore rev 32127): its unread Stargazing menu has a
+    // +0.06x-per-level line that adds to the base, so the unknown menus are no single factor.
+    expect(explainStat('golden_ore_multi', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it('files an unread sticker under the Stickers menu, not the whole stat', () => {
+    // Banked Freebie Cap's Stickers menu names the Freebie Sticker, whose data is in Items.
+    const node = explainStat('freebie_bank_cap', owner);
+    expect(node.blocked).toEqual([]);
+    expect(
+      node.menus.find((m) => m.menu === 'Stickers')?.unknown,
+    ).toBeDefined();
+    expect(node.check.status).toBe('partial');
+  });
+
+  it('keeps a reason about a menu the listing lacks with the whole stat', () => {
+    // The Crab pet's "Bomb Capacity +%" line is in Pets; Bomb Capacity's listing has no Pets menu.
+    const node = explainStat('bomb_capacity', owner);
+    expect(node.blocked).toContain(
+      'crab: "Bomb Capacity" is a % line on a flat stat',
+    );
+    expect(node.check).toEqual({ status: 'unknown' });
+  });
+
+  it("shows a statue at its active state's level", () => {
+    // Statue of Appetite gives Banked Freebie Cap from one state; its other states are level 0.
+    const statue = menu('freebie_bank_cap', 'Construct')?.sources.find(
+      (s) => s.id === 'statue_of_appetite',
+    );
+    expect(statue?.level).toBe(1);
+  });
+
+  it('never verifies an overflow', () => {
+    const huge = (array: readonly number[] | undefined) =>
+      (array ?? []).map(() => 1e200);
+    const node = explainStat(
+      'bar_upgrade_cost_reduction',
+      withStats({
+        challenge_upgrades_array: huge(owner.challenge_upgrades_array),
+        contracts_array: huge(owner.contracts_array),
+      }),
+    );
+    expect(node.check).toEqual({ status: 'unknown' });
+  });
+
+  it('gives no residual while an unknown menu has marked lines', () => {
+    // Pickaxe Crit Chance › Upgrades: `Copper + Tin Upgrade × +2%` lines multiply by their marker
+    // (Stats/Pickaxe rev 29802), so the unknown menus are no single amount.
+    expect(explainStat('pickaxe_crit_chance', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it('reports a mismatch without a ratio when the known parts give 0', () => {
+    // Bomb Cherry 3x Chance 10.5 comes from the Workshop; with every Workshop level 0 ours is 0.
+    const node = explainStat(
+      'bomb_cherry3x_chance',
+      withStats({
+        workshop_array: (owner.workshop_array ?? []).map(() => 0),
+      }),
+    );
+    expect(node.known).toBe(0);
+    expect(node.check).toEqual({ status: 'mismatch' });
+  });
+
+  it('shows a menu whose lines add to the base as an added part', () => {
+    // World 1: Megabomb Damage gives +5 per level to a multiplier: 1 + 5 × 21 (fixture level).
+    expect(menu('megabomb_damage_multi', 'Workshop')?.part).toMatchObject({
+      as: 'add',
+      value: 105,
+    });
+  });
+
   it('blocks a stat with no listing, keeping its exported value', () => {
     expect(explainStat('current_floor', owner)).toEqual({
       key: 'current_floor',
@@ -151,11 +227,39 @@ describe('explainStats and openMenus', () => {
     }
   });
 
+  it('leaves out manual inputs that no listing names', () => {
+    // challenges_completed is a manual stat the player enters (manual-stats.ts).
+    const entered = withStats({ challenges_completed: 40 });
+    expect(entered.challenges_completed).toBe(40);
+    expect(explainStats(entered).map((node) => node.key)).not.toContain(
+      'challenges_completed',
+    );
+  });
+
   it('verifies at least the stats evaluateStat reproduces', () => {
     for (const { key, check } of all) {
       const evaluated = evaluateStat(key, owner);
       if ('value' in evaluated && key in owner) {
         expect([key, check.status]).toEqual([key, 'verified']);
+      }
+    }
+  });
+
+  it("files a package's reasons under the menu named for it, never the whole stat", () => {
+    // Relics hold Chests lines, Stickers Items lines, Lootfrogs Lootbugs lines.
+    const named: Readonly<Record<string, string>> = {
+      Relics: 'chests',
+      Stickers: 'items',
+      Lootfrogs: 'lootbugs',
+    };
+    for (const node of all) {
+      for (const { menu } of node.menus) {
+        const scope = named[menu];
+        if (scope === undefined) continue;
+        expect([
+          node.key,
+          node.blocked.filter((r) => r.startsWith(`${scope}:`)),
+        ]).toEqual([node.key, []]);
       }
     }
   });
@@ -208,5 +312,43 @@ describe('staleInputs', () => {
 
   it('flags nothing for a mismatch without manual sources: that gap is ours', () => {
     expect(staleInputs([node('a', 'mismatch', [undefined])])).toEqual([]);
+  });
+
+  it('carries the completion counts a per-completion reward reads, built from player stats', () => {
+    // Pickaxe Damage Per Challenge Complete (Challenges rev 32089) and +1% per contract completed
+    // read the manual counts (D47); a mismatch on the stat must be able to flag them.
+    const stats = withStats({
+      challenges_completed: 40,
+      contracts_completed: 12,
+    });
+    const manual = explainStat('pickaxe_damage', stats).menus.flatMap((m) =>
+      m.sources.flatMap((s) => (s.manual === undefined ? [] : [s.manual])),
+    );
+    expect(new Set(manual)).toEqual(
+      new Set(['challenges_completed', 'contracts_completed']),
+    );
+  });
+
+  it('passes on the inputs of a factored-in stat we evaluated', () => {
+    const linked: StatExplanation = {
+      ...node('all_stonks_multi', 'verified', ['challenges_completed']),
+    };
+    const top: StatExplanation = {
+      ...node('ultra_stonks_multi', 'mismatch', []),
+      links: [{ key: 'all_stonks_multi', value: 1, from: 'evaluated' }],
+    };
+    expect(staleInputs([top, linked])).toEqual([
+      { manual: 'challenges_completed', keys: ['ultra_stonks_multi'] },
+    ]);
+    // An exported link is the game's value: its inputs aren't ours to blame.
+    expect(
+      staleInputs([
+        {
+          ...top,
+          links: [{ key: 'all_stonks_multi', value: 1, from: 'export' }],
+        },
+        linked,
+      ]),
+    ).toEqual([]);
   });
 });
