@@ -53,6 +53,7 @@ export const statMenuSources = [
   wikiSource('Stats/Fishing', 30616, null),
   wikiSource('Stats/Arcanist', 30619, null),
   wikiSource('Stats/Misc', 30553, null),
+  wikiSource('User:Painezor/Stats', 32012, null),
 ] as const;
 
 /**
@@ -63,7 +64,8 @@ export const statMenuSources = [
  * Rate, Star Auto-Catch, Super Star Spawn Rate, Super Star 10x Spawn and Cosmic Candy Eaten,
  * Fishing's Drone Power Multiplier, tick chances, Fish Token Gain, Notice Fish Requirement and
  * Shiny Multiplier, Arcanist's Party and Blind Wizard Exchange Chances and Spell Duration Multi.
- * Not here: Misc's Pet Quest Requirement Reduction, which has no key yet.
+ * Misc's Pet Quest Requirement Reduction is `pet_quest_requirement_multi`, the stat of its one
+ * source (the Buns Misc card) in the key registry.
  */
 export const statTabKeys: Readonly<Record<StatTab, readonly string[]>> = {
   Pickaxe: [
@@ -292,6 +294,7 @@ export const statTabKeys: Readonly<Record<StatTab, readonly string[]>> = {
     'gem_upgrade_cap_increase',
     'pet_levelup_chance_multi',
     'pet_level_cap',
+    'pet_quest_requirement_multi',
     'infernal_card_multi',
   ],
 };

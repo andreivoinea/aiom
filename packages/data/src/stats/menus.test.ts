@@ -1,7 +1,15 @@
+import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { WikiSource } from '../schema/source';
 import { statDefinitions } from './definitions';
 import { statKeys } from './keys';
-import { statMenus, statSummaryKeys, statTabKeys, statTabs } from './menus';
+import {
+  statMenuSources,
+  statMenus,
+  statSummaryKeys,
+  statTabKeys,
+  statTabs,
+} from './menus';
 
 const menuOf = (id: string) =>
   statDefinitions.find((stat) => stat.id === id)?.menu;
@@ -50,6 +58,20 @@ describe('stat menus', () => {
     expect(menuOf('candy_eaten')).toBe('Stars');
     expect(menuOf('blind_wizard_chance')).toBe('Arcanist');
     expect(statTabKeys.Pickaxe).toHaveLength(11);
+    // Stats/Misc rev 30553: Pet Quest Requirement Reduction, after Pet Level Cap.
+    expect(statTabKeys.Misc.slice(4, 6)).toEqual([
+      'pet_level_cap',
+      'pet_quest_requirement_multi',
+    ]);
+  });
+
+  it('records its sources, the key matching page included', () => {
+    expect(() =>
+      Schema.decodeUnknownSync(Schema.Array(WikiSource))(statMenuSources),
+    ).not.toThrow();
+    expect(statMenuSources.map((source) => source.page)).toContain(
+      'User:Painezor/Stats',
+    );
   });
 
   it('puts progress and inputs in the summary and leaves unlisted stats unplaced', () => {
