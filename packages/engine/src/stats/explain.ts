@@ -295,7 +295,7 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
 }
 
 /** The menus of the listing a reason is about (`menusOfScope` for a package's). */
-function menuOf(
+export function menuOf(
   reason: Reason,
   menus: readonly { menu: string; sources: readonly Term[] }[],
   read: ReadonlyMap<string, readonly MenuSource[]>,
