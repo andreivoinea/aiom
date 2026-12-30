@@ -23,6 +23,7 @@ import {
   savedActiveBuffs,
   setManual,
   shownEdits,
+  statsInUse,
   statsOf,
   UNREADABLE_PROFILE,
   unusedManual,
@@ -664,5 +665,27 @@ describe('checkImport', () => {
   it('applies without asking when the profile has no export yet', () => {
     const view = readProfile(profileWith({ manual: { player_level: 3 } }));
     expect(ready(checkImport(exportText(1), view)).confirm).toBeUndefined();
+  });
+});
+
+describe('statsInUse', () => {
+  it('adds the manual values the export lacks, never over an exported one', () => {
+    const view = readProfile(
+      profileWith({
+        ...savedExport(exportText(46000)),
+        manual: { player_level: 120, obelisk_level: 99 },
+      }),
+    );
+    expect(statsInUse(view)).toMatchObject({
+      obelisk_level: 12,
+      pickaxe_damage: 1500,
+      player_level: 120,
+    });
+  });
+
+  it('has the manual values alone without an export, and nothing while invalid', () => {
+    const manual = readProfile(profileWith({ manual: { player_level: 120 } }));
+    expect(statsInUse(manual)).toEqual({ player_level: 120 });
+    expect(statsInUse({ kind: 'invalid', message: 'damaged' })).toEqual({});
   });
 });

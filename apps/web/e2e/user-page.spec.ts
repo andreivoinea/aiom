@@ -104,12 +104,31 @@ test('a file too big to be an export is refused before it is read', async ({
   await expect(importer.getByLabel('Export text')).toHaveValue('');
 });
 
-/** The manual-stats row whose label is exactly `label`, after filtering for it. */
+/** The stat menu each stat these tests use is in. */
+const menuOf: Readonly<Record<string, string>> = {
+  'Player Level': 'Progress',
+  'Obelisk Level': 'Progress',
+  'Pickaxe Damage': 'Pickaxe',
+  'Auto-Bomber Unlocked': 'Bombs',
+  'Permanent 2x Game Speed': 'Buffs',
+  'Permanent 3x Experience': 'Buffs',
+};
+
+/** Opens `menu`'s stats from its tile on /me, unless they are shown. */
+const openMenu = async (page: Page, menu: string) => {
+  const stats = page.getByRole('main').getByRole('region', { name: 'Stats' });
+  if (await page.getByRole('heading', { level: 1, name: menu }).isVisible())
+    return stats;
+  await stats
+    .getByRole('link', { name: new RegExp(`^${menu}\\b`, 'u') })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(menu);
+  return stats;
+};
+
+/** The stat row whose label is exactly `label`, on its menu's page. */
 const statRow = async (page: Page, label: string) => {
-  const stats = page
-    .getByRole('main')
-    .getByRole('region', { name: 'Manual stats' });
-  await stats.getByLabel('Filter stats').fill(label);
+  const stats = await openMenu(page, menuOf[label] ?? '');
   return stats
     .getByRole('listitem')
     .filter({ has: page.getByText(label, { exact: true }) });

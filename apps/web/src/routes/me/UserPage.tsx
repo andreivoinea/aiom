@@ -1,8 +1,7 @@
 import { AccountSection } from './AccountSection';
-import { ArrayViews } from './ArrayViews';
 import { ImportSection } from './ImportSection';
-import { ManualStatsSection } from './ManualStatsSection';
 import { RecoverySection } from './RecoverySection';
+import { StatsGrid } from './StatsGrid';
 
 export function UserPage() {
   return (
@@ -11,8 +10,7 @@ export function UserPage() {
       <RecoverySection />
       <AccountSection />
       <ImportSection />
-      <ArrayViews />
-      <ManualStatsSection />
+      <StatsGrid />
     </div>
   );
 }

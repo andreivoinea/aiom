@@ -1,4 +1,10 @@
-import { type ArrayView, arrayViews, type EntryView } from '@aiom/engine';
+import {
+  type ArrayView,
+  arrayViews,
+  type EditableArray,
+  type EntryView,
+} from '@aiom/engine';
+import type { JSX } from '@solidjs/web';
 import {
   createMemo,
   createSignal,
@@ -215,15 +221,20 @@ function ArrayViewSection(props: { readonly view: ArrayView }) {
   );
 }
 
-/** The export's editable menus (skill tree, pets) with steppers; nothing without an export. */
-export function ArrayViews() {
+/** The export's editable menu `only` (skill tree or pets) with steppers; `fallback` without one. */
+export function ArrayViews(props: {
+  readonly only: EditableArray;
+  readonly fallback?: JSX.Element;
+}) {
   const user = useContext(UserContext);
   const views = createMemo(() => {
     const view = readProfile(user.doc.profile);
-    return view.kind === 'loaded' ? arrayViews(view.loaded) : [];
+    return view.kind === 'loaded'
+      ? arrayViews(view.loaded).filter(({ key }) => key === props.only)
+      : [];
   });
   return (
-    <For each={views()} keyed={(view) => view.key}>
+    <For each={views()} keyed={(view) => view.key} fallback={props.fallback}>
       {(view) => <ArrayViewSection view={view()} />}
     </For>
   );

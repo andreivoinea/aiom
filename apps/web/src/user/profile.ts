@@ -13,6 +13,7 @@ import {
   effectiveStats,
   type EntryView,
   emptyProfile,
+  type ExportStats,
   isNewerProfile,
   loadProfile,
   type LoadedProfile,
@@ -67,6 +68,18 @@ export const statsOf = (
 ): Readonly<Record<string, EffectiveStat>> | undefined => {
   if (view.kind === 'invalid') return undefined;
   return effectiveStats(view.kind === 'loaded' ? view.loaded : noStats);
+};
+
+/**
+ * The export's stats (edits applied) with the manual values the export lacks: what the stat graph
+ * explains. Empty while the profile is invalid.
+ */
+export const statsInUse = (view: ProfileView): ExportStats => {
+  const exported = view.kind === 'loaded' ? view.loaded.export?.stats : {};
+  const manual = Object.entries(statsOf(view) ?? {}).flatMap(([id, stat]) =>
+    stat.source === 'manual' ? [[id, stat.value] as const] : [],
+  );
+  return { ...exported, ...Object.fromEntries(manual) };
 };
 
 /** A saved manual value the engine does not use: wrong kind, out of range, or quarantined. */

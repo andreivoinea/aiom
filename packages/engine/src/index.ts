@@ -63,6 +63,10 @@ export {
   type StatMenu,
   statMenus,
   type StatOrigin,
+  statSummaryKeys,
+  type StatTab,
+  statTabKeys,
+  statTabs,
 } from '@aiom/data';
 
 export * from './ores';

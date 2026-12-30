@@ -1,8 +1,7 @@
 import {
   type EffectiveStat,
-  statCategories,
+  explainStat,
   type StatDefinition,
-  statDefinitions,
   type StatValue,
 } from '@aiom/engine';
 import {
@@ -19,6 +18,7 @@ import {
   MANUAL_CHANGED,
   manualValue,
   readProfile,
+  statsInUse,
   statsOf,
   type UnusedManual,
   unusedManual,
@@ -27,7 +27,6 @@ import { UserContext, type UserStore } from '../../user/store';
 import {
   formatStat,
   inputText,
-  matchesQuery,
   parseStatInput,
   rangeHint,
 } from '../../user/statInput';
@@ -47,12 +46,16 @@ import {
   type StatChange,
 } from './statSave';
 import { Section } from './Section';
+import { checkBadge, type StatMenu } from './statMenus';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const fieldClass =
   'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm sm:w-48 dark:border-neutral-700 dark:bg-neutral-950';
 const clearButton =
   'rounded-md border border-neutral-300 px-2 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
+
+const badgeClass =
+  'ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300';
 
 const sourceText: Record<EffectiveStat['source'] | 'invalid', string> = {
   export: 'from export',
@@ -95,20 +98,14 @@ const seen = createSeenStats();
 /** Stores `seen` hears synced docs from: kept, as rows not mounted must forget what sync changed. */
 const heard = new WeakSet<UserStore>();
 
-const byCategory = statCategories
-  .map((category) => ({
-    category,
-    stats: statDefinitions.filter((stat) => stat.category === category),
-  }))
-  .filter(({ stats }) => stats.length > 0);
-
 /** One stat: its effective value and source, and an input while the export does not have it. */
 function StatRow(props: {
   readonly definition: StatDefinition;
   readonly stat: EffectiveStat;
   /** Saved manual values of this stat the engine rejects. */
   readonly unused: readonly UnusedManual[];
-  readonly hidden: boolean;
+  /** How the value checks against its sources (`checkBadge`), if worth showing. */
+  readonly badge: string | undefined;
   /** `isOnScreen`: the time its values are seen runs (D46). */
   readonly onScreen: boolean;
 }) {
@@ -298,7 +295,6 @@ function StatRow(props: {
       }}
       tabindex="-1"
       class="space-y-1 py-2"
-      hidden={props.hidden}
     >
       <div class="flex flex-wrap items-baseline justify-between gap-x-3">
         <label for={id} class="text-sm font-medium">
@@ -309,6 +305,9 @@ function StatRow(props: {
           <span class="text-xs text-neutral-500 dark:text-neutral-400">
             ({sourceText[source()]})
           </span>
+          <Show when={props.badge}>
+            {(badge) => <span class={badgeClass}>{badge()}</span>}
+          </Show>
         </span>
       </div>
       <Show when={props.definition.description}>
@@ -448,12 +447,21 @@ function StatRow(props: {
   );
 }
 
-/** Every known stat by category: entered by hand where the export does not have it. */
-export function ManualStatsSection() {
+/** One menu's stats: entered by hand where the export does not have it. */
+export function StatList(props: { readonly menu: StatMenu }) {
   const user = useContext(UserContext);
   const view = createMemo(() => readProfile(user.doc.profile));
   const stats = createMemo(() => statsOf(view()));
   const unused = createMemo(() => unusedManual(view()));
+  const badges = createMemo(() => {
+    const inUse = statsInUse(view());
+    return new Map(
+      props.menu.stats.map(({ id }) => [
+        id,
+        checkBadge(explainStat(id, inUse).check),
+      ]),
+    );
+  });
   // This tab's saves are seen (D46), from the doc each one saved; synced changes are not.
   onCleanup(user.onUpdate(seen.saved));
   if (!heard.has(user)) {
@@ -470,43 +478,14 @@ export function ManualStatsSection() {
   onCleanup(() => {
     document.removeEventListener('visibilitychange', onVisibility);
   });
-  const [query, setQuery] = createSignal('');
-  // Groups the user opened without a filter, kept for when it is cleared. A filter opens every
-  // group except those the user closed since it last changed.
-  const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set());
-  const [closed, setClosed] = createSignal<ReadonlySet<string>>(new Set());
-  const filtering = () => query().trim() !== '';
-  const isOpen = (category: string) =>
-    filtering() ? !closed().has(category) : opened().has(category);
-  const withToggled = (
-    set: ReadonlySet<string>,
-    category: string,
-    add: boolean,
-  ) => {
-    const next = new Set(set);
-    if (add) next.add(category);
-    else next.delete(category);
-    return next;
-  };
-  const toggled = (category: string, open: boolean) => {
-    // The page's own toggles match isOpen(); any other one is the user's.
-    if (open === isOpen(category)) return;
-    if (filtering()) setClosed(withToggled(closed(), category, !open));
-    else setOpened(withToggled(opened(), category, open));
-  };
-  // Rows are filtered by hiding them, so their inputs and the open categories stay as they are.
-  const shown = createMemo(() => {
-    const words = query().trim();
-    return new Set(statDefinitions.filter((stat) => matchesQuery(stat, words)));
-  });
   return (
-    <Section title="Manual stats">
+    <Section title="Stats">
       <Show
         when={stats()}
         fallback={
           <p class={muted}>
             Your saved stats cannot be read by this version of AIOM; see the
-            import section above.
+            import section on your page.
           </p>
         }
       >
@@ -516,56 +495,23 @@ export function ManualStatsSection() {
               Enter stats the export does not have. A stat the export has comes
               from it; import a new export to change it.
             </p>
-            <input
-              type="search"
-              aria-label="Filter stats"
-              placeholder="Filter stats"
-              value={query()}
-              onInput={(event) => {
-                setQuery(event.currentTarget.value);
-                setClosed(new Set<string>());
-              }}
-              class={[fieldClass, 'sm:w-72']}
-            />
-            <Show when={shown().size === 0}>
-              <p class={muted}>No stat matches.</p>
-            </Show>
-            <For each={byCategory}>
-              {(group) => (
-                <details
-                  open={isOpen(group.category)}
-                  onToggle={(event) => {
-                    toggled(group.category, event.currentTarget.open);
-                  }}
-                  hidden={!group.stats.some((stat) => shown().has(stat))}
-                  class="rounded-md border border-neutral-200 px-3 dark:border-neutral-700"
-                >
-                  <summary class="cursor-pointer py-2 font-medium">
-                    {group.category}{' '}
-                    <span class={muted}>({group.stats.length})</span>
-                  </summary>
-                  <ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                    <For each={group.stats}>
-                      {(definition) => (
-                        <StatRow
-                          definition={definition}
-                          stat={
-                            effective()[definition.id] ?? { source: 'missing' }
-                          }
-                          unused={unused().get(definition.id) ?? []}
-                          hidden={!shown().has(definition)}
-                          onScreen={isOnScreen({
-                            shown: shown().has(definition),
-                            open: isOpen(group.category),
-                            tabVisible: tabVisible(),
-                          })}
-                        />
-                      )}
-                    </For>
-                  </ul>
-                </details>
-              )}
-            </For>
+            <ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+              <For each={props.menu.stats}>
+                {(definition) => (
+                  <StatRow
+                    definition={definition}
+                    stat={effective()[definition.id] ?? { source: 'missing' }}
+                    unused={unused().get(definition.id) ?? []}
+                    badge={badges().get(definition.id)}
+                    onScreen={isOnScreen({
+                      shown: true,
+                      open: true,
+                      tabVisible: tabVisible(),
+                    })}
+                  />
+                )}
+              </For>
+            </ul>
           </>
         )}
       </Show>
