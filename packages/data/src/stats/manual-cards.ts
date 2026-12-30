@@ -7,8 +7,9 @@ import type { StatOptions, StatTable } from './definitions';
  * Card tiers the player enters by hand: one integer per card, 0 not owned, 1 standard, 2 gilded,
  * 3 polychrome, 4 infernal, the encoding the export uses for its fish card arrays
  * (`fishing_regular_card_array`, `fishing_legendary_card_levels_array`; "Guides/Working With
- * ExportStats" rev 32685, https://shminer.miraheze.org/w/index.php?oldid=32685). Card lists and
- * the categories with an infernal tier: `cards` and `infernalCardSets` (their sources there).
+ * ExportStats" rev 32685, https://shminer.miraheze.org/w/index.php?oldid=32685, fetched
+ * 2026-11-28). Card lists and the categories with an infernal tier: `cards` and
+ * `infernalCardSets` (their sources there).
  *
  * Only the categories whose lines name whole stats (`Freebie Gems +1`, `Bar Craft Cost -3%`): the
  * Stats-page listings read those. Ore, bar, vein, star, bomb, arch, spell and orb cards name
