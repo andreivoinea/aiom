@@ -148,6 +148,14 @@ function withInferredBase(listing: StatListing, scope: StatScope): StatListing {
   return inferred === undefined ? listing : { ...listing, base: inferred.base };
 }
 
+/** A line as one count of its `per` gives it: a per-count line is still a base add or a factor. */
+function oneCount(effect: StatEffect | WikiEffect): StatEffect | WikiEffect {
+  if (!('per' in effect)) return effect;
+  const line = { ...effect };
+  delete line.per;
+  return line;
+}
+
 let built: DataIndex | undefined;
 /** Built on first use: it walks every data package. */
 function dataIndex(): DataIndex {
@@ -194,7 +202,7 @@ function dataIndex(): DataIndex {
     for (const effect of effects) {
       const stat = resolveStat(effect.stat, scope);
       if (stat === undefined) continue;
-      const value = lineValue(effect, 1, stat.format, stat.transform);
+      const value = lineValue(oneCount(effect), 1, stat.format, stat.transform);
       if (value === undefined || typeof value === 'string') continue;
       const kind =
         'toBase' in value ? 'toBase' : 'factor' in value ? 'factor' : undefined;
