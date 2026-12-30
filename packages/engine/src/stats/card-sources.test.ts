@@ -177,9 +177,23 @@ describe('Cards menu on the owner fixture', () => {
     expect(explainStat('bar_craft_cost_multi', stats).check).toMatchObject({
       status: 'mismatch',
     });
-    expect(staleInputs(explainStats(stats))).toContainEqual({
+    expect(
+      staleInputs(explainStats(stats), new Set(['card_axolotl_pet'])),
+    ).toContainEqual({
       manual: 'card_axolotl_pet',
       keys: ['bar_craft_cost_multi'],
     });
+  });
+
+  it('flags an entered card tier, not one an export supplies (D15)', () => {
+    // The same wrong tier: entered by the player it is flagged; from an export that holds the
+    // key (`effectiveStats` source `export`) it is not, as the export is right (D62).
+    const explained = explainStats(
+      withStats({ ...implied, card_axolotl_pet: 2 }),
+    );
+    expect(staleInputs(explained, new Set(['card_axolotl_pet']))).toEqual([
+      { manual: 'card_axolotl_pet', keys: ['bar_craft_cost_multi'] },
+    ]);
+    expect(staleInputs(explained, new Set())).toEqual([]);
   });
 });
