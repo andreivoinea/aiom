@@ -369,8 +369,9 @@ export const exportArrayLengths = {
   /** Sticker levels. */
   stickers_array: 12,
   /**
-   * Suit owned (0/1): 0 Bomb Bear, 1 Chain, 2 Midas, 3 Frogger, 4 Elixir, 5 Starburst,
-   * 6 Veinseeker, 7 Void, 8 Angler, 9 Prism, 10 Minotaur.
+   * Suit owned (0/1): 0 Bomb Bear, 1 Chain, 2 Midas, 3 Frogger, 4 Veinseeker, 5 Starburst,
+   * 6 Elixir, 7 Void, 8 Angler, 9 Prism, 10 Minotaur: the order the owner confirmed in game
+   * (D38), as `droneSuits` has it. The Guide swaps 4 and 6.
    */
   drones_suit_owned_array: 11,
   /** Suit upgrade level (0-15), same order as `drones_suit_owned_array`. */
