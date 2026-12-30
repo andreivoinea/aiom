@@ -432,10 +432,13 @@ export interface StaleInput {
 /**
  * The manual stats that feed a `mismatch`: the export is right (D62), so a player's input that
  * gives another value is the likeliest cause once the rest is verified elsewhere. A mismatch with
- * no manual source is a gap in our data or rules, not the player's.
+ * no manual source is a gap in our data or rules, not the player's. Only `entered` ids are
+ * flagged: those whose effective value is the player's entry (`effectiveStats` source `manual`),
+ * not one the export supplies (D15).
  */
 export const staleInputs = (
   explained: readonly StatExplanation[],
+  entered: ReadonlySet<string>,
 ): readonly StaleInput[] => {
   const byKey = new Map(explained.map((node) => [node.key, node]));
   const manualOf = (node: StatExplanation | undefined): string[] =>
@@ -461,7 +464,9 @@ export const staleInputs = (
   };
   for (const node of explained) {
     if (node.check.status !== 'mismatch') continue;
-    const inputs = new Set(inputsOf(node, new Set()));
+    const inputs = new Set(
+      inputsOf(node, new Set()).filter((manual) => entered.has(manual)),
+    );
     for (const manual of inputs) {
       byInput.set(manual, [...(byInput.get(manual) ?? []), node.key]);
     }

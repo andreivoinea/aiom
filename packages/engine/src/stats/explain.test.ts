@@ -309,11 +309,14 @@ describe('staleInputs', () => {
 
   it('flags the manual inputs of mismatched stats, once per input', () => {
     expect(
-      staleInputs([
-        node('a', 'mismatch', ['card_x', 'card_x', undefined]),
-        node('b', 'mismatch', ['card_x', 'card_y']),
-        node('c', 'verified', ['card_z']),
-      ]),
+      staleInputs(
+        [
+          node('a', 'mismatch', ['card_x', 'card_x', undefined]),
+          node('b', 'mismatch', ['card_x', 'card_y']),
+          node('c', 'verified', ['card_z']),
+        ],
+        new Set(['card_x', 'card_y', 'card_z']),
+      ),
     ).toEqual([
       { manual: 'card_x', keys: ['a', 'b'] },
       { manual: 'card_y', keys: ['b'] },
@@ -321,7 +324,9 @@ describe('staleInputs', () => {
   });
 
   it('flags nothing for a mismatch without manual sources: that gap is ours', () => {
-    expect(staleInputs([node('a', 'mismatch', [undefined])])).toEqual([]);
+    expect(
+      staleInputs([node('a', 'mismatch', [undefined])], new Set()),
+    ).toEqual([]);
   });
 
   it('carries the completion counts a per-completion reward reads, built from player stats', () => {
@@ -339,7 +344,16 @@ describe('staleInputs', () => {
     );
   });
 
+  it('flags only inputs the player entered, not ones the export supplies', () => {
+    // D15: an exported value wins over an entry; it is the game's, not a stale input.
+    const nodes = [node('a', 'mismatch', ['card_x', 'card_y'])];
+    expect(staleInputs(nodes, new Set(['card_y']))).toEqual([
+      { manual: 'card_y', keys: ['a'] },
+    ]);
+  });
+
   it('passes on the inputs of a factored-in stat we evaluated', () => {
+    const entered = new Set(['challenges_completed']);
     const linked: StatExplanation = {
       ...node('all_stonks_multi', 'verified', ['challenges_completed']),
     };
@@ -347,18 +361,21 @@ describe('staleInputs', () => {
       ...node('ultra_stonks_multi', 'mismatch', []),
       links: [{ key: 'all_stonks_multi', value: 1, from: 'evaluated' }],
     };
-    expect(staleInputs([top, linked])).toEqual([
+    expect(staleInputs([top, linked], entered)).toEqual([
       { manual: 'challenges_completed', keys: ['ultra_stonks_multi'] },
     ]);
     // An exported link is the game's value: its inputs aren't ours to blame.
     expect(
-      staleInputs([
-        {
-          ...top,
-          links: [{ key: 'all_stonks_multi', value: 1, from: 'export' }],
-        },
-        linked,
-      ]),
+      staleInputs(
+        [
+          {
+            ...top,
+            links: [{ key: 'all_stonks_multi', value: 1, from: 'export' }],
+          },
+          linked,
+        ],
+        entered,
+      ),
     ).toEqual([]);
   });
 
@@ -375,9 +392,9 @@ describe('staleInputs', () => {
       ...node('a', 'mismatch', []),
       links: [{ key: 'b', value: 1, from: 'evaluated' }],
     };
-    expect(staleInputs([top, child, grandchild])).toEqual([
-      { manual: 'contracts_completed', keys: ['a'] },
-    ]);
+    expect(
+      staleInputs([top, child, grandchild], new Set(['contracts_completed'])),
+    ).toEqual([{ manual: 'contracts_completed', keys: ['a'] }]);
   });
 });
 
