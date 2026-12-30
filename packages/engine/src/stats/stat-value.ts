@@ -141,8 +141,9 @@ function effectsIn(
 /** A line as one count of its `per` gives it: a per-count line is still a base add or a factor. */
 function oneCount(effect: StatEffect | WikiEffect): StatEffect | WikiEffect {
   if (!('per' in effect)) return effect;
-  const { per, ...line } = effect;
-  return per === undefined ? effect : line;
+  const line = { ...effect };
+  delete line.per;
+  return line;
 }
 
 let built: DataIndex | undefined;
