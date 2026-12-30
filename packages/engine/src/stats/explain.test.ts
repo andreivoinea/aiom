@@ -116,6 +116,54 @@ describe('explainStat', () => {
     expect(factor(doubled.check)).toBeCloseTo(factor(node.check) / 2, 12);
   });
 
+  it('gives no factor residual when an unknown menu can also add to the base', () => {
+    // Golden Ore Multiplier, base 5x (Stats/Ore rev 32127): its unread Stargazing menu has a
+    // +0.06x-per-level line that adds to the base, so the unknown menus are no single factor.
+    expect(explainStat('golden_ore_multi', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it('files an unread sticker under the Stickers menu, not the whole stat', () => {
+    // Banked Freebie Cap's Stickers menu names the Freebie Sticker, whose data is in Items.
+    const node = explainStat('freebie_bank_cap', owner);
+    expect(node.blocked).toEqual([]);
+    expect(
+      node.menus.find((m) => m.menu === 'Stickers')?.unknown,
+    ).toBeDefined();
+    expect(node.check.status).toBe('partial');
+  });
+
+  it('keeps a reason about a menu the listing lacks with the whole stat', () => {
+    // The Crab pet's "Bomb Capacity +%" line is in Pets; Bomb Capacity's listing has no Pets menu.
+    const node = explainStat('bomb_capacity', owner);
+    expect(node.blocked).toContain(
+      'crab: "Bomb Capacity" is a % line on a flat stat',
+    );
+    expect(node.check).toEqual({ status: 'unknown' });
+  });
+
+  it("shows a statue at its active state's level", () => {
+    // Statue of Appetite gives Banked Freebie Cap from one state; its other states are level 0.
+    const statue = menu('freebie_bank_cap', 'Construct')?.sources.find(
+      (s) => s.id === 'statue_of_appetite',
+    );
+    expect(statue?.level).toBe(1);
+  });
+
+  it('never verifies an overflow', () => {
+    const huge = (array: readonly number[] | undefined) =>
+      (array ?? []).map(() => 1e200);
+    const node = explainStat(
+      'bar_upgrade_cost_reduction',
+      withStats({
+        challenge_upgrades_array: huge(owner.challenge_upgrades_array),
+        contracts_array: huge(owner.contracts_array),
+      }),
+    );
+    expect(node.check).toEqual({ status: 'unknown' });
+  });
+
   it('blocks a stat with no listing, keeping its exported value', () => {
     expect(explainStat('current_floor', owner)).toEqual({
       key: 'current_floor',
