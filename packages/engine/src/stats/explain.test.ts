@@ -266,4 +266,19 @@ describe('staleInputs', () => {
   it('flags nothing for a mismatch without manual sources: that gap is ours', () => {
     expect(staleInputs([node('a', 'mismatch', [undefined])])).toEqual([]);
   });
+
+  it('carries the completion counts a per-completion reward reads, built from player stats', () => {
+    // Pickaxe Damage Per Challenge Complete (Challenges rev 32089) and +1% per contract completed
+    // read the manual counts (D47); a mismatch on the stat must be able to flag them.
+    const stats = withStats({
+      challenges_completed: 40,
+      contracts_completed: 12,
+    });
+    const manual = explainStat('pickaxe_damage', stats).menus.flatMap((m) =>
+      m.sources.flatMap((s) => (s.manual === undefined ? [] : [s.manual])),
+    );
+    expect(new Set(manual)).toEqual(
+      new Set(['challenges_completed', 'contracts_completed']),
+    );
+  });
 });
