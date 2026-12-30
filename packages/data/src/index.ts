@@ -20,6 +20,7 @@ export {
   type StatOrigin,
 } from './stats/definitions';
 export { exportArrayLengths, exportStatTable } from './stats/export-stats';
+export * from './stats/inferred-bases';
 export * from './stats/keys';
 export * from './stats/labels';
 export { manualStatTable } from './stats/manual-stats';
