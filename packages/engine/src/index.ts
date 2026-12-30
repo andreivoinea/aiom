@@ -60,6 +60,7 @@ export {
   type StatCategory,
   type StatDefinition,
   type StatKind,
+  statKeys,
   type StatMenu,
   statMenus,
   type StatOrigin,
