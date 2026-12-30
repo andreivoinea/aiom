@@ -223,12 +223,19 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
   };
 }
 
-/** The menus of the listing a reason is about (`menusOfScope` for a package's). */
+/**
+ * The menus of the listing a reason is about (`menusOfScope` for a package's). A reason about a
+ * menu the listing doesn't have is about none: a source the listing doesn't place blocks the
+ * stat, as `collectStat` blocks it once its level is known.
+ */
 function menuOf(
   reason: Reason,
   menus: readonly { menu: string; sources: readonly Term[] }[],
 ): string[] {
-  if (reason.menu !== undefined) return [reason.menu];
+  if (reason.menu !== undefined) {
+    const { menu } = reason;
+    return menus.some((m) => m.menu === menu) ? [menu] : [];
+  }
   if (reason.scope !== undefined) return menusOfScope(reason.scope, menus);
   return [];
 }
