@@ -25,6 +25,7 @@ export const statCategories = [
   'Archaeology',
   'Arcanist',
   'Buffs',
+  'Store',
   'Misc',
 ] as const;
 
