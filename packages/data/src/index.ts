@@ -23,6 +23,7 @@ export { exportArrayLengths, exportStatTable } from './stats/export-stats';
 export * from './stats/keys';
 export * from './stats/labels';
 export { manualStatTable } from './stats/manual-stats';
+export * from './stats/menus';
 export * from './ores';
 export * from './floors';
 export * from './bombs';
