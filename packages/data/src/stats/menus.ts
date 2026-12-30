@@ -53,6 +53,7 @@ export const statMenuSources = [
   wikiSource('Stats/Fishing', 30616, null),
   wikiSource('Stats/Arcanist', 30619, null),
   wikiSource('Stats/Misc', 30553, null),
+  wikiSource('User:Painezor/Stats', 32012, null),
 ] as const;
 
 /**
