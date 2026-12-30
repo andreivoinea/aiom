@@ -1,0 +1,84 @@
+import { Effect, Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { resolveStat } from '../core/stat-key';
+import { ExportStats, parseExport } from '../profile/export';
+import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
+import { explainStat } from './explain';
+import { sourceLines } from './sources';
+import { stargazingLines } from './stargazing-sources';
+import { lineValue } from './stat-value';
+
+const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
+const withStats = (
+  changes: Record<string, unknown>,
+  without?: string,
+): ExportStats =>
+  Schema.decodeUnknownSync(ExportStats)(
+    Object.fromEntries(
+      Object.entries({ ...owner, ...changes }).filter(([k]) => k !== without),
+    ),
+  );
+const stargazing = (key: string, stats = owner) =>
+  explainStat(key, stats).menus.find((m) => m.menu === 'Stargazing');
+
+/** What every read line naming `key` adds at the owner's levels. */
+const total = (key: string) =>
+  sourceLines(owner).reduce((sum, { scope, effect, level }) => {
+    const stat = resolveStat(effect.stat, scope);
+    if (stat?.key !== key || level === undefined) return sum;
+    const value = lineValue(effect, level, stat.format, stat.transform);
+    if (value === undefined) return sum;
+    if (typeof value === 'string' || !('amount' in value)) {
+      throw new Error(`${key}: a line that doesn't add`);
+    }
+    return sum + value.amount;
+  }, 0);
+
+describe('stargazingLines', () => {
+  it('reads Stargazing upgrades in the export order: Star Supergiant Chance', () => {
+    // Stargazing rev 32700: StargazingUpgrade7 gives +0.2% per level. The owner's
+    // stars_regular_upgrades_array holds 3 at index 7 only, and the export says 0.6.
+    expect(
+      stargazingLines(owner)
+        .filter((line) => line.source === 'stargazing_upgrade_7')
+        .map((line) => line.level),
+    ).toEqual([3]);
+    expect(total('star_supergiant_chance')).toBeCloseTo(
+      owner.star_supergiant_chance ?? NaN,
+      12,
+    );
+  });
+
+  it('reads Super Star upgrades in the export order: Contract Double Points Chance', () => {
+    // Stargazing rev 32700: Cancer +1% per level (30), SuperStarUpgrade1 +2% per level (10).
+    expect(total('contract_double_points_chance')).toBe(
+      owner.contract_double_points_chance,
+    );
+  });
+
+  it('names a Super Star upgrade by its section: Rainbow Vein Chance', () => {
+    // Stats/Ores lists Stargazing#RainbowVeinChance_SSUpgrade; SuperStarUpgrade0 +1% × 10.
+    expect(stargazing('rainbow_vein_chance')?.part?.value).toBe(10);
+  });
+
+  it('counts a Black Hole bonus once its level is reached', () => {
+    // Stargazing rev 32700: BlackHole2 gives Leprechaun Pet Cap +2; Pisces +1 per level (4).
+    expect(stargazing('leprechaun_pet_cap')?.part?.value).toBe(4);
+    const holes = (level: number) =>
+      stargazing('leprechaun_pet_cap', withStats({ black_hole_level: level }))
+        ?.part?.value;
+    expect(holes(1)).toBe(4);
+    expect(holes(2)).toBe(6);
+  });
+
+  it('leaves the menu unknown when the export lacks the array', () => {
+    const node = stargazing(
+      'rainbow_vein_chance',
+      withStats({}, 'stars_super_star_upgrades_array'),
+    );
+    expect(node?.part).toBeUndefined();
+    expect(node?.unknown).toContain(
+      "super_star_upgrade_0: the player's state has no level for it",
+    );
+  });
+});
