@@ -20,6 +20,7 @@ import {
 import { statueState } from '../construct/statues';
 import type { ExportStats } from '../profile/export';
 import { artifactLines } from './artifact-lines';
+import { skinLines } from './skin-lines';
 import { storeLines } from './store-lines';
 
 /** A data line the player can have, with the number of times it counts in the player's state. */
@@ -264,8 +265,9 @@ function tributeLines(stats: ExportStats): SourceLine[] {
 /**
  * Every data line of the systems whose levels the export holds and the evaluator reads: skills,
  * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars, tributes and gem
- * upgrades, and of those whose levels are manual stats: artifacts and Store purchases. A
- * challenge reward or contract upgrade with a `per` counts its level times that count (`perLevel`).
+ * upgrades, and of those whose levels are manual stats: artifacts, Store purchases and skin
+ * rewards. A challenge reward or contract upgrade with a `per` counts its level times that count
+ * (`perLevel`).
  */
 export function sourceLines(stats: ExportStats): SourceLine[] {
   return [
@@ -330,5 +332,6 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
     ...tributeLines(stats),
     ...artifactLines(stats),
     ...storeLines(stats),
+    ...skinLines(stats),
   ];
 }
