@@ -425,6 +425,34 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
   await expect(row).toBeFocused();
 });
 
+test('a value hidden by an import made in the app, without a reload, clears with no prompt', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/me');
+  const row = await statRow(page, 'Obelisk Level');
+  const input = row.getByLabel('Obelisk Level', { exact: true });
+  await letSee(page);
+  await input.fill('5');
+  await input.press('Enter');
+  await expect(row).toContainText('5 (manual)');
+  // Back on the user page, the import saves while the menu page is closed.
+  await page.getByRole('link', { name: 'Back to your page' }).click();
+  const importer = importSection(page);
+  await importer.getByLabel('Export text').fill(exportText);
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  const hidden = await statRow(page, 'Obelisk Level');
+  await hidden
+    .getByRole('button', { name: 'Clear manual Obelisk Level' })
+    .click();
+  await expect(hidden.getByRole('alert')).toHaveCount(0);
+  await expect(hidden).not.toContainText('is not used');
+  await expect(hidden).toContainText('12 (from export)');
+});
+
 test('a note or an inline error describes its input', async ({ page }) => {
   await page.clock.install();
   await seedProfile(page, rejectedProfile);

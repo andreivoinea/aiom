@@ -95,7 +95,10 @@ const isChord = (event: MouseEvent) => event.button === 0 && event.buttons > 1;
 
 /** Which values each row has shown long enough (D46): kept across route changes and remounts. */
 const seen = createSeenStats();
-/** Stores `seen` hears synced docs from: kept, as rows not mounted must forget what sync changed. */
+/**
+ * Stores `seen` hears from: kept, as rows not mounted must forget what sync changed, and must know
+ * what this tab saved while their menu was closed, e.g. an import on the user page.
+ */
 const heard = new WeakSet<UserStore>();
 
 /** One stat: its effective value and source, and an input while the export does not have it. */
@@ -471,9 +474,9 @@ export function StatList(props: { readonly menu: StatMenu }) {
     );
   });
   // This tab's saves are seen (D46), from the doc each one saved; synced changes are not.
-  onCleanup(user.onUpdate(seen.saved));
   if (!heard.has(user)) {
     heard.add(user);
+    user.onUpdate(seen.saved);
     user.onReplace(seen.synced);
   }
   const [tabVisible, setTabVisible] = createSignal(

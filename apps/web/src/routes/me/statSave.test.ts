@@ -163,13 +163,14 @@ const docWith = (
 
 /**
  * Stat `stat`'s row on `user`'s page, wired as the component wires it: this tab's saves are seen
- * (`onUpdate`), what synced docs change is not, also while unmounted (`onReplace`), and the row
+ * (`onUpdate`), what synced docs change is not, both also while unmounted, e.g. an import on the
+ * user page while the row's menu page is closed (`onReplace`), and the row
  * reports its values and whether it is on screen whenever either changes. It mounts at 0, on
  * screen. Each step takes the time it happens at, in ms.
  */
 const rowOn = (user: UserStore, stat = id) => {
   const seen = createSeenStats();
-  let stopSaves = user.onUpdate(seen.saved);
+  user.onUpdate(seen.saved);
   user.onReplace(seen.synced);
   let mounted = true;
   let filteredOut = false;
@@ -274,13 +275,11 @@ const rowOn = (user: UserStore, stat = id) => {
     /** The user goes to another page: the row unmounts. */
     left: (now: number) => {
       seen.hide(stat, now);
-      stopSaves();
       mounted = false;
       reported = undefined;
     },
     /** And comes back: the row mounts again. */
     back: (now: number) => {
-      stopSaves = user.onUpdate(seen.saved);
       mounted = true;
       render(now);
     },
@@ -486,6 +485,17 @@ describe("Clear, a pick or a note's Clear after a sync (D46)", () => {
     row.back(20_000);
     expect(row.act(20_500, clear)).toEqual(asked(170));
     expect(row.act(22_000, clear)).toEqual(done);
+  });
+
+  it("doesn't ask before a note's Clear after this tab imported while the row's page was closed (Neon 1, #185)", () => {
+    const row = rowWith(docWith({ [id]: 100 }));
+    // 100 seen, then the user goes to the user page, imports, and comes back.
+    row.rendered(2500);
+    row.left(3000);
+    row.imported(4000, 300);
+    row.back(5000);
+    expect(row.clearNote(5100)).toEqual(done);
+    expect(statOf(row.user)).toEqual({ source: 'export', value: 300 });
   });
 
   it('counts the 2 s only while the tab is visible, from when it is shown again (Opus 1)', () => {
