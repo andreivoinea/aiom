@@ -140,12 +140,19 @@ describe('purchases the export lacks', () => {
     const craft = lineOf('founder_tier_3', fifth);
     expect([craft?.level, craft?.effect]).toMatchObject([1, { value: 4 }]);
     expect(lineOf('founder_tier_6', fifth)?.level).toBe(0);
-    // No tier 14 exists: every perk is unknown, not tier 13's value or more.
-    const above = withStats({ founder_tier: 14 });
-    for (const tier of founderData.founderTiers) {
-      expect(
-        lineOf(`founder_tier_${String(tier.tier)}`, above)?.level,
-      ).toBeUndefined();
+    // No tier 14 or -1 exists: every perk is still read, at an unknown level, not tier 13's
+    // value or more, nor a known 0.
+    for (const outside of [14, -1]) {
+      const stats = withStats({ founder_tier: outside });
+      for (const tier of founderData.founderTiers) {
+        const line = lineOf(`founder_tier_${String(tier.tier)}`, stats);
+        expect([outside, tier.tier, line !== undefined, line?.level]).toEqual([
+          outside,
+          tier.tier,
+          true,
+          undefined,
+        ]);
+      }
     }
     const none = withStats({ founder_tier: 0 });
     expect(lineOf('founder_tier_1', none)?.level).toBe(0);

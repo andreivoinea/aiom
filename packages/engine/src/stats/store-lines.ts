@@ -63,18 +63,18 @@ const flag = (value: boolean | undefined) =>
 const founderUnits: Readonly<Record<FounderTier['unit'], WikiEffect['unit']>> =
   { '%': '%', x: 'x', min: '', '': '' };
 
-/** The highest VIP tier (Founder rev 32612): a tier above it is no state the page knows. */
+/** The highest VIP tier (Founder rev 32612). */
 const topTier = Math.max(...founderData.founderTiers.map((tier) => tier.tier));
 
 /**
  * A Founder perk at `reached` VIP tiers: `base` from its tier on, plus `perTier` for every later
  * tier (Founder rev 32612). Every perk adds, `x` to the stat's multiplier; the supply drop's
  * minutes set its interval. Unknown when a later tier is reached and the page has no `perTier`,
- * and for a tier above the top one.
+ * and for a tier below 0 or above the top one: no state the page knows.
  */
 function founderLine(tier: FounderTier, reached: number | undefined) {
   const later =
-    reached === undefined || reached > topTier
+    reached === undefined || reached < 0 || reached > topTier
       ? undefined
       : reached - tier.tier;
   const value =
