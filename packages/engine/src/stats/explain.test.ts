@@ -361,6 +361,24 @@ describe('staleInputs', () => {
       ]),
     ).toEqual([]);
   });
+
+  it('passes on inputs through a chain of evaluated links, and stops at a cycle', () => {
+    const grandchild = node('c', 'verified', ['contracts_completed']);
+    const child: StatExplanation = {
+      ...node('b', 'verified', []),
+      links: [
+        { key: 'c', value: 1, from: 'evaluated' },
+        { key: 'a', value: 1, from: 'evaluated' },
+      ],
+    };
+    const top: StatExplanation = {
+      ...node('a', 'mismatch', []),
+      links: [{ key: 'b', value: 1, from: 'evaluated' }],
+    };
+    expect(staleInputs([top, child, grandchild])).toEqual([
+      { manual: 'contracts_completed', keys: ['a'] },
+    ]);
+  });
 });
 
 describe('menuOf', () => {

@@ -445,15 +445,23 @@ export const staleInputs = (
       ),
     );
   const byInput = new Map<string, string[]>();
-  for (const node of explained) {
-    if (node.check.status !== 'mismatch') continue;
-    // A link we evaluated (not exported) passes its own inputs on.
-    const inputs = new Set([
+  // A link we evaluated (not exported) passes its own inputs on, and its evaluated links' too.
+  const inputsOf = (
+    node: StatExplanation | undefined,
+    seen: Set<string>,
+  ): string[] => {
+    if (node === undefined || seen.has(node.key)) return [];
+    seen.add(node.key);
+    return [
       ...manualOf(node),
       ...node.links
         .filter((link) => link.from === 'evaluated')
-        .flatMap((link) => manualOf(byKey.get(link.key))),
-    ]);
+        .flatMap((link) => inputsOf(byKey.get(link.key), seen)),
+    ];
+  };
+  for (const node of explained) {
+    if (node.check.status !== 'mismatch') continue;
+    const inputs = new Set(inputsOf(node, new Set()));
     for (const manual of inputs) {
       byInput.set(manual, [...(byInput.get(manual) ?? []), node.key]);
     }
