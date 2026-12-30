@@ -387,6 +387,8 @@ export function needsLines(sources: readonly StatListingTerm[]): boolean {
 export interface MenuSource {
   readonly id: string;
   readonly level: number | undefined;
+  /** The manual stat its level comes from (`SourceLine.manual`). */
+  readonly manual?: string;
 }
 
 /** What `collectStat` found for a listed stat, before factored-in stats and the final fold. */
@@ -418,25 +420,37 @@ export function collectStat(
   const menus = new Map<string, Map<string, readonly string[]>>();
   const sources = new Map<string, MenuSource[]>();
   const byMenu = new Map<string, ListingLine[]>();
-  for (const { scope, menu, source, names, effect, level } of sourceLines(
-    stats,
-  )) {
+  for (const {
+    scope,
+    menu,
+    source,
+    names,
+    effect,
+    level,
+    unknown,
+    manual,
+  } of sourceLines(stats)) {
     const stat = resolveStat(effect.stat, scope);
     if (stat === undefined || !countsToward(stat.key).includes(key)) continue;
     claimed.set(scope, (claimed.get(scope) ?? 0) + 1);
     const things = menus.get(menu) ?? new Map<string, readonly string[]>();
-    // One source with lines of several tiers (a statue's states) shows its active tier's level.
+    // One source shows once: at its active tier's level (a statue's states), with the manual stat
+    // any of its lines reads. No source reads two ('manual inputs of a source' test).
     const listedSources = sources.get(menu) ?? [];
-    const shown = listedSources.findIndex((s) => s.id === source);
-    if (shown >= 0 && listedSources[shown]?.level === 0 && level !== 0) {
-      sources.set(
-        menu,
-        listedSources.map((s, i) => (i === shown ? { ...s, level } : s)),
-      );
-    }
-    if (!things.has(source)) {
-      sources.set(menu, [...(sources.get(menu) ?? []), { id: source, level }]);
-    }
+    const shown = listedSources.find((s) => s.id === source);
+    const merged: MenuSource = {
+      id: source,
+      level: shown === undefined || shown.level === 0 ? level : shown.level,
+      ...((shown?.manual ?? manual) === undefined
+        ? {}
+        : { manual: shown?.manual ?? manual }),
+    };
+    sources.set(
+      menu,
+      shown === undefined
+        ? [...listedSources, merged]
+        : listedSources.map((s) => (s === shown ? merged : s)),
+    );
     things.set(source, names);
     menus.set(menu, things);
     // A family line is one entity's stat: filed under the family key, the entities would add up.
@@ -450,7 +464,7 @@ export function collectStat(
     if (level === undefined) {
       reasons.push({
         menu,
-        text: `${source}: the player's state has no level for it`,
+        text: `${source}: ${unknown ?? "the player's state has no level for it"}`,
       });
       continue;
     }

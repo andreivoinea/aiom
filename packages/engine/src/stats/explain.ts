@@ -422,3 +422,54 @@ export const openMenus = (
       (a, b) => b.keys.length - a.keys.length || a.menu.localeCompare(b.menu),
     );
 };
+
+/** A manual stat that may be out of date, with the exported stats it feeds that don't match. */
+export interface StaleInput {
+  readonly manual: string;
+  readonly keys: readonly string[];
+}
+
+/**
+ * The manual stats that feed a `mismatch`: the export is right (D62), so a player's input that
+ * gives another value is the likeliest cause once the rest is verified elsewhere. A mismatch with
+ * no manual source is a gap in our data or rules, not the player's. Only `entered` ids are
+ * flagged: those whose effective value is the player's entry (`effectiveStats` source `manual`),
+ * not one the export supplies (D15).
+ */
+export const staleInputs = (
+  explained: readonly StatExplanation[],
+  entered: ReadonlySet<string>,
+): readonly StaleInput[] => {
+  const byKey = new Map(explained.map((node) => [node.key, node]));
+  const manualOf = (node: StatExplanation | undefined): string[] =>
+    (node?.menus ?? []).flatMap((menu) =>
+      menu.sources.flatMap((source) =>
+        source.manual === undefined ? [] : [source.manual],
+      ),
+    );
+  const byInput = new Map<string, string[]>();
+  // A link we evaluated (not exported) passes its own inputs on, and its evaluated links' too.
+  const inputsOf = (
+    node: StatExplanation | undefined,
+    seen: Set<string>,
+  ): string[] => {
+    if (node === undefined || seen.has(node.key)) return [];
+    seen.add(node.key);
+    return [
+      ...manualOf(node),
+      ...node.links
+        .filter((link) => link.from === 'evaluated')
+        .flatMap((link) => inputsOf(byKey.get(link.key), seen)),
+    ];
+  };
+  for (const node of explained) {
+    if (node.check.status !== 'mismatch') continue;
+    const inputs = new Set(
+      inputsOf(node, new Set()).filter((manual) => entered.has(manual)),
+    );
+    for (const manual of inputs) {
+      byInput.set(manual, [...(byInput.get(manual) ?? []), node.key]);
+    }
+  }
+  return [...byInput].map(([manual, keys]) => ({ manual, keys }));
+};
