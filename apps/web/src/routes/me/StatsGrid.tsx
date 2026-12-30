@@ -1,4 +1,4 @@
-import { explainStats } from '@aiom/engine';
+import { explainStats, openMenus } from '@aiom/engine';
 import { createMemo, For, Show, useContext } from 'solid-js';
 import { readProfile, statsInUse } from '../../user/profile';
 import { UserContext } from '../../user/store';
@@ -11,6 +11,8 @@ import {
 } from './statMenus';
 
 const muted = 'text-xs text-neutral-500 dark:text-neutral-400';
+/** How many open menus the Needs input panel names. */
+const OPEN_SHOWN = 8;
 const tile =
   'flex h-full flex-col gap-1 rounded-md border border-neutral-200 p-3 transition-colors duration-150 ease-ui hover:border-fuchsia-500 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:border-fuchsia-400 dark:hover:bg-neutral-800';
 
@@ -56,14 +58,14 @@ function Tile(props: {
 /** Every stat menu as a tile that opens it (`/me/stats/:menu`), in the game's order. */
 export function StatsGrid() {
   const user = useContext(UserContext);
-  const checks = createMemo(
-    () =>
-      new Map(
-        explainStats(statsInUse(readProfile(user.doc.profile))).map(
-          ({ key, check }) => [key, check],
-        ),
-      ),
+  const explained = createMemo(() =>
+    explainStats(statsInUse(readProfile(user.doc.profile))),
   );
+  const checks = createMemo(
+    () => new Map(explained().map(({ key, check }) => [key, check])),
+  );
+  /** The source menus that leave the most stats unknown: what entering data would open up. */
+  const open = createMemo(() => openMenus(explained()).slice(0, OPEN_SHOWN));
   return (
     <Section title="Stats">
       <p class="text-sm text-neutral-600 dark:text-neutral-400">
@@ -75,6 +77,27 @@ export function StatsGrid() {
           {(menu) => <Tile menu={menu} counts={checkCounts(menu, checks())} />}
         </For>
       </ul>
+      <Show when={open().length > 0}>
+        <div class="space-y-1 rounded-md border border-amber-300 px-3 py-2 dark:border-amber-700">
+          <h3 class="text-sm font-medium">Needs input</h3>
+          <p class={muted}>
+            The menus AIOM can't read yet, by how many stats they leave unknown.
+          </p>
+          <ul
+            aria-label="Needs input"
+            class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+          >
+            <For each={open()}>
+              {(menu) => (
+                <li>
+                  {menu.menu}{' '}
+                  <span class={muted}>{plural(menu.keys.length, 'stat')}</span>
+                </li>
+              )}
+            </For>
+          </ul>
+        </div>
+      </Show>
     </Section>
   );
 }

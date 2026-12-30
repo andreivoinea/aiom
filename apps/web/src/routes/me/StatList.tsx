@@ -106,6 +106,8 @@ function StatRow(props: {
   readonly unused: readonly UnusedManual[];
   /** How the value checks against its sources (`checkBadge`), if worth showing. */
   readonly badge: string | undefined;
+  /** Its node map: how the stat is built. */
+  readonly mapHref: string;
   /** `isOnScreen`: the time its values are seen runs (D46). */
   readonly onScreen: boolean;
 }) {
@@ -307,7 +309,14 @@ function StatRow(props: {
           </span>
           <Show when={props.badge}>
             {(badge) => <span class={badgeClass}>{badge()}</span>}
-          </Show>
+          </Show>{' '}
+          <a
+            href={props.mapHref}
+            aria-label={`How ${props.definition.label} is built`}
+            class="text-link ml-1 text-xs"
+          >
+            Map
+          </a>
         </span>
       </div>
       <Show when={props.definition.description}>
@@ -526,6 +535,7 @@ export function StatList(props: { readonly menu: StatMenu }) {
                           }
                           unused={unused().get(definition.id) ?? []}
                           badge={badges().get(definition.id)}
+                          mapHref={`/me/stats/${props.menu.slug}/${definition.id}`}
                           onScreen={isOnScreen({
                             shown: true,
                             open: true,
