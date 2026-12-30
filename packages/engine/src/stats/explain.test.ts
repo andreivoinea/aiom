@@ -134,8 +134,9 @@ describe('explainStat', () => {
   });
 
   it('files an unread sticker under the Stickers menu, not the whole stat', () => {
-    // Banked Freebie Cap's Stickers menu names the Freebie Sticker, whose data is in Items.
-    const node = explainStat('freebie_bank_cap', owner);
+    // Banked Freebie Cap's Stickers menu names the Freebie Sticker, whose data is in Items. The
+    // sticker reader reads it from stickers_array, so the export goes without one.
+    const node = explainStat('freebie_bank_cap', without('stickers_array'));
     expect(node.blocked).toEqual([]);
     expect(
       node.menus.find((m) => m.menu === 'Stickers')?.unknown,

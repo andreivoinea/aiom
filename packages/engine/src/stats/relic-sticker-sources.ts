@@ -28,13 +28,27 @@ export function relicLines(stats: ExportStats): SourceLine[] {
 }
 
 /**
- * Stickers, by `stickers_array` index in the Stickers table's order (Stickers rev 31650; no source
- * states the export's order): each adds `perSticker` to its stat, counting at most
- * `max / perSticker` stickers.
+ * The `stickers_array` indices the exports prove; no source states the order. Between two of the
+ * owner's v2.2.61 exports only index 2 rose (10 to 11) and only Banked Lootbug Cap with it
+ * (45 to 46), Banked Freebie Cap staying at 52. Across a longer gap Ophiuchus gained 4 levels
+ * (+1 to both caps each, Stargazing rev 32700) and the Whale quest one rank: Freebie Cap rose 5, which only
+ * index 1 (+1) completes, and Lootbug Cap 8, which only index 2 (+3) completes. The other indices
+ * feed stats the export lacks or that are 0 for every export, so they have no level.
+ */
+const stickerIndex: Readonly<Record<string, number>> = {
+  freebie: 1,
+  lootbug: 2,
+};
+
+/**
+ * Stickers, by `stickerIndex` into `stickers_array`: each adds `perSticker` to its stat, counting
+ * at most `max / perSticker` stickers (Stickers rev 31650).
  */
 export function stickerLines(stats: ExportStats): SourceLine[] {
-  return stickerData.stickers.map((sticker, index) => {
-    const count = stats.stickers_array?.[index];
+  return stickerData.stickers.map((sticker) => {
+    const index = stickerIndex[sticker.id];
+    const count =
+      index === undefined ? undefined : stats.stickers_array?.[index];
     return {
       scope: 'items',
       menu: 'Stickers',

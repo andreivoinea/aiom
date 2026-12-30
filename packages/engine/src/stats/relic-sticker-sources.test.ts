@@ -56,17 +56,29 @@ describe('relic sources', () => {
   });
 });
 
-// Stickers rev 31650: +0.5% each, at most 75%.
+// Stickers rev 31650: Freebie and Lootbug stickers +1 each, at most 150. Indices 1 and 2 are the
+// ones the exports prove (`stickerIndex`); the owner's export has 3 and 8 there.
 describe('sticker sources', () => {
-  it('counts 6 Gem stickers as 3 %, and no more than 75 % at 200', () => {
-    expect(explainStat('gift_10x_gem_chance', owner)).toMatchObject({
-      known: 3,
-      check: { status: 'derived' },
-    });
+  it('reads the Freebie sticker at index 1 and the Lootbug sticker at index 2', () => {
+    expect(menu('freebie_bank_cap', 'Stickers')?.part?.value).toBe(3);
+    expect(menu('lootbug_bank_cap', 'Stickers')?.sources).toEqual([
+      { id: 'lootbug', level: 8 },
+    ]);
+  });
+
+  it('counts at most 150 Freebie stickers', () => {
     const many = withStats({
-      stickers_array: [200, ...(owner.stickers_array ?? []).slice(1)],
+      stickers_array: (owner.stickers_array ?? []).map((n, i) =>
+        i === 1 ? 200 : n,
+      ),
     });
-    expect(explainStat('gift_10x_gem_chance', many).known).toBe(75);
+    expect(menu('freebie_bank_cap', 'Stickers', many)?.part?.value).toBe(150);
+  });
+
+  it('gives an index the exports do not prove no level: the Gem sticker', () => {
+    expect(menu('gift_10x_gem_chance', 'Stickers')?.unknown).toEqual([
+      "gem: the player's state has no level for it",
+    ]);
   });
 });
 
@@ -79,7 +91,7 @@ describe('missing arrays', () => {
       'bomb_crit_chance',
     );
     expect(open.find((m) => m.menu === 'Stickers')?.keys).toContain(
-      'gift_10x_gem_chance',
+      'freebie_bank_cap',
     );
   });
 });
