@@ -2,7 +2,7 @@ import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
-import { explainStat, explainStats, openMenus } from './explain';
+import { explainStat, explainStats, menuOf, openMenus } from './explain';
 import { evaluateStat } from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
@@ -293,5 +293,43 @@ describe('explainStats and openMenus', () => {
     expect(open.find((m) => m.menu === 'Store')?.keys).toContain(
       'lootbug_bank_cap',
     );
+  });
+});
+
+describe('menuOf', () => {
+  // Items data feeds the Items and Stickers menus (pageScopes).
+  const reason = {
+    scope: 'items',
+    text: 'items: 1 line(s) have no source yet',
+  } as const;
+  const menus = [
+    { menu: 'Items', sources: [{ name: 'Fuel Cell' }, { name: 'Battery' }] },
+    { menu: 'Stickers', sources: [{ name: 'Lootbug Sticker' }] },
+  ];
+  const read = (items: number, stickers: number) =>
+    new Map([
+      [
+        'Items',
+        Array.from({ length: items }, (_, i) => ({
+          id: `item${String(i)}`,
+          level: 1,
+        })),
+      ],
+      [
+        'Stickers',
+        Array.from({ length: stickers }, () => ({ id: 'lootbug', level: 1 })),
+      ],
+    ]);
+
+  it('keeps unread lines off a menu whose listed sources are all read', () => {
+    expect(menuOf(reason, menus, read(0, 1))).toEqual(['Items']);
+  });
+
+  it('keeps unread lines on a menu with only some listed sources read', () => {
+    expect(menuOf(reason, menus, read(1, 0))).toEqual(['Items', 'Stickers']);
+  });
+
+  it('files them under every menu of the package when each looks filled', () => {
+    expect(menuOf(reason, menus, read(2, 1))).toEqual(['Items', 'Stickers']);
   });
 });
