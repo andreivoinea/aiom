@@ -1,4 +1,5 @@
 import {
+  manualStatDefinitions,
   type StatFormat,
   type StatListingTerm,
   type StatScope,
@@ -296,14 +297,18 @@ function checkOf(
     : { status: 'partial' };
 }
 
+/** Values the player enters (card tiers, Store purchases): inputs of the graph, not its stats. */
+const manualIds = new Set(manualStatDefinitions.map((stat) => stat.id));
+
 /**
  * Every stat the graph has a node for: the listed stats and the export's numbers, listed first, in
- * data order, then the export's other numbers.
+ * data order, then the export's other numbers. Manual stats without a listing are inputs, not
+ * nodes: they show as the sources they feed.
  */
 export function explainStats(stats: ExportStats): readonly StatExplanation[] {
   const keys = new Set(listedKeys());
   for (const [key, value] of Object.entries(stats)) {
-    if (typeof value === 'number') keys.add(key);
+    if (typeof value === 'number' && !manualIds.has(key)) keys.add(key);
   }
   return [...keys].map((key) => explainStat(key, stats));
 }
