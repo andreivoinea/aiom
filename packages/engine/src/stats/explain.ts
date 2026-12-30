@@ -12,6 +12,7 @@ import {
   evaluateStat,
   lineKindsOf,
   listedKey,
+  needsLines,
   listedKeys,
   type MenuSource,
   type Reason,
@@ -53,7 +54,11 @@ export interface LinkNode {
  */
 export type StatCheck =
   | { readonly status: 'verified' }
-  | { readonly status: 'mismatch'; readonly ratio: number }
+  | {
+      readonly status: 'mismatch';
+      /** Exported over ours; left out when ours is 0. */
+      readonly ratio?: number;
+    }
   | {
       readonly status: 'partial';
       readonly residual?:
@@ -93,6 +98,8 @@ const pageScopes: Readonly<Record<string, StatScope>> = {
   Skins: 'store',
   Offline: 'items',
   Stickers: 'items',
+  Relics: 'chests',
+  Lootfrogs: 'lootbugs',
 };
 const isScope = (name: string): name is StatScope =>
   (statScopes as readonly string[]).includes(name);
@@ -108,7 +115,9 @@ const pagesOf = (terms: readonly Term[]): string[] =>
   terms.flatMap((term) =>
     'group' in term
       ? pagesOf(term.group)
-      : (term.refs ?? []).map((ref) => ref.slice(0, ref.indexOf('#'))),
+      : (term.refs ?? []).map((ref) =>
+          ref.includes('#') ? ref.slice(0, ref.indexOf('#')) : ref,
+        ),
   );
 
 /**
@@ -213,9 +222,24 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
     }
   }
   if ('unresolved' in result) blocked.push(result.unresolved);
-  const parts = new Map(
+  const parts = new Map<string, MenuPart>(
     'menus' in result ? result.menus.map((part) => [part.label, part]) : [],
   );
+  // A menu whose known lines all add to the base (a multiplier's `+N`) shows them as its part.
+  if ('toBase' in result) {
+    for (const [menu, lines] of collected.byMenu) {
+      if (parts.has(menu) || unknown.has(menu)) continue;
+      const labels = new Set(lines.map((line) => line.label));
+      const terms = result.toBase.filter((term) => labels.has(term.label));
+      if (terms.length === 0) continue;
+      parts.set(menu, {
+        label: menu,
+        as: 'add',
+        value: terms.reduce((sum, term) => sum + term.value, 0),
+        terms,
+      });
+    }
+  }
   const seen = new Set<string>();
   const menus: MenuNode[] = [];
   for (const { menu, stacking, marker } of listing.menus) {
@@ -240,9 +264,13 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
     [...scopes].some((s) =>
       menusOfScope(s, listing.menus).some((menu) => unknown.has(menu)),
     );
+  // An unknown menu with marked, grouped or `everything` lines joins by line, not as one term.
+  const byLine = listing.menus.some(
+    ({ menu, sources }) => unknown.has(menu) && needsLines(sources),
+  );
   const mixed = {
-    factor: format === 'multiplier' && openWith(kinds.toBase),
-    amount: openWith(kinds.factor),
+    factor: byLine || (format === 'multiplier' && openWith(kinds.toBase)),
+    amount: byLine || openWith(kinds.factor),
   };
   const node = {
     key,
@@ -298,14 +326,15 @@ function checkOf(
   const open = menus.filter((menu) => menu.unknown !== undefined);
   if (open.length === 0 && unknownLinks === 0) {
     if (exported === undefined) return { status: 'derived' };
-    return close(exported, known)
-      ? { status: 'verified' }
+    if (close(exported, known)) return { status: 'verified' };
+    return known === 0
+      ? { status: 'mismatch' }
       : { status: 'mismatch', ratio: exported / known };
   }
   if (exported === undefined) return { status: 'unknown' };
+  // Unknown links are factors: they fit a factor residual, never an amount.
   if (
     node.knownAs === 'factors' ||
-    unknownLinks > 0 ||
     open.every((menu) => menu.joins === 'multiply')
   ) {
     return known === 0 || mixed.factor
@@ -319,7 +348,8 @@ function checkOf(
     node.links.length > 0;
   return open.every((menu) => menu.joins === 'add') &&
     !multiplies &&
-    !mixed.amount
+    !mixed.amount &&
+    unknownLinks === 0
     ? { status: 'partial', residual: { amount: exported - known } }
     : { status: 'partial' };
 }
