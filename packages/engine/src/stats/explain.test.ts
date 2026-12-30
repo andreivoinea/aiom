@@ -164,6 +164,34 @@ describe('explainStat', () => {
     expect(node.check).toEqual({ status: 'unknown' });
   });
 
+  it('gives no residual while an unknown menu has marked lines', () => {
+    // Pickaxe Crit Chance › Upgrades: `Copper + Tin Upgrade × +2%` lines multiply by their marker
+    // (Stats/Pickaxe rev 29802), so the unknown menus are no single amount.
+    expect(explainStat('pickaxe_crit_chance', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it('reports a mismatch without a ratio when the known parts give 0', () => {
+    // Bomb Cherry 3x Chance 10.5 comes from the Workshop; with every Workshop level 0 ours is 0.
+    const node = explainStat(
+      'bomb_cherry3x_chance',
+      withStats({
+        workshop_array: (owner.workshop_array ?? []).map(() => 0),
+      }),
+    );
+    expect(node.known).toBe(0);
+    expect(node.check).toEqual({ status: 'mismatch' });
+  });
+
+  it('shows a menu whose lines add to the base as an added part', () => {
+    // World 1: Megabomb Damage gives +5 per level to a multiplier: 1 + 5 × 21 (fixture level).
+    expect(menu('megabomb_damage_multi', 'Workshop')?.part).toMatchObject({
+      as: 'add',
+      value: 105,
+    });
+  });
+
   it('blocks a stat with no listing, keeping its exported value', () => {
     expect(explainStat('current_floor', owner)).toEqual({
       key: 'current_floor',
@@ -207,6 +235,25 @@ describe('explainStats and openMenus', () => {
       const evaluated = evaluateStat(key, owner);
       if ('value' in evaluated && key in owner) {
         expect([key, check.status]).toEqual([key, 'verified']);
+      }
+    }
+  });
+
+  it("files a package's reasons under the menu named for it, never the whole stat", () => {
+    // Relics hold Chests lines, Stickers Items lines, Lootfrogs Lootbugs lines.
+    const named: Readonly<Record<string, string>> = {
+      Relics: 'chests',
+      Stickers: 'items',
+      Lootfrogs: 'lootbugs',
+    };
+    for (const node of all) {
+      for (const { menu } of node.menus) {
+        const scope = named[menu];
+        if (scope === undefined) continue;
+        expect([
+          node.key,
+          node.blocked.filter((r) => r.startsWith(`${scope}:`)),
+        ]).toEqual([node.key, []]);
       }
     }
   });

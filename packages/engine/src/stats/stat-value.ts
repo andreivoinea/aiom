@@ -351,7 +351,7 @@ export const uncovered = (
 ): string[] => uncoveredBy(counted, read).map((reason) => reason.text);
 
 /** Whether a menu holds a term the evaluator must place its sources in by line. */
-function needsLines(sources: readonly StatListingTerm[]): boolean {
+export function needsLines(sources: readonly StatListingTerm[]): boolean {
   return sources.some(
     (term) =>
       'group' in term ||
