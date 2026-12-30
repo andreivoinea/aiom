@@ -110,10 +110,8 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   angler_fishing_ticks: ['Angler Fishing Ticks', 'flat'],
   angler_fuel_grade: ['Angler Fuel Grade', 'flat'],
   angler_tick_interval_seconds: ['Angler Fishing Tick Interval', 'flat'],
-  anglers_bundle: ["Angler's Bundle", 'flat'],
   aphrodite_idol_cap: ['Aphrodite Idol Cap', 'flat'],
   aquarius_cap: ['Aqua Star Cap', 'flat', 'Aquarius Cap'],
-  arcanist_bundle: ['Arcanist Bundle', 'flat'],
   archaeology_ability_slots: ['Unlock New Ability', 'flat'],
   archaeology_agility_skill_max_stamina: ['Agility Skill Max Stamina', 'flat'],
   archaeology_agility_skill_mod_chance: ['Agility Skill Mod Chance', 'flat'],
@@ -137,7 +135,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'percent',
     { label: 'Attack Speed', scope: 'archaeology' },
   ],
-  archaeology_bundle: ['Archaeology Bundle', 'flat'],
   archaeology_corruption_skill_damage: ['Corruption Skill Damage', 'flat'],
   archaeology_corruption_skill_speed_mod: [
     'Corruption Skill Speed Mod',
@@ -275,7 +272,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'T4 Artifact Cap',
     'Tier 4 Artifact Cap Increase',
   ],
-  ascension_bundle: ['Ascension Bundle', 'flat'],
   ash_rune_capacity: ['Ash Rune Capacity', 'flat'],
   ash_rune_craft_multi: ['Ash Rune Craft Multiplier', 'multiplier'],
   ash_rune_travel_time: ['Ash Rune Travel Time', 'percent'],
@@ -291,8 +287,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'flat',
     { label: 'Axolotl', scope: 'pets' },
   ],
-  baller_skin_bundle: ['Baller Skin Bundle', 'flat'],
-  bankers_bundle: ["Banker's Bundle", 'flat'],
   bar_craft_cost_multi: [
     'Bar Craft Cost Multiplier',
     'multiplier',
@@ -319,7 +313,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Grade Cap for Bear Drone',
   ],
   bear_fuel_grade: ['Bomb Bear Fuel Grade', 'flat'],
-  bigger_bankers_bundle: ["Bigger Banker's Bundle", 'flat'],
   black_hole_level: ['Black Hole Level', 'flat'],
   black_hole_unlocked: ['Unlock Black Hole', 'flat'],
   blind_wizard_chance: ['Blind Wizard Chance', 'chance'],
@@ -393,7 +386,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Workshop Cap',
     'Workshop Upgrade Cap Increase',
   ],
-  bomber_extraordinaire_bundle: ['Bomber Extraordinaire Bundle', 'flat'],
   brine_rune_capacity: ['Brine Rune Capacity', 'flat'],
   brine_rune_craft_multi: ['Brine Rune Craft Multiplier', 'multiplier'],
   brine_rune_travel_time: ['Brine Rune Travel Time', 'percent'],
@@ -405,7 +397,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   cancer_cap: ['Cancer Cap', 'flat', 'Cancer Star Cap'],
   candy_eaten: ['Candy Eaten', 'flat'],
-  capitalist_bundle: ['Capitalist Bundle', 'flat'],
   capricorn_cap: ['Capricorn Cap', 'flat'],
   cetus_cap: ['Cetus Cap', 'flat'],
   chain_bomb_amount: ['Chain Bomb Amount', 'flat'],
@@ -434,7 +425,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Chest Meter Gain Multiplier',
     'Meter Fill Rate',
   ],
-  chief_executive_bundle: ['Chief Executive Bundle', 'flat'],
   chione_idol_cap: ['Chione Idol Cap', 'flat'],
   coal_capacity: ['Coal Capacity', 'flat'],
   coal_capacity_multi: [
@@ -529,7 +519,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   craft_10x_chance: ['Craft 10x Chance', 'chance', '10x Craft Chance'],
   craft_20x_chance: ['Craft 20x Chance', 'chance', '20x Craft Chance'],
   craft_5x_chance: ['Craft 5x Chance', 'chance', '5x Craft Chance'],
-  craftmaster_bundle: ['Craftmaster Bundle', 'flat'],
   crosshair_auto_tap_chance: [
     'Crosshair Auto-Tap',
     'chance',
@@ -558,7 +547,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   drone_attack_speed_percent: ['Drone Attack Speed', 'percent'],
   drone_auto_fire_basic_bomb: ['Auto Fire Basic Bomb', 'flat'],
   drone_auto_fire_chain_bomb: ['Auto Fire Chain Bomb', 'flat'],
-  drone_catalyst_bundle: ['Drone Catalyst Bundle', 'flat'],
   drone_count: [
     'Drone Count',
     'flat',
@@ -750,7 +738,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Exp Gain',
     'Experience Multiplier',
   ],
-  fishers_bundle: ["Fisher's Bundle", 'flat'],
   fishing_5x_tick_chance: [
     '5x Tick Chance',
     'chance',
@@ -875,9 +862,7 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   founder_double_supply_drop_chance: ['Double Supply Drop Chance', 'chance'],
   founder_golden_supply_drop_chance: ['Golden Supply Drop Chance', 'chance'],
   founder_supply_drop_minutes: ['Founder Supply Drop', 'flat'],
-  founder_tier: ['Founder Tier', 'flat'],
   founder_triple_supply_drop_chance: ['Triple Supply Drop Chance', 'chance'],
-  founders_bundle: ['Founders Bundle', 'flat'],
   free_craft_chance: ['Free Craft Chance', 'chance'],
   freebie_5x_chance: [
     'Freebie 5x Chance',
@@ -925,7 +910,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Instant Refresh Chance',
   ],
   freebie_relic_chance: ['Freebie Relic Chance', 'chance'],
-  frog_frenzy_bundle: ['Frog Frenzy Bundle', 'flat'],
   frogger_autofire_interval_seconds: ['Frogger Autofire Interval', 'flat'],
   frogger_bomb_amount: ['Frogger Bomb Amount', 'flat'],
   frogger_drone_grade_cap: [
@@ -1009,13 +993,11 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   golden_hamburger_unlocked: ['Unlock Item: Golden Hamburger', 'flat'],
   golden_lasagna_unlocked: ['Unlock Item: Golden Lasagna', 'flat'],
   golden_lollipop_unlocked: ['Unlock Item: Golden Lollipop', 'flat'],
-  golden_lootbug_bundle: ['Golden Lootbug Bundle', 'flat'],
   golden_lootbug_lantern_unlocked: [
     'Unlock Item: Golden Lootbug Lantern',
     'flat',
   ],
   golden_lootfrogs_caught: ['Golden Lootfrogs Caught', 'flat'],
-  golden_ore_bundle: ['Golden Ore Bundle', 'flat'],
   golden_ore_chance: ['Golden Ore Chance', 'chance'],
   golden_ore_multi: [
     'Golden Ore Multiplier',
@@ -1049,8 +1031,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Golden Portal Multi',
     'Golden Void Portal Multi',
   ],
-  gotta_go_fast_bundle: ['Gotta Go Fast Bundle', 'flat'],
-  half_way_bundle: ['Half Way Bundle', 'flat'],
   hamburger_multi: [
     'Hamburger Multi',
     'multiplier',
@@ -1092,8 +1072,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   infinity_bomb_damage_multi: ['Infinity Bomb Damage Multiplier', 'multiplier'],
   infinity_bomb_scaling: ['Infinity Scaling', 'flat'],
-  insider_trading_bundle: ['Insider Trading Bundle', 'flat'],
-  investment_bundle: ['Investment Package', 'flat'],
   is_drone_angler_equipped: ['Angler Drone Equipped', 'flat'],
   is_drone_angler_equipped_and_fueled: ['Angler Drone Fueled', 'flat'],
   is_drone_basic_equipped: ['Basic Drone Equipped', 'flat'],
@@ -1125,7 +1103,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   lasagna_golden_ore_multi: ['Lasagna Golden Ore Multiplier', 'multiplier'],
   legendary_fish_chance: ['Legendary Fish Chance', 'chance'],
-  legendary_hauler_bundle: ['Legendary Hauler Bundle', 'flat'],
   legendary_star_relic_cap: [
     'Legendary Star Relic Cap',
     'flat',
@@ -1152,7 +1129,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Banked Lootbugs',
     'Lootbug Banked Cap',
   ],
-  lootbug_bonanza_bundle: ['Lootbug Bonanza Bundle', 'flat'],
   lootbug_gem_cost_reduction: [
     'Lootbug Gem Cost Reduction',
     'flat',
@@ -1264,7 +1240,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'percent',
     { label: 'Ore Value Gained', scope: 'drones' },
   ],
-  miner_skins_owned: ['Miner Skins Owned', 'flat'],
   minotaur_drone_grade_cap: [
     'Minotaur Drone Grade Cap',
     'flat',
@@ -1309,7 +1284,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ],
   offline_cap_hours: ['Offline Cap Hours', 'flat'],
   offline_items_and_relics: ['Offline Items And Relics', 'multiplier'],
-  omniportal_bundle: ['Omniportal Bundle', 'flat'],
   ophiuchus_cap: ['Ophiuchus Cap', 'flat'],
   ore_income_multi: [
     'Ore Income Multiplier',
@@ -1343,10 +1317,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'flat',
     { label: 'Penguin', scope: 'pets' },
   ],
-  perk_2x_bar_income: ['Perk: 2x Bar Income', 'flat'],
-  perk_2x_ore_income: ['Perk: 2x Ore Income', 'flat'],
-  perk_2x_prestige_point_income: ['Perk: 2x Prestige Point Income', 'flat'],
-  perk_3x_bomb_damage: ['Perk: 3x Bomb Damage', 'flat'],
   permanent_100_percent_star_autocatch: [
     'Permanent 100% Star Auto-Catch',
     'flat',
@@ -1376,7 +1346,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   pet_quest_cap: ['Pet Quest Cap', 'flat'],
   pet_quest_requirement_multi: ['Pet Quest Req', 'multiplier'],
   pet_skin_levelup_chance: ['Pet Skin Level Up Chance', 'chance'],
-  pet_trainer_bundle: ['Pet Trainer Bundle', 'flat'],
   pickaxe_attack_speed_per_second: [
     'Pickaxe Attack Speed',
     'flat',
@@ -1441,7 +1410,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Poly Ore Multiplier',
     'Polychrome Ore Card Multi',
   ],
-  polychrome_potency_bundle: ['Polychrome Potency Bundle', 'flat'],
   polychrome_rune_card_multi: [
     'Poly Rune Multi',
     'multiplier',
@@ -1481,7 +1449,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Prismatic Galactic Multi',
     'Prismatic Galactic Multiplier',
   ],
-  progression_booster_bundle: ['Progression Booster Bundle', 'flat'],
   rabbit_pet_cap: [
     'Rabbit Pet Cap',
     'flat',
@@ -1522,13 +1489,11 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   rune_craft_multi: ['Rune Craft Multiplier', 'multiplier', 'Rune Craft Multi'],
   scorpio_cap: ['Scorpio Cap', 'flat'],
   shiny_essence_loot: ['Shiny Essence Loot', 'flat'],
-  singularity_bundle: ['Singularity Bundle', 'flat'],
   skill_bit_chance: [
     'Skill Bit Chance',
     'chance',
     'Freebie Pack Skill Bit Chance',
   ],
-  skill_surge_bundle: ['Skill Surge Bundle', 'flat'],
   speed_mod_chance: ['Speed Mod Chance', 'chance'],
   speed_mod_gain: ['Speed Mod Gain', 'flat'],
   spell_blue_giant_unlocked: ['Unlock Spell: Blue Giant', 'flat'],
@@ -1550,7 +1515,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   spell_prismism_unlocked: ['Unlock Spell: Prismism', 'flat'],
   spell_radiancy_unlocked: ['Unlock Spell: Radiancy', 'flat'],
   spell_veinboyant_unlocked: ['Unlock Spell: Veinboyant', 'flat'],
-  spellslinger_bundle: ['Spellslinger Bundle', 'flat'],
   stamina_mod_chance: ['Stamina Mod Chance', 'chance'],
   stamina_mod_gain: ['Stamina Mod Gain', 'flat'],
   star_auto_catch_chance: [
@@ -1603,9 +1567,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     { label: 'Starfish', scope: 'pets' },
   ],
   starfruit_all_star_multi: ['Starfruit: All Star Multi', 'multiplier'],
-  stargazing_radiant_bundle: ['Stargazing Radiant Bundle', 'flat'],
-  stargazing_supergiant_bundle: ['Stargazing Supergiant Bundle', 'flat'],
-  stargazing_supernova_bundle: ['Stargazing Supernova Bundle', 'flat'],
   stargazing_upgrade_cap: ['Star Upgrade Cap', 'flat'],
   statue_0_set1: ['Statue of Rhythm', 'flat'],
   statue_0_set2: ['Statue of Craftmanship', 'flat'],
@@ -1691,7 +1652,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   sushi_fishing_ticks: ['Sushi Ticks', 'flat', 'Sushi Fishing Ticks'],
   telescope_level: ['Telescope Level', 'flat'],
   tethys_idol_cap: ['Tethys Idol Cap', 'flat'],
-  three_quarter_bundle: ['Three Quarter Bundle', 'flat'],
   tier2_dock_tick_req: [
     'Tier 2 Dock Tick Req',
     'flat',
@@ -1704,7 +1664,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
   ultra_stonks_multi: ['Ultra Stonks Multiplier', 'multiplier'],
   upgrade_gold_price_multi: ['Upgrade Gold Prices', 'multiplier'],
   vein_2x_spawn_array: ['Vein 2x Spawn Researched', 'flat'],
-  vein_extractor_bundle: ['Vein Extractor Bundle', 'flat'],
   vein_income_multi: [
     'Vein Income Multiplier',
     'multiplier',
@@ -1749,7 +1708,6 @@ export const statKeyTable: Readonly<Record<string, StatKeyRow>> = {
     'Grade Cap for Void Drone',
   ],
   void_fuel_grade: ['Void Fuel Grade', 'flat'],
-  void_overdrive_bundle: ['Void Overdrive Bundle', 'flat'],
   void_portal_base_multi: [
     'Void Portal Base Multi',
     'multiplier',
