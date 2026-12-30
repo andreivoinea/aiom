@@ -20,7 +20,13 @@ import { resolveStat } from '../core/stat-key';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
 import { sourceLines } from './sources';
-import { evaluateStat, lineValue, uncovered, unlisted } from './stat-value';
+import {
+  evaluateStat,
+  lineKindsOf,
+  lineValue,
+  uncovered,
+  unlisted,
+} from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
 const valueOf = (key: string, stats: ExportStats) => {
@@ -271,7 +277,8 @@ describe('unresolved stats', () => {
     const reasons = valueOf('lootbug_bank_cap', owner);
     expect(reasons).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^store: /),
+        // Store purchases are manual stats: without them a pack has no level.
+        "three_quarter_bundle: the player's state has no level for it",
         expect.stringMatching(/^items: /),
         expect.stringMatching(/^arcanist: /),
         'Stargazing: its marked or grouped lines need line links',
@@ -593,5 +600,32 @@ describe('listed lines', () => {
     expect(
       unlisted(construct, things(...statues, 'statue_of_rhythm')),
     ).toHaveLength(4);
+  });
+});
+
+describe('manual inputs of a source', () => {
+  it('reads at most one manual stat per source and menu', () => {
+    // collectStat shows a source once, with one `manual`: a source reading two would hide one.
+    const stats = Schema.decodeUnknownSync(ExportStats)({
+      ...owner,
+      challenges_completed: 40,
+      contracts_completed: 12,
+    });
+    const tags = new Map<string, Set<string>>();
+    for (const { menu, source, manual } of sourceLines(stats)) {
+      if (manual === undefined) continue;
+      const id = `${menu} › ${source}`;
+      tags.set(id, (tags.get(id) ?? new Set()).add(manual));
+    }
+    expect(tags.size).toBeGreaterThan(0);
+    expect([...tags].filter(([, of]) => of.size > 1)).toEqual([]);
+  });
+});
+
+describe('line kinds', () => {
+  it('classifies a per-count line by one count of it', () => {
+    // Skill-Tree's per-count line adds to Ore Sell Price Multi's base; unclassified, an open
+    // Skill-Tree menu would let a factor residual through.
+    expect(lineKindsOf('ore_sell_price_multi').toBase).toContain('skill-tree');
   });
 });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { statDefinitions } from './definitions';
+import { statKeyTable } from './key-table';
 import { statKeyGroups, statKeys } from './keys';
+import { manualStatTable } from './manual-stats';
 
 const byKey = new Map(statKeys.map((k) => [k.key, k]));
 
@@ -45,5 +47,16 @@ describe('stat-key registry', () => {
       'Archaeology Exp Gain',
     );
     expect(byKey.get('experience_multi')?.label).toBe('Experience Gain');
+  });
+
+  it('keys the Store manual stats from their definitions, outside the generated table', () => {
+    const store = Object.keys(manualStatTable.Store);
+    expect(store.filter((id) => id in statKeyTable)).toEqual([]);
+    expect(byKey.get('founder_tier')).toEqual({
+      key: 'founder_tier',
+      label: 'Founder Tier',
+      format: 'flat',
+      aliases: [],
+    });
   });
 });

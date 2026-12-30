@@ -19,6 +19,15 @@ import {
 } from '@aiom/data';
 import { statueState } from '../construct/statues';
 import type { ExportStats } from '../profile/export';
+import { cardLines } from './card-sources';
+import { artifactLines } from './artifact-lines';
+import { skinLines } from './skin-lines';
+import { storeLines } from './store-lines';
+import { fishingUpgradeLines } from './fishing-sources';
+import { stargazingLines } from './stargazing-sources';
+import { droneLines } from './drone-sources';
+import { obeliskLines, upgradeLines } from './sources-upgrades';
+import { relicLines, stickerLines } from './relic-sticker-sources';
 
 /** A data line the player can have, with the number of times it counts in the player's state. */
 export interface SourceLine {
@@ -39,6 +48,17 @@ export interface SourceLine {
    * counts per something the state doesn't hold).
    */
   readonly level: number | undefined;
+  /**
+   * Why a line the state has a level for still has no value here, where the level is undefined for
+   * that reason (a card tier whose scaling or stacking is not known yet). Absent: the state lacks
+   * the level.
+   */
+  readonly unknown?: string;
+  /**
+   * The manual stat its level comes from, where the player enters it by hand (card levels, Store
+   * purchases): a mismatch on a stat it feeds flags it as possibly out of date (`staleInputs`).
+   */
+  readonly manual?: string;
 }
 
 const at = (array: readonly number[] | undefined, index: number) =>
@@ -56,8 +76,32 @@ const lines = (
   { id, names }: Thing,
   effects: readonly (StatEffect | WikiEffect)[],
   level: number | undefined,
+  manual?: string,
 ): SourceLine[] =>
-  effects.map((effect) => ({ scope, menu, source: id, names, effect, level }));
+  effects.map((effect) => ({
+    scope,
+    menu,
+    source: id,
+    names,
+    effect,
+    level,
+    ...(manual === undefined ? {} : { manual }),
+  }));
+
+/** The manual stat a `per` count comes from, where the player enters it (`perCount`). */
+const perManual: Readonly<Record<string, string>> = {
+  'Challenge Complete': 'challenges_completed',
+  'Contract Complete': 'contracts_completed',
+};
+
+/** The manual stat a bought holder's `per` count reads; undefined when it reads none. */
+const perInput = (
+  level: number | undefined,
+  per: ChallengeReward['per'] | ContractUpgrade['per'],
+): string | undefined =>
+  per === undefined || level === undefined || level <= 0
+    ? undefined
+    : perManual[per];
 
 /** A thing the wiki names by its `sourceId` (a skill, pet, skin, quest or star). */
 const named = (thing: { id: string; sourceId: string }): Thing => ({
@@ -256,8 +300,12 @@ function tributeLines(stats: ExportStats): SourceLine[] {
 
 /**
  * Every data line of the systems whose levels the export holds and the evaluator reads: skills,
- * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars and tributes. A
- * challenge reward or contract upgrade with a `per` counts its level times that count (`perLevel`).
+ * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars, Stargazing upgrades
+ * and Black Hole bonuses, tributes, Fishing upgrades, enhancements and notices, drone suits, world
+ * upgrades, Obelisk rewards, relics, stickers and gem upgrades, and of those whose levels are manual
+ * stats: artifacts, Store purchases, skin rewards and the cards that name whole stats (`cardLines`,
+ * tiers from the export or manual stats). A challenge reward or contract upgrade with a `per` counts
+ * its level times that count (`perLevel`).
  */
 export function sourceLines(stats: ExportStats): SourceLine[] {
   return [
@@ -297,6 +345,10 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
           reward.per,
           stats,
         ),
+        perInput(
+          at(stats.challenge_upgrades_array, reward.jsonIndex),
+          reward.per,
+        ),
       ),
     ),
     ...contractUpgrades.flatMap((u) =>
@@ -306,6 +358,7 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
         upgrade(u),
         u.effects,
         perLevel(at(stats.contracts_array, u.jsonIndex), u.per, stats),
+        perInput(at(stats.contracts_array, u.jsonIndex), u.per),
       ),
     ),
     ...statueLines(stats),
@@ -319,6 +372,17 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
         at(stats.stars_star_level_array, star.jsonIndex),
       ),
     ),
+    ...stargazingLines(stats),
     ...tributeLines(stats),
+    ...cardLines(stats),
+    ...artifactLines(stats),
+    ...storeLines(stats),
+    ...skinLines(stats),
+    ...fishingUpgradeLines(stats),
+    ...droneLines(stats),
+    ...upgradeLines(stats),
+    ...obeliskLines(stats),
+    ...relicLines(stats),
+    ...stickerLines(stats),
   ];
 }
