@@ -20,11 +20,26 @@ const entryPoints = new Map(
 
 const isListing = Schema.is(StatListing);
 
-/** The listings in a package module, through its arrays. */
-const listingsIn = (module: unknown): StatListing[] =>
-  Object.values(module as object).flatMap((value: unknown) =>
-    Array.isArray(value) ? value.filter((v: unknown) => isListing(v)) : [],
+/** The listings in a package module, through its objects and arrays (namespace exports too). */
+function listingsIn(
+  value: unknown,
+  seen = new WeakSet<object>(),
+): StatListing[] {
+  if (typeof value !== 'object' || value === null || seen.has(value)) {
+    return [];
+  }
+  seen.add(value);
+  if (isListing(value)) return [value];
+  return Object.values(value).flatMap((child: unknown) =>
+    listingsIn(child, seen),
   );
+}
+
+const listingsOf = async (scope: string): Promise<StatListing[]> => {
+  const load = entryPoints.get(scope);
+  if (load === undefined) throw new Error(`no entry point for ${scope}`);
+  return listingsIn(await load());
+};
 
 describe('inferredBases', () => {
   it('cites its sources', () => {
@@ -34,11 +49,15 @@ describe('inferredBases', () => {
   it('names, for each entry, one listing of its package that has no base of its own', async () => {
     // A base the wiki adds later must replace the entry, not double it.
     for (const { listing: stat, scope } of inferredBases) {
-      const load = entryPoints.get(scope);
-      if (load === undefined) throw new Error(`no entry point for ${scope}`);
-      const found = listingsIn(await load()).filter((l) => l.stat === stat);
+      const found = (await listingsOf(scope)).filter((l) => l.stat === stat);
       expect([stat, found.length]).toEqual([stat, 1]);
       expect([stat, found[0]?.base]).toEqual([stat, undefined]);
     }
+  });
+
+  it('finds the listings of a package that exports them in a namespace', async () => {
+    // `export * as droneStats`: Stats/Drones rev 31215 lists Drone Exp Gain Multiplier.
+    const stats = (await listingsOf('drones')).map((l) => l.stat);
+    expect(stats).toContain('Drone Exp Gain Multiplier');
   });
 });
