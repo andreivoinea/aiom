@@ -18,11 +18,14 @@ const menu = (key: string, name: string, stats: ExportStats) =>
 describe('upgradeLines', () => {
   it('reads each upgrade at its place, within its cap', () => {
     // Upgrades rev 30772 caps: the 11- and 3-level upgrades sit between 16-level ones, so a shifted
-    // read puts 16 where 11 or 3 belongs. The owner holds all five at their caps.
+    // read puts 16 where 11 or 3 belongs. The owner holds all five at their caps. A bought
+    // per-count upgrade has no level (below), so only those with one are checked.
     const level = new Map(
       upgradeLines(owner).map((line) => [line.source, line.level]),
     );
-    for (const u of worldUpgrades.filter((u) => u.effects !== undefined)) {
+    const checked = worldUpgrades.filter((u) => level.get(u.id) !== undefined);
+    expect(checked).toHaveLength(88);
+    for (const u of checked) {
       expect(level.get(u.id)).toBeLessThanOrEqual(u.maxLevel);
     }
     expect(
@@ -52,6 +55,28 @@ describe('upgradeLines', () => {
     const node = explainStat('pickaxe_super_crit_damage', owner);
     expect(node.base).toBe(2);
     expect(node.check).toEqual({ status: 'verified' });
+  });
+
+  it('has no level for a bought upgrade that counts per something the state lacks', () => {
+    // Upgrades rev 30772: Pickaxe Damage Per Card Owned, Statue Owned and Poly Card; the owner
+    // has all four bought. At 0 they count nothing, count or not.
+    const per = [
+      'w1_pickaxe_damage_per_card_owned',
+      'w2_pickaxe_damage_per_statue_owned_1',
+      'w2_pickaxe_damage_per_statue_owned_2',
+      'w2_pickaxe_damage_per_poly_card',
+    ];
+    const levels = (stats: ExportStats) => {
+      const level = new Map(
+        upgradeLines(stats).map((line) => [line.source, line.level]),
+      );
+      return per.map((id) => level.get(id));
+    };
+    expect(levels(owner)).toEqual([undefined, undefined, undefined, undefined]);
+    const none = (owner.regular_upgrades_array ?? []).map(() => 0);
+    expect(levels({ ...owner, regular_upgrades_array: none })).toEqual([
+      0, 0, 0, 0,
+    ]);
   });
 
   it('leaves the Upgrades menu unknown, not the stat broken, without the array', () => {

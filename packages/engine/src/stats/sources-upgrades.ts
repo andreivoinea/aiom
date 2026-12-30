@@ -1,4 +1,5 @@
 import { obeliskRewards, worldUpgrades } from '@aiom/data';
+import { resolveStat } from '../core/stat-key';
 import type { ExportStats } from '../profile/export';
 import type { SourceLine } from './sources';
 
@@ -6,7 +7,8 @@ import type { SourceLine } from './sources';
  * World upgrades, by place: `regular_upgrades_array` lists them in the data's order (Upgrade
  * Pickaxe, then the World 1-4 tabs; `voidPortalChance` and the owner's export prove it, each
  * level within its upgrade's cap). The wiki names one by its anchor (`Upgrades_W1_PickaxeRadius`)
- * or its bar (`Slipperite Bar Upgrade`).
+ * or its bar (`Slipperite Bar Upgrade`). A line whose label counts per something (`Pickaxe Damage
+ * Per Card Owned`) has no level once bought: the state doesn't hold the count.
  */
 export function upgradeLines(stats: ExportStats): SourceLine[] {
   return worldUpgrades.flatMap((u, index) => {
@@ -19,7 +21,10 @@ export function upgradeLines(stats: ExportStats): SourceLine[] {
       source: u.id,
       names,
       effect,
-      level,
+      level:
+        resolveStat(effect.stat, 'upgrades')?.per !== undefined && level !== 0
+          ? undefined
+          : level,
     }));
   });
 }
