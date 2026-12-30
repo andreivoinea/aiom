@@ -26,7 +26,12 @@ describe('artifactLines', () => {
     expect(explainStat('free_craft_chance', at(15)).check).toMatchObject({
       status: 'mismatch',
     });
-    expect(staleInputs(explainStats(at(15)))).toContainEqual({
+    expect(
+      staleInputs(
+        explainStats(at(15)),
+        new Set(['artifact_t1_free_craft_chance']),
+      ),
+    ).toContainEqual({
       manual: 'artifact_t1_free_craft_chance',
       keys: ['free_craft_chance'],
     });

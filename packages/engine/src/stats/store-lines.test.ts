@@ -3,12 +3,49 @@ import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
+import {
+  applyImport,
+  effectiveStats,
+  emptyProfile,
+  loadProfile,
+  setManualStat,
+} from '../profile/profile';
 import { explainStat, explainStats, staleInputs } from './explain';
 import { storeLines } from './store-lines';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
 const withStats = (changes: Record<string, unknown>): ExportStats =>
   Schema.decodeUnknownSync(ExportStats)({ ...owner, ...changes });
+/**
+ * The owner's export with `imported` added to it and `entered` set by hand, as the app merges them,
+ * and the ids whose effective value is the player's entry (D15).
+ */
+function profileOf(
+  imported: Record<string, unknown>,
+  entered: Record<string, boolean>,
+) {
+  const now = new Date('2026-12-30T00:00:00.000Z');
+  const text = JSON.stringify({
+    ...ownerExport,
+    stats: { ...ownerExport.stats, ...imported },
+  });
+  let profile = applyImport(
+    emptyProfile(now),
+    Effect.runSync(parseExport(text)),
+    now,
+  );
+  for (const [id, value] of Object.entries(entered)) {
+    profile = Effect.runSync(setManualStat(profile, id, value, now));
+  }
+  const manual = Object.entries(effectiveStats(loadProfile(profile))).flatMap(
+    ([id, stat]) =>
+      stat.source === 'manual' ? [[id, stat.value] as const] : [],
+  );
+  return {
+    stats: withStats({ ...imported, ...Object.fromEntries(manual) }),
+    entered: new Set(manual.map(([id]) => id)),
+  };
+}
 const lineOf = (source: string, stats: ExportStats) =>
   storeLines(stats).find((line) => line.source === source);
 
@@ -51,14 +88,26 @@ describe('purchases the export lacks', () => {
   });
 
   it('flags a purchase entered wrong once a stat it feeds mismatches', () => {
-    const wrong = withStats({ bigger_bankers_bundle: false });
-    expect(explainStat('freebie_refresh_chance', wrong).check).toMatchObject({
+    const { stats, entered } = profileOf({}, { bigger_bankers_bundle: false });
+    expect(explainStat('freebie_refresh_chance', stats).check).toMatchObject({
       status: 'mismatch',
     });
-    expect(staleInputs(explainStats(wrong))).toContainEqual({
+    expect(staleInputs(explainStats(stats), entered)).toContainEqual({
       manual: 'bigger_bankers_bundle',
       keys: expect.arrayContaining(['freebie_refresh_chance']) as unknown,
     });
+  });
+
+  it('flags no purchase the export supplies, even where a stat it feeds mismatches', () => {
+    // A newer export with the field: the game's value, not the player's input (D15).
+    const { stats, entered } = profileOf({ bigger_bankers_bundle: false }, {});
+    expect(entered.has('bigger_bankers_bundle')).toBe(false);
+    expect(explainStat('freebie_refresh_chance', stats).check).toMatchObject({
+      status: 'mismatch',
+    });
+    expect(
+      staleInputs(explainStats(stats), entered).map((input) => input.manual),
+    ).not.toContain('bigger_bankers_bundle');
   });
 
   it('proves a pack not bought: Triple Frog Chance 0 has no room for Frog Frenzy’s +3%', () => {

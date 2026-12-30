@@ -45,7 +45,9 @@ describe('skinLines', () => {
     expect(explainStat('lootbug_gem_cost_reduction', six).check).toMatchObject({
       status: 'mismatch',
     });
-    expect(staleInputs(explainStats(six))).toContainEqual({
+    expect(
+      staleInputs(explainStats(six), new Set(['miner_skins_owned'])),
+    ).toContainEqual({
       manual: 'miner_skins_owned',
       keys: expect.arrayContaining(['lootbug_gem_cost_reduction']) as unknown,
     });
