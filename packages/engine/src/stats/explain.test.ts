@@ -179,6 +179,21 @@ describe('explainStat', () => {
     });
   });
 
+  it("gives no factor residual where an open menu's package adds to a multiplier's base", () => {
+    // Transmuter Bomb Multi: Store, Construct and Archaeology are open, and those packages hold
+    // base adds; no menu needs line links here.
+    expect(explainStat('bomb_transmuter_multi', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it("gives no amount residual where an open menu's package holds factors", () => {
+    // Coal Generation Seconds: the open Drones menu's package has factor lines for it.
+    expect(explainStat('coal_generation_seconds', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
   it('reports a mismatch without a ratio the doubles overflow', () => {
     // Ours is 0.425; 1e308 / 0.425 is past the largest double.
     const node = explainStat(
