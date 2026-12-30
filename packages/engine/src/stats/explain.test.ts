@@ -15,6 +15,12 @@ import { evaluateStat } from './stat-value';
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
 const withStats = (changes: Record<string, unknown>): ExportStats =>
   Schema.decodeUnknownSync(ExportStats)({ ...owner, ...changes });
+const without = (...keys: string[]): ExportStats =>
+  Schema.decodeUnknownSync(ExportStats)(
+    Object.fromEntries(
+      Object.entries(owner).filter(([key]) => !keys.includes(key)),
+    ),
+  );
 const menu = (key: string, name: string, stats = owner) =>
   explainStat(key, stats).menus.find((m) => m.menu === name);
 
@@ -43,20 +49,23 @@ describe('explainStat', () => {
 
   it('keeps the known menus of a stat with an unknown one: Relics must add 100 to 5', () => {
     // bomb_crit_chance 105 in the fixture; Skill-Tree's All-Round Bomber gives 5 at level 1
-    // (Skill-Tree rev 32714). The export has no relic reader yet.
-    const node = explainStat('bomb_crit_chance', owner);
-    expect(menu('bomb_crit_chance', 'Skill-Tree')?.part?.value).toBe(5);
-    expect(menu('bomb_crit_chance', 'Relics')?.unknown).toEqual(
-      expect.arrayContaining([
-        'Relics: no data line of its sources names bomb_crit_chance',
-      ]),
+    // (Skill-Tree rev 32714). Without relics_array the Relics menu is unknown.
+    const noRelics = without('relics_array');
+    const node = explainStat('bomb_crit_chance', noRelics);
+    expect(menu('bomb_crit_chance', 'Skill-Tree', noRelics)?.part?.value).toBe(
+      5,
     );
+    expect(menu('bomb_crit_chance', 'Relics', noRelics)?.unknown).toEqual([
+      "common_relic_bomb_crit_chance: the player's state has no level for it",
+    ]);
     expect(node.check).toEqual({
       status: 'partial',
       residual: { amount: 100 },
     });
     // evaluateStat still refuses the whole stat.
-    expect('unresolved' in evaluateStat('bomb_crit_chance', owner)).toBe(true);
+    expect('unresolved' in evaluateStat('bomb_crit_chance', noRelics)).toBe(
+      true,
+    );
   });
 
   it('gives a factor residual when every unknown menu multiplies', () => {
@@ -132,13 +141,23 @@ describe('explainStat', () => {
   });
 
   it('files an unread sticker under the Stickers menu, not the whole stat', () => {
-    // Banked Freebie Cap's Stickers menu names the Freebie Sticker, whose data is in Items.
-    const node = explainStat('freebie_bank_cap', owner);
+    // Banked Freebie Cap's Stickers menu names the Freebie Sticker, whose data is in Items. The
+    // sticker reader reads it from stickers_array, so the export goes without one.
+    const node = explainStat('freebie_bank_cap', without('stickers_array'));
     expect(node.blocked).toEqual([]);
     expect(
       node.menus.find((m) => m.menu === 'Stickers')?.unknown,
     ).toBeDefined();
     expect(node.check.status).toBe('partial');
+  });
+
+  it("keeps a package's unread lines off a menu its reader fills", () => {
+    // Items feeds Items and Stickers. Lootbug Bank Cap's unread Items lines stay on Items; the
+    // sticker reader reads the Lootbug Sticker (level 8), so Stickers is known.
+    const stickers = menu('lootbug_bank_cap', 'Stickers');
+    expect(stickers?.unknown).toBeUndefined();
+    expect(stickers?.part?.value).toBe(8);
+    expect(menu('lootbug_bank_cap', 'Items')?.unknown).toBeDefined();
   });
 
   it('keeps a reason about a menu the listing lacks with the whole stat', () => {
@@ -177,6 +196,30 @@ describe('explainStat', () => {
     expect(explainStat('pickaxe_crit_chance', owner).check).toEqual({
       status: 'partial',
     });
+  });
+
+  it("gives no factor residual where an open menu's package adds to a multiplier's base", () => {
+    // Transmuter Bomb Multi: Store, Construct and Archaeology are open, and those packages hold
+    // base adds; no menu needs line links here.
+    expect(explainStat('bomb_transmuter_multi', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it("gives no amount residual where an open menu's package holds factors", () => {
+    // Coal Generation Seconds: the open Drones menu's package has factor lines for it.
+    expect(explainStat('coal_generation_seconds', owner).check).toEqual({
+      status: 'partial',
+    });
+  });
+
+  it('gives no factor residual the doubles overflow', () => {
+    // Bar Craft Cost: ours is below 1, so 1e308 over it is past the largest double.
+    const node = explainStat(
+      'bar_craft_cost_multi',
+      withStats({ bar_craft_cost_multi: 1e308 }),
+    );
+    expect(node.check).toEqual({ status: 'partial' });
   });
 
   it('reports a mismatch without a ratio the doubles overflow', () => {
@@ -288,8 +331,8 @@ describe('explainStats and openMenus', () => {
     const open = openMenus(all);
     const sizes = open.map((m) => m.keys.length);
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
-    expect(open.find((m) => m.menu === 'Relics')?.keys).toContain(
-      'bomb_crit_chance',
+    expect(open.find((m) => m.menu === 'Store')?.keys).toContain(
+      'lootbug_bank_cap',
     );
   });
 });
