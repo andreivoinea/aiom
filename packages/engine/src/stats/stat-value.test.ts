@@ -20,7 +20,13 @@ import { resolveStat } from '../core/stat-key';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
 import { sourceLines } from './sources';
-import { evaluateStat, lineValue, uncovered, unlisted } from './stat-value';
+import {
+  evaluateStat,
+  lineKindsOf,
+  lineValue,
+  uncovered,
+  unlisted,
+} from './stat-value';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
 const valueOf = (key: string, stats: ExportStats) => {
@@ -593,5 +599,13 @@ describe('listed lines', () => {
     expect(
       unlisted(construct, things(...statues, 'statue_of_rhythm')),
     ).toHaveLength(4);
+  });
+});
+
+describe('line kinds', () => {
+  it('classifies a per-count line by one count of it', () => {
+    // Skill-Tree's per-count line adds to Ore Sell Price Multi's base; unclassified, an open
+    // Skill-Tree menu would let a factor residual through.
+    expect(lineKindsOf('ore_sell_price_multi').toBase).toContain('skill-tree');
   });
 });

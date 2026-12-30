@@ -21,6 +21,8 @@ import { statueState } from '../construct/statues';
 import type { ExportStats } from '../profile/export';
 import { fishingUpgradeLines } from './fishing-sources';
 import { stargazingLines } from './stargazing-sources';
+import { obeliskLines, upgradeLines } from './sources-upgrades';
+import { relicLines, stickerLines } from './relic-sticker-sources';
 
 /** A data line the player can have, with the number of times it counts in the player's state. */
 export interface SourceLine {
@@ -259,8 +261,9 @@ function tributeLines(stats: ExportStats): SourceLine[] {
 /**
  * Every data line of the systems whose levels the export holds and the evaluator reads: skills,
  * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars, Stargazing upgrades
- * and Black Hole bonuses, tributes, and Fishing upgrades, enhancements and notices. A
- * challenge reward or contract upgrade with a `per` counts its level times that count (`perLevel`).
+ * and Black Hole bonuses, tributes, Fishing upgrades, enhancements and notices, world upgrades,
+ * Obelisk rewards, relics and stickers. A challenge reward or contract upgrade with a `per` counts
+ * its level times that count (`perLevel`).
  */
 export function sourceLines(stats: ExportStats): SourceLine[] {
   return [
@@ -325,5 +328,9 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
     ...stargazingLines(stats),
     ...tributeLines(stats),
     ...fishingUpgradeLines(stats),
+    ...upgradeLines(stats),
+    ...obeliskLines(stats),
+    ...relicLines(stats),
+    ...stickerLines(stats),
   ];
 }

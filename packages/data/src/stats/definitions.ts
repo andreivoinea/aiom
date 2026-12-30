@@ -1,5 +1,6 @@
 import { exportStatTable } from './export-stats';
 import { manualStatTable } from './manual-stats';
+import { type StatMenu, statSummaryKeys, statTabKeys, statTabs } from './menus';
 
 export const statCategories = [
   'Progress',
@@ -48,6 +49,8 @@ export interface StatDefinition {
   readonly source: StatOrigin;
   readonly exportKey?: string;
   readonly description?: string;
+  /** Where the in-game Stats menu shows it (`statTabKeys`, `statSummaryKeys`); none: no tab lists it. */
+  readonly menu?: StatMenu;
 }
 
 export interface StatOptions {
@@ -63,6 +66,13 @@ export type StatTable = Partial<
   Record<StatCategory, Readonly<Record<string, StatEntry>>>
 >;
 
+const menuOf = new Map<string, StatMenu>([
+  ...statSummaryKeys.map((key): [string, StatMenu] => [key, 'Summary']),
+  ...statTabs.flatMap((tab) =>
+    statTabKeys[tab].map((key): [string, StatMenu] => [key, tab]),
+  ),
+]);
+
 const toDefinitions = (
   table: StatTable,
   source: StatOrigin,
@@ -70,12 +80,14 @@ const toDefinitions = (
   statCategories.flatMap((category) =>
     Object.entries(table[category] ?? {}).map(([id, entry]) => {
       const [label, options] = typeof entry === 'string' ? [entry, {}] : entry;
+      const menu = menuOf.get(id);
       return {
         id,
         label,
         category,
         source,
         ...(source === 'export' ? { exportKey: id } : {}),
+        ...(menu === undefined ? {} : { menu }),
         ...options,
         kind: options.kind ?? 'number',
       };
