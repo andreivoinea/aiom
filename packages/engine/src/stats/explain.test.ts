@@ -5,6 +5,7 @@ import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'j
 import {
   explainStat,
   explainStats,
+  menuOf,
   openMenus,
   type StatExplanation,
   staleInputs,
@@ -176,6 +177,15 @@ describe('explainStat', () => {
     expect(explainStat('pickaxe_crit_chance', owner).check).toEqual({
       status: 'partial',
     });
+  });
+
+  it('reports a mismatch without a ratio the doubles overflow', () => {
+    // Ours is 0.425; 1e308 / 0.425 is past the largest double.
+    const node = explainStat(
+      'bar_upgrade_cost_reduction',
+      withStats({ bar_upgrade_cost_reduction: 1e308 }),
+    );
+    expect(node.check).toEqual({ status: 'mismatch' });
   });
 
   it('reports a mismatch without a ratio when the known parts give 0', () => {
@@ -350,5 +360,43 @@ describe('staleInputs', () => {
         linked,
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('menuOf', () => {
+  // Items data feeds the Items and Stickers menus (pageScopes).
+  const reason = {
+    scope: 'items',
+    text: 'items: 1 line(s) have no source yet',
+  } as const;
+  const menus = [
+    { menu: 'Items', sources: [{ name: 'Fuel Cell' }, { name: 'Battery' }] },
+    { menu: 'Stickers', sources: [{ name: 'Lootbug Sticker' }] },
+  ];
+  const read = (items: number, stickers: number) =>
+    new Map([
+      [
+        'Items',
+        Array.from({ length: items }, (_, i) => ({
+          id: `item${String(i)}`,
+          level: 1,
+        })),
+      ],
+      [
+        'Stickers',
+        Array.from({ length: stickers }, () => ({ id: 'lootbug', level: 1 })),
+      ],
+    ]);
+
+  it('keeps unread lines off a menu whose listed sources are all read', () => {
+    expect(menuOf(reason, menus, read(0, 1))).toEqual(['Items']);
+  });
+
+  it('keeps unread lines on a menu with only some listed sources read', () => {
+    expect(menuOf(reason, menus, read(1, 0))).toEqual(['Items', 'Stickers']);
+  });
+
+  it('files them under every menu of the package when each looks filled', () => {
+    expect(menuOf(reason, menus, read(2, 1))).toEqual(['Items', 'Stickers']);
   });
 });

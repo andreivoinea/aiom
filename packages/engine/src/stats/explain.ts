@@ -295,7 +295,7 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
 }
 
 /** The menus of the listing a reason is about (`menusOfScope` for a package's). */
-function menuOf(
+export function menuOf(
   reason: Reason,
   menus: readonly { menu: string; sources: readonly Term[] }[],
   read: ReadonlyMap<string, readonly MenuSource[]>,
@@ -305,13 +305,32 @@ function menuOf(
     return menus.some((m) => m.menu === reason.menu) ? [reason.menu] : [];
   }
   if (reason.scope === undefined) return [];
-  // A package's unread lines are in its menus that got no line read; a menu a reader already
-  // fills (Stickers, from Items data) isn't where Items' unread lines are. If every one got lines,
-  // the lines could be in any of them.
+  // A package's unread lines are in its menus with fewer sources read than listed lines; a menu a
+  // reader fills (Stickers, from Items data) isn't where Items' unread lines are. If every one
+  // looks filled, the lines could be in any of them.
   const of = menusOfScope(reason.scope, menus);
-  const unread = of.filter((menu) => (read.get(menu) ?? []).length === 0);
-  return unread.length > 0 ? unread : of;
+  const open = of.filter((name) =>
+    menus.some(
+      (m) =>
+        m.menu === name &&
+        (read.get(name) ?? []).length < listedLineCount(m.sources),
+    ),
+  );
+  return open.length > 0 ? open : of;
 }
+
+/** How many sources a menu's lines list; an "everything" line lists any number. */
+const listedLineCount = (terms: readonly Term[]): number =>
+  terms.reduce(
+    (count, term) =>
+      count +
+      ('group' in term
+        ? listedLineCount(term.group)
+        : term.everything === true
+          ? Infinity
+          : 1),
+    0,
+  );
 
 function checkOf(
   node: Omit<StatExplanation, 'check'>,
@@ -333,9 +352,10 @@ function checkOf(
   if (open.length === 0 && unknownLinks === 0) {
     if (exported === undefined) return { status: 'derived' };
     if (close(exported, known)) return { status: 'verified' };
-    return known === 0
-      ? { status: 'mismatch' }
-      : { status: 'mismatch', ratio: exported / known };
+    const ratio = exported / known;
+    return Number.isFinite(ratio)
+      ? { status: 'mismatch', ratio }
+      : { status: 'mismatch' };
   }
   if (exported === undefined) return { status: 'unknown' };
   // Unknown links are factors: they fit a factor residual, never an amount.
@@ -343,20 +363,23 @@ function checkOf(
     node.knownAs === 'factors' ||
     open.every((menu) => menu.joins === 'multiply')
   ) {
-    return known === 0 || mixed.factor
+    const factor = exported / known;
+    return mixed.factor || !Number.isFinite(factor)
       ? { status: 'partial' }
-      : { status: 'partial', residual: { factor: exported / known } };
+      : { status: 'partial', residual: { factor } };
   }
   const multiplies =
     result === undefined ||
     result.everything.length > 0 ||
     result.menus.some((part) => part.as === 'multiply') ||
     node.links.length > 0;
+  const amount = exported - known;
   return open.every((menu) => menu.joins === 'add') &&
     !multiplies &&
     !mixed.amount &&
-    unknownLinks === 0
-    ? { status: 'partial', residual: { amount: exported - known } }
+    unknownLinks === 0 &&
+    Number.isFinite(amount)
+    ? { status: 'partial', residual: { amount } }
     : { status: 'partial' };
 }
 
