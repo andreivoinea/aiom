@@ -1,3 +1,8 @@
+import {
+  fishingEnhancements,
+  fishingUpgrades,
+  noticeUpgrades,
+} from '@aiom/data';
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { resolveStat } from '../core/stat-key';
@@ -67,16 +72,32 @@ describe('fishingUpgradeLines', () => {
       fishing_enhance_array: distinct(15),
       fishing_notices_array: distinct(23),
     });
-    const lines = fishingUpgradeLines(stats).filter(
-      (line) => line.level !== undefined,
+    // A notice's per-quantity lines have no level once bought, on purpose; every other line
+    // reads its own slot, the last ones included.
+    const perQuantity = new Set<object>(
+      noticeUpgrades.flatMap((u): readonly object[] => u.perEffects),
     );
-    expect(lines.length).toBeGreaterThan(50);
-    for (const { source, level } of lines) {
-      expect([source, level]).toEqual([
+    const lines = fishingUpgradeLines(stats);
+    for (const { source, effect, level } of lines) {
+      expect([source, effect.stat, level]).toEqual([
         source,
-        Number(source.slice(source.lastIndexOf('_') + 1)) + 1,
+        effect.stat,
+        perQuantity.has(effect)
+          ? undefined
+          : Number(source.slice(source.lastIndexOf('_') + 1)) + 1,
       ]);
     }
+    const withLines = [
+      ...fishingUpgrades,
+      ...fishingEnhancements,
+      ...noticeUpgrades,
+    ].filter(
+      (u) =>
+        u.effects.length > 0 || ('perEffects' in u && u.perEffects.length > 0),
+    );
+    expect(new Set(lines.map((line) => line.source))).toEqual(
+      new Set(withLines.map((u) => u.id)),
+    );
   });
 
   it("counts a notice upgrade's per-quantity lines only at level 0", () => {
