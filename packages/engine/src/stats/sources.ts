@@ -64,8 +64,32 @@ const lines = (
   { id, names }: Thing,
   effects: readonly (StatEffect | WikiEffect)[],
   level: number | undefined,
+  manual?: string,
 ): SourceLine[] =>
-  effects.map((effect) => ({ scope, menu, source: id, names, effect, level }));
+  effects.map((effect) => ({
+    scope,
+    menu,
+    source: id,
+    names,
+    effect,
+    level,
+    ...(manual === undefined ? {} : { manual }),
+  }));
+
+/** The manual stat a `per` count comes from, where the player enters it (`perCount`). */
+const perManual: Readonly<Record<string, string>> = {
+  'Challenge Complete': 'challenges_completed',
+  'Contract Complete': 'contracts_completed',
+};
+
+/** The manual stat a bought holder's `per` count reads; undefined when it reads none. */
+const perInput = (
+  level: number | undefined,
+  per: ChallengeReward['per'] | ContractUpgrade['per'],
+): string | undefined =>
+  per === undefined || level === undefined || level <= 0
+    ? undefined
+    : perManual[per];
 
 /** A thing the wiki names by its `sourceId` (a skill, pet, skin, quest or star). */
 const named = (thing: { id: string; sourceId: string }): Thing => ({
@@ -307,6 +331,10 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
           reward.per,
           stats,
         ),
+        perInput(
+          at(stats.challenge_upgrades_array, reward.jsonIndex),
+          reward.per,
+        ),
       ),
     ),
     ...contractUpgrades.flatMap((u) =>
@@ -316,6 +344,7 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
         upgrade(u),
         u.effects,
         perLevel(at(stats.contracts_array, u.jsonIndex), u.per, stats),
+        perInput(at(stats.contracts_array, u.jsonIndex), u.per),
       ),
     ),
     ...statueLines(stats),

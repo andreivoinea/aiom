@@ -1,4 +1,5 @@
 import {
+  manualStatDefinitions,
   type StatFormat,
   type StatListingTerm,
   type StatScope,
@@ -9,7 +10,9 @@ import { evaluateListing, type MenuPart } from './listing';
 import {
   collectStat,
   evaluateStat,
+  lineKindsOf,
   listedKey,
+  needsLines,
   listedKeys,
   type MenuSource,
   type Reason,
@@ -51,7 +54,11 @@ export interface LinkNode {
  */
 export type StatCheck =
   | { readonly status: 'verified' }
-  | { readonly status: 'mismatch'; readonly ratio: number }
+  | {
+      readonly status: 'mismatch';
+      /** Exported over ours; left out when ours is 0. */
+      readonly ratio?: number;
+    }
   | {
       readonly status: 'partial';
       readonly residual?:
@@ -71,6 +78,11 @@ export interface StatExplanation {
   readonly blocked: readonly string[];
   /** The value of the known parts; undefined when they don't fold (or nothing is known). */
   readonly known?: number;
+  /**
+   * `factors`: no base or add term is known, so `known` is the product of the known factors, not
+   * a value in the stat's units; the residual factor then includes the base.
+   */
+  readonly knownAs?: 'factors';
   readonly exported?: number;
   readonly check: StatCheck;
 }
@@ -85,6 +97,9 @@ const pageScopes: Readonly<Record<string, StatScope>> = {
   Founder: 'store',
   Skins: 'store',
   Offline: 'items',
+  Stickers: 'items',
+  Relics: 'chests',
+  Lootfrogs: 'lootbugs',
 };
 const isScope = (name: string): name is StatScope =>
   (statScopes as readonly string[]).includes(name);
@@ -100,7 +115,9 @@ const pagesOf = (terms: readonly Term[]): string[] =>
   terms.flatMap((term) =>
     'group' in term
       ? pagesOf(term.group)
-      : (term.refs ?? []).map((ref) => ref.slice(0, ref.indexOf('#'))),
+      : (term.refs ?? []).map((ref) =>
+          ref.includes('#') ? ref.slice(0, ref.indexOf('#')) : ref,
+        ),
   );
 
 /**
@@ -183,13 +200,46 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
       unknownLinks += 1;
     }
   }
-  const result = evaluateListing(
-    valuedListing(collected, new Set(unknown.keys())),
-  );
+  const valued = valuedListing(collected, new Set(unknown.keys()));
+  let result = evaluateListing(valued);
+  // Known factors and no known base or add term: the base is among the unknown parts. The known
+  // factors' product still tells how much the unknown parts must give together.
+  let factorsOnly = false;
+  if (
+    'unresolved' in result &&
+    listing.base === undefined &&
+    format !== 'multiplier' &&
+    (unknown.size > 0 || unknownLinks > 0)
+  ) {
+    const scaled = evaluateListing({ ...valued, base: 1 });
+    if (
+      'value' in scaled &&
+      scaled.toBase.length === 0 &&
+      scaled.menus.every((part) => part.as === 'multiply')
+    ) {
+      result = scaled;
+      factorsOnly = true;
+    }
+  }
   if ('unresolved' in result) blocked.push(result.unresolved);
-  const parts = new Map(
+  const parts = new Map<string, MenuPart>(
     'menus' in result ? result.menus.map((part) => [part.label, part]) : [],
   );
+  // A menu whose known lines all add to the base (a multiplier's `+N`) shows them as its part.
+  if ('toBase' in result) {
+    for (const [menu, lines] of collected.byMenu) {
+      if (parts.has(menu) || unknown.has(menu)) continue;
+      const labels = new Set(lines.map((line) => line.label));
+      const terms = result.toBase.filter((term) => labels.has(term.label));
+      if (terms.length === 0) continue;
+      parts.set(menu, {
+        label: menu,
+        as: 'add',
+        value: terms.reduce((sum, term) => sum + term.value, 0),
+        terms,
+      });
+    }
+  }
   const seen = new Set<string>();
   const menus: MenuNode[] = [];
   for (const { menu, stacking, marker } of listing.menus) {
@@ -207,6 +257,21 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
   }
   const linked = links.reduce((v, link) => v * (link.value ?? 1), 1);
   const known = 'value' in result ? result.value * linked : undefined;
+  // An unknown menu whose package has lines of the other kind (a base add in a factor, a factor in
+  // an added amount) has no single factor or amount: no residual then.
+  const kinds = lineKindsOf(key);
+  const openWith = (scopes: ReadonlySet<StatScope>) =>
+    [...scopes].some((s) =>
+      menusOfScope(s, listing.menus).some((menu) => unknown.has(menu)),
+    );
+  // An unknown menu with marked, grouped or `everything` lines joins by line, not as one term.
+  const byLine = listing.menus.some(
+    ({ menu, sources }) => unknown.has(menu) && needsLines(sources),
+  );
+  const mixed = {
+    factor: byLine || (format === 'multiplier' && openWith(kinds.toBase)),
+    amount: byLine || openWith(kinds.factor),
+  };
   const node = {
     key,
     format,
@@ -215,26 +280,28 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
     links,
     blocked,
     ...(known === undefined ? {} : { known }),
+    ...(factorsOnly ? { knownAs: 'factors' as const } : {}),
     ...at,
   };
   return {
     ...node,
-    check: checkOf(node, unknownLinks, 'value' in result ? result : undefined),
+    check: checkOf(
+      node,
+      unknownLinks,
+      mixed,
+      'value' in result ? result : undefined,
+    ),
   };
 }
 
-/**
- * The menus of the listing a reason is about (`menusOfScope` for a package's). A reason about a
- * menu the listing doesn't have is about none: a source the listing doesn't place blocks the
- * stat, as `collectStat` blocks it once its level is known.
- */
+/** The menus of the listing a reason is about (`menusOfScope` for a package's). */
 function menuOf(
   reason: Reason,
   menus: readonly { menu: string; sources: readonly Term[] }[],
 ): string[] {
+  // A menu the listing lacks can't take it: it stays with the whole stat.
   if (reason.menu !== undefined) {
-    const { menu } = reason;
-    return menus.some((m) => m.menu === menu) ? [menu] : [];
+    return menus.some((m) => m.menu === reason.menu) ? [reason.menu] : [];
   }
   if (reason.scope !== undefined) return menusOfScope(reason.scope, menus);
   return [];
@@ -243,6 +310,7 @@ function menuOf(
 function checkOf(
   node: Omit<StatExplanation, 'check'>,
   unknownLinks: number,
+  mixed: { readonly factor: boolean; readonly amount: boolean },
   result:
     | {
         readonly menus: readonly MenuPart[];
@@ -251,17 +319,25 @@ function checkOf(
     | undefined,
 ): StatCheck {
   const { blocked, known, exported, menus } = node;
-  if (blocked.length > 0 || known === undefined) return { status: 'unknown' };
+  // An overflow is no value: Infinity would pass the relative comparison.
+  if (blocked.length > 0 || known === undefined || !Number.isFinite(known)) {
+    return { status: 'unknown' };
+  }
   const open = menus.filter((menu) => menu.unknown !== undefined);
   if (open.length === 0 && unknownLinks === 0) {
     if (exported === undefined) return { status: 'derived' };
-    return close(exported, known)
-      ? { status: 'verified' }
+    if (close(exported, known)) return { status: 'verified' };
+    return known === 0
+      ? { status: 'mismatch' }
       : { status: 'mismatch', ratio: exported / known };
   }
   if (exported === undefined) return { status: 'unknown' };
-  if (unknownLinks > 0 || open.every((menu) => menu.joins === 'multiply')) {
-    return known === 0
+  // Unknown links are factors: they fit a factor residual, never an amount.
+  if (
+    node.knownAs === 'factors' ||
+    open.every((menu) => menu.joins === 'multiply')
+  ) {
+    return known === 0 || mixed.factor
       ? { status: 'partial' }
       : { status: 'partial', residual: { factor: exported / known } };
   }
@@ -270,19 +346,26 @@ function checkOf(
     result.everything.length > 0 ||
     result.menus.some((part) => part.as === 'multiply') ||
     node.links.length > 0;
-  return open.every((menu) => menu.joins === 'add') && !multiplies
+  return open.every((menu) => menu.joins === 'add') &&
+    !multiplies &&
+    !mixed.amount &&
+    unknownLinks === 0
     ? { status: 'partial', residual: { amount: exported - known } }
     : { status: 'partial' };
 }
 
+/** Values the player enters (card tiers, Store purchases): inputs of the graph, not its stats. */
+const manualIds = new Set(manualStatDefinitions.map((stat) => stat.id));
+
 /**
  * Every stat the graph has a node for: the listed stats and the export's numbers, listed first, in
- * data order, then the export's other numbers.
+ * data order, then the export's other numbers. Manual stats without a listing are inputs, not
+ * nodes: they show as the sources they feed.
  */
 export function explainStats(stats: ExportStats): readonly StatExplanation[] {
   const keys = new Set(listedKeys());
   for (const [key, value] of Object.entries(stats)) {
-    if (typeof value === 'number') keys.add(key);
+    if (typeof value === 'number' && !manualIds.has(key)) keys.add(key);
   }
   return [...keys].map((key) => explainStat(key, stats));
 }
@@ -325,18 +408,25 @@ export interface StaleInput {
 export const staleInputs = (
   explained: readonly StatExplanation[],
 ): readonly StaleInput[] => {
-  const byInput = new Map<string, string[]>();
-  for (const { key, menus, check } of explained) {
-    if (check.status !== 'mismatch') continue;
-    const inputs = new Set(
-      menus.flatMap((menu) =>
-        menu.sources.flatMap((source) =>
-          source.manual === undefined ? [] : [source.manual],
-        ),
+  const byKey = new Map(explained.map((node) => [node.key, node]));
+  const manualOf = (node: StatExplanation | undefined): string[] =>
+    (node?.menus ?? []).flatMap((menu) =>
+      menu.sources.flatMap((source) =>
+        source.manual === undefined ? [] : [source.manual],
       ),
     );
+  const byInput = new Map<string, string[]>();
+  for (const node of explained) {
+    if (node.check.status !== 'mismatch') continue;
+    // A link we evaluated (not exported) passes its own inputs on.
+    const inputs = new Set([
+      ...manualOf(node),
+      ...node.links
+        .filter((link) => link.from === 'evaluated')
+        .flatMap((link) => manualOf(byKey.get(link.key))),
+    ]);
     for (const manual of inputs) {
-      byInput.set(manual, [...(byInput.get(manual) ?? []), key]);
+      byInput.set(manual, [...(byInput.get(manual) ?? []), node.key]);
     }
   }
   return [...byInput].map(([manual, keys]) => ({ manual, keys }));
