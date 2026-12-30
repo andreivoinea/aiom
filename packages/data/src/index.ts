@@ -20,10 +20,12 @@ export {
   type StatOrigin,
 } from './stats/definitions';
 export { exportArrayLengths, exportStatTable } from './stats/export-stats';
+export * from './stats/inferred-bases';
 export * from './stats/keys';
 export * from './stats/labels';
 export { cardTierStat, manualCardCategories } from './stats/manual-cards';
 export { manualStatTable } from './stats/manual-stats';
+export * from './stats/menus';
 export * from './ores';
 export * from './floors';
 export * from './bombs';

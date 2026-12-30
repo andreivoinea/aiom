@@ -23,6 +23,10 @@ import { cardLines } from './card-sources';
 import { artifactLines } from './artifact-lines';
 import { skinLines } from './skin-lines';
 import { storeLines } from './store-lines';
+import { fishingUpgradeLines } from './fishing-sources';
+import { stargazingLines } from './stargazing-sources';
+import { droneLines } from './drone-sources';
+import { obeliskLines, upgradeLines } from './sources-upgrades';
 import { relicLines, stickerLines } from './relic-sticker-sources';
 
 /** A data line the player can have, with the number of times it counts in the player's state. */
@@ -296,11 +300,12 @@ function tributeLines(stats: ExportStats): SourceLine[] {
 
 /**
  * Every data line of the systems whose levels the export holds and the evaluator reads: skills,
- * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars, tributes, relics,
- * stickers and gem upgrades, and of those whose levels are manual stats: artifacts, Store purchases,
- * skin rewards and the cards that name whole stats (`cardLines`, tiers from the export or manual
- * stats). A challenge reward or contract upgrade with a `per` counts its level times that count
- * (`perLevel`).
+ * Workshop upgrades, challenge rewards, contract upgrades, statues, pets, stars, Stargazing upgrades
+ * and Black Hole bonuses, tributes, Fishing upgrades, enhancements and notices, drone suits, world
+ * upgrades, Obelisk rewards, relics, stickers and gem upgrades, and of those whose levels are manual
+ * stats: artifacts, Store purchases, skin rewards and the cards that name whole stats (`cardLines`,
+ * tiers from the export or manual stats). A challenge reward or contract upgrade with a `per` counts
+ * its level times that count (`perLevel`).
  */
 export function sourceLines(stats: ExportStats): SourceLine[] {
   return [
@@ -367,11 +372,16 @@ export function sourceLines(stats: ExportStats): SourceLine[] {
         at(stats.stars_star_level_array, star.jsonIndex),
       ),
     ),
+    ...stargazingLines(stats),
     ...tributeLines(stats),
     ...cardLines(stats),
     ...artifactLines(stats),
     ...storeLines(stats),
     ...skinLines(stats),
+    ...fishingUpgradeLines(stats),
+    ...droneLines(stats),
+    ...upgradeLines(stats),
+    ...obeliskLines(stats),
     ...relicLines(stats),
     ...stickerLines(stats),
   ];

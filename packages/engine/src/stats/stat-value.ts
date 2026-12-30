@@ -1,4 +1,5 @@
 import {
+  inferredBases,
   StatEffect,
   type StatFormat,
   statKeyGroups,
@@ -138,6 +139,15 @@ function effectsIn(
   for (const child of Object.values(value)) effectsIn(child, found, seen);
 }
 
+/** The listing with the base exports prove (`inferredBases`, D75) where the wiki states none. */
+function withInferredBase(listing: StatListing, scope: StatScope): StatListing {
+  if (listing.base !== undefined) return listing;
+  const inferred = inferredBases.find(
+    (entry) => entry.listing === listing.stat && entry.scope === scope,
+  );
+  return inferred === undefined ? listing : { ...listing, base: inferred.base };
+}
+
 /** A line as one count of its `per` gives it: a per-count line is still a base add or a factor. */
 function oneCount(effect: StatEffect | WikiEffect): StatEffect | WikiEffect {
   if (!('per' in effect)) return effect;
@@ -173,7 +183,11 @@ function dataIndex(): DataIndex {
           `stat listing "${listing.stat}" in ${scope} names ${stat === undefined ? 'no key' : `${stat.key} twice`}`,
         );
       }
-      listings.set(stat.key, { listing, format: stat.format, scope });
+      listings.set(stat.key, {
+        listing: withInferredBase(listing, scope),
+        format: stat.format,
+        scope,
+      });
       // Its `stat` is the listing's name, not a source.
       counted(stat.key, -1);
     }
