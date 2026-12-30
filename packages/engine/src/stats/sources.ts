@@ -41,6 +41,12 @@ export interface SourceLine {
    */
   readonly level: number | undefined;
   /**
+   * Why a line the state has a level for still has no value here, where the level is undefined for
+   * that reason (a card tier whose scaling or stacking is not known yet). Absent: the state lacks
+   * the level.
+   */
+  readonly unknown?: string;
+  /**
    * The manual stat its level comes from, where the player enters it by hand (card levels, Store
    * purchases): a mismatch on a stat it feeds flags it as possibly out of date (`staleInputs`).
    */

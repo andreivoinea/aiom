@@ -51,6 +51,10 @@ const cardNames = (card: Card): string[] => {
   ];
 };
 
+/** Why an infernal card's lines have no value yet. */
+const INFERNAL =
+  'its infernal tier scales with every infernal card owned, not read yet';
+
 /**
  * A card line at `tier`: the tier's own value, counted once (a gilded or polychrome card replaces
  * the standard line's value, Cards rev 32773). Unknown at the infernal tier, whose multiplier
@@ -63,15 +67,19 @@ function tierLine(
   card: Card,
   line: CardEffect,
   tier: number | undefined,
-): { effect: WikiEffect; level: number | undefined } {
+): { effect: WikiEffect; level: number | undefined; unknown?: string } {
   const { effect } = line;
-  if (tier === undefined || tier === 4) return { effect, level: undefined };
+  const unknown = (why: string) => ({ effect, level: undefined, unknown: why });
+  if (tier === undefined) return { effect, level: undefined };
+  if (tier === 4) return unknown(INFERNAL);
   if (tier === 0) return { effect, level: 0 };
-  if (
-    line.stacking === 'multiply' ||
-    (tier === 3 && raisedPolychrome.has(card.category))
-  ) {
-    return { effect, level: undefined };
+  if (line.stacking === 'multiply') {
+    return unknown(
+      `"${effect.stat}" is marked multiply: whether it adds within its menu is unproven (D64)`,
+    );
+  }
+  if (tier === 3 && raisedPolychrome.has(card.category)) {
+    return unknown('its polychrome value may be raised by a stat not read yet');
   }
   const value =
     tier === 1 ? effect.value : tier === 2 ? line.gilded : line.polychrome;
@@ -111,22 +119,29 @@ export function cardLines(stats: ExportStats): SourceLine[] {
     const state = tierOf(card, stats);
     if (state === undefined) return [];
     const { tier, manual } = state;
-    const line = (effect: WikiEffect, level: number | undefined) => ({
+    const line = (
+      effect: WikiEffect,
+      level: number | undefined,
+      unknown?: string,
+    ) => ({
       scope: 'cards' as const,
       menu: 'Cards',
       source: card.id,
       names: cardNames(card),
       effect,
       level,
+      ...(unknown === undefined ? {} : { unknown }),
       ...(manual === undefined ? {} : { manual }),
     });
     return [
       ...card.effects.map((effect) => {
         const at = tierLine(card, effect, tier);
-        return line(at.effect, at.level);
+        return line(at.effect, at.level, at.unknown);
       }),
       ...(infernalLines.get(card.id) ?? []).map(({ effect }) =>
-        line(effect, tier === undefined || tier === 4 ? undefined : 0),
+        tier === 4
+          ? line(effect, undefined, INFERNAL)
+          : line(effect, tier === undefined ? undefined : 0),
       ),
     ];
   });

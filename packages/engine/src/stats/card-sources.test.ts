@@ -12,11 +12,12 @@ const withStats = (changes: Record<string, unknown>): ExportStats =>
 const linesOf = (card: string, stats: ExportStats) =>
   cardLines(stats)
     .filter((line) => line.source === card)
-    .map(({ effect, level, manual }) => ({
+    .map(({ effect, level, manual, unknown }) => ({
       stat: effect.stat,
       value: 'value' in effect ? effect.value : undefined,
       level,
       manual,
+      ...(unknown === undefined ? {} : { unknown }),
     }));
 
 describe('cardLines', () => {
@@ -75,6 +76,23 @@ describe('cardLines', () => {
       withStats({ fishing_legendary_card_levels_array: [0, 0, 0, 0, 0, 3] }),
     )[0];
     expect(line?.level).toBeUndefined();
+    expect(line?.unknown).toBe(
+      'its polychrome value may be raised by a stat not read yet',
+    );
+  });
+
+  it('says why a present tier has no value, and keeps the missing-level text for an absent one', () => {
+    // Cards/Card Effects/Pets rev 26714: Axolotl Bar Craft Cost; Stats/Crafting lists it under Cards.
+    const cardsMenu = (stats: ExportStats) =>
+      explainStat('bar_craft_cost_multi', stats).menus.find(
+        (m) => m.menu === 'Cards',
+      )?.unknown;
+    expect(cardsMenu(withStats({ card_axolotl_pet: 4 }))).toEqual([
+      'axolotl_pet: its infernal tier scales with every infernal card owned, not read yet',
+    ]);
+    expect(cardsMenu(owner)).toEqual([
+      "axolotl_pet: the player's state has no level for it",
+    ]);
   });
 
   it('leaves a line the data marks multiply unknown when owned (D64), not an added %', () => {
@@ -95,7 +113,7 @@ describe('cardLines', () => {
       withStats({ card_lute_misc: 2 }),
     ).menus.find((m) => m.menu === 'Cards');
     expect(menu?.unknown).toContain(
-      "lute_misc: the player's state has no level for it",
+      'lute_misc: "Rainbow Floor Multi" is marked multiply: whether it adds within its menu is unproven (D64)',
     );
   });
 
