@@ -412,7 +412,7 @@ export function collectStat(
     claimed.set(scope, (claimed.get(scope) ?? 0) + 1);
     const things = menus.get(menu) ?? new Map<string, readonly string[]>();
     // One source shows once: at its active tier's level (a statue's states), with the manual stat
-    // any of its lines reads.
+    // any of its lines reads. No source reads two ('manual inputs of a source' test).
     const listedSources = sources.get(menu) ?? [];
     const shown = listedSources.find((s) => s.id === source);
     const merged: MenuSource = {
