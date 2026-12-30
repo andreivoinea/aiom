@@ -33,9 +33,13 @@ const ordinal = (n: number) => {
   return `${String(n)}${suffix}`;
 };
 
+/** Rewards a listing files under another menu: Stats/Drones rev 31215 lists the 29th under Skins. */
+const rewardMenus: Readonly<Record<number, string>> = { 29: 'Skins' };
+
 /**
  * Obelisk rewards' stat bonuses: each counts once from its Obelisk level on (Obelisk "Obelisk
- * Rewards"). The wiki names one by its anchor (`OBReward35`) or as `35th Obelisk Reward`.
+ * Rewards"). The wiki names one by its anchor (`OBReward35`) or as `35th Obelisk Reward`, under
+ * the Obelisk menu except where `rewardMenus` says.
  */
 export function obeliskLines(stats: ExportStats): SourceLine[] {
   const reached = stats.obelisk_level;
@@ -45,7 +49,7 @@ export function obeliskLines(stats: ExportStats): SourceLine[] {
         ? [
             {
               scope: 'obelisk' as const,
-              menu: 'Obelisk',
+              menu: rewardMenus[obelisk] ?? 'Obelisk',
               source: `obelisk_reward_${String(obelisk)}`,
               names: [
                 `OBReward${String(obelisk)}`,

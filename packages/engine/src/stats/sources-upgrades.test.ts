@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ExportStats, parseExport } from '../profile/export';
 import ownerExport from '../profile/fixtures/owner-v2.2.52.json' with { type: 'json' };
 import { explainStat } from './explain';
+import { collectStat, listedKeys } from './stat-value';
 import { obeliskLines, upgradeLines } from './sources-upgrades';
 
 const owner = Effect.runSync(parseExport(JSON.stringify(ownerExport))).stats;
@@ -75,6 +76,21 @@ describe('obeliskLines', () => {
         (line) => line.source === 'obelisk_reward_26',
       )?.level;
     expect([at(25), at(26)]).toEqual([0, 1]);
+  });
+
+  it('files each reward under the menu its listing lists it in', () => {
+    // At Obelisk 75 every reward counts. Stats/Drones rev 31215 lists the 29th (Coal Drone Exp
+    // ×1.15, Obelisk rev 32644) under Skins, not Obelisk.
+    const top = { ...owner, obelisk_level: 75 };
+    const misfiled = listedKeys().flatMap((key) =>
+      (collectStat(key, top)?.reasons ?? [])
+        .map((reason) => reason.text)
+        .filter((text) => /^obelisk_reward_\d+: the listing has no/.test(text)),
+    );
+    expect(misfiled).toEqual([]);
+    expect(
+      menu('coal_drone_exp_multi', 'Skins', top)?.sources.map((s) => s.id),
+    ).toContain('obelisk_reward_29');
   });
 
   it('leaves the Obelisk menu unknown without obelisk_level', () => {
