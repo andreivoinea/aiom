@@ -1,5 +1,6 @@
 import type { CardCategory } from '../cards/schema';
 import { statKeyTable } from './key-table';
+import { manualStatTable } from './manual-stats';
 
 /**
  * How a stat's value reads (User:Painezor/Stats rev 32012 `format`): `percent` (`#.##%`), `chance`
@@ -102,7 +103,18 @@ export interface StatKeyFamily {
   readonly unnamed?: CardCategory;
 }
 
-export const statKeys: readonly StatKey[] = Object.entries(statKeyTable).map(
+/**
+ * The registry's rows, then one per Store manual stat (a purchase, the Founder tier, the skins
+ * owned), named by its label: the generated table has no Store rows.
+ */
+const keyRows: readonly (readonly [string, StatKeyRow])[] = [
+  ...Object.entries(statKeyTable),
+  ...Object.entries(manualStatTable.Store).map(
+    ([id, [label]]) => [id, [label, 'flat']] as const,
+  ),
+];
+
+export const statKeys: readonly StatKey[] = keyRows.map(
   ([key, [label, format, ...aliases]]) => ({
     key,
     label,

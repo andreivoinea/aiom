@@ -262,6 +262,16 @@ describe('explainStat', () => {
     });
   });
 
+  it('blocks a stat on a source whose menu the listing lacks, level known or not', () => {
+    // Store rev 31921: the Omniportal Bundle gives Galactic Portal Chance +2%; Stats/Drones
+    // rev 31215 lists Galactic Void Portal Chance without a Store menu.
+    const node = explainStat('galactic_void_portal_chance', owner);
+    expect(node.blocked).toContain(
+      "omniportal_bundle: the player's state has no level for it",
+    );
+    expect(node.check).toEqual({ status: 'unknown' });
+  });
+
   it('lists every source of a menu with its level, those at level 0 too', () => {
     expect(menu('lootbug_bank_cap', 'Skill-Tree')?.sources).toEqual([
       { id: 'saving_for_a_rainy_day', level: 1 },
