@@ -1,4 +1,5 @@
 import {
+  inferredBases,
   type StatEffect,
   type StatFormat,
   statKeyGroups,
@@ -108,6 +109,15 @@ interface DataIndex {
   readonly lineCounts: ReadonlyMap<string, ReadonlyMap<StatScope, number>>;
 }
 
+/** The listing with the base exports prove (`inferredBases`, D75) where the wiki states none. */
+function withInferredBase(listing: StatListing, scope: StatScope): StatListing {
+  if (listing.base !== undefined) return listing;
+  const inferred = inferredBases.find(
+    (entry) => entry.listing === listing.stat && entry.scope === scope,
+  );
+  return inferred === undefined ? listing : { ...listing, base: inferred.base };
+}
+
 let built: DataIndex | undefined;
 /** Built on first use: it walks every data package. */
 function dataIndex(): DataIndex {
@@ -135,7 +145,11 @@ function dataIndex(): DataIndex {
           `stat listing "${listing.stat}" in ${scope} names ${stat === undefined ? 'no key' : `${stat.key} twice`}`,
         );
       }
-      listings.set(stat.key, { listing, format: stat.format, scope });
+      listings.set(stat.key, {
+        listing: withInferredBase(listing, scope),
+        format: stat.format,
+        scope,
+      });
       // Its `stat` is the listing's name, not a source.
       counted(stat.key, -1);
     }

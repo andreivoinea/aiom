@@ -44,6 +44,15 @@ describe('upgradeLines', () => {
     );
   });
 
+  it('verifies Pickaxe Super Crit Damage 5.46 = 2 × 1.3 × 2.1 with its inferred base (D75)', () => {
+    // Upgrades rev 30772: +10% per level, 11 in the fixture. Challenges rev 32089: ×1.1 per level,
+    // 3. The ×2 base is no Stats/Pickaxe rev 29802 base; example.json rev 26131 and the owner's
+    // export prove it (`inferredBases`).
+    const node = explainStat('pickaxe_super_crit_damage', owner);
+    expect(node.base).toBe(2);
+    expect(node.check).toEqual({ status: 'verified' });
+  });
+
   it('leaves the Upgrades menu unknown, not the stat broken, without the array', () => {
     const stats = without('regular_upgrades_array');
     expect(menu('double_craft_chance', 'Upgrades', stats)?.unknown).toEqual([
