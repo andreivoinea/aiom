@@ -9,6 +9,14 @@ const ownerExport = fileURLToPath(
   ),
 );
 
+/** Opens `menu`'s tile from the stats grid on /me. */
+const openMenu = (page: Page, menu: string) =>
+  page
+    .getByRole('main')
+    .getByRole('region', { name: 'Stats' })
+    .getByRole('link', { name: new RegExp(`^${menu}\\b`, 'u') })
+    .click();
+
 const importOwnerExport = async (page: Page) => {
   await page.goto('/me');
   const importer = page
@@ -19,6 +27,7 @@ const importOwnerExport = async (page: Page) => {
   await expect(importer.getByRole('status')).toHaveText(
     'Imported the v2.2.52 export.',
   );
+  await openMenu(page, 'Skill tree');
 };
 
 const skillTree = (page: Page) =>

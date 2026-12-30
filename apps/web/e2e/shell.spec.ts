@@ -348,7 +348,7 @@ test('the user button in the top bar opens the user page', async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/me$/);
   const main = page.getByRole('main');
-  for (const name of ['Account', 'Import game export', 'Manual stats']) {
+  for (const name of ['Account', 'Import game export', 'Stats']) {
     await expect(main.getByRole('region', { name })).toBeVisible();
   }
 });

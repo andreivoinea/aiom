@@ -124,6 +124,11 @@ test('the lootbug advisor and the pets on /me show their game art', async ({
   page,
 }) => {
   await importOwnerExport(page);
+  await page
+    .getByRole('main')
+    .getByRole('region', { name: 'Stats' })
+    .getByRole('link', { name: /^Pets\b/u })
+    .click();
   const pets = page.getByRole('main').getByRole('region', { name: 'Pets' });
   await expectArt(
     pets.getByRole('listitem').filter({ hasText: 'Crab' }).locator('img'),

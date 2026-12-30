@@ -104,12 +104,33 @@ test('a file too big to be an export is refused before it is read', async ({
   await expect(importer.getByLabel('Export text')).toHaveValue('');
 });
 
-/** The manual-stats row whose label is exactly `label`, after filtering for it. */
+/** The stat menu each stat these tests use is in. */
+const menuOf: Readonly<Record<string, string>> = {
+  'Player Level': 'Summary',
+  'Obelisk Level': 'Summary',
+  'Pickaxe Damage': 'Pickaxe',
+  'Auto-Bomber Unlocked': 'Summary',
+  'Permanent 2x Game Speed': 'Summary',
+  'Permanent 3x Experience': 'Summary',
+};
+
+/** Opens `menu`'s stats from its tile on /me (going back there first), unless they are shown. */
+const openMenu = async (page: Page, menu: string) => {
+  const stats = page.getByRole('main').getByRole('region', { name: 'Stats' });
+  const path = new URL(page.url()).pathname;
+  if (path === `/me/stats/${menu.toLowerCase()}`) return stats;
+  if (path !== '/me')
+    await page.getByRole('link', { name: 'Back to your page' }).click();
+  await stats
+    .getByRole('link', { name: new RegExp(`^${menu}\\b`, 'u') })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(menu);
+  return stats;
+};
+
+/** The stat row whose label is exactly `label`, on its menu's page. */
 const statRow = async (page: Page, label: string) => {
-  const stats = page
-    .getByRole('main')
-    .getByRole('region', { name: 'Manual stats' });
-  await stats.getByLabel('Filter stats').fill(label);
+  const stats = await openMenu(page, menuOf[label] ?? '');
   return stats
     .getByRole('listitem')
     .filter({ has: page.getByText(label, { exact: true }) });
@@ -232,7 +253,7 @@ test('each Clear removes only the value it is next to', async ({ page }) => {
   await expect(row).toContainText(note);
 });
 
-test('Clear asks until the row has shown the value for 2 s: category open, not filtered out, tab visible', async ({
+test('Clear asks until the row has shown the value for 2 s: its menu open, tab visible', async ({
   page,
 }) => {
   await page.clock.install();
@@ -240,12 +261,7 @@ test('Clear asks until the row has shown the value for 2 s: category open, not f
     ...rejectedProfile,
     manual: { player_level: 100 },
   });
-  const stats = page
-    .getByRole('main')
-    .getByRole('region', { name: 'Manual stats' });
-  const row = stats
-    .locator('li')
-    .filter({ has: page.getByText('Player Level', { exact: true }) });
+  const row = await statRow(page, 'Player Level');
   const clear = row.getByRole('button', { name: 'Clear Player Level' });
   /** Keep saved writes nothing, so 100 stays unseen for the next step. */
   const clearAsks = async () => {
@@ -263,14 +279,9 @@ test('Clear asks until the row has shown the value for 2 s: category open, not f
       document.dispatchEvent(new Event('visibilitychange'));
     }, state);
   // Each step keeps the row off screen in one way for 3 s, then shows it again.
-  await page.clock.fastForward(3000); // Progress starts closed.
-  await stats.locator('summary', { hasText: 'Progress' }).click();
-  await clearAsks();
-  const filter = stats.getByLabel('Filter stats');
-  await filter.fill('Obelisk Level');
-  await expect(row).toBeHidden();
+  await page.getByRole('link', { name: 'Back to your page' }).click();
   await page.clock.fastForward(3000);
-  await filter.fill('');
+  await statRow(page, 'Player Level');
   await clearAsks();
   await setTab('hidden');
   await page.clock.fastForward(3000);
@@ -414,6 +425,34 @@ test('Clear keeps focus in its row, also for a manual value the export hides', a
   await expect(row).toBeFocused();
 });
 
+test('a value hidden by an import made in the app, without a reload, clears with no prompt', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/me');
+  const row = await statRow(page, 'Obelisk Level');
+  const input = row.getByLabel('Obelisk Level', { exact: true });
+  await letSee(page);
+  await input.fill('5');
+  await input.press('Enter');
+  await expect(row).toContainText('5 (manual)');
+  // Back on the user page, the import saves while the menu page is closed.
+  await page.getByRole('link', { name: 'Back to your page' }).click();
+  const importer = importSection(page);
+  await importer.getByLabel('Export text').fill(exportText);
+  await importer.getByRole('button', { name: 'Apply import' }).click();
+  await expect(importer.getByRole('status')).toHaveText(
+    'Imported the v2.2.20 export.',
+  );
+  const hidden = await statRow(page, 'Obelisk Level');
+  await hidden
+    .getByRole('button', { name: 'Clear manual Obelisk Level' })
+    .click();
+  await expect(hidden.getByRole('alert')).toHaveCount(0);
+  await expect(hidden).not.toContainText('is not used');
+  await expect(hidden).toContainText('12 (from export)');
+});
+
 test('a note or an inline error describes its input', async ({ page }) => {
   await page.clock.install();
   await seedProfile(page, rejectedProfile);
@@ -428,54 +467,6 @@ test('a note or an inline error describes its input', async ({ page }) => {
   await expect(input).toHaveAccessibleDescription(
     `${rejectedNote} Player Level: Expected at least 1, got 0`,
   );
-});
-
-test('clearing the filter keeps the groups the user opened open', async ({
-  page,
-}) => {
-  await page.goto('/me');
-  const stats = page
-    .getByRole('main')
-    .getByRole('region', { name: 'Manual stats' });
-  const group = (category: string) =>
-    stats
-      .locator('details')
-      .filter({ has: page.locator('summary', { hasText: category }) });
-  await group('Pickaxe').locator('summary').click();
-  await expect(group('Pickaxe')).toHaveJSProperty('open', true);
-
-  const filter = stats.getByLabel('Filter stats');
-  await filter.fill('player level');
-  await expect(group('Progress')).toHaveJSProperty('open', true);
-  await filter.fill('');
-  await expect(group('Pickaxe')).toHaveJSProperty('open', true);
-  await expect(group('Progress')).toHaveJSProperty('open', false);
-});
-
-test('a new filter opens the matching groups the user closed', async ({
-  page,
-}) => {
-  await page.goto('/me');
-  const stats = page
-    .getByRole('main')
-    .getByRole('region', { name: 'Manual stats' });
-  const progress = stats
-    .locator('details')
-    .filter({ has: page.locator('summary', { hasText: 'Progress' }) });
-  const filter = stats.getByLabel('Filter stats');
-  await filter.fill('player level');
-  await expect(progress).toHaveJSProperty('open', true);
-  await progress.locator('summary').click();
-  await expect(progress).toHaveJSProperty('open', false);
-
-  await filter.fill('obelisk level');
-  await expect(progress).toHaveJSProperty('open', true);
-  await expect(
-    stats.getByLabel('Obelisk Level', { exact: true }),
-  ).toBeVisible();
-  // The user never opened it without a filter.
-  await filter.fill('');
-  await expect(progress).toHaveJSProperty('open', false);
 });
 
 test('a yes/no stat is set from its select, kept after a reload and unset', async ({
@@ -503,7 +494,7 @@ test('a yes/no stat is set from its select, kept after a reload and unset', asyn
   await expect(row).toContainText('— (missing)');
 });
 
-test('the buff ticks start from the permanent buffs, stay through a saved change and reset for another export', async ({
+test('the buff ticks start from the permanent buffs and reset for another export', async ({
   page,
 }) => {
   await page.clock.install();
@@ -517,6 +508,8 @@ test('the buff ticks start from the permanent buffs, stay through a saved change
     await expect(await statRow(page, label)).toContainText('Yes (manual)');
   };
   await setPermanent('Permanent 2x Game Speed');
+  await setPermanent('Permanent 3x Experience');
+  await page.getByRole('link', { name: 'Back to your page' }).click();
   const importer = importSection(page);
   await importer.getByLabel('Export text').fill(exportText);
   const buffs = importer.getByRole('group', {
@@ -524,14 +517,9 @@ test('the buff ticks start from the permanent buffs, stay through a saved change
   });
   const box = (name: string) => buffs.getByLabel(name, { exact: true });
   await expect(box('2x Game Speed')).toBeChecked();
+  await expect(box('3x Experience')).toBeChecked();
   await box('2x Ore').check();
   await box('2x Game Speed').uncheck();
-
-  // A saved change while the summary is open (a synced one reaches it the same way) keeps them.
-  await setPermanent('Permanent 3x Experience');
-  await expect(box('2x Ore')).toBeChecked();
-  await expect(box('2x Game Speed')).not.toBeChecked();
-  await expect(box('3x Experience')).not.toBeChecked();
 
   // Another export starts again from the permanent buffs.
   await importer

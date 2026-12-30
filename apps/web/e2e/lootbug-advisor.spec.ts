@@ -171,9 +171,8 @@ test('the lootbug advisor asks for a stat the export lacks and saves it as a man
   await expect(speed.getByRole('cell')).toHaveText(['12', '140', '+128']);
   // Still there to change, and the user page shows the same manual value.
   await expect(field).toHaveValue('14');
-  await page.goto('/me');
-  const stats = main.getByRole('region', { name: 'Manual stats' });
-  await stats.getByLabel('Filter stats').fill('Freebie 5x Chance');
+  await page.goto('/me/stats/chests');
+  const stats = main.getByRole('region', { name: 'Stats' });
   await expect(
     stats
       .getByRole('listitem')
@@ -236,9 +235,8 @@ test('the lootbug advisor refuses a value it cannot use, at its field', async ({
 
   // The user page takes any reduction; the advisor names the one it can't use, at its field.
   await page.clock.install();
-  await page.goto('/me');
-  const stats = main.getByRole('region', { name: 'Manual stats' });
-  await stats.getByLabel('Filter stats').fill('Lootbug Gem Cost Reduction');
+  await page.goto('/me/stats/lootbugs');
+  const stats = main.getByRole('region', { name: 'Stats' });
   const row = stats.getByRole('listitem').filter({
     has: page.getByText('Lootbug Gem Cost Reduction', { exact: true }),
   });
@@ -289,20 +287,16 @@ test('a Permanent 2x Game Speed set in the advisor brings 0 gems back', async ({
 
   // The same manual stat the user page edits (D54).
   await page.clock.install();
-  await page.goto('/me');
-  const stats = main.getByRole('region', { name: 'Manual stats' });
-  /** The Permanent flag row `label` on /me. */
-  const row = async (label: string) => {
-    await stats.getByLabel('Filter stats').fill(label);
-    return stats
+  await page.goto('/me/stats/summary');
+  const stats = main.getByRole('region', { name: 'Stats' });
+  /** The Permanent flag row `label` on the summary's stats. */
+  const row = (label: string) =>
+    stats
       .getByRole('listitem')
       .filter({ has: page.getByText(label, { exact: true }) });
-  };
-  await expect(await row('Permanent 2x Game Speed')).toContainText(
-    'Yes (manual)',
-  );
+  await expect(row('Permanent 2x Game Speed')).toContainText('Yes (manual)');
   // A permanent buff the advisor doesn't compute keeps its reason and gets the mark.
-  const starRow = await row('Permanent 2x Star Spawn Rate');
+  const starRow = row('Permanent 2x Star Spawn Rate');
   // The select asks first until its row has been on screen for 2 s (D46).
   await page.clock.fastForward(2000);
   await starRow
