@@ -55,4 +55,54 @@ describe('fishingUpgradeLines', () => {
       "notice_reward_0: the player's state has no level for it",
     );
   });
+
+  it('reads each upgrade at its own place in the arrays', () => {
+    // Synthetic levels 1, 2, 3 …: `<id>_<n>` (FishUpgrade<n>, Enhance<n>, NoticeReward<n>) must
+    // read n + 1, so a shifted or a fixed index fails.
+    const distinct = (length: number) =>
+      Array.from({ length }, (_, index) => index + 1);
+    const stats = Schema.decodeUnknownSync(ExportStats)({
+      ...owner,
+      fishing_upgrades_array: distinct(18),
+      fishing_enhance_array: distinct(15),
+      fishing_notices_array: distinct(23),
+    });
+    const lines = fishingUpgradeLines(stats).filter(
+      (line) => line.level !== undefined,
+    );
+    expect(lines.length).toBeGreaterThan(50);
+    for (const { source, level } of lines) {
+      expect([source, level]).toEqual([
+        source,
+        Number(source.slice(source.lastIndexOf('_') + 1)) + 1,
+      ]);
+    }
+  });
+
+  it("counts a notice upgrade's per-quantity lines only at level 0", () => {
+    // Fishing rev 32306: NoticeReward19 (Midas Drone Enhancement) gives Midas Drone Grade Cap
+    // +25 per level and All Star Multiplier +0.5% per Midas Drone Grade, a quantity the state
+    // doesn't hold. The owner's is at 0.
+    const levels = (stats: ExportStats) =>
+      fishingUpgradeLines(stats)
+        .filter((line) => line.source === 'notice_reward_19')
+        .map((line) => [line.effect.stat, line.level]);
+    expect(levels(owner)).toEqual([
+      ['Midas Drone Grade Cap', 0],
+      ['All Star Multiplier', 0],
+    ]);
+    const notices = [...(owner.fishing_notices_array ?? [])];
+    notices[19] = 2;
+    expect(
+      levels(
+        Schema.decodeUnknownSync(ExportStats)({
+          ...owner,
+          fishing_notices_array: notices,
+        }),
+      ),
+    ).toEqual([
+      ['Midas Drone Grade Cap', 2],
+      ['All Star Multiplier', undefined],
+    ]);
+  });
 });

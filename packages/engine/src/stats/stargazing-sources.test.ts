@@ -81,4 +81,35 @@ describe('stargazingLines', () => {
       "super_star_upgrade_0: the player's state has no level for it",
     );
   });
+
+  it('reads each upgrade at its own place in the arrays', () => {
+    // Synthetic levels 1, 2, 3 …: `<id>_<n>` (StargazingUpgrade<n>, SuperStarUpgrade<n>) must read
+    // n + 1, so a shifted or a fixed index fails.
+    const distinct = (length: number) =>
+      Array.from({ length }, (_, index) => index + 1);
+    const lines = stargazingLines(
+      withStats({
+        stars_regular_upgrades_array: distinct(16),
+        stars_super_star_upgrades_array: distinct(22),
+      }),
+    ).filter((line) => !line.source.startsWith('black_hole_'));
+    expect(lines.length).toBeGreaterThan(30);
+    for (const { source, level } of lines) {
+      expect([source, level]).toEqual([
+        source,
+        Number(source.slice(source.lastIndexOf('_') + 1)) + 1,
+      ]);
+    }
+  });
+
+  it('leaves the Black Hole lines unknown when the export lacks black_hole_level', () => {
+    const node = stargazing(
+      'leprechaun_pet_cap',
+      withStats({}, 'black_hole_level'),
+    );
+    expect(node?.part).toBeUndefined();
+    expect(node?.unknown).toContain(
+      "black_hole_2: the player's state has no level for it",
+    );
+  });
 });
