@@ -145,6 +145,15 @@ describe('explainStats and openMenus', () => {
     }
   });
 
+  it('leaves out manual inputs that no listing names', () => {
+    // challenges_completed is a manual stat the player enters (manual-stats.ts).
+    const entered = withStats({ challenges_completed: 40 });
+    expect(entered.challenges_completed).toBe(40);
+    expect(explainStats(entered).map((node) => node.key)).not.toContain(
+      'challenges_completed',
+    );
+  });
+
   it('verifies at least the stats evaluateStat reproduces', () => {
     for (const { key, check } of all) {
       const evaluated = evaluateStat(key, owner);
