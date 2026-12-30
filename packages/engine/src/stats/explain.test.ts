@@ -172,6 +172,15 @@ describe('explainStat', () => {
     });
   });
 
+  it('reports a mismatch without a ratio the doubles overflow', () => {
+    // Ours is 0.425; 1e308 / 0.425 is past the largest double.
+    const node = explainStat(
+      'bar_upgrade_cost_reduction',
+      withStats({ bar_upgrade_cost_reduction: 1e308 }),
+    );
+    expect(node.check).toEqual({ status: 'mismatch' });
+  });
+
   it('reports a mismatch without a ratio when the known parts give 0', () => {
     // Bomb Cherry 3x Chance 10.5 comes from the Workshop; with every Workshop level 0 ours is 0.
     const node = explainStat(
