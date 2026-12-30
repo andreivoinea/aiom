@@ -71,6 +71,11 @@ export interface StatExplanation {
   readonly blocked: readonly string[];
   /** The value of the known parts; undefined when they don't fold (or nothing is known). */
   readonly known?: number;
+  /**
+   * `factors`: no base or add term is known, so `known` is the product of the known factors, not
+   * a value in the stat's units; the residual factor then includes the base.
+   */
+  readonly knownAs?: 'factors';
   readonly exported?: number;
   readonly check: StatCheck;
 }
@@ -183,9 +188,27 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
       unknownLinks += 1;
     }
   }
-  const result = evaluateListing(
-    valuedListing(collected, new Set(unknown.keys())),
-  );
+  const valued = valuedListing(collected, new Set(unknown.keys()));
+  let result = evaluateListing(valued);
+  // Known factors and no known base or add term: the base is among the unknown parts. The known
+  // factors' product still tells how much the unknown parts must give together.
+  let factorsOnly = false;
+  if (
+    'unresolved' in result &&
+    listing.base === undefined &&
+    format !== 'multiplier' &&
+    (unknown.size > 0 || unknownLinks > 0)
+  ) {
+    const scaled = evaluateListing({ ...valued, base: 1 });
+    if (
+      'value' in scaled &&
+      scaled.toBase.length === 0 &&
+      scaled.menus.every((part) => part.as === 'multiply')
+    ) {
+      result = scaled;
+      factorsOnly = true;
+    }
+  }
   if ('unresolved' in result) blocked.push(result.unresolved);
   const parts = new Map(
     'menus' in result ? result.menus.map((part) => [part.label, part]) : [],
@@ -215,6 +238,7 @@ export function explainStat(key: string, stats: ExportStats): StatExplanation {
     links,
     blocked,
     ...(known === undefined ? {} : { known }),
+    ...(factorsOnly ? { knownAs: 'factors' as const } : {}),
     ...at,
   };
   return {
@@ -253,7 +277,11 @@ function checkOf(
       : { status: 'mismatch', ratio: exported / known };
   }
   if (exported === undefined) return { status: 'unknown' };
-  if (unknownLinks > 0 || open.every((menu) => menu.joins === 'multiply')) {
+  if (
+    node.knownAs === 'factors' ||
+    unknownLinks > 0 ||
+    open.every((menu) => menu.joins === 'multiply')
+  ) {
     return known === 0
       ? { status: 'partial' }
       : { status: 'partial', residual: { factor: exported / known } };

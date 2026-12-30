@@ -67,6 +67,29 @@ describe('explainStat', () => {
     });
   });
 
+  it('keeps known factors of a flat stat whose base is still unknown', () => {
+    // Pickaxe Damage (Stats/Pickaxe rev 29802) has no Base entry and only × menus; its flat base
+    // comes from menus not read yet. World 1 Pickaxe Damage is ×(1 + 3% × level) (Workshop rev
+    // in packages/data/src/workshop): at level 10 its menu gives 1.3; the known parts are the
+    // product of the known menus, and the unknown parts (base included) must give the rest.
+    const workshop = [...(owner.workshop_array ?? [])];
+    workshop[7] = 10;
+    workshop[19] = 0;
+    const stats = withStats({ workshop_array: workshop });
+    const node = explainStat('pickaxe_damage', stats);
+    expect(node.blocked).toEqual([]);
+    expect(node.knownAs).toBe('factors');
+    expect(node.menus.find((m) => m.menu === 'Workshop')?.part?.value).toBe(
+      1.3,
+    );
+    const product = node.menus.reduce((v, m) => v * (m.part?.value ?? 1), 1);
+    expect(node.known).toBeCloseTo(product, 12);
+    expect(node.check).toEqual({
+      status: 'partial',
+      residual: { factor: (owner.pickaxe_damage ?? NaN) / (node.known ?? NaN) },
+    });
+  });
+
   it('counts a factored-in stat at its exported value, so a gap stays in its own node', () => {
     // Stats/Ore rev 32127: Galactic Floor Multiplier is its listing × All Floor Multi, which the
     // export has. Doubling the exported All Floor Multi halves the residual left for the rest.
